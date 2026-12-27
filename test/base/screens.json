@@ -1,0 +1,544 @@
+{
+ "地形と絵の部品": {
+  "地形": "096f1401 83fd5e37 53ab6b7a",
+  "絵の部品": "50aafe45"
+ },
+ "キーボード": {
+  "題名の画面": {
+   "state": "811c9dc5",
+   "draw": "bead9fc4",
+   "ui": "59aabb64",
+   "event": "811c9dc5",
+   "mode": "title"
+  },
+  "題名からの設定": {
+   "state": "811c9dc5",
+   "draw": "82bfef7b",
+   "ui": "bfca21c6",
+   "event": "63a632e2",
+   "mode": "settings"
+  },
+  "遊び始め": {
+   "state": "89a29feb",
+   "draw": "725575f9",
+   "ui": "95641c15",
+   "event": "e102d692",
+   "mode": "play"
+  },
+  "歩く・斬る・撃つ": {
+   "state": "4997754e",
+   "draw": "10c21073",
+   "ui": "1723b828",
+   "event": "053af058",
+   "mode": "play"
+  },
+  "灯籠の前": {
+   "state": "b053ef0f",
+   "draw": "269318f6",
+   "ui": "fc43aa44",
+   "event": "6e6d1fc2",
+   "mode": "play"
+  },
+  "火を灯す": {
+   "state": "21620649",
+   "draw": "22395e43",
+   "ui": "68c40eab",
+   "event": "69fc73bc",
+   "mode": "play"
+  },
+  "塔を見上げたあと": {
+   "state": "f1cccf4f",
+   "draw": "d7bf6e9e",
+   "ui": "2a0c26d6",
+   "event": "c4984690",
+   "mode": "play"
+  }
+ },
+ "メニュー": {
+  "休む": {
+   "state": "40c58b84",
+   "draw": "dd5e892d",
+   "ui": "b88ae394",
+   "event": "c711a921",
+   "mode": "rest"
+  },
+  "成長させる": {
+   "state": "3b5c765c",
+   "draw": "16d311fe",
+   "ui": "57919125",
+   "event": "ec18d661",
+   "mode": "rest"
+  },
+  "一時停止": {
+   "state": "73a26f6d",
+   "draw": "b99df595",
+   "ui": "6395f7db",
+   "event": "d112c7e0",
+   "mode": "pause"
+  },
+  "持ち物": {
+   "state": "811c9dc5",
+   "draw": "9f0ab01e",
+   "ui": "39a2f3ca",
+   "event": "63a632e2",
+   "mode": "bag"
+  },
+  "持ち物の2つ目": {
+   "state": "811c9dc5",
+   "draw": "d6afd9d5",
+   "ui": "589d0c55",
+   "event": "ecf6f0a7",
+   "mode": "bag"
+  },
+  "町の記憶": {
+   "state": "811c9dc5",
+   "draw": "29c89495",
+   "ui": "4211a129",
+   "event": "811c9dc5",
+   "mode": "mem"
+  },
+  "操作の説明": {
+   "state": "811c9dc5",
+   "draw": "cb748b85",
+   "ui": "84432b80",
+   "event": "ecf6f0a7",
+   "mode": "controls"
+  },
+  "設定": {
+   "state": "811c9dc5",
+   "draw": "2e1de08a",
+   "ui": "9e8e7b8b",
+   "event": "068c0308",
+   "mode": "settings"
+  },
+  "遊びに戻る": {
+   "state": "238c68b4",
+   "draw": "30f29461",
+   "ui": "274ff1f1",
+   "event": "811c9dc5",
+   "mode": "play"
+  },
+  "見つけた物": {
+   "state": "811c9dc5",
+   "draw": "8a70077c",
+   "ui": "9748b580",
+   "event": "811c9dc5",
+   "mode": "found"
+  },
+  "せりふと知らせ": {
+   "state": "1dc80214",
+   "draw": "4126f653",
+   "ui": "f86aafa2",
+   "event": "385b6fba",
+   "mode": "play"
+  }
+ },
+ "場所": {
+  "開始地点": {
+   "state": "24692ec9",
+   "draw": "96e20824",
+   "ui": "5154cfdb",
+   "event": "0b8aed8e",
+   "mode": "play"
+  },
+  "町の屋根": {
+   "state": "024c1657",
+   "draw": "70e0f548",
+   "ui": "8c10d1d2",
+   "event": "0c3b1849",
+   "mode": "play"
+  },
+  "町の奥": {
+   "state": "56165259",
+   "draw": "8a1989be",
+   "ui": "c38f5aff",
+   "event": "865a62b7",
+   "mode": "play"
+  },
+  "門番小屋の屋根": {
+   "state": "e749bd0f",
+   "draw": "f0980e98",
+   "ui": "032e1e79",
+   "event": "33c41559",
+   "mode": "play"
+  },
+  "水道橋": {
+   "state": "4ad85c6c",
+   "draw": "1f8b6730",
+   "ui": "099e2129",
+   "event": "5e274f1a",
+   "mode": "play"
+  },
+  "水車小屋": {
+   "state": "a55b22e7",
+   "draw": "38fe18b0",
+   "ui": "284fbab6",
+   "event": "61a0f7fd",
+   "mode": "play"
+  },
+  "谷の足場": {
+   "state": "7aad3ee0",
+   "draw": "46ee9eea",
+   "ui": "7921cc51",
+   "event": "9628b3a8",
+   "mode": "play"
+  },
+  "谷底": {
+   "state": "bca1443b",
+   "draw": "35315440",
+   "ui": "0bad7f0c",
+   "event": "cd943edc",
+   "mode": "play"
+  },
+  "洞窟の入口": {
+   "state": "0004aa00",
+   "draw": "abf443ff",
+   "ui": "6c0f05d2",
+   "event": "893185cb",
+   "mode": "play"
+  },
+  "洞窟の部屋": {
+   "state": "8a120b53",
+   "draw": "120ad093",
+   "ui": "ce6d797d",
+   "event": "51fafaf4",
+   "mode": "play"
+  },
+  "噴水の庭": {
+   "state": "f19c963f",
+   "draw": "cdb658ac",
+   "ui": "110a171e",
+   "event": "7178df70",
+   "mode": "play"
+  },
+  "貯水槽": {
+   "state": "cdcf7718",
+   "draw": "145214f1",
+   "ui": "9899e904",
+   "event": "f385c7a2",
+   "mode": "play"
+  },
+  "水を抜いた貯水槽": {
+   "state": "16cbe27e",
+   "draw": "a38d4340",
+   "ui": "a929d7f2",
+   "event": "f97bc117",
+   "mode": "play"
+  },
+  "大階段": {
+   "state": "ba38aa77",
+   "draw": "c7235532",
+   "ui": "de977ccf",
+   "event": "3d6a1d1e",
+   "mode": "play"
+  },
+  "歯車の部屋": {
+   "state": "f80c5bcb",
+   "draw": "9bfa7a29",
+   "ui": "f5d7c9f5",
+   "event": "b9cbb93c",
+   "mode": "play"
+  },
+  "鐘のある階": {
+   "state": "4878e3ed",
+   "draw": "b9a317e6",
+   "ui": "d2812ef5",
+   "event": "b3c1dfbe",
+   "mode": "play"
+  },
+  "塔の屋上": {
+   "state": "16c032e0",
+   "draw": "89c68392",
+   "ui": "70cf5ca7",
+   "event": "92c76ddd",
+   "mode": "play"
+  },
+  "広場の下": {
+   "state": "1f256f7f",
+   "draw": "2af0f5db",
+   "ui": "00b873fa",
+   "event": "f2273baa",
+   "mode": "play"
+  },
+  "灯籠の墓地": {
+   "state": "96565c59",
+   "draw": "e79e7e96",
+   "ui": "77d49f9a",
+   "event": "3c7e2959",
+   "mode": "play"
+  },
+  "祠": {
+   "state": "a7f7586b",
+   "draw": "c91d2b07",
+   "ui": "106bd0d3",
+   "event": "69821f0d",
+   "mode": "play"
+  }
+ },
+ "敵": {
+  "兵士": {
+   "state": "e9ebaa78",
+   "draw": "fab0a8d0",
+   "ui": "8fc4dd3f",
+   "event": "315ddbe7",
+   "mode": "play"
+  },
+  "盾": {
+   "state": "0d3bf4c6",
+   "draw": "14ee916a",
+   "ui": "bc4250f4",
+   "event": "da39b1f7",
+   "mode": "play"
+  },
+  "弓": {
+   "state": "1a320c0f",
+   "draw": "884338d6",
+   "ui": "c6206ad9",
+   "event": "2905a176",
+   "mode": "play"
+  },
+  "弓 画面の外": {
+   "state": "7a2496ff",
+   "draw": "e0917a64",
+   "ui": "8161845d",
+   "event": "e9e4ef49",
+   "mode": "play"
+  },
+  "投げ手": {
+   "state": "58f0d8f6",
+   "draw": "b9a4a6db",
+   "ui": "af640cdc",
+   "event": "fb0eee63",
+   "mode": "play"
+  },
+  "提灯持ちと蛾": {
+   "state": "b5e4f46a",
+   "draw": "01c248f9",
+   "ui": "12d880ef",
+   "event": "4e77072e",
+   "mode": "play"
+  },
+  "見張り": {
+   "state": "a5fbe1c4",
+   "draw": "f5fab783",
+   "ui": "a483df64",
+   "event": "42eba3ba",
+   "mode": "play"
+  },
+  "石の体の敵": {
+   "state": "137b5a7b",
+   "draw": "b42e4d02",
+   "ui": "2a91b362",
+   "event": "a04252e6",
+   "mode": "play"
+  }
+ },
+ "倒れる": {
+  "残りわずか": {
+   "state": "f6f50129",
+   "draw": "304f6758",
+   "ui": "6d8e0a62",
+   "event": "d9af349c",
+   "mode": "play"
+  },
+  "倒れた": {
+   "state": "a0085ad2",
+   "draw": "1ce37ea6",
+   "ui": "f0d3f2d2",
+   "event": "a91d2dbb",
+   "mode": "play"
+  },
+  "灯籠へ戻った": {
+   "state": "768877c4",
+   "draw": "f44f9473",
+   "ui": "bdf6249b",
+   "event": "f0a34b28",
+   "mode": "play"
+  },
+  "落とした火の粉の方向": {
+   "state": "40c258c7",
+   "draw": "b9a28f8c",
+   "ui": "3d63fd63",
+   "event": "56ad682c",
+   "mode": "play"
+  }
+ },
+ "ボス": {
+  "霧を抜ける": {
+   "state": "313ed4f2",
+   "draw": "8bd0f211",
+   "ui": "17536245",
+   "event": "95ffc5fb",
+   "mode": "play"
+  },
+  "ボスと戦う": {
+   "state": "34fee4b6",
+   "draw": "e2a0ba52",
+   "ui": "80492bcb",
+   "event": "385577da",
+   "mode": "play"
+  },
+  "ボスの後半": {
+   "state": "cf5a319e",
+   "draw": "d1a9aea4",
+   "ui": "715cdc0d",
+   "event": "dab80b0f",
+   "mode": "play"
+  },
+  "ボスを倒した": {
+   "state": "4b08bdcf",
+   "draw": "80895f36",
+   "ui": "bb9206e8",
+   "event": "bc5040de",
+   "mode": "play"
+  }
+ },
+ "結末": {
+  "明かりが戻る": {
+   "state": "b562373e",
+   "draw": "fef9df37",
+   "ui": "55d87640",
+   "event": "2d9b8ca5",
+   "mode": "play"
+  },
+  "全体の絵": {
+   "state": "811c9dc5",
+   "draw": "d07edb93",
+   "ui": "ce8c543d",
+   "event": "811c9dc5",
+   "mode": "play"
+  },
+  "歩いた道と結果": {
+   "state": "811c9dc5",
+   "draw": "811c9dc5",
+   "ui": "235c54ea",
+   "event": "811c9dc5",
+   "mode": "play"
+  }
+ },
+ "ゲームパッド": {
+  "スティックで歩く": {
+   "state": "ff487eda",
+   "draw": "d6e58dbd",
+   "ui": "121a03a7",
+   "event": "b851dd3f",
+   "mode": "play"
+  },
+  "パッドの操作の説明": {
+   "state": "811c9dc5",
+   "draw": "de3ae507",
+   "ui": "754707a6",
+   "event": "de0984cb",
+   "mode": "controls"
+  },
+  "パッドで戻る": {
+   "state": "93d68d39",
+   "draw": "b60f2410",
+   "ui": "e0d50251",
+   "event": "811c9dc5",
+   "mode": "play"
+  }
+ },
+ "タッチ 縦": {
+  "題名の画面": {
+   "state": "811c9dc5",
+   "draw": "6344c4a4",
+   "ui": "1a24fe26",
+   "event": "811c9dc5",
+   "mode": "title"
+  },
+  "遊び始め": {
+   "state": "92585955",
+   "draw": "5543273d",
+   "ui": "7c253520",
+   "event": "e102d692",
+   "mode": "play"
+  },
+  "指で動かす": {
+   "state": "75d25a92",
+   "draw": "4126a51d",
+   "ui": "5fa76e3d",
+   "event": "95747352",
+   "mode": "play"
+  },
+  "休む": {
+   "state": "d38f5843",
+   "draw": "6523a6bb",
+   "ui": "92cf0c63",
+   "event": "ddaf4e25",
+   "mode": "rest"
+  },
+  "一時停止": {
+   "state": "3b2ee20d",
+   "draw": "7aa1f2e5",
+   "ui": "fbfd4345",
+   "event": "d112c7e0",
+   "mode": "pause"
+  },
+  "持ち物": {
+   "state": "811c9dc5",
+   "draw": "2b3aaa40",
+   "ui": "fc6383b4",
+   "event": "a29b1258",
+   "mode": "bag"
+  },
+  "操作の説明": {
+   "state": "811c9dc5",
+   "draw": "2beacf35",
+   "ui": "087404d0",
+   "event": "a29b1258",
+   "mode": "controls"
+  }
+ },
+ "タッチ 横": {
+  "題名の画面": {
+   "state": "811c9dc5",
+   "draw": "f7a1bb2d",
+   "ui": "d5af7313",
+   "event": "811c9dc5",
+   "mode": "title"
+  },
+  "遊び始め": {
+   "state": "92585955",
+   "draw": "2e43f4a7",
+   "ui": "bdc9b486",
+   "event": "e102d692",
+   "mode": "play"
+  },
+  "指で動かす": {
+   "state": "0bad2139",
+   "draw": "fae8732a",
+   "ui": "6aa4aa71",
+   "event": "cf14bfef",
+   "mode": "play"
+  },
+  "休む": {
+   "state": "10e5eb82",
+   "draw": "5cfe94ea",
+   "ui": "ac47f22e",
+   "event": "ddaf4e25",
+   "mode": "rest"
+  },
+  "一時停止": {
+   "state": "3b2ee20d",
+   "draw": "913f84e6",
+   "ui": "b1f1302f",
+   "event": "d112c7e0",
+   "mode": "pause"
+  },
+  "持ち物": {
+   "state": "811c9dc5",
+   "draw": "431de0d6",
+   "ui": "eae7a9d5",
+   "event": "a29b1258",
+   "mode": "bag"
+  },
+  "操作の説明": {
+   "state": "811c9dc5",
+   "draw": "8a6c43a4",
+   "ui": "9102ce2d",
+   "event": "a29b1258",
+   "mode": "controls"
+  }
+ }
+}

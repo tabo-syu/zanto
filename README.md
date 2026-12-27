@@ -34,10 +34,21 @@ npm install
 
 npm run build   # index.html を作る
 npm run serve   # http://localhost:8123 で開く
-npm test        # 動作確認（2分ほど）
+npm test        # 動作確認（3分ほど）
 ```
 
-`npm test` は、画面を出さずにゲームを動かして、最初からボスまでの順路、はしご、落ちたときの安全、戻れない場所がないことなどを確かめます。
+`npm test` は、次の4つを順に動かします。1つだけ動かすこともできます。
+
+| コマンド | 確かめること |
+|---|---|
+| `npm run test:rules` | 画面を出さずにゲームを動かし、最初からボスまでの順路、戦い、戻れない場所がないことなど。ゲームの状態の移り変わりも基準と比べる |
+| `npm run test:screens` | 実際のページをキーボード、ゲームパッド、タッチで動かし、描画の内容と画像を基準と比べる |
+| `npm run test:save` | 保存した続き、倒れたあと、二周目など |
+| `npm run test:sound` | 音楽と効果音を基準と比べる |
+
+基準は `test/base/` にあります。ゲームの動きや見た目をわざと変えたときは、違いを確かめてから `node test/rules.js --update` のように `--update` を付けて作り直します（`screens.js` と `sound.js` も同じ）。画像が違ったときは、`shots/` に違いの画像を書き出します。
+
+画面、保存、音のテストにはChromiumが必要です。なければ `npx playwright-core install chromium` で入れます。
 
 撮影用のスクリプトにはGoogle Chromeが必要です。Chromeの場所は、環境変数 `CHROME` で変えられます。
 
@@ -53,7 +64,8 @@ npm test        # 動作確認（2分ほど）
 | `js/art_tiles.js` `js/art_props.js` `js/art_chars.js` | ドット絵（コードで描く） |
 | `js/audio.js` | 音（コードで鳴らす） |
 | `js/ui.js` `js/input.js` | 画面の表示、入力 |
-| `tools/` | ビルド、動作確認、撮影、自動プレイ |
+| `test/` | テストと、その基準 |
+| `tools/` | ビルド、撮影、自動プレイ |
 | `docs/DESIGN.md` | 設計メモ（英語） |
 
 ## フォント
