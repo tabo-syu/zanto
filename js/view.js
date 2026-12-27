@@ -3,6 +3,7 @@
 (() => {
   const { clamp, lerp, sat, smooth, damp, TAU, hash, easeOut, PUP, Stage, OUTC } = Z;
   const G = Z.G;
+  const PL = Z.PLACES;
   const V = (Z.V = {
     t: 0,
     cam: { x: 0, y: 0, ox: 0, oy: 0, zoom: 1, to: 0 },
@@ -162,7 +163,13 @@
   }; // lies in the mist: nothing there glints
   const mood = (z) => {
     const p = G.player;
-    return z !== 'plaza' || G.region || p.z > -2.5 ? z : p.x > 80 ? 'split' : G.seen.canyon ? 'split' : 'ledge';
+    return z !== 'plaza' || G.region || p.z > -2.5
+      ? z
+      : p.x > PL.pastBridge
+        ? 'split'
+        : G.seen.canyon
+          ? 'split'
+          : 'ledge';
   }; // on the ledges under the causeway nothing shows what is below, until one has been down there
   const mixEnv = (z, k) => {
     const t = { ...E0, ...ENV[z] };
@@ -266,13 +273,14 @@
   };
   V.drawn = drawn;
   const occluded = (p) => {
+    const fog = G.ob.fog;
     for (const o of [0, -0.22, 0.22])
       for (const h of [0.4, 1.1])
         for (let t = 0.5; t < 15; t += 0.5) {
           const x = p.x + o,
             y = p.y + t,
             z = p.z + h + t;
-          if (Math.floor(y) === 57 && z > 19.5 && x > 73 && x < 76) continue;
+          if (Math.floor(y) === fog.y && z > fog.z + 1.5 && x > fog.x0 && x < fog.x1 + 1) continue;
           /* the fog gate is solid but not seen */ if (G.geo.solid3(x, y, z - 0.1, z + 0.1) && drawn(x, y, z))
             return true;
         }
@@ -459,17 +467,20 @@
   };
   const skyAt = (x, y, z) =>
     Math.round(255 * G.geo.sky(clamp(Math.floor(x), 0, G.L.W - 1), clamp(Math.floor(y), 0, G.L.H - 1), z));
-  const CELL = {
-    soldier: [58, 60, 29, 45],
-    shield: [58, 60, 29, 45],
-    archer: [58, 64, 29, 48],
-    thrower: [56, 60, 28, 45],
-    watch: [88, 88, 44, 65],
-    moth: [30, 28, 15, 15],
-    angler: [80, 64, 40, 45],
-    golem: [104, 100, 52, 79],
-    boss: [236, 210, 118, 168],
+  // 敵の種類ごとの絵の決まり。cell: 絵の大きさと足もとの位置、hz: 額の灯の高さ、light / glow: 灯の届く広さとにじみ、
+  // bar: 体力の棒の高さと長さ。書いていない項目は、下の値になる
+  const LOOK = {
+    soldier: { cell: [58, 60, 29, 45] },
+    shield: { cell: [58, 60, 29, 45] },
+    archer: { cell: [58, 64, 29, 48], hz: 1.8 },
+    thrower: { cell: [56, 60, 28, 45], hz: 1.25 },
+    watch: { cell: [88, 88, 44, 65], bar: [1, 30] },
+    moth: { cell: [30, 28, 15, 15], hz: 0, light: 1.8, glow: 9 },
+    angler: { cell: [80, 64, 40, 45] },
+    golem: { cell: [104, 100, 52, 79], light: 5, glow: 22 },
+    boss: { cell: [236, 210, 118, 168] },
   };
+  for (const k in LOOK) LOOK[k] = { hz: 1.45, light: 3.1, glow: 13, bar: [0.8, 18], ...LOOK[k] };
 
   const gustAt = (x, y) => {
     const t = G.time * 0.62,
@@ -510,22 +521,13 @@
     glowAt(x + Math.cos(f.dir) * 0.3, y + 0.4, z + f.bh - 0.3, 26, 0xec8a32, 60 * k);
     const h = f.neck[8];
     if (f.beak > 0.3) light(h.x, h.y, h.z, 4, AMB, f.beak * 0.8);
-    V.g.fx(1, x, y, 18.03, 34, 20, 10, 4, 24, f.jump > 1 ? 150 : 170, 0, 0, 0, 0, 1, 1.2, 0);
+    V.g.fx(1, x, y, PL.greatLamp.z + 0.03, 34, 20, 10, 4, 24, f.jump > 1 ? 150 : 170, 0, 0, 0, 0, 1, 1.2, 0);
   };
 
   // 額の灯。灯の高さを返す
   const foeLantern = (f, x, y, z) => {
-    const hz =
-      z +
-      (f.type === 'archer'
-        ? 1.8
-        : f.type === 'golem'
-          ? 2.4 * (f.rise || 0.4) + 0.3
-          : f.type === 'thrower'
-            ? 1.25
-            : f.fly
-              ? 0
-              : 1.45);
+    const look = LOOK[f.type],
+      hz = z + (f.type === 'golem' ? 2.4 * (f.rise || 0.4) + 0.3 : look.hz);
     if (f.type === 'golem' && f.fake) {
       light(x, y + 0.3, z + 1.9, 9.5, AMB, 1.2 + Math.sin(G.time * 7) * 0.06);
       glowAt(x, y, z + 1.5, 36, 0xec8a32, 88);
@@ -539,15 +541,8 @@
       }
     } else if (f.lit > 0.2) {
       const w = f.lit > 1.5 ? 1.7 : f.lit;
-      light(x, y + 0.15, hz, f.fly ? 1.8 : f.type === 'golem' ? 5 : 3.1, MAG, w * (f.fly ? 0.4 : 0.62));
-      glowAt(
-        x,
-        y,
-        hz,
-        f.type === 'golem' ? 22 : f.fly ? 9 : 13,
-        f.lit > 1.5 ? 0xffffff : 0xff2a6e,
-        f.lit > 1.5 ? 130 : 54,
-      );
+      light(x, y + 0.15, hz, look.light, MAG, w * (f.fly ? 0.4 : 0.62));
+      glowAt(x, y, hz, look.glow, f.lit > 1.5 ? 0xffffff : 0xff2a6e, f.lit > 1.5 ? 130 : 54);
     }
     if (f.type === 'angler' && !f.alert)
       light(x + Math.cos(f.dir) * 1.2, y + Math.sin(f.dir) * 1.2, z + 1, 2, AMB, 0.4);
@@ -579,7 +574,7 @@
 
   const foeBar = (f, x, y, z) => {
     if (f.hpShow > 0 && f.type !== 'golem' && f.hp < f.hpMax)
-      bar(x, y, z + f.h + (f.type === 'watch' ? 1 : 0.8), f.hp / f.hpMax, f.type === 'watch' ? 30 : 18);
+      bar(x, y, z + f.h + LOOK[f.type].bar[0], f.hp / f.hpMax, LOOK[f.type].bar[1]);
     else if (f.type === 'golem' && f.alert && f.st !== 'rising') bar(x, y, z + 3.6, f.hp / f.hpMax, 40);
   };
 
@@ -613,7 +608,7 @@
 
   const drawFoe = (f, al) => {
     if (f.hidden) return;
-    const c = CELL[f.type];
+    const c = LOOK[f.type].cell;
     const x = lerp(f.px ?? f.x, f.x, al),
       y = lerp(f.py ?? f.y, f.y, al),
       z = lerp(f.pz ?? f.z, f.z, al);
@@ -1116,7 +1111,7 @@
     }
   };
 
-  const drawLamp = (at, o) => {
+  const drawLamp = (o, at) => {
     const on = G.lampLit;
     spr(at[on ? 'lantern_on' : 'lantern'], o.x, o.y, o.z, { sky: 255 });
     if (on) {
@@ -1141,7 +1136,7 @@
     }
   };
 
-  const drawPost = (at, o) => {
+  const drawPost = (o, at) => {
     if (!inView(o.x, o.y - o.z, 110)) return;
     const T = o.on ? G.time - (o.t0 ?? -99) : 0,
       k = o.on ? smooth(0, 0.5, T) : 0;
@@ -1179,7 +1174,8 @@
     }
   };
 
-  const drawLadder = (g, o) => {
+  const drawLadder = (o) => {
+    const g = V.g;
     const h = o.z1 - o.z0,
       n = Math.max(o.rolled ? 2 : 0, Math.ceil(h * (o.rolled ? o.k : 1)));
     if (o.y - o.z1 > (V.y0 + V.vh) / 16 + 2 || o.y - o.z0 < V.y0 / 16 - 2) return;
@@ -1193,12 +1189,13 @@
     }
   };
 
-  const drawGate = (p, g, o) => {
+  const drawGate = (o, at, p) => {
+    const g = V.g;
     if (o.kind === 'great') {
       const w = o.k * 2.55;
       if (o.k < 1) {
-        g.quad('gateL', 72 - w, o.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
-        g.quad('gateR', 74.5 + w, o.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
+        g.quad('gateL', o.x0 - w, o.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
+        g.quad('gateR', o.x0 + 2.5 + w, o.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
       }
     } else if (o.kind === 'door') {
       const w = 2 * (1 - o.k);
@@ -1210,7 +1207,8 @@
     } else if (o.k < 1) g.quad('bars', o.x0, o.y + 0.6, o.z1 + o.k * 4.7, 5, 5, { face: 1, sky: 0.5 });
   };
 
-  const drawLid = (g, o) => {
+  const drawLid = (o) => {
+    const g = V.g;
     if (o.k >= 1 && o.kind !== 'wood') return;
     if (o.kind === 'wood') {
       const s = o.k * 3.4;
@@ -1229,7 +1227,9 @@
       );
   };
 
-  const drawLift = (g, at, F, o) => {
+  const drawLift = (o, at) => {
+    const g = V.g;
+    const F = G.flags;
     const vis = o.id === 'well' ? F.s2lid || G.region?.name === 'cave' : 1;
     if (!vis || !inView(o.x0 + 1.5, o.y0 + 1.5 - o.z, 120)) return;
     g.box(
@@ -1244,19 +1244,20 @@
       o.id === 'well' ? 0.5 : 1,
     );
     if (o.id === 's4') g.quad('liftmark', o.x0, o.y0, o.z + 0.01, 3, 3, { sky: 1 });
-    const top = o.id === 'well' ? Math.min(1.5, o.z + 9) : 18,
+    const top = o.id === 'well' ? Math.min(1.5, o.z + 9) : PL.towerLift.chainTop,
       a = at.chainv;
     const n = Math.min(12, Math.ceil((top - o.z) / 2));
     for (const cx of o.id === 'well' ? [o.x0 + 0.35, o.x1 + 0.65] : [o.x0 + 0.3, o.x1 + 0.7])
       for (let i = 0; i < n; i++)
-        spr(a, cx, o.id === 'well' ? o.y0 + 0.15 : 62.16, o.z + i * 2, { sky: 210, flags: 16 });
+        spr(a, cx, o.id === 'well' ? o.y0 + 0.15 : PL.towerLift.chainY, o.z + i * 2, { sky: 210, flags: 16 });
   };
 
-  const drawPlank = (g, at, o) => {
+  const drawPlank = (o, at) => {
+    const g = V.g;
     const X = o.x1 + 1,
       n = X - o.x0 + 0.1;
     if (!o.on) {
-      spr(at.footbridge, X, 79, o.z, { sky: 255 });
+      spr(at.footbridge, X, PL.drawbridge.y1, o.z, { sky: 255 });
       /* the catch is only a peg in the post; whoever has read about it sees it glimmer */ if (G.seen.catch) {
         const gx = o.hx + 0.02,
           gy = o.hy;
@@ -1270,15 +1271,16 @@
       a = (k * Math.PI) / 2,
       w = Math.sin(a) * n + 0.22,
       h = Math.cos(a) * n + 0.22;
-    g.box(X - w, 76, X, 79, o.z - 0.22, o.z - 0.22 + h, 'planky', 'woodf', 1);
+    g.box(X - w, PL.drawbridge.y0, X, PL.drawbridge.y1, o.z - 0.22, o.z - 0.22 + h, 'planky', 'woodf', 1);
     if (o.k > 0.98)
       for (let x = o.x0; x < X; x++) {
-        spr(at.wrail, x, 76.02, o.z, { sky: 255 });
-        spr(at.wrail, x, 79.02, o.z, { sky: 255 });
+        spr(at.wrail, x, PL.drawbridge.y0 + 0.02, o.z, { sky: 255 });
+        spr(at.wrail, x, PL.drawbridge.y1 + 0.02, o.z, { sky: 255 });
       }
   };
 
-  const drawVine = (g, o) => {
+  const drawVine = (o) => {
+    const g = V.g;
     if (o.on && G.time - (o.t0 ?? -9) > 0.8) return;
     const u = o.on ? sat((G.time - o.t0) / 0.8) : 0,
       n = o.x1 - o.x0 + 1,
@@ -1287,26 +1289,27 @@
     if (o.on) light(o.x0 + n / 2, o.y + 1.4, o.z0 + h * 0.6, 6, AMB, 1.8 * (1 - u));
   };
 
-  const drawCrackwall = (g, o) => {
+  const drawCrackwall = (o) => {
+    const g = V.g;
     if (!o.on) {
       g.box(o.x0, o.y, o.x1 + 1, o.y + 1, o.z0, o.z1, null, 'inwall', 0.3);
       g.quad('crack1', o.x0 - 0.4, o.y + 1.02, o.z1 - 0.3, 1.8, 1.6, { face: 1, sky: 0.4 });
     }
   };
 
-  const drawGear = (at, o) => {
+  const drawGear = (o, at) => {
     const a = ((o.a % 1.0472) + 1.0472) % 1.0472,
       i = Math.floor((a / 1.0472) * 8) % 8;
     spr(at['gear' + i], o.x, o.y, o.z, { ox: -45, oy: -45, flags: 2, sky: 90 });
     V.g.fx(1, o.x, o.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
   };
 
-  const drawWheel = (at, o) => {
+  const drawWheel = (o, at) => {
     const i = Math.floor(((((o.a % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
     if (inView(o.x, o.y - o.z, 120)) spr(at['wheel' + i], o.x, o.y, o.z, { ox: -98, oy: -98, sky: 220 });
   };
 
-  const drawLever = (at, o) => {
+  const drawLever = (o, at) => {
     spr(at[o.on && (o.sw || 0) > 0.5 ? 'lever_dn' : 'lever'], o.x, o.y, o.z, { sky: 200 });
     if (!o.on) {
       glowAt(o.x - 0.3, o.y, o.z + 0.9, 9, 0x27b0c0, 90 + Math.sin(G.time * 4) * 30);
@@ -1314,7 +1317,7 @@
     }
   };
 
-  const drawValve = (p, at, o) => {
+  const drawValve = (o, at, p) => {
     const has = p.has.handle || o.on;
     spr(o.on ? at.valve : at.valve0, o.x, o.y, o.z, {
       sky: 160,
@@ -1326,7 +1329,7 @@
     }
   };
 
-  const drawCat = (at, o) => {
+  const drawCat = (o, at) => {
     if (!inView(o.x, o.y - o.z, 30)) return;
     const T = G.time - (o.pet ?? -99),
       up = T > 0.25 && T < 4.6;
@@ -1336,7 +1339,7 @@
       G.part(o.x + 0.1, o.y, o.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 0xffa0b4, { g: -0.02, em: 1, floor: 0 });
   };
 
-  const drawBell = (p, at, o) => {
+  const drawBell = (o, at, p) => {
     if (o.fallen) {
       const s = Math.sin(G.time * 31) * o.sw * 1.6;
       spr(at.bellF, o.x + s / 16, o.y + 0.5, o.z, { sky: 255, flags: 0 });
@@ -1353,7 +1356,8 @@
     }
   };
 
-  const drawFog = (F, o) => {
+  const drawFog = (o) => {
+    const F = G.flags;
     if (!F.bossDead) {
       V.g.fx(11, o.x0 + 1.5, o.y + 0.7, o.z + 1.8, 33, 31, 255, 214, 170, 235, 0, 0, 0, 0, 0, 4, 0.35);
       glowAt(o.x0 + 1.5, o.y + 0.8, o.z + 1.2, 34, 0xffb08a, 90);
@@ -1361,19 +1365,20 @@
     }
   };
 
-  const drawGreatlamp = (at, o) => {
+  const drawGreatlamp = (o, at) => {
+    const [x, y, z] = PL.greatLamp.fire;
     const lit = o.lit || 0,
       q = 1 - 0.72 * (o.calm || 0);
-    spr(at.brazier, 74.5, 46.3, 20.6, { sky: 255 });
+    spr(at.brazier, ...PL.greatLamp.brazier, { sky: 255 });
     if (lit > 0) {
-      light(74.5, 46, 23, 26 * lit, AMB, 1.8 * lit * q);
-      glowAt(74.5, 46, 22.4, 90 * lit, 0xffa94a, 150 * lit * q);
-      glowAt(74.5, 46, 22.2, 40 * lit, 0xfff2bf, 200 * lit * lerp(1, q, 0.5));
+      light(x, y, z + 1, 26 * lit, AMB, 1.8 * lit * q);
+      glowAt(x, y, z + 0.4, 90 * lit, 0xffa94a, 150 * lit * q);
+      glowAt(x, y, z + 0.2, 40 * lit, 0xfff2bf, 200 * lit * lerp(1, q, 0.5));
       for (let i = 0; i < 3 * lit; i++)
         G.part(
-          74.5 + (hash(G.frame, i) - 0.5) * 2.6,
-          46.2,
-          21.6,
+          x + (hash(G.frame, i) - 0.5) * 2.6,
+          y + 0.2,
+          z - 0.4,
           0,
           0,
           3 + hash(G.frame, i, 2) * 4,
@@ -1433,100 +1438,40 @@
     }
   };
 
+  // 仕掛けの種類（objs.js の KINDS）ごとの絵
+  const DRAW = {
+    lamp: drawLamp,
+    post: drawPost,
+    ladder: drawLadder,
+    gate: drawGate,
+    lid: drawLid,
+    lift: drawLift,
+    plank: drawPlank,
+    vine: drawVine,
+    crackwall: drawCrackwall,
+    gear: drawGear,
+    wheel: drawWheel,
+    lever: drawLever,
+    valve: drawValve,
+    cat: drawCat,
+    bell: drawBell,
+    fog: drawFog,
+    greatlamp: drawGreatlamp,
+  };
   const drawObjs = (p) => {
-    const g = V.g,
-      at = V.at.map,
-      F = G.flags;
-    for (const o of G.objs)
-      switch (o.t) {
-        case 'lamp':
-          drawLamp(at, o);
-          break;
-        case 'post':
-          drawPost(at, o);
-          break;
-        case 'ladder':
-          drawLadder(g, o);
-          break;
-        case 'gate':
-          drawGate(p, g, o);
-          break;
-        case 'lid':
-          drawLid(g, o);
-          break;
-        case 'lift':
-          drawLift(g, at, F, o);
-          break;
-        case 'plank':
-          drawPlank(g, at, o);
-          break;
-        // dry creepers over a hole: rust-coloured, and they crackle when something warm comes near
-        case 'vine':
-          drawVine(g, o);
-          break;
-        case 'crackwall':
-          drawCrackwall(g, o);
-          break;
-        case 'gear':
-          drawGear(at, o);
-          break;
-        case 'wheel':
-          drawWheel(at, o);
-          break;
-        case 'lever':
-          drawLever(at, o);
-          break;
-        case 'valve':
-          drawValve(p, at, o);
-          break;
-        case 'cat':
-          drawCat(at, o);
-          break;
-        case 'bell':
-          drawBell(p, at, o);
-          break;
-        case 'fog':
-          drawFog(F, o);
-          break;
-        case 'greatlamp':
-          drawGreatlamp(at, o);
-          break;
-      }
+    const at = V.at.map;
+    for (const o of G.objs) DRAW[o.t]?.(o, at, p);
     drawBarrels(at);
     drawItems(at);
     drawLost();
   };
   // amber light running along the plaza floor from every opened way to the lamp
-  const GP = {
-    s1: [
-      [60.5, 62.7],
-      [60.5, 65.1],
-      [73.4, 65.1],
-    ],
-    s4: [
-      [66.5, 65.1],
-      [66.5, 65.6],
-      [73.4, 65.6],
-    ],
-    s3: [
-      [74.5, 62.2],
-      [74.5, 65.4],
-    ],
-    s2: [
-      [80.9, 65.7],
-      [75.6, 65.7],
-    ],
-    s5: [
-      [60, 66.2],
-      [73.6, 66.2],
-    ],
-  };
   const drawGrooves = () => {
-    if (!inView(67, 65.4, 160)) return;
+    if (!inView(...PL.groovesMid, 160)) return;
     for (const k in G.grooves) {
       const u = G.grooves[k];
       if (u <= 0) continue;
-      const P = GP[k];
+      const P = PL.grooves[k];
       let tot = 0;
       for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
       let left = tot * smooth(0, 1, u),
@@ -1850,8 +1795,8 @@
   const drawWaves = (g) => {
     for (const w of G.waves || []) {
       const R = w.r * 16,
-        dx = 74.5 - w.x,
-        dy = 45.5 - w.y,
+        dx = PL.greatLamp.x - w.x,
+        dy = PL.greatLamp.y - w.y,
         ga = Math.atan2(dy, dx);
       let gw = 0;
       if (w.r > Math.hypot(dx, dy) - 1)
@@ -2076,12 +2021,13 @@
 
   const drawOrb = () => {
     if (G.orb) {
-      const o = G.orb;
+      const o = G.orb,
+        to = PL.greatLamp.orb;
       o.t += V.dt;
       const k = smooth(1.4, 5, o.t),
-        x = lerp(o.x, 74.5, k),
-        y = lerp(o.y, 46.4, k),
-        z = lerp(o.z, 24.4, k) + Math.sin(o.t * 2) * 0.2;
+        x = lerp(o.x, to[0], k),
+        y = lerp(o.y, to[1], k),
+        z = lerp(o.z, to[2], k) + Math.sin(o.t * 2) * 0.2;
       if (!G.ended) {
         glowAt(x, y, z, 40, 0xec8a32, 150);
         glowAt(x, y, z, 16, 0xfff2bf, 240);
@@ -2125,7 +2071,7 @@
           Math.abs(q.z - p.z) < 2.5 &&
           d < (q.on ? 3.4 : 2.7) &&
           !G.foes.some((f) => f.st === 'bait' && !f.dead && Math.hypot(f.x - q.x, f.y - q.y) < 2.4),
-        stay = p.has.mirror && q.z < -19 && q.x < 32;
+        stay = p.has.mirror && Z.inBox(q, PL.mirrorRoom);
       if (near && !q.on && !(q.mk > 0.35)) G.sfx('memo', q.x, q.y, q.z, V.memN++);
       q.on = near ? 1 : 0;
       q.mk = damp(q.mk || 0, near || stay ? 1 : 0, near || stay ? 7 : 0.9, dt);
@@ -2276,22 +2222,9 @@
     moths();
     birds(p, dt);
   };
-  const WIN = {
-    f1: [
-      [69, 40, 3.4, 0],
-      [80, 40, 3.4, 0],
-    ],
-    f2: [[69, 40, 9.2, 6]],
-    f3: [[75, 40, 15.4, 12]],
-    shaft: [
-      [93, 24, 1.4, -4.5],
-      [98, 24, 1.4, -4.5],
-    ],
-    cist: [[94.2, 36, -7, -9]],
-  };
   const windowLight = () => {
     // sunlight falling through openings
-    const wl = G.region && WIN[G.region.name];
+    const wl = G.region && PL.windows[G.region.name];
     if (wl)
       for (const [x, y, z, f] of wl) {
         const s0 = y - z,
@@ -2309,20 +2242,21 @@
   };
 
   const gateLight = () => {
+    const at = PL.greatGate;
     if (G.region && G.region.name === 'f1' && G.ob.great.k > 0.03) {
       V.gt = G.ob.great.k < 1 ? 0 : (V.gt ?? 99) + V.dt;
       const k = Math.min(1, G.ob.great.k * 1.15) * lerp(1, 0.55, smooth(3, 10, V.gt)),
         w = 74 * Math.min(1, G.ob.great.k * 1.15);
-      V.g.fx(7, 76.4, 56.4, 0.07, w, -92, 255, 160, 112, 105 * k, 0.44, 0, 0, 0, 1, 1.3, 1);
-      V.g.fx(7, 76.6, 55.6, 0.09, w * 0.5, -112, 255, 206, 160, 62 * k, 0.5, 0, 0, 0, 1, 1.5, 1);
-      light(74.8, 59.6, 1.6, 9, [1, 0.6, 0.4], 0.85 * k);
-      light(77, 54.6, 1.2, 7, [1, 0.56, 0.42], 0.7 * k);
+      V.g.fx(7, ...at.beams[0], w, -92, 255, 160, 112, 105 * k, 0.44, 0, 0, 0, 1, 1.3, 1);
+      V.g.fx(7, ...at.beams[1], w * 0.5, -112, 255, 206, 160, 62 * k, 0.5, 0, 0, 0, 1, 1.5, 1);
+      light(...at.lights[0], 9, [1, 0.6, 0.4], 0.85 * k);
+      light(...at.lights[1], 7, [1, 0.56, 0.42], 0.7 * k);
       if (G.frame % 4 === 0) {
         const q = hash(G.frame, 1) * 9;
         G.part(
-          73 + q * 0.55 + hash(G.frame, 3) * 3,
-          60.5 - q,
-          0.3 + hash(G.frame, 2) * 2.6,
+          at.motes[0] + q * 0.55 + hash(G.frame, 3) * 3,
+          at.motes[1] - q,
+          at.motes[2] + hash(G.frame, 2) * 2.6,
           0.25,
           -0.35,
           0.12,
@@ -2336,16 +2270,15 @@
   };
 
   const wellLight = () => {
+    const at = PL.well;
     if (G.region && G.region.name === 'cave' && G.ob.welllid.k > 0.2) {
       const q = G.player,
-        veiled = !G.slice && Math.abs(q.x - 82.5) < 2.4 && q.y < 66.9 && q.y > 54,
+        veiled = !G.slice && Z.inBox(q, at.behind),
         k = G.ob.welllid.k * (G.slice ? 0.55 : 1),
         kb = k * (V.beam = damp(V.beam ?? 1, veiled ? 0.22 : 1, 5, V.dt));
       /* whoever stands behind the shaft of light is still to be seen */ V.g.fx(
         7,
-        82.5,
-        67.2,
-        -6,
+        ...at.beam,
         25,
         100,
         255,
@@ -2360,14 +2293,14 @@
         0,
         1,
       );
-      V.g.fx(7, 82.4, 67.2, -6, 12, 100, 255, 224, 170, 200 * kb, 0, 0, 0, 0, 0, 0, 1);
-      V.g.fx(1, 82.5, 66.5, -11.96, 34, 26, 255, 206, 140, 190 * k, 0, 0, 0, 0, 1, 1.4, 1);
-      light(82.5, 66.6, -10.8, 7.5, [1, 0.74, 0.46], 1.5 * k);
+      V.g.fx(7, ...at.core, 12, 100, 255, 224, 170, 200 * kb, 0, 0, 0, 0, 0, 0, 1);
+      V.g.fx(1, ...at.spot, 34, 26, 255, 206, 140, 190 * k, 0, 0, 0, 0, 1, 1.4, 1);
+      light(...at.light, 7.5, [1, 0.74, 0.46], 1.5 * k);
       if (G.frame % 8 === 0)
         G.part(
-          82.5 + (hash(G.frame, 1) - 0.5) * 2.4,
-          66.4,
-          -11.5 + hash(G.frame, 2) * 6,
+          at.motes[0] + (hash(G.frame, 1) - 0.5) * 2.4,
+          at.motes[1],
+          at.motes[2] + hash(G.frame, 2) * 6,
           0,
           0,
           0.15,
@@ -2380,36 +2313,49 @@
   };
 
   const poolLight = () => {
+    const at = PL.pool;
     if (G.region && G.region.name === 'cave' && G.ob.pool.k > 0.1) {
       const k = Math.min(1, G.ob.pool.k * 1.3);
-      for (const [x, w, a] of [
-        [27.5, 24, 235],
-        [27.2, 11, 200],
+      for (const [b, w, a] of [
+        [at.beams[0], 24, 235],
+        [at.beams[1], 11, 200],
       ])
-        V.g.fx(7, x, 65.4, -0.2, w, 62, 255, 196, 124, a * k, 0, 0, 0, 0, 0, 0, 1);
-      V.g.fx(1, 27.5, 66.6, -1.46, 34, 22, 255, 206, 140, 180 * k, 0, 0, 0, 0, 1, 1.4, 1);
-      light(27.5, 65.6, 0.2, 8, [1, 0.74, 0.46], 1.5 * k);
-      light(27.5, 61.5, 2.6, 6, [1, 0.74, 0.46], 1.2 * k);
+        V.g.fx(7, ...b, w, 62, 255, 196, 124, a * k, 0, 0, 0, 0, 0, 0, 1);
+      V.g.fx(1, ...at.spot, 34, 22, 255, 206, 140, 180 * k, 0, 0, 0, 0, 1, 1.4, 1);
+      light(...at.lights[0], 8, [1, 0.74, 0.46], 1.5 * k);
+      light(...at.lights[1], 6, [1, 0.74, 0.46], 1.2 * k);
       if (G.frame % 8 === 0)
-        G.part(27.5 + (hash(G.frame, 1) - 0.5) * 2.4, 65, -1.2 + hash(G.frame, 2) * 4, 0, 0, 0.15, 2.4, 1, 0xffe0b0, {
-          g: 0,
-          em: 1,
-          floor: 0,
-          sway: 0.8,
-        });
+        G.part(
+          at.motes[0] + (hash(G.frame, 1) - 0.5) * 2.4,
+          at.motes[1],
+          at.motes[2] + hash(G.frame, 2) * 4,
+          0,
+          0,
+          0.15,
+          2.4,
+          1,
+          0xffe0b0,
+          {
+            g: 0,
+            em: 1,
+            floor: 0,
+            sway: 0.8,
+          },
+        );
     }
   };
 
   const gush = () => {
+    const at = PL.pool;
     if (G.gush > 0.02) {
       const q = G.gush;
-      V.g.fx(9, 27.5, 66.05, -0.45, 24, 17, 120, 205, 215, 235 * q, 3, 0, 0, 0, 0, 1, 0.1);
+      V.g.fx(9, ...at.sheet, 24, 17, 120, 205, 215, 235 * q, 3, 0, 0, 0, 0, 1, 0.1);
       for (const dx of [-1, 0, 1])
         V.g.fx(
           8,
-          27.5 + dx,
-          66.5,
-          -1.2,
+          at.foam[0] + dx,
+          at.foam[1],
+          at.foam[2],
           15,
           9,
           205,
@@ -2513,11 +2459,12 @@
     if (G.region || p.dead) return false;
     const on = V.region === OVER,
       m = on ? 0.9 : 0;
-    if (p.z > 3.4 && p.z < 5.6) return p.x > 88.9 - m && p.x < 99.6 + m && p.y > 73.6 - m && p.y < 80.2 + m;
-    /* the pit with the stream */ if (p.z > 2.7) return false;
+    const o = PL.overhead,
+      [x0, x1, y0, y1] = o.plaza;
+    if (p.z > o.pit[4] && p.z < o.pit[5]) return Z.inBox(p, o.pit, m);
+    if (p.z > o.below) return false;
     return (
-      (p.x > 59.4 - m && p.x < 89.2 + m && p.y > 66.9 - m * 1.6 && p.y < 80.4 + m) ||
-      (p.x > 53.4 - m && p.x < 60.4 && p.y > 65.7 && p.y < 70.6)
+      Z.inBox(p, [x0, x1, y0 - m * 0.6, y1], m) || Z.inBox(p, [o.stairs[0] - m, o.stairs[1], o.stairs[2], o.stairs[3]])
     );
   };
   const overClip = () => {
@@ -2527,12 +2474,12 @@
       cut = new Uint8Array(W * H),
       enc = (z) => Math.floor(z * 4 + 128 + 1e-3),
       at = (i) => G.geo.cols[i].some((s) => !s.dyn && !s.ghost && s.a < 2 && s.b > 6);
-    G.geo.each(50, 75, 99, 79, (x, y, c, i) => {
+    G.geo.each(...PL.overhead.bridgeTiles, (x, y, c, i) => {
       cut[i] = at(i) ? 2 : 1;
       a[i * 4] = enc(c.some((s) => !s.dyn && s.b > 2.5 && s.b < 6.5) ? 6.75 : 2.5);
     }); // the small house under it stays whole
-    G.geo.each(55, 66, 57, 74, (x, y, c, i) => {
-      cut[i] = at(i) || (y < 75 && y > 69) ? 2 : 1;
+    G.geo.each(...PL.overhead.stairTiles, (x, y, c, i) => {
+      cut[i] = at(i) || (y < PL.overhead.stairWall[1] && y > PL.overhead.stairWall[0]) ? 2 : 1;
       a[i * 4] = enc(2.5);
     });
     for (let i = W; i < W * H - W; i++)
@@ -2580,11 +2527,7 @@
     for (const n of ['fallcave', 'cist', 'shaft', 'grave'])
       if (!G.seen['r_' + n]) for (const i of geo.regByName[n].cells.keys()) a[i * 4 + 1] = 0;
     /* rooms he has not found yet stay earth */ if (high)
-      for (const [x0, y0, x1, y1, top] of [
-        [61, 34, 87, 61],
-        [36, 58, 47, 64],
-        [82, 74, 86, 78, 4.6],
-      ])
+      for (const [x0, y0, x1, y1, top] of PL.closedHouses)
         for (let y = y0; y <= y1; y++) {
           const j = (y * G.L.W + x0) * 4;
           if (top) for (let x = 0; x <= x1 - x0; x++) a[j + x * 4] = Math.max(e, Math.floor(top * 4 + 128));
@@ -2740,10 +2683,12 @@
   // 谷の手前の岸。骨と葦が、下の崖の前を通る。歩ける所は隠さない
   const nearBank = (p, g, vw, vh, dt) => {
     {
-      const want = G.zone === 'canyon' && !G.dead && !(p.y > 96 && Math.abs(p.x - 46.5) < 11) ? 1 : 0;
+      const mouth = PL.graveMouth;
+      const want =
+        G.zone === 'canyon' && !G.dead && !(p.y > mouth.clear.y && Math.abs(p.x - mouth.x) < mouth.clear.half) ? 1 : 0;
       V.near = V.jumped ? want : damp(V.near || 0, want, 2.4, dt);
       const bot = V.y0 + vh,
-        top = Math.max(bot - 92, 1824) + (1 - V.near) * 130;
+        top = Math.max(bot - 92, PL.nearBank * 16) + (1 - V.near) * 130;
       if (V.near > 0.03 && top < bot - 6) {
         const q = V.x0 * 0.4,
           z = -10;
@@ -2958,7 +2903,11 @@
       py: ly,
       deep: (V.deep = damp(
         V.deep || 0,
-        lz < -12.4 && !p.dead && (G.region ? G.region.name === 'grave' : ly > 98.8 && Math.abs(lx - 46.5) < 7.4)
+        lz < PL.graveMouth.z &&
+          !p.dead &&
+          (G.region
+            ? G.region.name === 'grave'
+            : ly > PL.graveMouth.brink && Math.abs(lx - PL.graveMouth.x) < PL.graveMouth.half)
           ? Math.max(-9, lz + 12.2)
           : 0,
         5,

@@ -59,6 +59,7 @@ npm run format  # 書式を整える
 | 場所 | 内容 |
 |---|---|
 | `js/level.js` `js/level_content.js` | 地形、敵と物の配置 |
+| `js/places.js` | ルール・描画・場面が使う、ステージの中の決まった場所 |
 | `js/sim.js` `js/objs.js` | 主人公の動き、仕掛け |
 | `js/foes.js` `js/boss.js` | 敵、ボス |
 | `js/memory.js` `js/folk.js` | 町の記憶の場面 |

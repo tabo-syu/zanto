@@ -3,6 +3,7 @@
 (() => {
   const { clamp, lerp, sat, angDiff, rnd, smooth } = Z;
   const G = Z.G;
+  const PL = Z.PLACES;
   const T = (Z.FT = {
     soldier: { hp: 62, r: 0.33, h: 1.55, spd: 3.5, see: 7.6, poise: 1, mass: 1, gain: 42 },
     shield: { hp: 84, r: 0.42, h: 1.6, spd: 2.7, see: 7.2, poise: 2, mass: 1.5, gain: 70 },
@@ -48,7 +49,52 @@
     moth: [{ k: 0, wind: 0.47, hit: 0.42, rec: 0.6, dmg: 11, dive: 1, push: 3, range: 3.2 }],
   });
   A.follow = 0.5; // how often the second blow comes although the first one landed (1 = as often as after a miss)
-  const HUSK = { soldier: 1, shield: 1, archer: 1, thrower: 1 }; // these take one with a lantern on his neck for one of their own
+  // 種類ごとの、強さ以外の違い。書いていない項目は BASE の値になる（絵の違いは view.js の LOOK）
+  const PINK = [0xff6a9c, 0xe0256e, 0x4a3a5c, 0xffd3de],
+    STONE = [0x8c87a4, 0x6b6686, 0xffffff];
+  const BASE = {
+    husk: 0, // these take one with a lantern on his neck for one of their own
+    seeZ: 4.5, // 高さの違いがこれより大きい相手には気づかない
+    keep: 19, // 持ち場からこれより離れると帰る
+    turn: 6.5, // 構えている間に向きを変える速さ
+    hold: 2.3, // 順番を待つ間の間合い
+    rush: 1.68, // 走る相手を追う時の速さの倍率
+    second: 0, // 1 撃目に続けて 2 撃目を出しやすいか
+    rest: () => 0.4 + rnd(0.8), // 攻撃の後の休み
+    afterStun: () => 0.1 + rnd(0.35),
+    ph: 2.9, // 歩く足の速さ
+    stride: 1.1, // 足音の間隔
+    foot: 'fstep',
+    swing: 'eswing',
+    blood: PINK,
+    shards: [0xff6a9c, 0xffd3de, 0x4a3a5c, 0x8d7894],
+    die: 'kill',
+    beaten: null, // 倒した時に出す言葉
+  };
+  const KIND = {
+    soldier: { husk: 1, second: 0.38 },
+    shield: { husk: 1, hold: 2.5, rush: 1.95, afterStun: () => 0.15 },
+    archer: { husk: 1, seeZ: 9, rest: (f) => (f.d.big ? 1.1 : 1.3 + rnd(0.8)) },
+    thrower: { husk: 1, seeZ: 9, rest: () => 1.2 + rnd(0.9) },
+    watch: { hold: 3.3, second: 0.72, rest: () => 0.35 + rnd(0.6), die: 'killBig', beaten: '夜番を倒した' },
+    moth: {},
+    angler: { rest: () => 0.5 + rnd(0.8) },
+    golem: {
+      keep: 14,
+      turn: 2.6,
+      rest: (f) => (f.armor ? 0.6 : 0.3) + rnd(0.45),
+      ph: 1.7,
+      stride: 1.5,
+      foot: 'stomp',
+      swing: 'golemSwing',
+      blood: STONE,
+      shards: [0x8c87a4, 0x6b6686, 0xff6a9c],
+      die: 'killBig',
+      beaten: '偽りの灯籠を砕いた',
+    },
+    boss: {},
+  };
+  for (const k in KIND) KIND[k] = { ...BASE, ...KIND[k] };
   let uid = 1;
   class Foe {
     constructor(d) {
@@ -115,6 +161,9 @@
         this.h0 = d.z;
       }
     }
+    get kind() {
+      return KIND[this.type];
+    }
     set(s) {
       this.st = s;
       this.t = 0;
@@ -149,12 +198,12 @@
     }
     spot() {
       const p = G.player;
-      if (p.dead || (p.mask && !this.alert && HUSK[this.type])) return false;
+      if (p.dead || (p.mask && !this.alert && this.kind.husk)) return false;
       const dx = p.x - this.x,
         dy = p.y - this.y,
         d = Math.hypot(dx, dy);
       const R = this.d.range ? Math.max(this.see0(), this.d.range) : this.see0();
-      if (d > R || Math.abs(p.z - this.z) > (this.type === 'archer' || this.type === 'thrower' ? 9 : 4.5)) return false;
+      if (d > R || Math.abs(p.z - this.z) > this.kind.seeZ) return false;
       if (
         !this.alert &&
         G.region &&
@@ -216,14 +265,15 @@
           life: 0.12,
         });
       G.sfx(o.big ? 'hitH' : o.kind === 'shot' ? 'hitS' : 'hit', this.x, this.y, this.z);
-      G.burst(
-        hx,
-        hy,
-        hz,
-        o.big ? 16 : 9,
-        this.type === 'golem' ? [0x8c87a4, 0x6b6686, 0xffffff] : [0xff6a9c, 0xe0256e, 0x4a3a5c, 0xffd3de],
-        { sp: o.big ? 8 : 6, up: 3, life: 0.45, dir, spread: 1.5, em: 1, size: undefined },
-      );
+      G.burst(hx, hy, hz, o.big ? 16 : 9, this.kind.blood, {
+        sp: o.big ? 8 : 6,
+        up: 3,
+        life: 0.45,
+        dir,
+        spread: 1.5,
+        em: 1,
+        size: undefined,
+      });
     }
 
     // 盾で受けるか。正面から来て、盾を構えている時だけ
@@ -440,17 +490,10 @@
       }
       this.kd = dir;
       G.stats.kills++;
-      const g = this.type === 'boss' ? 4000 : this.gain;
+      const g = this.type === 'boss' ? T.boss.gain : this.gain;
       G.gain(g, this.x, this.y, this.z + 0.8);
-      G.sfx(this.type === 'golem' || this.type === 'watch' ? 'killBig' : 'kill', this.x, this.y, this.z);
-      G.burst(
-        this.x,
-        this.y,
-        this.z + 0.9,
-        this.fly ? 8 : 22,
-        this.type === 'golem' ? [0x8c87a4, 0x6b6686, 0xff6a9c] : [0xff6a9c, 0xffd3de, 0x4a3a5c, 0x8d7894],
-        { sp: 5, up: 5, life: 0.9, size: 2 },
-      );
+      G.sfx(this.kind.die, this.x, this.y, this.z);
+      G.burst(this.x, this.y, this.z + 0.9, this.fly ? 8 : 22, this.kind.shards, { sp: 5, up: 5, life: 0.9, size: 2 });
       if (!this.fly)
         for (let i = 0; i < 7; i++)
           G.part(
@@ -472,8 +515,7 @@
           G.freeze(0.14);
           G.quake(6, 0.45);
         }
-        if (this.type === 'golem' || this.type === 'watch')
-          G.pop(this.type === 'golem' ? '偽りの灯籠を砕いた' : '夜番を倒した', '+' + g, 'spark');
+        if (this.kind.beaten) G.pop(this.kind.beaten, '+' + g, 'spark');
         G.save();
       }
       if (o && o.plunge) G.stats.plunge = (G.stats.plunge || 0) + 1;
@@ -556,7 +598,7 @@
     // まだ気づいていない。立っているか、決まった道を回る
     inIdle(p, d, a, dz, dt) {
       this.walk(0, 0, 0, dt);
-      const stare = p.mask && d < 2.6 && Math.abs(dz) < 1 && HUSK[this.type],
+      const stare = p.mask && d < 2.6 && Math.abs(dz) < 1 && this.kind.husk,
         P = this.d.patrol;
       if (stare)
         this.turn(
@@ -761,7 +803,7 @@
       if (this.kn <= 0) this.walk(0, 0, 0, dt);
       if (this.t > (this.stunL || 0.3)) {
         this.set('chase');
-        this.cd = this.type === 'shield' ? 0.15 : 0.1 + rnd(0.35);
+        this.cd = this.kind.afterStun();
       }
     }
 
@@ -803,12 +845,12 @@
       const sp = Math.hypot(this.vx, this.vy);
       const mvT = this.kn > 0 || this.inAtk ? 0 : sat(sp / 2.2);
       this.mv = lerp(this.mv, mvT, 1 - Math.exp(-14 * dt));
-      this.ph += sp * dt * (this.type === 'golem' ? 1.7 : 2.9);
+      this.ph += sp * dt * this.kind.ph;
       if (this.mv > 0.5 && this.alert) {
         this.sd = (this.sd || 0) + sp * dt;
-        if (this.sd > (this.type === 'golem' ? 1.5 : 1.1)) {
+        if (this.sd > this.kind.stride) {
           this.sd = 0;
-          G.sfx(this.type === 'golem' ? 'stomp' : 'fstep', this.x, this.y, this.z);
+          G.sfx(this.kind.foot, this.x, this.y, this.z);
           if (this.type === 'golem') G.quake(clamp(3 - d * 0.3, 0, 2), 0.12);
         }
       }
@@ -819,8 +861,8 @@
       if (this.alert && !this.inAtk && this.st !== 'return') {
         this.lostT = this.spot() || (d < 4 && Math.abs(dz) < 1.5) ? 0 : (this.lostT || 0) + dt;
         const hd = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
-        if (p.dead || this.lostT > 5.5 || hd > (this.type === 'golem' ? 14 : 19)) {
-          if (this.type === 'golem' && hd <= 14 && !p.dead) this.lostT = 0;
+        if (p.dead || this.lostT > 5.5 || hd > this.kind.keep) {
+          if (this.type === 'golem' && hd <= this.kind.keep && !p.dead) this.lostT = 0;
           else {
             this.free();
             this.set('return');
@@ -862,8 +904,8 @@
           this.stunL = 0.8;
         }
       }
-      if (this.z < -22 || G.deepWater(this.x, this.y, this.z) !== null) {
-        if (this.z > -22) {
+      if (this.z < PL.bottom || G.deepWater(this.x, this.y, this.z) !== null) {
+        if (this.z > PL.bottom) {
           G.sfx('splash', this.x, this.y, this.z);
         }
         this.kill(this.dir, {});
@@ -1038,7 +1080,7 @@
         d < R &&
         d > 2.2 &&
         this.cd <= 0 &&
-        !(this.d.roll && p.y > 43.5 && d > 4)
+        !(this.d.roll && p.y > PL.rollers.roller[2] && d > 4)
       ) {
         this.begin({ k: 0, wind: 0.68, hit: 0.14, rec: 0.6, dmg: 28, lob: 1 });
         return;
@@ -1118,7 +1160,7 @@
 
     // 間合いを取って回るか、詰める
     circle(p, d, a, TT, same, los, ty, dt) {
-      const hold = ty === 'watch' ? 3.3 : ty === 'shield' ? 2.5 : 2.3;
+      const hold = this.kind.hold;
       const flow = G.flowAt(this);
       if (!same && flow > 60) {
         this.walk(0, 0, 0, dt);
@@ -1133,11 +1175,7 @@
         this.walk(vx / q, vy / q, TT.spd * 0.55, dt);
         this.turn(a, 7, dt);
       } else
-        this.toPlayer(
-          TT.spd * (d > 3.2 && Math.hypot(p.vx, p.vy) > 4.5 ? (ty === 'shield' ? 1.95 : 1.68) : d > 4.5 ? 1.25 : 1),
-          dt,
-          d,
-        );
+        this.toPlayer(TT.spd * (d > 3.2 && Math.hypot(p.vx, p.vy) > 4.5 ? this.kind.rush : d > 4.5 ? 1.25 : 1), dt, d);
     }
 
     chaseMelee(p, d, a, TT, same, los, ty, dt) {
@@ -1270,7 +1308,7 @@
       if (k.shoot) this.fire(k, p, d);
       else if (k.lob) this.lob(k, p);
       else {
-        G.sfx(this.type === 'golem' ? 'golemSwing' : 'eswing', this.x, this.y, this.z);
+        G.sfx(this.kind.swing, this.x, this.y, this.z);
         if (k.leap) {
           this.air = 1;
           this.fz = this.z;
@@ -1291,7 +1329,7 @@
     windUp(p, d, a, k, dt) {
       const u = this.t / this.wt;
       this.walk(0, 0, 0, dt);
-      if (u < 0.7) this.turn(a, this.type === 'golem' ? 2.6 : k.shoot ? 5 : 6.5, dt);
+      if (u < 0.7) this.turn(a, k.shoot ? 5 : this.kind.turn, dt);
       if ((k.shoot || k.lob ? u > 0.74 : this.wt - this.t < 0.24) && !this.gl) {
         this.gl = 1;
         G.sfx(k.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
@@ -1389,7 +1427,7 @@
     recover(d, k, dt) {
       // recovery
       this.walk(0, 0, 0, dt);
-      const ch = (this.type === 'soldier' ? 0.38 : this.type === 'watch' ? 0.72 : 0) * (this.hitDone ? A.follow : 1);
+      const ch = this.kind.second * (this.hitDone ? A.follow : 1);
       if (k.k === 0 && this.t > 0.1 && !this.chain && rnd() < ch * dt * 14 && d < 3.2) {
         this.chain = 1;
         this.begin(A[this.type][1]);
@@ -1398,20 +1436,7 @@
       if (this.t >= k.rec) {
         this.free();
         this.set('chase');
-        this.cd =
-          this.type === 'archer'
-            ? this.d.big
-              ? 1.1
-              : 1.3 + rnd(0.8)
-            : this.type === 'thrower'
-              ? 1.2 + rnd(0.9)
-              : this.type === 'watch'
-                ? 0.35 + rnd(0.6)
-                : this.type === 'golem'
-                  ? (this.armor ? 0.6 : 0.3) + rnd(0.45)
-                  : this.type === 'angler'
-                    ? 0.5 + rnd(0.8)
-                    : 0.4 + rnd(0.8);
+        this.cd = this.kind.rest(this);
       }
     }
 

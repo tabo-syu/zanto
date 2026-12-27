@@ -2,6 +2,7 @@
 // Boot, sizing, the loop, saving, sound placement and the ending.
 (() => {
   const { G, V, UI, In, clamp, lerp, sat, smooth, easeIO } = Z;
+  const PL = Z.PLACES;
   const $ = (i) => document.getElementById(i);
   const KEY = 'zanto.save.v1',
     OPT = 'zanto.opt.v1';
@@ -275,18 +276,7 @@
     land();
     In.press = {};
   };
-  const PATH = [
-    [74.5, 26],
-    [74.5, 47],
-    [74.5, 63],
-    [57, 60],
-    [33, 57],
-    [37, 80],
-    [70, 92],
-    [108, 88],
-    [112, 70],
-    [92, 58],
-  ];
+  const PATH = PL.titlePath;
   const cat = (a, b, c, d, t) =>
     0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   const titleCam = () => {
@@ -309,12 +299,12 @@
     G.ended = 1;
     G.lock = 1;
     G.endS = { t: 0, n: 0 };
-    G.player.dir = Math.atan2(45.5 - G.player.y, 74.5 - G.player.x);
+    G.player.dir = Math.atan2(PL.greatLamp.y - G.player.y, PL.greatLamp.x - G.player.x);
     G.player.set('idle');
     G.sfx('ending');
-    G.camTo = { x: 74.5, y: 47, z: 20.5, k: 1.35 };
+    G.camTo = PL.greatLamp.look;
   };
-  const PX = { x0: 5, s0: -7, w: 130, h: 118, k: 0.5 };
+  const PX = { ...PL.picture, k: 0.5 };
   const capture = (e) => {
     // a few tiles per frame, assembled at half size
     if (!e.cv) {
@@ -363,24 +353,26 @@
   };
   // 思い出をすべて見つけていれば、最後の場面を見せる
   const epilogue = (e, gl, dt) => {
+    const at = PL.greatLamp.epilogue;
     const all = G.memN();
     if (all[0] >= all[1] && e.t > 3.4 && !e.ep) {
       const p = G.player;
       if (!G.memo) {
-        G.memo = { m: Z.EPILOGUE, o: { x: 74.5, y: 48.2, z: 18 }, t: 0, end: 11.4, note: 0, cam: 9 };
+        G.memo = { m: Z.EPILOGUE, o: PL.greatLamp.front, t: 0, end: 11.4, note: 0, cam: 9 };
       }
       const M = G.memo;
       M.t += dt;
       gl.calm = smooth(0, 1.6, M.t) * (1 - smooth(M.end - 1, M.end, M.t));
       e.t = 3.41;
       V.white = 0;
-      if (M.t * 1.7 > M.note && M.note < 16) G.sfx('memo', 74.5, 48, 18, M.note++);
-      G.camTo = { x: 75.4, y: lerp(53, 50.4, smooth(0, 4, M.t)), z: 18.4, k: 0.44 };
+      if (M.t * 1.7 > M.note && M.note < 16)
+        G.sfx('memo', PL.greatLamp.front.x, PL.greatLamp.front.y, PL.greatLamp.front.z, M.note++);
+      G.camTo = { ...at, y: lerp(at.from, at.y, smooth(0, 4, M.t)) };
       p.dir = lerp(-Math.PI / 2, 0.7, smooth(2.6, 3.4, M.t));
       if (M.t > M.end) {
         G.memo = null;
         e.ep = 1;
-        G.camTo = { x: 74.5, y: 47, z: 20.5, k: 1.35 };
+        G.camTo = PL.greatLamp.look;
       }
     }
   };
@@ -475,8 +467,8 @@
     const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
       z0 = W / (V.baseW * PX.k) / Math.max(1, V.cam.zoom),
       z = Math.exp(lerp(Math.log(z0), Math.log(fit), u));
-    const lx = (74.5 - PX.x0) * 16 * PX.k,
-      ly = (47 - 20.5 - PX.s0) * 16 * PX.k;
+    const lx = (PL.greatLamp.look.x - PX.x0) * 16 * PX.k,
+      ly = (PL.greatLamp.look.y - PL.greatLamp.look.z - PX.s0) * 16 * PX.k;
     const off = W > H * 1.2 ? Math.min(W * 0.15, (W - e.cv.width * fit) / 2 - 8) : 0,
       fx = lerp(lx, e.cv.width / 2, u) + (off * u) / z,
       fy = lerp(
@@ -574,7 +566,7 @@
       G.panT = G.panT + dt;
       const t = G.panT;
       G.lock = 1;
-      G.camTo = t < 4.2 ? { x: 74.5, y: 58, z: lerp(2, 20, easeIO(sat(t / 2.6))), k: 1.15 } : null;
+      G.camTo = t < 4.2 ? { ...PL.towerPan, z: lerp(PL.towerPan.z0, PL.towerPan.z1, easeIO(sat(t / 2.6))) } : null;
       if (t > 5) {
         G.panTower = 0;
         G.panT = 0;

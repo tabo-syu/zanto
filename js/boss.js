@@ -3,9 +3,11 @@
 (() => {
   const { clamp, lerp, angDiff, TAU, rnd, smooth, easeOut, easeIn, col, glow, half, hash, ball, RAMPS, PUP, Rig } = Z;
   const G = Z.G;
-  const CX = 74.5,
-    CY = 45.5,
-    FL = 18,
+  const PL = Z.PLACES,
+    AR = PL.arena;
+  const CX = PL.greatLamp.x,
+    CY = PL.greatLamp.y,
+    FL = PL.greatLamp.z,
     NK = 9;
 
   Z.bossInit = (f) => {
@@ -32,8 +34,7 @@
     f.wing = 0;
     f.guard = 0;
     f.dir = Math.PI;
-    f.x = 63.9;
-    f.y = 50.5;
+    [f.x, f.y] = AR.rim.start;
     f.jump = 0;
     f.trail = 0;
     f.once = 1;
@@ -50,8 +51,8 @@
     G.boss = f;
     f.st = 'intro';
     f.t = 0;
-    f.x = CX - 0.6;
-    f.y = 39.5;
+    f.x = AR.bird.x;
+    f.y = AR.bird.y;
     f.z = FL;
     f.dir = 0.8;
     for (const q of f.feet) {
@@ -59,7 +60,7 @@
       q.y = f.y;
       q.t = 1;
     }
-    G.camTo = { x: CX, y: 39.8, z: FL + 1.6, k: 0.44 };
+    G.camTo = AR.intro;
     G.sfx('bossIntro', f.x, f.y, f.z);
     G.play(
       3.1,
@@ -221,10 +222,10 @@
     perch(f, s, dt) {
       const p = G.player;
       // watches from the rim long before you meet
-      f.x = 64.1;
-      f.y = clamp(p.y - p.z + 17, 44, 55);
+      f.x = AR.rim.x;
+      f.y = clamp(p.y - p.z + 17, AR.rim.y0, AR.rim.y1);
       f.dir = Math.PI;
-      const near = p.x > 40 && p.x < 62;
+      const near = p.x > AR.rimSeenFrom[0] && p.x < AR.rimSeenFrom[1];
       f.head = near
         ? [f.x - 2.2, f.y + Math.sin(G.time * 0.8) * 0.3, FL + 2.0 + Math.sin(G.time * 1.3) * 0.2]
         : [f.x - 0.6, f.y + Math.sin(G.time * 0.5), FL + 4.2];
@@ -447,8 +448,8 @@
         const u = (f.t - W - U) / HANG;
         if (u < 0.72) {
           const k = 1 - Math.exp(-9 * dt);
-          f.x = lerp(f.x, clamp(p.x + p.vx * 0.1, 64.6, 84.4), k);
-          f.y = lerp(f.y, clamp(p.y + p.vy * 0.1, 36.6, 55), k);
+          f.x = lerp(f.x, clamp(p.x + p.vx * 0.1, AR.leapAim[0], AR.leapAim[1]), k);
+          f.y = lerp(f.y, clamp(p.y + p.vy * 0.1, AR.leapAim[2], AR.leapAim[3]), k);
         }
         G.tele.push({ k: 'disc', x: f.x, y: f.y, z: FL, r: 2.3, u });
       } else if (f.t < W + U + HANG + D) {
@@ -665,8 +666,8 @@
         if (f.t > W + f.sub * g) {
           const q = rnd() * TAU,
             r = f.sub ? 1.1 + rnd(1.1) : 0;
-          let tx = clamp(p.x + p.vx * 0.4 + Math.cos(q) * r, 64.6, 84.4),
-            ty = clamp(p.y + p.vy * 0.4 + Math.sin(q) * r, 36.6, 55.4);
+          let tx = clamp(p.x + p.vx * 0.4 + Math.cos(q) * r, AR.spitAim[0], AR.spitAim[1]),
+            ty = clamp(p.y + p.vy * 0.4 + Math.sin(q) * r, AR.spitAim[2], AR.spitAim[3]);
           const l = Math.hypot(tx - CX, ty - CY);
           if (l < 2.5) {
             tx = CX + ((tx - CX) / (l || 1)) * 2.5;
@@ -803,8 +804,8 @@
         e.y += (f.vy * dt) / n;
         if (G.geo.collide(e)) wall = 1;
       }
-      const cx = clamp(e.x, 64.2, 84.8),
-        cy = clamp(e.y, 36.2, 55.8);
+      const cx = clamp(e.x, AR.walk[0], AR.walk[1]),
+        cy = clamp(e.y, AR.walk[2], AR.walk[3]);
       if (cx !== e.x || cy !== e.y) wall = 1;
       f.x = cx;
       f.y = cy;
@@ -817,8 +818,8 @@
   // 跳んでいる間も、場の外と大灯の上には出ない
   const keepInRing = (f) => {
     if (f.st === 'leap' && f.up) {
-      f.x = clamp(f.x, 64.4, 84.6);
-      f.y = clamp(f.y, 36.4, 55.4);
+      f.x = clamp(f.x, AR.leap[0], AR.leap[1]);
+      f.y = clamp(f.y, AR.leap[2], AR.leap[3]);
       const q = Math.hypot(f.x - CX, f.y - CY);
       if (q < 2.7) {
         f.x = CX + ((f.x - CX) / (q || 1)) * 2.7;
