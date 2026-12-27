@@ -19195,7 +19195,7 @@ nNSssssccSSSSzNm
     t: 0,
     t0: 0,
     msg: null,
-    opt: { vol: 0.8, mus: 0.8, shake: 1, hap: 1, lum: 0, q: -1 },
+    opt: { vol: 0.8, mus: 0.8, shake: 1, hap: 1, lum: 0, q: -1, full: 0 },
     hasSave: false,
     noSave: false,
     won: 0,
@@ -19987,6 +19987,17 @@ nNSssssccSSSSzNm
         UI.setQ?.();
       }
     },
+    // 切り替えは main.ts の fitScreen が、指を離した時に行う
+    ...In.dev === "touch" && document.fullscreenEnabled ? [
+      {
+        s: "横持ちで全画面",
+        v: UI.opt.full ? "あり" : "なし",
+        adj: () => {
+          UI.opt.full = UI.opt.full ? 0 : 1;
+          UI.saveOpt();
+        }
+      }
+    ] : [],
     {
       s: "戻る",
       f: () => {
@@ -20122,7 +20133,7 @@ nNSssssccSSSSzNm
     menu([{ s: "戻る", f: UI.back }], x + 8, y + h - lh - 4, w - 16, { lh });
   };
   var settings = () => {
-    const L2 = settingItems(), w = Math.min(280, UI.w - 16), lh = rowH(L2.length), [x, y] = panel(w, 54 + lh * L2.length, "設定");
+    const L2 = settingItems(), w = Math.min(280, UI.w - 16), lh = rowH(L2.length, L2.length > 7 ? 20 : 22), [x, y] = panel(w, 54 + lh * L2.length, "設定");
     menu(L2, x + 8, y + 46, w - 16, { lh });
     UI.back = () => UI.go(UI.from || "pause");
   };
@@ -25769,6 +25780,17 @@ nNSssssccSSSSzNm
       V.override = null;
     }
   };
+  var turned = screen.orientation;
+  var fitScreen = () => {
+    if (!document.fullscreenEnabled) return;
+    const wide = turned ? turned.type.startsWith("landscape") : innerWidth > innerHeight, want = !!UI.opt.full && touchLike() && wide;
+    if (want === !!document.fullscreenElement) return;
+    (want ? document.documentElement.requestFullscreen({ navigationUI: "hide" }) : document.exitFullscreen())?.then(
+      fitScreen,
+      () => {
+      }
+    );
+  };
   var near = /* @__PURE__ */ new Set(["ratchet", "fstep", "stomp", "roll", "step"]);
   G.sfx = (n, x, y = 0, z = 0, mat) => {
     if (x === void 0) {
@@ -26242,6 +26264,7 @@ nNSssssccSSSSzNm
       await breathe();
       UI.init($("u"));
       UI.opt.lum = touchLike() ? 1 : 0;
+      UI.opt.full = Math.min(screen.width, screen.height) < 600 ? 1 : 0;
       Object.assign(UI.opt, store.get(OPT));
       quality = V.quality = UI.opt.q >= 0 ? UI.opt.q : UI.opt.qa ?? 2;
       UI.setQ = () => {
@@ -26262,6 +26285,8 @@ nNSssssccSSSSzNm
         },
         { passive: true }
       );
+      addEventListener("touchend", fitScreen);
+      turned?.addEventListener("change", fitScreen);
       if (touchLike()) In.dev = "touch";
       In.aimFn = (cx, cy) => {
         const r = $("c").getBoundingClientRect(), [u, v] = V.toScreen(G.player.x, G.player.y, G.player.z + 0.6);

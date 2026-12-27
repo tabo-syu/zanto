@@ -426,9 +426,14 @@ const touch = async (g, shot) => {
     await send('touchEnd', []);
     await g.step(12);
   };
+  // 横に持っている時だけ、触れると全画面になる。切り替わりは遅れて届くので待つ
+  const wide = await g.eval(() => innerWidth > innerHeight);
+  const full = (on) =>
+    g.page.waitForFunction((k) => !!document.fullscreenElement === k, on, { polling: 20, timeout: 10000 });
   await g.step(240);
   await shot('題名の画面');
   await item(0);
+  await full(wide);
   await g.step(90);
   await shot('遊び始め');
   const [x, y] = await mid('#pad');
@@ -462,6 +467,14 @@ const touch = async (g, shot) => {
   await g.step(5);
   await item(2);
   await shot('操作の説明', { picture: 0 });
+  await g.eval(() => Z.UI.back());
+  await g.step(5);
+  await item(3);
+  await shot('設定');
+  await item(16); // 横持ちで全画面: なし
+  await full(false);
+  await item(16); // 横持ちで全画面: あり
+  await full(wide);
 };
 scenes['タッチ 縦'] = touch;
 scenes['タッチ 横'] = touch;

@@ -28,6 +28,8 @@ export interface Options {
   /** 画質 0..2。-1 は自動で、qa に決めた画質が入る */
   q: number;
   qa?: number;
+  /** 1: スマホを横に持つと全画面にする */
+  full: number;
 }
 export interface MenuItem {
   s: string;
@@ -176,7 +178,7 @@ export const UI = {
   t: 0,
   t0: 0,
   msg: null,
-  opt: { vol: 0.8, mus: 0.8, shake: 1, hap: 1, lum: 0, q: -1 },
+  opt: { vol: 0.8, mus: 0.8, shake: 1, hap: 1, lum: 0, q: -1, full: 0 },
   hasSave: false,
   noSave: false,
   won: 0,
@@ -1111,6 +1113,19 @@ const settingItems = (): MenuItem[] => [
       UI.setQ?.();
     },
   },
+  // 切り替えは main.ts の fitScreen が、指を離した時に行う
+  ...(In.dev === 'touch' && document.fullscreenEnabled
+    ? [
+        {
+          s: '横持ちで全画面',
+          v: UI.opt.full ? 'あり' : 'なし',
+          adj: () => {
+            UI.opt.full = UI.opt.full ? 0 : 1;
+            UI.saveOpt();
+          },
+        },
+      ]
+    : []),
   {
     s: '戻る',
     f: () => {
@@ -1267,7 +1282,7 @@ const controls = () => {
 const settings = () => {
   const L = settingItems(),
     w = Math.min(280, UI.w - 16),
-    lh = rowH(L.length),
+    lh = rowH(L.length, L.length > 7 ? 20 : 22),
     [x, y] = panel(w, 54 + lh * L.length, '設定');
   menu(L, x + 8, y + 46, w - 16, { lh });
   UI.back = () => UI.go(UI.from || 'pause');
