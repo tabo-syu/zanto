@@ -406,6 +406,86 @@
       });
       gl.activeTexture(gl.TEXTURE0);
     }
+    // 日の光の当たる所を調べるための深さの絵
+    drawSunMap(gl, P, dn, nA, nD, sm) {
+      let p = P.shadow;
+      gl.useProgram(p.p);
+      this.uni(p, { uSm: sm, uSunK: this.sun });
+      gl.bindVertexArray(this.sv);
+      const m = sm.map((v) => v / 16);
+      let a = 0,
+        n = 0;
+      for (const c of this.mesh.slist) {
+        if (c.bx < m[0] || c.ax > m[0] + m[2] || c.by < m[1] || c.ay > m[1] + m[3]) continue;
+        if (c.i === a + n) n += c.n;
+        else {
+          if (n) gl.drawArrays(gl.TRIANGLES, a, n);
+          a = c.i;
+          n = c.n;
+        }
+      }
+      if (n) gl.drawArrays(gl.TRIANGLES, a, n);
+      if (dn) {
+        gl.bindVertexArray(this.dsv);
+        gl.drawElements(gl.TRIANGLES, (dn / 4) * 6, gl.UNSIGNED_SHORT, 0);
+      }
+      p = P.shadowSpr;
+      gl.useProgram(p.p);
+      this.uni(p, { uSm: sm, uSunK: this.sun });
+      this.drawSpr(p, nA, nD);
+    }
+
+    // 明るい所のにじみ
+    drawBloom(gl, P, drop, vw, vh) {
+      // --- bloom
+      gl.bindVertexArray(this.empty);
+      const B = this.bl;
+      const vp = (b, k) => {
+        const w = Math.ceil(vw / k),
+          h = Math.ceil(vh / k);
+        gl.viewport(0, 0, w, h);
+        gl.scissor(0, 0, w, h);
+        return [w, h];
+      };
+      let p = P.bright;
+      gl.useProgram(p.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].fa);
+      drop();
+      vp(B[0], 2);
+      this.bindT(p, [
+        ['uT', this.lit],
+        ['uG0', this.g0],
+      ]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      for (let i = 0; i < 3; i++) {
+        const b = B[i],
+          k = 2 << i;
+        if (i) {
+          p = P.down;
+          gl.useProgram(p.p);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, b.fa);
+          drop();
+          const [w, h] = vp(b, k);
+          this.uni(p, { uTx: [(1 / b.w) * 0.5 * 2, (1 / b.h) * 0.5 * 2], uMax: [(w - 0.5) / b.w, (h - 0.5) / b.h] });
+          this.bindT(p, [['uT', B[i - 1].a]]);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+        p = P.blur;
+        gl.useProgram(p.p);
+        for (let d = 0; d < 2; d++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, d ? b.fa : b.fb);
+          drop();
+          const [w, h] = vp(b, k);
+          this.uni(p, {
+            uTx: [1 / b.w, 1 / b.h],
+            uDir: d ? [0, 1 / b.h] : [1 / b.w, 0],
+            uMax: [(w - 0.5) / b.w, (h - 0.5) / b.h],
+          });
+          this.bindT(p, [['uT', d ? b.b : b.a]]);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+      }
+    }
     // s: scene {cam:[x,y], vw, vh, time, env, lights, wave, hole, holeZ, pz, lampSh, water, sprAtlas (count of atlas sprites first), ...post}
     render(s) {
       const gl = this.gl,
@@ -440,31 +520,7 @@
       gl.clearDepth(1);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       if (env.sunI > 0.01) {
-        let p = P.shadow;
-        gl.useProgram(p.p);
-        this.uni(p, { uSm: sm, uSunK: this.sun });
-        gl.bindVertexArray(this.sv);
-        const m = sm.map((v) => v / 16);
-        let a = 0,
-          n = 0;
-        for (const c of this.mesh.slist) {
-          if (c.bx < m[0] || c.ax > m[0] + m[2] || c.by < m[1] || c.ay > m[1] + m[3]) continue;
-          if (c.i === a + n) n += c.n;
-          else {
-            if (n) gl.drawArrays(gl.TRIANGLES, a, n);
-            a = c.i;
-            n = c.n;
-          }
-        }
-        if (n) gl.drawArrays(gl.TRIANGLES, a, n);
-        if (dn) {
-          gl.bindVertexArray(this.dsv);
-          gl.drawElements(gl.TRIANGLES, (dn / 4) * 6, gl.UNSIGNED_SHORT, 0);
-        }
-        p = P.shadowSpr;
-        gl.useProgram(p.p);
-        this.uni(p, { uSm: sm, uSunK: this.sun });
-        this.drawSpr(p, nA, nD);
+        this.drawSunMap(gl, P, dn, nA, nD, sm);
       }
       // --- G buffer
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fG);
@@ -627,54 +683,7 @@
       gl.disable(gl.BLEND);
       gl.disable(gl.DEPTH_TEST);
       gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
-      // --- bloom
-      gl.bindVertexArray(this.empty);
-      const B = this.bl;
-      const vp = (b, k) => {
-        const w = Math.ceil(vw / k),
-          h = Math.ceil(vh / k);
-        gl.viewport(0, 0, w, h);
-        gl.scissor(0, 0, w, h);
-        return [w, h];
-      };
-      p = P.bright;
-      gl.useProgram(p.p);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].fa);
-      drop();
-      vp(B[0], 2);
-      this.bindT(p, [
-        ['uT', this.lit],
-        ['uG0', this.g0],
-      ]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      for (let i = 0; i < 3; i++) {
-        const b = B[i],
-          k = 2 << i;
-        if (i) {
-          p = P.down;
-          gl.useProgram(p.p);
-          gl.bindFramebuffer(gl.FRAMEBUFFER, b.fa);
-          drop();
-          const [w, h] = vp(b, k);
-          this.uni(p, { uTx: [(1 / b.w) * 0.5 * 2, (1 / b.h) * 0.5 * 2], uMax: [(w - 0.5) / b.w, (h - 0.5) / b.h] });
-          this.bindT(p, [['uT', B[i - 1].a]]);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
-        }
-        p = P.blur;
-        gl.useProgram(p.p);
-        for (let d = 0; d < 2; d++) {
-          gl.bindFramebuffer(gl.FRAMEBUFFER, d ? b.fa : b.fb);
-          drop();
-          const [w, h] = vp(b, k);
-          this.uni(p, {
-            uTx: [1 / b.w, 1 / b.h],
-            uDir: d ? [0, 1 / b.h] : [1 / b.w, 0],
-            uMax: [(w - 0.5) / b.w, (h - 0.5) / b.h],
-          });
-          this.bindT(p, [['uT', d ? b.b : b.a]]);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
-        }
-      }
+      this.drawBloom(gl, P, drop, vw, vh);
       gl.disable(gl.SCISSOR_TEST);
       // --- to screen
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -705,9 +714,9 @@
       });
       this.bindT(p, [
         ['uT', this.lit],
-        ['uB1', B[0].a],
-        ['uB2', B[1].a],
-        ['uB3', B[2].a],
+        ['uB1', this.bl[0].a],
+        ['uB2', this.bl[1].a],
+        ['uB3', this.bl[2].a],
       ]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       this.stats = { chunks: dr, spr: this.spr.n, fx: this.fxb.n };

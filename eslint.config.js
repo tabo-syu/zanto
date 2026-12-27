@@ -24,6 +24,12 @@ module.exports = [
     files: ['js/**/*.js'],
     languageOptions: { globals: { ...globals.browser, Z: 'readonly', module: 'readonly' } },
   },
+  {
+    // 1 つの関数に役割を詰め込みすぎないための上限。絵・音・地形は、部品を順に並べるだけの長い関数なので外す
+    files: ['js/**/*.js'],
+    ignores: ['js/art_*.js', 'js/audio.js', 'js/folk.js', 'js/level*.js', 'js/mesh.js'],
+    rules: { complexity: ['error', 50] },
+  },
   { files: ['js/core.js'], rules: { 'no-redeclare': 'off' } }, // Z を作る場所
   {
     files: ['test/**/*.js', 'tools/**/*.js', 'eslint.config.js'],

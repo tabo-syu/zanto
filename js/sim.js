@@ -1279,8 +1279,35 @@
       this.cloth(dt);
     }
 
-    step(I, dt) {
-      // I: {mag, ang, aim, atk, atkHeld, dash, shoot, heal, use}
+    // 面を着けている間は体力が減っていく。何かしようとすると外れる。使える入力を返す
+    wearMask(I, dt) {
+      if (I.atk || I.dash || I.shoot || I.heal) {
+        G.wear(0);
+        this.buf = null;
+        I = { ...I, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0 };
+      } else if (!G.lock) {
+        this.hp -= PC.mask.drain * dt;
+        if (this.hp <= 0) {
+          this.die('mask');
+          return I;
+        }
+        if (G.frame % 9 === 0)
+          G.part(
+            this.x + rnd(0.4) - 0.2,
+            this.y,
+            this.z + 1.9,
+            rnd(0.6) - 0.3,
+            0,
+            1.6,
+            0.9,
+            1,
+            rnd() < 0.5 ? 0xff2a6e : 0xffc35e,
+            { g: -0.03, em: 1, floor: 0, sway: 3 },
+          );
+      }
+      return I;
+    }
+    countDown(dt) {
       this.at += dt;
       this.inv = Math.max(0, this.inv - dt);
       this.flash = Math.max(0, this.flash - dt);
@@ -1293,6 +1320,10 @@
           !G.foes.some(
             (f) => f.alert && !f.dead && !f.hidden && f.st !== 'return' && Math.hypot(f.x - this.x, f.y - this.y) < 14,
           ); // nobody is after you
+    }
+    step(I, dt) {
+      // I: {mag, ang, aim, atk, atkHeld, dash, shoot, heal, use}
+      this.countDown(dt);
       this.breathe(dt);
       if (this.dead) {
         this.vx *= 0.86;
@@ -1307,30 +1338,8 @@
       this.sqT = Math.max(0, (this.sqT || 0) - dt);
       this.dashCd = Math.max(0, (this.dashCd || 0) - dt);
       if (this.mask) {
-        if (I.atk || I.dash || I.shoot || I.heal) {
-          G.wear(0);
-          this.buf = null;
-          I = { ...I, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0 };
-        } else if (!G.lock) {
-          this.hp -= PC.mask.drain * dt;
-          if (this.hp <= 0) {
-            this.die('mask');
-            return;
-          }
-          if (G.frame % 9 === 0)
-            G.part(
-              this.x + rnd(0.4) - 0.2,
-              this.y,
-              this.z + 1.9,
-              rnd(0.6) - 0.3,
-              0,
-              1.6,
-              0.9,
-              1,
-              rnd() < 0.5 ? 0xff2a6e : 0xffc35e,
-              { g: -0.03, em: 1, floor: 0, sway: 3 },
-            );
-        }
+        I = this.wearMask(I, dt);
+        if (this.dead) return;
       }
       if (G.lock) {
         I = { mag: 0, ang: 0, aim: null };
@@ -1437,6 +1446,28 @@
       this.chg = 0;
       G.stats.swings = (G.stats.swings || 0) + 1;
     }
+    // 剣が届くか。b: 当たる所（ボスは頭か足）
+    reaches(f, b, m, kind) {
+      const dx = b.x - this.x,
+        dy = b.y - this.y,
+        d = Math.hypot(dx, dy);
+      if (d - b.r > m.reach || f.z - this.z > 1.9 + (f.fly || 0) || this.z - f.z > f.h + 0.3) return false;
+      if (kind === 'thrust') {
+        const u = dx * Math.cos(this.dir) + dy * Math.sin(this.dir),
+          v = Math.abs(-dx * Math.sin(this.dir) + dy * Math.cos(this.dir));
+        if (u < -0.3 || v > 0.5 + b.r) return false;
+      } else if (d > b.r + 0.3 && Math.abs(angDiff(this.dir, Math.atan2(dy, dx))) > m.half + Math.atan2(b.r, d))
+        return false;
+      return G.geo.los(
+        this.x,
+        this.y,
+        this.z + 0.7,
+        b.x,
+        b.y,
+        Math.max(f.z + 0.3, Math.min(this.z + 0.7, f.z + f.h)),
+        0.25,
+      );
+    }
     strike(m, kind) {
       // called every active frame, each target once
       const dmg = (kind === 'heavy' ? (this.full ? m.full : m.d) : m.d) * this.atk * (this.sharp > 0 ? PC.deep : 1),
@@ -1444,31 +1475,10 @@
       for (const f of G.foes) {
         if (f.dead || f.hidden || this.hitSet.has(f)) continue;
         const b = partOf(f, this),
-          soft = b !== f,
-          dx = b.x - this.x,
-          dy = b.y - this.y,
-          d = Math.hypot(dx, dy);
-        if (d - b.r > m.reach || f.z - this.z > 1.9 + (f.fly || 0) || this.z - f.z > f.h + 0.3) continue;
-        if (kind === 'thrust') {
-          const u = dx * Math.cos(this.dir) + dy * Math.sin(this.dir),
-            v = Math.abs(-dx * Math.sin(this.dir) + dy * Math.cos(this.dir));
-          if (u < -0.3 || v > 0.5 + b.r) continue;
-        } else if (d > b.r + 0.3 && Math.abs(angDiff(this.dir, Math.atan2(dy, dx))) > m.half + Math.atan2(b.r, d))
-          continue;
-        if (
-          !G.geo.los(
-            this.x,
-            this.y,
-            this.z + 0.7,
-            b.x,
-            b.y,
-            Math.max(f.z + 0.3, Math.min(this.z + 0.7, f.z + f.h)),
-            0.25,
-          )
-        )
-          continue;
+          soft = b !== f;
+        if (!this.reaches(f, b, m, kind)) continue;
         this.hitSet.add(f);
-        const r = f.hurt(soft ? dmg * PC.soft : dmg, Math.atan2(dy, dx), {
+        const r = f.hurt(soft ? dmg * PC.soft : dmg, Math.atan2(b.y - this.y, b.x - this.x), {
           push: m.push,
           heavy: kind === 'heavy',
           big: big || soft,
@@ -1949,6 +1959,102 @@
     if (o.fire !== 0) G.fires.push({ x, y, z, r: r * 0.72, t: 0, life: o.fire ?? 2.4, mine: o.mine });
     G.breakWalls(x, y, z, r);
   };
+  const shotMeetsPlayer = (s) => {
+    const p = G.player;
+    if (
+      Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 0.08 &&
+      s.z > p.z - 0.1 &&
+      s.z < p.z + p.h + 0.2 &&
+      s.k !== 'pot'
+    ) {
+      if (p.has.mirror && p.act === 'dash' && p.at < PC.turn && !p.dead) {
+        p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { by: s.by });
+        G.deflect(s, p, 1);
+        return true;
+      }
+      /* the mirror turns it, but only in the first instant of a dodge */ if (
+        p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { push: s.push ?? 5, by: s.by })
+      )
+        s.done = 1;
+    }
+    return false;
+  };
+
+  const shotMeetsFoes = (s) => {
+    for (const f of G.foes) {
+      if (f.dead || f.hidden || s.k === 'pot') continue;
+      const b = partOf(f, s);
+      if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + 0.12 && s.z > f.z - 0.3 && s.z < f.z + f.h + 0.35) {
+        const r = f.hurt(b === f ? s.dmg : s.dmg * PC.soft, Math.atan2(s.vy, s.vx), {
+          push: 3,
+          kind: s.refl ? 'reflect' : 'shot',
+          heavy: s.refl,
+          src: G.player,
+        });
+        if (r) {
+          G.freeze(0.02);
+          G.quake(1.2, 0.1);
+        }
+        s.done = 1;
+        break;
+      }
+    }
+  };
+
+  const moveShot = (s, n, dt) => {
+    const d = dt / n;
+    if (s.k === 'pot') s.vz -= 30 * d;
+    s.x += s.vx * d;
+    s.y += s.vy * d;
+    s.z += s.vz * d;
+    if (
+      s.k === 'pot' &&
+      !s.mine &&
+      G.player.has.mirror &&
+      G.player.act === 'dash' &&
+      G.player.at < PC.turn &&
+      Math.hypot(G.player.x - s.x, G.player.y - s.y) < 0.8 &&
+      s.z > G.player.z - 0.1 &&
+      s.z < G.player.z + 1.7
+    ) {
+      G.deflect(s, G.player, 1);
+      return;
+    }
+    if (s.k === 'pot') {
+      const g = G.groundAt(s.x, s.y, s.z, 0.3);
+      if (s.z <= g + 0.1 || G.geo.solid3(s.x, s.y, s.z, s.z + 0.1)) {
+        s.done = 1;
+        const gz = Math.max(g, -40);
+        if (gz > -30) {
+          G.explode(s.x, s.y, gz, 1.45, s.dmg, { mine: s.mine, by: s.by });
+          if (s.fire) G.fires.push({ x: s.x, y: s.y, z: gz, r: 0.85, t: 0, life: 2.7, mine: s.mine });
+        }
+      }
+    } else if (G.geo.solid3(s.x, s.y, s.z - 0.05, s.z + 0.05)) {
+      s.done = 1;
+      s.stuck = 1;
+      G.sfx('tick', s.x, s.y, s.z);
+      G.burst(s.x - s.vx * 0.02, s.y - s.vy * 0.02, s.z, 6, s.mine ? [0xffc35e, 0xffffff] : [0xff6a9c, 0x8c87a4], {
+        sp: 3,
+        up: 1.5,
+        life: 0.25,
+        em: 1,
+      });
+      if (s.mine) G.shotHit(s);
+    }
+    if (s.done) return;
+    if (!s.mine) {
+      if (shotMeetsPlayer(s)) return;
+    }
+    if (s.mine) {
+      if (G.shotHit(s)) {
+        s.done = 1;
+        return;
+      }
+      shotMeetsFoes(s);
+    }
+  };
+
   const stepShots = (mine, foes) => {
     for (const s of G.shots) {
       if (s.done) continue;
@@ -1957,90 +2063,7 @@
       s.life -= dt;
       const n = 2;
       for (let i = 0; i < n && !s.done; i++) {
-        const d = dt / n;
-        if (s.k === 'pot') s.vz -= 30 * d;
-        s.x += s.vx * d;
-        s.y += s.vy * d;
-        s.z += s.vz * d;
-        if (
-          s.k === 'pot' &&
-          !s.mine &&
-          G.player.has.mirror &&
-          G.player.act === 'dash' &&
-          G.player.at < PC.turn &&
-          Math.hypot(G.player.x - s.x, G.player.y - s.y) < 0.8 &&
-          s.z > G.player.z - 0.1 &&
-          s.z < G.player.z + 1.7
-        ) {
-          G.deflect(s, G.player, 1);
-          continue;
-        }
-        if (s.k === 'pot') {
-          const g = G.groundAt(s.x, s.y, s.z, 0.3);
-          if (s.z <= g + 0.1 || G.geo.solid3(s.x, s.y, s.z, s.z + 0.1)) {
-            s.done = 1;
-            const gz = Math.max(g, -40);
-            if (gz > -30) {
-              G.explode(s.x, s.y, gz, 1.45, s.dmg, { mine: s.mine, by: s.by });
-              if (s.fire) G.fires.push({ x: s.x, y: s.y, z: gz, r: 0.85, t: 0, life: 2.7, mine: s.mine });
-            }
-          }
-        } else if (G.geo.solid3(s.x, s.y, s.z - 0.05, s.z + 0.05)) {
-          s.done = 1;
-          s.stuck = 1;
-          G.sfx('tick', s.x, s.y, s.z);
-          G.burst(s.x - s.vx * 0.02, s.y - s.vy * 0.02, s.z, 6, s.mine ? [0xffc35e, 0xffffff] : [0xff6a9c, 0x8c87a4], {
-            sp: 3,
-            up: 1.5,
-            life: 0.25,
-            em: 1,
-          });
-          if (s.mine) G.shotHit(s);
-        }
-        if (s.done) break;
-        if (!s.mine) {
-          const p = G.player;
-          if (
-            Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 0.08 &&
-            s.z > p.z - 0.1 &&
-            s.z < p.z + p.h + 0.2 &&
-            s.k !== 'pot'
-          ) {
-            if (p.has.mirror && p.act === 'dash' && p.at < PC.turn && !p.dead) {
-              p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { by: s.by });
-              G.deflect(s, p, 1);
-              continue;
-            }
-            /* the mirror turns it, but only in the first instant of a dodge */ if (
-              p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { push: s.push ?? 5, by: s.by })
-            )
-              s.done = 1;
-          }
-        }
-        if (s.mine) {
-          if (G.shotHit(s)) {
-            s.done = 1;
-            break;
-          }
-          for (const f of G.foes) {
-            if (f.dead || f.hidden || s.k === 'pot') continue;
-            const b = partOf(f, s);
-            if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + 0.12 && s.z > f.z - 0.3 && s.z < f.z + f.h + 0.35) {
-              const r = f.hurt(b === f ? s.dmg : s.dmg * PC.soft, Math.atan2(s.vy, s.vx), {
-                push: 3,
-                kind: s.refl ? 'reflect' : 'shot',
-                heavy: s.refl,
-                src: G.player,
-              });
-              if (r) {
-                G.freeze(0.02);
-                G.quake(1.2, 0.1);
-              }
-              s.done = 1;
-              break;
-            }
-          }
-        }
+        moveShot(s, n, dt);
       }
       if (s.life <= 0) s.done = 1;
     }

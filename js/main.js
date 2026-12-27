@@ -361,20 +361,8 @@
       (V.vh - 40) * PX.k,
     );
   };
-  const ending = (dt) => {
-    const e = G.endS;
-    if (!e) return;
-    e.t += dt;
-    const gl = G.ob.greatlamp;
-    if (G.orb) G.orb = e.t > 0.8 ? null : G.orb;
-    gl.lit = smooth(0.8, 3.2, e.t);
-    if (e.t > 0.8 && !e.fl) {
-      e.fl = 1;
-      G.quake(5, 1.2);
-      G.dawn = 1;
-    }
-    V.white = 0.85 * smooth(0.7, 1.1, e.t) * (1 - smooth(1.1, 2.6, e.t));
-    G.time += dt;
+  // 思い出をすべて見つけていれば、最後の場面を見せる
+  const epilogue = (e, gl, dt) => {
     const all = G.memN();
     if (all[0] >= all[1] && e.t > 3.4 && !e.ep) {
       const p = G.player;
@@ -395,6 +383,153 @@
         G.camTo = { x: 74.5, y: 47, z: 20.5, k: 1.35 };
       }
     }
+  };
+
+  // できた絵のふちをぼかす
+  const fadeEdges = (e) => {
+    e.pic = 1;
+    e.t = 5.4;
+    const q = e.cx,
+      W0 = e.cv.width,
+      H0 = e.cv.height,
+      F = 84;
+    q.globalCompositeOperation = 'destination-out';
+    for (const [x0, y0, x1, y1] of [
+      [0, 0, F, 0],
+      [W0, 0, W0 - F, 0],
+      [0, 0, 0, F],
+      [0, H0, 0, H0 - F],
+    ]) {
+      const g = q.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      q.fillStyle = g;
+      q.fillRect(0, 0, W0, H0);
+    }
+    q.globalCompositeOperation = 'source-over';
+  };
+
+  // 歩いてきた道
+  const drawWay = (x, P, n, tx, ty) => {
+    if (n > 1) {
+      x.lineJoin = x.lineCap = 'round';
+      const way = (a, b) => {
+        x.beginPath();
+        let pr = null;
+        for (let i = a; i < b; i++) {
+          const q = P[i],
+            X = tx(q),
+            Y = ty(q);
+          if (!pr || Math.hypot(q[0] - pr[2], q[1] - pr[3]) > 9) x.moveTo(X, Y);
+          else x.quadraticCurveTo(pr[0], pr[1], (pr[0] + X) / 2, (pr[1] + Y) / 2);
+          pr = [X, Y, q[0], q[1]];
+        }
+        if (pr) x.lineTo(pr[0], pr[1]);
+        x.stroke();
+      }; // the way you came, darker the longer ago it was
+      x.lineWidth = 4.2 * V.dpr;
+      x.strokeStyle = 'rgba(255,150,60,.15)';
+      way(0, n);
+      x.lineWidth = 1.2 * V.dpr;
+      const C = ['200,92,58', '222,120,64', '240,150,76', '252,182,98', '255,210,132', '255,234,184'],
+        K = C.length;
+      for (let i = 0; i < K; i++) {
+        const a = Math.floor((P.length * i) / K),
+          b = Math.min(n, Math.floor((P.length * (i + 1)) / K) + 2);
+        if (b - a > 1) {
+          x.strokeStyle = 'rgba(' + C[i] + ',.9)';
+          way(a, b);
+        }
+      }
+      const q = P[n - 1];
+      x.fillStyle = '#fff2cc';
+      x.beginPath();
+      x.arc(tx(q), ty(q), 3.4 * V.dpr * 0.7, 0, 7);
+      x.fill();
+    }
+  };
+
+  const drawDeaths = (e, x, tx, ty) => {
+    if (e.t > 10)
+      for (const d of G.deaths) {
+        x.strokeStyle = 'rgba(255,60,110,.9)';
+        x.lineWidth = 1.6 * V.dpr * 0.7;
+        const r = 3.2 * V.dpr * 0.7,
+          a = tx(d),
+          b = ty(d);
+        x.beginPath();
+        x.moveTo(a - r, b - r);
+        x.lineTo(a + r, b + r);
+        x.moveTo(a + r, b - r);
+        x.lineTo(a - r, b + r);
+        x.stroke();
+      }
+  };
+
+  const showPicture = (e) => {
+    const c = $('pic'),
+      x = c.getContext('2d'),
+      u = easeIO(sat((e.t - 5.6) / 3.8));
+    const W = c.width,
+      H = c.height;
+    const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
+      z0 = W / (V.baseW * PX.k) / Math.max(1, V.cam.zoom),
+      z = Math.exp(lerp(Math.log(z0), Math.log(fit), u));
+    const lx = (74.5 - PX.x0) * 16 * PX.k,
+      ly = (47 - 20.5 - PX.s0) * 16 * PX.k;
+    const off = W > H * 1.2 ? Math.min(W * 0.15, (W - e.cv.width * fit) / 2 - 8) : 0,
+      fx = lerp(lx, e.cv.width / 2, u) + (off * u) / z,
+      fy = lerp(
+        ly,
+        e.cv.height / 2 + (W < H ? Math.max(0, Math.min((H - e.cv.height * fit) / 2 - 6, (53 * W) / UI.w)) / z : 0),
+        u,
+      );
+    const sk = x.createLinearGradient(0, 0, 0, H);
+    sk.addColorStop(0, '#c98f86');
+    sk.addColorStop(0.45, '#6d4f74');
+    sk.addColorStop(1, '#241a3e');
+    x.fillStyle = sk;
+    x.fillRect(0, 0, W, H);
+    x.imageSmoothingEnabled = z < 3;
+    x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
+    const P = G.path,
+      n = Math.floor(P.length * smooth(9.2, 18, e.t));
+    const tx = (q) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
+      ty = (q) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
+    drawWay(x, P, n, tx, ty);
+    drawDeaths(e, x, tx, ty);
+    const g = x.createRadialGradient(
+      W / 2 + (lx - fx) * z,
+      H / 2 + (ly - 10 - fy) * z,
+      0,
+      W / 2 + (lx - fx) * z,
+      H / 2 + (ly - 10 - fy) * z,
+      170 * z * 0.6,
+    );
+    g.addColorStop(0, 'rgba(255,214,140,.5)');
+    g.addColorStop(1, 'rgba(255,190,110,0)');
+    x.globalCompositeOperation = 'lighter';
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'source-over';
+    return true;
+  };
+
+  const ending = (dt) => {
+    const e = G.endS;
+    if (!e) return;
+    e.t += dt;
+    const gl = G.ob.greatlamp;
+    if (G.orb) G.orb = e.t > 0.8 ? null : G.orb;
+    gl.lit = smooth(0.8, 3.2, e.t);
+    if (e.t > 0.8 && !e.fl) {
+      e.fl = 1;
+      G.quake(5, 1.2);
+      G.dawn = 1;
+    }
+    V.white = 0.85 * smooth(0.7, 1.1, e.t) * (1 - smooth(1.1, 2.6, e.t));
+    G.time += dt;
+    epilogue(e, gl, dt);
     if (e.t > 4.4 && !e.done) {
       V.white = 0;
       if (!e.cv) {
@@ -410,135 +545,55 @@
       return true;
     }
     if (e.done && !e.pic) {
-      e.pic = 1;
-      e.t = 5.4;
-      const q = e.cx,
-        W0 = e.cv.width,
-        H0 = e.cv.height,
-        F = 84;
-      q.globalCompositeOperation = 'destination-out';
-      for (const [x0, y0, x1, y1] of [
-        [0, 0, F, 0],
-        [W0, 0, W0 - F, 0],
-        [0, 0, 0, F],
-        [0, H0, 0, H0 - F],
-      ]) {
-        const g = q.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        q.fillStyle = g;
-        q.fillRect(0, 0, W0, H0);
-      }
-      q.globalCompositeOperation = 'source-over';
+      fadeEdges(e);
     }
     if (e.pic) {
-      const c = $('pic'),
-        x = c.getContext('2d'),
-        u = easeIO(sat((e.t - 5.6) / 3.8));
-      const W = c.width,
-        H = c.height;
-      const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
-        z0 = W / (V.baseW * PX.k) / Math.max(1, V.cam.zoom),
-        z = Math.exp(lerp(Math.log(z0), Math.log(fit), u));
-      const lx = (74.5 - PX.x0) * 16 * PX.k,
-        ly = (47 - 20.5 - PX.s0) * 16 * PX.k;
-      const off = W > H * 1.2 ? Math.min(W * 0.15, (W - e.cv.width * fit) / 2 - 8) : 0,
-        fx = lerp(lx, e.cv.width / 2, u) + (off * u) / z,
-        fy = lerp(
-          ly,
-          e.cv.height / 2 + (W < H ? Math.max(0, Math.min((H - e.cv.height * fit) / 2 - 6, (53 * W) / UI.w)) / z : 0),
-          u,
-        );
-      const sk = x.createLinearGradient(0, 0, 0, H);
-      sk.addColorStop(0, '#c98f86');
-      sk.addColorStop(0.45, '#6d4f74');
-      sk.addColorStop(1, '#241a3e');
-      x.fillStyle = sk;
-      x.fillRect(0, 0, W, H);
-      x.imageSmoothingEnabled = z < 3;
-      x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
-      const P = G.path,
-        n = Math.floor(P.length * smooth(9.2, 18, e.t));
-      const tx = (q) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
-        ty = (q) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
-      if (n > 1) {
-        x.lineJoin = x.lineCap = 'round';
-        const way = (a, b) => {
-          x.beginPath();
-          let pr = null;
-          for (let i = a; i < b; i++) {
-            const q = P[i],
-              X = tx(q),
-              Y = ty(q);
-            if (!pr || Math.hypot(q[0] - pr[2], q[1] - pr[3]) > 9) x.moveTo(X, Y);
-            else x.quadraticCurveTo(pr[0], pr[1], (pr[0] + X) / 2, (pr[1] + Y) / 2);
-            pr = [X, Y, q[0], q[1]];
-          }
-          if (pr) x.lineTo(pr[0], pr[1]);
-          x.stroke();
-        }; // the way you came, darker the longer ago it was
-        x.lineWidth = 4.2 * V.dpr;
-        x.strokeStyle = 'rgba(255,150,60,.15)';
-        way(0, n);
-        x.lineWidth = 1.2 * V.dpr;
-        const C = ['200,92,58', '222,120,64', '240,150,76', '252,182,98', '255,210,132', '255,234,184'],
-          K = C.length;
-        for (let i = 0; i < K; i++) {
-          const a = Math.floor((P.length * i) / K),
-            b = Math.min(n, Math.floor((P.length * (i + 1)) / K) + 2);
-          if (b - a > 1) {
-            x.strokeStyle = 'rgba(' + C[i] + ',.9)';
-            way(a, b);
-          }
-        }
-        const q = P[n - 1];
-        x.fillStyle = '#fff2cc';
-        x.beginPath();
-        x.arc(tx(q), ty(q), 3.4 * V.dpr * 0.7, 0, 7);
-        x.fill();
-      }
-      if (e.t > 10)
-        for (const d of G.deaths) {
-          x.strokeStyle = 'rgba(255,60,110,.9)';
-          x.lineWidth = 1.6 * V.dpr * 0.7;
-          const r = 3.2 * V.dpr * 0.7,
-            a = tx(d),
-            b = ty(d);
-          x.beginPath();
-          x.moveTo(a - r, b - r);
-          x.lineTo(a + r, b + r);
-          x.moveTo(a + r, b - r);
-          x.lineTo(a - r, b + r);
-          x.stroke();
-        }
-      const g = x.createRadialGradient(
-        W / 2 + (lx - fx) * z,
-        H / 2 + (ly - 10 - fy) * z,
-        0,
-        W / 2 + (lx - fx) * z,
-        H / 2 + (ly - 10 - fy) * z,
-        170 * z * 0.6,
-      );
-      g.addColorStop(0, 'rgba(255,214,140,.5)');
-      g.addColorStop(1, 'rgba(255,190,110,0)');
-      x.globalCompositeOperation = 'lighter';
-      x.fillStyle = g;
-      x.fillRect(0, 0, W, H);
-      x.globalCompositeOperation = 'source-over';
-      return true;
+      return showPicture(e);
     }
     return false;
   };
 
   // ------------------------------------------------------------------ loop
-  const frame = (now) => {
-    requestAnimationFrame(frame);
-    if (!booted) return;
-    const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
-    last = now;
-    In.poll();
-    In.aimT -= dt;
-    const ui = In.takeUI();
+  const play = (skip, dt) => {
+    if (G.ended) {
+      skip = ending(dt);
+    } else {
+      acc = Math.min(acc + dt, 0.09);
+      while (acc >= Z.DT) {
+        V.prev();
+        G.step(UI.mode === 'play' ? In.sample() : I0, Z.DT);
+        acc -= Z.DT;
+      }
+    }
+    if (G.warp) {
+      G.warp = 0;
+      land();
+      UI.fade = 0.3;
+    } // the doll fetched you back from the depths
+    if (G.panTower) {
+      G.panT = G.panT + dt;
+      const t = G.panT;
+      G.lock = 1;
+      G.camTo = t < 4.2 ? { x: 74.5, y: 58, z: lerp(2, 20, easeIO(sat(t / 2.6))), k: 1.15 } : null;
+      if (t > 5) {
+        G.panTower = 0;
+        G.panT = 0;
+        G.lock = 0;
+        G.camTo = null;
+      }
+    }
+    if (G.dead && G.dead.t > 3.1) {
+      V.fade = sat((G.dead.t - 3.1) * 2.4);
+      if (G.dead.t > 3.7) {
+        G.respawn();
+        land();
+        UI.fade = 0;
+      }
+    }
+    return skip;
+  };
+
+  const menuInput = (ui) => {
     const m = UI.mode;
     if (m !== 'play' || G.ended) {
       if (ui.pause && !G.ended && m !== 'title') UI.back && UI.back();
@@ -548,65 +603,10 @@
       UI.go('pause');
       G.sfx('pause');
     }
-    if (UI.fade !== undefined) {
-      UI.fade += dt;
-      V.fade = 1 - sat(UI.fade / 0.9);
-      if (UI.fade > 0.9) UI.fade = undefined;
-    }
-    let skip = false;
-    if (UI.mode === 'play' || UI.mode === 'rest') {
-      if (G.ended) {
-        skip = ending(dt);
-      } else {
-        acc = Math.min(acc + dt, 0.09);
-        while (acc >= Z.DT) {
-          V.prev();
-          G.step(UI.mode === 'play' ? In.sample() : I0, Z.DT);
-          acc -= Z.DT;
-        }
-      }
-      if (G.warp) {
-        G.warp = 0;
-        land();
-        UI.fade = 0.3;
-      } // the doll fetched you back from the depths
-      if (G.panTower) {
-        G.panT = G.panT + dt;
-        const t = G.panT;
-        G.lock = 1;
-        G.camTo = t < 4.2 ? { x: 74.5, y: 58, z: lerp(2, 20, easeIO(sat(t / 2.6))), k: 1.15 } : null;
-        if (t > 5) {
-          G.panTower = 0;
-          G.panT = 0;
-          G.lock = 0;
-          G.camTo = null;
-        }
-      }
-      if (G.dead && G.dead.t > 3.1) {
-        V.fade = sat((G.dead.t - 3.1) * 2.4);
-        if (G.dead.t > 3.7) {
-          G.respawn();
-          land();
-          UI.fade = 0;
-        }
-      }
-    } else if (UI.mode === 'title') {
-      G.time += dt;
-      for (const o of G.objs) if (o.w) o.a = (o.a || 0) + o.w * dt;
-      titleCam();
-    }
-    if (UI.mode !== 'title' && !(G.endS && !G.endS.done && G.endS.t > 4.4)) V.override = null;
-    if (!skip)
-      try {
-        V.frame(dt, UI.mode === 'play' ? acc / Z.DT : 1);
-      } catch (err) {
-        if (!V.err) {
-          V.err = err;
-          console.error(err);
-        }
-      }
-    UI.draw(dt);
-    music(dt);
+  };
+
+  // 画面のボタンの見た目
+  const updateButtons = () => {
     $('use').classList.toggle('show', !!G.prompt && UI.mode === 'play');
     if (UI.teach !== frame.t) {
       frame.t = UI.teach;
@@ -628,6 +628,10 @@
         $('nShot').parentNode.classList.toggle('none', !b);
       }
     }
+  };
+
+  // 遅い機械では画質を下げる
+  const watchSpeed = (now, dt) => {
     // step down on slow devices
     if (UI.mode === 'play' && !G.ended && !V.noAuto && !(UI.opt.q >= 0) && now > 6000 && slow.push(dt) >= 60) {
       const m = slow.sort((a, b) => a - b)[30],
@@ -652,6 +656,44 @@
         set(quality - 1);
       }
     }
+  };
+
+  const frame = (now) => {
+    requestAnimationFrame(frame);
+    if (!booted) return;
+    const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
+    last = now;
+    In.poll();
+    In.aimT -= dt;
+    const ui = In.takeUI();
+    menuInput(ui);
+    if (UI.fade !== undefined) {
+      UI.fade += dt;
+      V.fade = 1 - sat(UI.fade / 0.9);
+      if (UI.fade > 0.9) UI.fade = undefined;
+    }
+    let skip = false;
+    if (UI.mode === 'play' || UI.mode === 'rest') {
+      skip = play(skip, dt);
+    } else if (UI.mode === 'title') {
+      G.time += dt;
+      for (const o of G.objs) if (o.w) o.a = (o.a || 0) + o.w * dt;
+      titleCam();
+    }
+    if (UI.mode !== 'title' && !(G.endS && !G.endS.done && G.endS.t > 4.4)) V.override = null;
+    if (!skip)
+      try {
+        V.frame(dt, UI.mode === 'play' ? acc / Z.DT : 1);
+      } catch (err) {
+        if (!V.err) {
+          V.err = err;
+          console.error(err);
+        }
+      }
+    UI.draw(dt);
+    music(dt);
+    updateButtons();
+    watchSpeed(now, dt);
   };
   const boot = async () => {
     try {

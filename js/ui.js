@@ -201,6 +201,193 @@
   };
 
   // ------------------------------------------------------------------ in play
+  const hudLife = (p, x, y, hm, W, k) => {
+    // hp: a wick that burns down
+    rect(x + 11, y - 1, W + 2, 9, '#120d20');
+    rect(x + 12, y, W, 7, '#33264a');
+    rect(x + 12, y, W * clamp(UI.hpGhost / hm, 0, 1), 7, '#ff3a74');
+    const w = Math.max(p.hp > 0 ? 1 : 0, Math.round(W * k));
+    const low = k < 0.28;
+    const mk = p.mask;
+    rect(x + 12, y, w, 7, mk ? '#c8326e' : low && (UI.t * 5) & 1 ? '#ff7a5a' : '#f39a45');
+    rect(x + 12, y, w, 2, mk ? '#ff8ab0' : '#ffd58a');
+    rect(x + 12, y + 6, w, 1, mk ? '#7a1846' : '#b8602e');
+    if (w > 1) {
+      rect(x + 11 + w, y, 1, 7, '#fff6da');
+    }
+    const le = p.edge;
+    if (le && le.loss > 0) {
+      const l = Math.min(w, Math.max(2, Math.round((W * le.loss) / hm)));
+      if ((UI.t * 7) & 1) rect(x + 12 + w - l, y, l, 7, '#ff3a74');
+      else {
+        rect(x + 12 + w - l, y, l, 7, '#6a1f48');
+        rect(x + 12 + w - l, y + 3, l, 1, '#f39a45');
+      }
+    } // while you lean over an edge: what the drop would cost. Only then, or it looks as if you were losing life
+    return low;
+  };
+
+  const hudLantern = (x, y, low) => {
+    // little lantern
+    rect(x + 1, y - 2, 8, 1, '#8c87a4');
+    rect(x + 2, y - 3, 6, 1, '#6b6686');
+    rect(x + 1, y - 1, 8, 9, '#120d20');
+    rect(x + 2, y - 1, 6, 9, low ? '#8a4030' : '#ec8a32');
+    rect(x + 3, y + 1, 4, 5, low ? '#c0603a' : '#ffe2a0');
+    rect(x + 1, y + 8, 8, 1, '#8c87a4');
+  };
+
+  const hudBreath = (p, a0, x, y, dt) => {
+    const S = Math.round(66 + (p.stMax - 100) * 0.66);
+    rect(x + 11, y + 9, S + 2, 5, '#120d20');
+    rect(x + 12, y + 10, S, 3, '#24304a');
+    const sk = clamp(p.st / p.stMax, 0, 1);
+    rect(x + 12, y + 10, S * sk, 3, p.st <= 0 ? '#b04a5a' : '#58c0a8');
+    rect(x + 12, y + 10, S * sk, 1, '#b6e6b9');
+    for (let q = Z.PC.dashC; q < p.stMax - 4; q += Z.PC.dashC)
+      rect(x + 12 + Math.round((S * q) / p.stMax), y + 10, 1, 3, '#120d20');
+    if (G.noSt > 0) {
+      G.noSt -= dt;
+      c.globalAlpha = a0 * sat(G.noSt * 5);
+      rect(x + 11, y + 9, S + 2, 5, '#fff6da');
+      c.globalAlpha = a0;
+    }
+  };
+
+  const hudBag = (p, a0, x, y) => {
+    for (let i = 0; i < p.dropMax; i++) {
+      const q = x + 12 + i * 9;
+      if (i < p.drops) pic('drop', q, y + 17, '#f39a45', '#fff2bf');
+      else {
+        c.globalAlpha = a0 * 0.55;
+        pic('drop', q, y + 17, '#4a3e62', '#5c5078');
+        c.globalAlpha = a0;
+      }
+    }
+    const ax = x + 14 + p.dropMax * 9 + 3;
+    for (let i = 0; i < p.ammoMax; i++) {
+      const f = clamp(p.ammo - i, 0, 1);
+      rect(ax + i * 5 - 1, y + 17, 4, 9, '#120d20');
+      rect(ax + i * 5, y + 18, 2, 7, '#33264a');
+      if (f > 0) rect(ax + i * 5, y + 18 + 7 * (1 - f), 2, 7 * f, f >= 1 ? '#ffe6a8' : '#8a7a8a');
+    }
+    const bx = ax + p.ammoMax * 5 + 5;
+    if (p.has.handle && !G.flags.drain) pic('handle', bx, y + 17, '#e08a76', '#6ff0ec');
+  };
+
+  const hudSparks = (p) => {
+    // sparks
+    UI.sp =
+      UI.sp === undefined
+        ? p.sparks
+        : UI.sp +
+          clamp(
+            p.sparks - UI.sp,
+            -Math.max(1, Math.abs(p.sparks - UI.sp) * 0.12),
+            Math.max(1, Math.abs(p.sparks - UI.sp) * 0.12),
+          );
+    const st = String(Math.round(UI.sp)),
+      sw = text(st, UI.w - 10, 6, G.gainT > 0 ? '#fff2bf' : '#f6cf9a', { al: 'r' });
+    pic('spark', UI.w - 20 - sw, 11, '#ffb84e');
+  };
+
+  const foeBars = () => {
+    // enemies' health, floating near them
+    for (const b of Z.V.bars) {
+      const [u, v] = Z.V.toScreen(b.x, b.y, b.z);
+      const X = Math.round(u * UI.w),
+        Y = Math.round(v * UI.h),
+        q = b.w;
+      rect(X - q / 2 - 1, Y - 1, q + 2, 4, '#120d20');
+      rect(X - q / 2, Y, q, 2, '#4a2040');
+      rect(X - q / 2, Y, Math.ceil(q * b.k), 2, '#ff4a7e');
+    }
+  };
+
+  const breathAtFeet = (p, a0, dt) => {
+    const q = p.st < Z.PC.dashC && !p.dead && !G.lock ? 1 : 0;
+    UI.br = damp(UI.br || 0, q, q ? 20 : 8, dt);
+    if (UI.br > 0.05) {
+      const [u, v] = Z.V.toScreen(p.x, p.y, p.z),
+        X = Math.round(u * UI.w),
+        Y = Math.round(v * UI.h) + 4;
+      c.globalAlpha = a0 * UI.br;
+      rect(X - 8, Y, 17, 4, '#120d20');
+      rect(X - 7, Y + 1, 15, 2, p.st <= 0 ? '#7a3048' : '#24304a');
+      rect(X - 7, Y + 1, 15 * clamp(p.st / Z.PC.dashC, 0, 1), 2, '#58c0a8');
+      c.globalAlpha = 1;
+    }
+  };
+
+  const wayToLost = () => {
+    // the sparks you dropped: when they are out of the picture, an ember on its edge shows the direction
+    if (G.lost && !G.dead) {
+      const l = G.lost,
+        [u, v] = Z.V.toScreen(l.x, l.y, l.z + 0.6),
+        m = 0.035;
+      if (u < 0 || u > 1 || v < 0 || v > 1) {
+        const dx = u - 0.5,
+          dy = v - 0.5,
+          k = (0.5 - m) / Math.max(Math.abs(dx), Math.abs(dy));
+        const X = Math.round((0.5 + dx * k) * UI.w),
+          Y = Math.round((0.5 + dy * k) * UI.h),
+          b = Math.sin(UI.t * 5) > 0.2 ? 1 : 0;
+        c.globalAlpha = 0.62 + 0.3 * Math.sin(UI.t * 3.1);
+        for (let i = -3; i < 4; i++) rect(X + i, Y - (3 - Math.abs(i)), 1, 7 - 2 * Math.abs(i), '#e8862e');
+        rect(X - 1, Y - 1, 3, 3, '#ffd58a');
+        rect(X, Y - 4 - b, 1, 2, '#ffc35e');
+        c.globalAlpha = 1;
+      }
+    }
+  };
+
+  const edgeArrow = () => {
+    const e = Z.V.edgeUI;
+    if (e && (e.k > 0.04 || e.look)) {
+      c.globalAlpha = e.look ? 0.72 : 1;
+      const [u, v] = Z.V.toScreen(e.x, e.y, e.z);
+      const X = Math.round(u * UI.w),
+        Y = Math.round(v * UI.h),
+        col = `rgb(${e.c})`;
+      if (!e.look) {
+        rect(X - 6, Y + 7, 13, 3, '#120d20');
+        rect(X - 5, Y + 8, 11 * e.k, 1, col);
+        if (e.loss > 0 && !e.dead) text('-' + e.loss, X + 9, Y - 9, col);
+      }
+      if (e.dead)
+        for (let i = -3; i < 4; i++) {
+          rect(X + i, Y + 1 + i, 2, 1, col);
+          rect(X + i, Y + 1 - i, 2, 1, col);
+        }
+      else {
+        rect(X - 1, Y - 1, 3, 4, col);
+        rect(X - 3, Y + 2, 7, 1, col);
+        rect(X - 2, Y + 3, 5, 1, col);
+        rect(X, Y + 4, 1, 1, col);
+      }
+      c.globalAlpha = 1;
+    }
+  };
+
+  const bossBar = (dt) => {
+    // boss
+    const b = G.boss;
+    if (b && G.bossOn && !b.dead) {
+      UI.bh = UI.bh === undefined ? 1 : UI.bh;
+      const q = b.hp / b.hpMax;
+      UI.bh = Math.max(q, UI.bh - dt * 0.14);
+      const Wb = UI.padTop ? clamp(UI.w - 260, 120, 260) : Math.min(260, UI.w - 70),
+        X = Math.round((UI.w - Wb) / 2),
+        Y = UI.h - (UI.padTop ? 13 : 20);
+      /* below, between the thumbs: at the top it lay over your own life */ text('火喰鳥', X, Y - 19, '#ffd9b0');
+      rect(X - 1, Y - 1, Wb + 2, 7, '#120d20');
+      rect(X, Y, Wb, 5, '#33203c');
+      rect(X, Y, Wb * UI.bh, 5, '#ffd9b0');
+      rect(X, Y, Wb * q, 5, '#e0326e');
+      rect(X, Y, Wb * q, 1, '#ff8ab0');
+    } else UI.bh = undefined;
+  };
+
   const hud = (dt) => {
     const p = G.player,
       sig = p.drops * 97 + Math.floor(p.ammo) * 13 + p.sparks,
@@ -229,165 +416,19 @@
       W = Math.round(66 + (hm - 100) * 0.55),
       k = clamp(p.hp / hm, 0, 1);
     UI.hpGhost = UI.hpGhost > p.hp ? Math.max(p.hp, UI.hpGhost - dt * (G.time - p.lastHit > 0.5 ? 60 : 0)) : p.hp;
-    // hp: a wick that burns down
-    rect(x + 11, y - 1, W + 2, 9, '#120d20');
-    rect(x + 12, y, W, 7, '#33264a');
-    rect(x + 12, y, W * clamp(UI.hpGhost / hm, 0, 1), 7, '#ff3a74');
-    const w = Math.max(p.hp > 0 ? 1 : 0, Math.round(W * k));
-    const low = k < 0.28;
-    const mk = p.mask;
-    rect(x + 12, y, w, 7, mk ? '#c8326e' : low && (UI.t * 5) & 1 ? '#ff7a5a' : '#f39a45');
-    rect(x + 12, y, w, 2, mk ? '#ff8ab0' : '#ffd58a');
-    rect(x + 12, y + 6, w, 1, mk ? '#7a1846' : '#b8602e');
-    if (w > 1) {
-      rect(x + 11 + w, y, 1, 7, '#fff6da');
-    }
-    const le = p.edge;
-    if (le && le.loss > 0) {
-      const l = Math.min(w, Math.max(2, Math.round((W * le.loss) / hm)));
-      if ((UI.t * 7) & 1) rect(x + 12 + w - l, y, l, 7, '#ff3a74');
-      else {
-        rect(x + 12 + w - l, y, l, 7, '#6a1f48');
-        rect(x + 12 + w - l, y + 3, l, 1, '#f39a45');
-      }
-    } // while you lean over an edge: what the drop would cost. Only then, or it looks as if you were losing life
-    // little lantern
-    rect(x + 1, y - 2, 8, 1, '#8c87a4');
-    rect(x + 2, y - 3, 6, 1, '#6b6686');
-    rect(x + 1, y - 1, 8, 9, '#120d20');
-    rect(x + 2, y - 1, 6, 9, low ? '#8a4030' : '#ec8a32');
-    rect(x + 3, y + 1, 4, 5, low ? '#c0603a' : '#ffe2a0');
-    rect(x + 1, y + 8, 8, 1, '#8c87a4');
-    const S = Math.round(66 + (p.stMax - 100) * 0.66);
-    rect(x + 11, y + 9, S + 2, 5, '#120d20');
-    rect(x + 12, y + 10, S, 3, '#24304a');
-    const sk = clamp(p.st / p.stMax, 0, 1);
-    rect(x + 12, y + 10, S * sk, 3, p.st <= 0 ? '#b04a5a' : '#58c0a8');
-    rect(x + 12, y + 10, S * sk, 1, '#b6e6b9');
-    for (let q = Z.PC.dashC; q < p.stMax - 4; q += Z.PC.dashC)
-      rect(x + 12 + Math.round((S * q) / p.stMax), y + 10, 1, 3, '#120d20');
-    if (G.noSt > 0) {
-      G.noSt -= dt;
-      c.globalAlpha = a0 * sat(G.noSt * 5);
-      rect(x + 11, y + 9, S + 2, 5, '#fff6da');
-      c.globalAlpha = a0;
-    }
-    for (let i = 0; i < p.dropMax; i++) {
-      const q = x + 12 + i * 9;
-      if (i < p.drops) pic('drop', q, y + 17, '#f39a45', '#fff2bf');
-      else {
-        c.globalAlpha = a0 * 0.55;
-        pic('drop', q, y + 17, '#4a3e62', '#5c5078');
-        c.globalAlpha = a0;
-      }
-    }
-    const ax = x + 14 + p.dropMax * 9 + 3;
-    for (let i = 0; i < p.ammoMax; i++) {
-      const f = clamp(p.ammo - i, 0, 1);
-      rect(ax + i * 5 - 1, y + 17, 4, 9, '#120d20');
-      rect(ax + i * 5, y + 18, 2, 7, '#33264a');
-      if (f > 0) rect(ax + i * 5, y + 18 + 7 * (1 - f), 2, 7 * f, f >= 1 ? '#ffe6a8' : '#8a7a8a');
-    }
-    const bx = ax + p.ammoMax * 5 + 5;
-    if (p.has.handle && !G.flags.drain) pic('handle', bx, y + 17, '#e08a76', '#6ff0ec');
-    // sparks
-    UI.sp =
-      UI.sp === undefined
-        ? p.sparks
-        : UI.sp +
-          clamp(
-            p.sparks - UI.sp,
-            -Math.max(1, Math.abs(p.sparks - UI.sp) * 0.12),
-            Math.max(1, Math.abs(p.sparks - UI.sp) * 0.12),
-          );
-    const st = String(Math.round(UI.sp)),
-      sw = text(st, UI.w - 10, 6, G.gainT > 0 ? '#fff2bf' : '#f6cf9a', { al: 'r' });
-    pic('spark', UI.w - 20 - sw, 11, '#ffb84e');
+    const low = hudLife(p, x, y, hm, W, k);
+    hudLantern(x, y, low);
+    hudBreath(p, a0, x, y, dt);
+    hudBag(p, a0, x, y);
+    hudSparks(p);
     c.globalAlpha = 1;
-    // enemies' health, floating near them
-    for (const b of Z.V.bars) {
-      const [u, v] = Z.V.toScreen(b.x, b.y, b.z);
-      const X = Math.round(u * UI.w),
-        Y = Math.round(v * UI.h),
-        q = b.w;
-      rect(X - q / 2 - 1, Y - 1, q + 2, 4, '#120d20');
-      rect(X - q / 2, Y, q, 2, '#4a2040');
-      rect(X - q / 2, Y, Math.ceil(q * b.k), 2, '#ff4a7e');
-    }
+    foeBars();
     {
-      const q = p.st < Z.PC.dashC && !p.dead && !G.lock ? 1 : 0;
-      UI.br = damp(UI.br || 0, q, q ? 20 : 8, dt);
-      if (UI.br > 0.05) {
-        const [u, v] = Z.V.toScreen(p.x, p.y, p.z),
-          X = Math.round(u * UI.w),
-          Y = Math.round(v * UI.h) + 4;
-        c.globalAlpha = a0 * UI.br;
-        rect(X - 8, Y, 17, 4, '#120d20');
-        rect(X - 7, Y + 1, 15, 2, p.st <= 0 ? '#7a3048' : '#24304a');
-        rect(X - 7, Y + 1, 15 * clamp(p.st / Z.PC.dashC, 0, 1), 2, '#58c0a8');
-        c.globalAlpha = 1;
-      }
+      breathAtFeet(p, a0, dt);
     } // breath, where the eyes are
-    // the sparks you dropped: when they are out of the picture, an ember on its edge shows the direction
-    if (G.lost && !G.dead) {
-      const l = G.lost,
-        [u, v] = Z.V.toScreen(l.x, l.y, l.z + 0.6),
-        m = 0.035;
-      if (u < 0 || u > 1 || v < 0 || v > 1) {
-        const dx = u - 0.5,
-          dy = v - 0.5,
-          k = (0.5 - m) / Math.max(Math.abs(dx), Math.abs(dy));
-        const X = Math.round((0.5 + dx * k) * UI.w),
-          Y = Math.round((0.5 + dy * k) * UI.h),
-          b = Math.sin(UI.t * 5) > 0.2 ? 1 : 0;
-        c.globalAlpha = 0.62 + 0.3 * Math.sin(UI.t * 3.1);
-        for (let i = -3; i < 4; i++) rect(X + i, Y - (3 - Math.abs(i)), 1, 7 - 2 * Math.abs(i), '#e8862e');
-        rect(X - 1, Y - 1, 3, 3, '#ffd58a');
-        rect(X, Y - 4 - b, 1, 2, '#ffc35e');
-        c.globalAlpha = 1;
-      }
-    }
-    const e = Z.V.edgeUI;
-    if (e && (e.k > 0.04 || e.look)) {
-      c.globalAlpha = e.look ? 0.72 : 1;
-      const [u, v] = Z.V.toScreen(e.x, e.y, e.z);
-      const X = Math.round(u * UI.w),
-        Y = Math.round(v * UI.h),
-        col = `rgb(${e.c})`;
-      if (!e.look) {
-        rect(X - 6, Y + 7, 13, 3, '#120d20');
-        rect(X - 5, Y + 8, 11 * e.k, 1, col);
-        if (e.loss > 0 && !e.dead) text('-' + e.loss, X + 9, Y - 9, col);
-      }
-      if (e.dead)
-        for (let i = -3; i < 4; i++) {
-          rect(X + i, Y + 1 + i, 2, 1, col);
-          rect(X + i, Y + 1 - i, 2, 1, col);
-        }
-      else {
-        rect(X - 1, Y - 1, 3, 4, col);
-        rect(X - 3, Y + 2, 7, 1, col);
-        rect(X - 2, Y + 3, 5, 1, col);
-        rect(X, Y + 4, 1, 1, col);
-      }
-      c.globalAlpha = 1;
-    }
-    // boss
-    const b = G.boss;
-    if (b && G.bossOn && !b.dead) {
-      UI.bh = UI.bh === undefined ? 1 : UI.bh;
-      const q = b.hp / b.hpMax;
-      UI.bh = Math.max(q, UI.bh - dt * 0.14);
-      const Wb = UI.padTop ? clamp(UI.w - 260, 120, 260) : Math.min(260, UI.w - 70),
-        X = Math.round((UI.w - Wb) / 2),
-        Y = UI.h - (UI.padTop ? 13 : 20);
-      /* below, between the thumbs: at the top it lay over your own life */ text('火喰鳥', X, Y - 19, '#ffd9b0');
-      rect(X - 1, Y - 1, Wb + 2, 7, '#120d20');
-      rect(X, Y, Wb, 5, '#33203c');
-      rect(X, Y, Wb * UI.bh, 5, '#ffd9b0');
-      rect(X, Y, Wb * q, 5, '#e0326e');
-      rect(X, Y, Wb * q, 1, '#ff8ab0');
-    } else UI.bh = undefined;
+    wayToLost();
+    edgeArrow();
+    bossBar(dt);
   };
   const keyName = () =>
     Z.In.dev === 'pad'
@@ -419,8 +460,8 @@
       });
   };
   const low = () => (UI.w > UI.h ? UI.h - (G.bossOn ? 38 : 8) : UI.h * 0.9); // the lower edge of everything that is said
-  const messages = (dt) => {
-    const m = UI.msg;
+  // 下に出る 1 つの言葉
+  const saying = (m, dt) => {
     if (m && Z.In.dev === 'touch' && UI.w > UI.h && !m.cut) {
       m.cut = 1;
       m.l = m.l.flatMap((q) => {
@@ -448,6 +489,11 @@
         c.globalAlpha = 1;
       }
     }
+  };
+
+  const messages = (dt) => {
+    const m = UI.msg;
+    saying(m, dt);
     let i = 0,
       j = 0;
     for (const p of G.pops) {
@@ -596,12 +642,8 @@
     });
     c.globalAlpha = 1;
   };
-  const hints = (dt) => {
-    const p = G.player,
-      h = UI.hint,
-      S = G.stats,
-      near = (r, f) =>
-        G.foes.some((q) => !q.dead && !q.hidden && q.alert && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
+  // 自分でやったことは、もう教えない
+  const learnt = (p, h, S) => {
     if (p.act === 'run' && S.time > 0.8) h.move = 2;
     if (S.swings) h.atk = 2;
     if (S.dash) h.dash = 2;
@@ -610,6 +652,44 @@
     if (S.plunge) h.plunge = 2;
     if (S.leap) h.leap = 2;
     if (p.act === 'fall' && p.fz - p.z > 0.6) h.hop = 2;
+  };
+
+  // 出している時間を数え、見ていないものは引っこめる
+  const countHint = (h, n, dt) => {
+    const e = n === 'hop' || n === 'plunge' || n === 'leap';
+    h[n + 'S'] = (h[n + 'S'] || 0) + dt;
+    if (h[n + 'S'] > (e ? 3 : 8)) {
+      if (e || h[n + 'R']) h[n] = 2;
+      else {
+        h[n + 'R'] = 1;
+        h[n + 'S'] = 2;
+        h[n + 'M'] = UI.t + 80;
+      }
+    }
+  };
+
+  const showHint = (n) => {
+    const q = HINT[n],
+      s = q[Z.In.dev === 'touch' ? 0 : Z.In.dev === 'pad' ? 2 : 1] || q[0],
+      i = s.indexOf(' '),
+      ls =
+        Z.In.dev === 'touch' && UI.w > UI.h && i > 0 && width(s) > UI.w * 0.5 ? [s.slice(0, i), s.slice(i + 1)] : [s];
+    c.globalAlpha = sat((UI.hT - 0.4) * 4) * 0.95;
+    const w = Math.max(...ls.map((q) => width(q))) + 20,
+      H = 3 + ls.length * 19,
+      y = Math.round(low() - H);
+    box((UI.w - w) / 2, y, w, H, 0.8);
+    ls.forEach((q, i) => text(q, UI.w / 2, y + 1 + i * 19, '#e6f6f8', { al: 'c' }));
+    c.globalAlpha = 1;
+  };
+
+  const hints = (dt) => {
+    const p = G.player,
+      h = UI.hint,
+      S = G.stats,
+      near = (r, f) =>
+        G.foes.some((q) => !q.dead && !q.hidden && q.alert && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
+    learnt(p, h, S);
     const hold = (k, on) => {
       if (h[k] === 2) return false;
       if (on) h[k + 'E'] = UI.t + 4;
@@ -662,29 +742,9 @@
     UI.teach = on ? n : null;
     if (!on) return;
     if (n !== 'move') {
-      const e = n === 'hop' || n === 'plunge' || n === 'leap';
-      h[n + 'S'] = (h[n + 'S'] || 0) + dt;
-      if (h[n + 'S'] > (e ? 3 : 8)) {
-        if (e || h[n + 'R']) h[n] = 2;
-        else {
-          h[n + 'R'] = 1;
-          h[n + 'S'] = 2;
-          h[n + 'M'] = UI.t + 80;
-        }
-      }
+      countHint(h, n, dt);
     }
-    const q = HINT[n],
-      s = q[Z.In.dev === 'touch' ? 0 : Z.In.dev === 'pad' ? 2 : 1] || q[0],
-      i = s.indexOf(' '),
-      ls =
-        Z.In.dev === 'touch' && UI.w > UI.h && i > 0 && width(s) > UI.w * 0.5 ? [s.slice(0, i), s.slice(i + 1)] : [s];
-    c.globalAlpha = sat((UI.hT - 0.4) * 4) * 0.95;
-    const w = Math.max(...ls.map((q) => width(q))) + 20,
-      H = 3 + ls.length * 19,
-      y = Math.round(low() - H);
-    box((UI.w - w) / 2, y, w, H, 0.8);
-    ls.forEach((q, i) => text(q, UI.w / 2, y + 1 + i * 19, '#e6f6f8', { al: 'c' }));
-    c.globalAlpha = 1;
+    showHint(n);
   };
 
   // ------------------------------------------------------------------ menus
@@ -733,6 +793,54 @@
       it.f();
     }
   };
+  const navBag = (p) => {
+    const N = GRID.length,
+      m = UI.items.length,
+      s = UI.sel;
+    let q = s;
+    if (s < N) {
+      if (p.left) q = (s + N - 1) % N;
+      if (p.right) q = (s + 1) % N;
+      if (p.up) q = m - 1;
+      if (p.down) q = N;
+    } else {
+      if (p.up) q = s === N ? UI.cell : s - 1;
+      if (p.down) q = s === m - 1 ? UI.cell : s + 1;
+    }
+    if (q !== s) {
+      UI.sel = q;
+      G.sfx('uiMove');
+    }
+    if (p.back || p.heal) {
+      UI.back();
+      return;
+    }
+    if (p.use || p.atk || (p.dash && Z.In.dev !== 'key')) {
+      const it = UI.items[UI.sel];
+      if (it && it.f) act(it, 1);
+    }
+    return;
+  };
+
+  const navMem = (p) => {
+    const n = Z.MEMS.length;
+    if (p.left || p.up) {
+      UI.sel = (UI.sel + n - 1) % n;
+      UI.mt = 0;
+      G.sfx('uiMove');
+    }
+    if (p.right || p.down) {
+      UI.sel = (UI.sel + 1) % n;
+      UI.mt = 0;
+      G.sfx('uiMove');
+    }
+    if (p.back || p.heal || p.use || p.atk || (p.dash && Z.In.dev !== 'key')) {
+      G.sfx('uiOk');
+      UI.back();
+    }
+    return;
+  };
+
   UI.nav = (p) => {
     // keyboard / pad navigation, fed by main.js
     if (UI.mode === 'found') {
@@ -740,50 +848,10 @@
       return;
     }
     if (UI.mode === 'bag' && UI.items) {
-      const N = GRID.length,
-        m = UI.items.length,
-        s = UI.sel;
-      let q = s;
-      if (s < N) {
-        if (p.left) q = (s + N - 1) % N;
-        if (p.right) q = (s + 1) % N;
-        if (p.up) q = m - 1;
-        if (p.down) q = N;
-      } else {
-        if (p.up) q = s === N ? UI.cell : s - 1;
-        if (p.down) q = s === m - 1 ? UI.cell : s + 1;
-      }
-      if (q !== s) {
-        UI.sel = q;
-        G.sfx('uiMove');
-      }
-      if (p.back || p.heal) {
-        UI.back();
-        return;
-      }
-      if (p.use || p.atk || (p.dash && Z.In.dev !== 'key')) {
-        const it = UI.items[UI.sel];
-        if (it && it.f) act(it, 1);
-      }
-      return;
+      return navBag(p);
     }
     if (UI.mode === 'mem') {
-      const n = Z.MEMS.length;
-      if (p.left || p.up) {
-        UI.sel = (UI.sel + n - 1) % n;
-        UI.mt = 0;
-        G.sfx('uiMove');
-      }
-      if (p.right || p.down) {
-        UI.sel = (UI.sel + 1) % n;
-        UI.mt = 0;
-        G.sfx('uiMove');
-      }
-      if (p.back || p.heal || p.use || p.atk || (p.dash && Z.In.dev !== 'key')) {
-        G.sfx('uiOk');
-        UI.back();
-      }
-      return;
+      return navMem(p);
     }
     const n = UI.items ? UI.items.length : 0;
     if (!n) {
