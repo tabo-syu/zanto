@@ -1,5 +1,6 @@
 // Seamless 128x128 material blocks (8x8 tiles) and the shared texture atlas packer.
-import { Pix, RNG, col, mixHex, hash, vnoise } from '../../math/core';
+import { Pix, col, mixHex, vnoise } from './pixels';
+import { RNG, hash } from '../../math/random';
 
 const S = 128;
 

@@ -1,24 +1,12 @@
 // The husks. One class, one table of attacks; the lantern head is dark while unaware and burns magenta when hostile.
-import { clamp, lerp, sat, angDiff, smooth, easeOut } from '../math/core';
+import { clamp, lerp, sat, angDiff, smooth, easeOut } from '../math/numbers';
 import { rnd, G, PC } from './game';
 import { PLACES as PL } from '../stage/places';
 import type { Player } from './game';
 import type { BirdPose } from './boss';
-import type {
-  Attack,
-  Body,
-  Boss,
-  Flag,
-  FoeDef,
-  FoeHit,
-  FoeState,
-  FoeType,
-  MoveResult,
-  SoftSpot,
-  Vec2,
-  Vec3,
-  XYZ,
-} from './types';
+import type { Attack, Body, Boss, FoeHit, FoeState, MoveResult, SoftSpot } from './types';
+import type { Flag, FoeDef, FoeType } from '../stage/types';
+import type { Vec2, Vec3, XYZ } from '../math/vector';
 
 /** 種類ごとの強さ */
 export interface FoeStats {

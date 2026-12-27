@@ -1,6 +1,8 @@
 // テストから、画面なしでゲームのルールを動かす
 import { DT, G, makeFoe, makeLevel, RNG } from '.';
-import type { FoeDef, Input, Item, ItemKind, Vec3 } from './types';
+import type { FoeDef, Item, ItemKind } from '../stage/types';
+import type { Input } from './types';
+import type { Vec3 } from '../math/vector';
 
 export const NORTH = -Math.PI / 2;
 export const SOUTH = Math.PI / 2;

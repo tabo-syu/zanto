@@ -1,5 +1,7 @@
 // Turns the world into a frame: camera, light, sprites, effects. Reads G, never changes the rules.
-import { clamp, lerp, sat, smooth, damp, TAU, hash, easeOut, half, angDiff } from '../../math/core';
+import { clamp, lerp, sat, smooth, damp, TAU, easeOut, angDiff } from '../../math/numbers';
+import { hash } from '../../math/random';
+import { half } from '../art/pixels';
 import { PUP, Stage, OUTC } from '../art/characters';
 import { G, GRAV, PC } from '../../rules/game';
 import { PLACES as PL, inBox } from '../../stage/places';
@@ -14,17 +16,14 @@ import type { Foe } from '../../rules/foes';
 import type { Geo } from '../../stage/geometry';
 import type { Env, Frame, Sprite } from '../webgl/renderer';
 import type { Player } from '../../rules/game';
+import type { Arrow, Bolt, Boss, FxOf, Outlets, Pot, Slice, Tele } from '../../rules/types';
 import type {
-  Arrow,
   Bell,
-  Bolt,
-  Boss,
   CamTo,
   Cat,
   Crackwall,
   FoeType,
   Fog,
-  FxOf,
   Gate,
   Gear,
   GreatLamp,
@@ -37,23 +36,16 @@ import type {
   Obj,
   ObjKind,
   ObjOf,
-  Outlets,
   Plank,
   Post,
-  Pot,
   Prop,
   Region,
   Shortcut,
-  Slice,
-  Tele,
   Valve,
-  Vec2,
-  Vec3,
-  Vec4,
   Vine,
   Wheel,
-  XYZ,
-} from '../../rules/types';
+} from '../../stage/types';
+import type { Vec2, Vec3, Vec4, XYZ } from '../../math/vector';
 import type { FoePose } from '../art/characters';
 
 /** 置物を描くための値。p は G の物、ほかは描くための値（a: 絵、sk: 空の明るさ、mk と on: 記憶の灯籠のともり具合） */

@@ -1,9 +1,13 @@
 // Characters are drawn live, every frame, as small 3-D rigs flattened to pixels: any facing, any pose.
-import { Pix, col, glow, half, clamp, lerp, sat, hash, easeOut, smooth } from '../../math/core';
+import { Pix, col, glow, half } from './pixels';
+import { clamp, lerp, sat, easeOut, smooth } from '../../math/numbers';
+import { hash } from '../../math/random';
 import { RAMPS } from './props';
 import type { BirdPose } from '../../rules/boss';
 import type { FolkPose } from './folk';
-import type { Flag, FoeType, ItemKind, PlayerAct, Vec2, Vec3 } from '../../rules/types';
+import type { Flag, FoeType, ItemKind } from '../../stage/types';
+import type { PlayerAct } from '../../rules/types';
+import type { Vec2, Vec3 } from '../../math/vector';
 
 const { St, Wd, Am, Cy, Mg, Mt } = RAMPS;
 const OUT = col(0x120d20);
@@ -307,7 +311,7 @@ export interface Puppets extends Record<Exclude<FoeType, 'boss'>, (p: CPix, s: F
   mbird: (p: CPix, s: FolkPose) => void;
   mthing: (p: CPix, s: FolkPose) => void;
 }
-/** boss.ts と folk.ts も、ここに自分の絵を足す */
+/** src/view/art の boss.ts と folk.ts も、ここに自分の絵を足す */
 export const PUP = {} as Puppets;
 // ---------------------------------------------------------------- the lamplighter
 const HAT = c3([0x74523e, 0xab8458, 0xd8b680, 0xf2dda8, 0xfff6d8]),

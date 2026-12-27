@@ -1,7 +1,8 @@
 // 保存のテスト。実際のページで遊び、読み込み直して、続きが同じになるかを確かめる
 import { describe, expect } from 'vitest';
 import { EAST } from '../../src/rules/testing';
-import type { ItemKind, Vec3 } from '../../src/rules/types';
+import type { ItemKind } from '../../src/stage/types';
+import type { Vec3 } from '../../src/math/vector';
 import { type GamePage, test } from './game_page';
 
 const SAVE_KEY = 'zanto.save.v1';
@@ -156,13 +157,13 @@ describe.concurrent('保存', () => {
       await resetRandom(game);
       await game.evaluate(
         ([key, text, startsLoop]) => {
-          const record = JSON.parse(text) as NonNullable<Parameters<typeof Z.dbg.world>[0]>;
-          Z.dbg.store.set(key, record);
+          const record = JSON.parse(text) as NonNullable<Parameters<typeof Z.world>[0]>;
+          Z.store.set(key, record);
           if (startsLoop) Z.UI.loop();
           else {
             Z.UI.mode = 'title';
-            Z.dbg.world(record);
-            Z.dbg.start();
+            Z.world(record);
+            Z.start();
           }
         },
         [SAVE_KEY, saved, loop] as const,

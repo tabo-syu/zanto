@@ -3,7 +3,8 @@
 import { expect, test } from 'vitest';
 import { G } from '../../src/rules';
 import { startGame } from '../../src/rules/testing';
-import type { NavNode, Obj, XYZ } from '../../src/rules/types';
+import type { NavNode, Obj } from '../../src/stage/types';
+import type { XYZ } from '../../src/math/vector';
 
 /** これより高い所から落ちると、助からない */
 const DEADLY_HEIGHT = 10.3;

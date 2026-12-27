@@ -1,12 +1,14 @@
 // WebGL2 renderer. Draws one frame from a plain "scene" object; knows nothing about game rules.
 import { SH } from './shaders';
-import { clamp } from '../../math/core';
+import { clamp } from '../../math/numbers';
 import { Quads, topQuad, faceQuad } from './mesh';
 import { MATS } from '../art/tiles';
 import type { CPix } from '../art/characters';
-import type { Pix } from '../../math/core';
+import type { Pix } from '../art/pixels';
 import type { MeshData } from './mesh';
-import type { Light, Vec2, Vec3, Vec4, Water, XYZ } from '../../rules/types';
+import type { Light } from '../../stage/types';
+import type { Vec2, Vec3, Vec4, XYZ } from '../../math/vector';
+import type { Water } from '../../rules/types';
 import type { Atlas } from '../art/tiles';
 
 const MAXSPR = 2400,

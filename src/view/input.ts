@@ -1,6 +1,7 @@
 // One input state from keyboard + mouse, gamepad and touch.
-import { clamp } from '../math/core';
-import type { Button, Input, XY } from '../rules/types';
+import { clamp } from '../math/numbers';
+import type { Button, Input } from '../rules/types';
+import type { XY } from '../math/vector';
 
 /** キー・ボタン・パッドの入力を、まとめて呼ぶ名前 */
 export type Key = 'up' | 'down' | 'left' | 'right' | Button | 'use' | 'pause' | 'back';
@@ -152,7 +153,7 @@ In.init = (root) => {
   addEventListener('mouseup', (e) => up(e.button === 2 ? 'shoot' : 'atk'));
   root.addEventListener('contextmenu', (e) => e.preventDefault());
 };
-// ---- touch pad: a floating stick and round buttons, laid out by main.ts
+// ---- touch pad: a floating stick and round buttons, laid out by src/app/screen.ts
 In.initTouch = (pad, btns) => {
   const base = document.createElement('div'),
     knob = document.createElement('div');

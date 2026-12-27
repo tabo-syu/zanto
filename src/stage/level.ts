@@ -1,9 +1,10 @@
 // The stage. Coordinates are tiles: x east, y south (towards the viewer), z up. See DESIGN.md for the intent.
 import { Geo } from './geometry';
-import { RNG, hash } from '../math/core';
+import { RNG, hash } from '../math/random';
 import { levelContent } from './level_content';
 import type { Kit } from './level_content';
-import type { Level, Vec3 } from '../rules/types';
+import type { Level } from './types';
+import type { Vec3 } from '../math/vector';
 
 export const makeLevel = () => {
   const W = 140,

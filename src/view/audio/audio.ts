@@ -9,8 +9,9 @@
 // Z.Audio.update(dt, s)          every frame. s = {zone, lamp 0..1, cuts {s1..s5}, danger 0..1, boss 0|1|2, hp 0..1, dead, dawn, title, paused};
 //                                optional s.lit says outright whether the lamp burns, otherwise the first lamp > 0 is remembered until s.title.
 // Z.Audio.sfx(name, o)           o = {vol, pan, lp, mat}, all optional. setVolume(master, music, sfx), suspend(), resume(). A hidden page suspends itself.
-import { clamp } from '../../math/core';
-import type { Shortcut, Vec3 } from '../../rules/types';
+import { clamp } from '../../math/numbers';
+import type { Shortcut } from '../../stage/types';
+import type { Vec3 } from '../../math/vector';
 
 /** 作った音の材料。f0: 元の高さ（Hz）、k: 大きさをそろえる倍率 */
 type Sound = AudioBuffer & { f0: number; k: number };

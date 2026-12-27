@@ -1,7 +1,7 @@
 // World geometry: every tile is a column of solid spans [a,b] (b may slope). All collision, sight,
 // cut-away maps, navigation and the render mesh come from this one structure.
-import { clamp } from '../math/core';
-import type { Body, Column, Region, RegionCell, Span, NavNode } from '../rules/types';
+import { clamp } from '../math/numbers';
+import type { Collider, Column, NavNode, Region, RegionCell, Span } from './types';
 
 export const INF = 1e6;
 type Side = 'n' | 'e' | 's' | 'w';
@@ -214,7 +214,7 @@ export class Geo {
     return true;
   }
   // push a vertical cylinder out of walls. e: {x,y,z,r,h}. returns true if touched
-  collide(e: Body, step = 0.42) {
+  collide(e: Collider, step = 0.42) {
     let hit = false;
     const r = e.r;
     for (let pass = 0; pass < 3; pass++) {
