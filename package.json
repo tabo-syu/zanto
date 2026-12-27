@@ -6,7 +6,11 @@
   "scripts": {
     "build": "python3 tools/build.py",
     "serve": "node tools/serve.js 8123",
-    "test": "bash tools/all.sh"
+    "test": "npm run test:rules && npm run test:screens && npm run test:save && npm run test:sound",
+    "test:rules": "node test/rules.js",
+    "test:screens": "node test/screens.js",
+    "test:save": "node test/save.js",
+    "test:sound": "node test/sound.js"
   },
   "devDependencies": {
     "playwright-core": "^1.63.0",
