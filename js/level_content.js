@@ -1,0 +1,237 @@
+'use strict';
+// Everything that stands in the stage: mechanisms, enemies, items, lights, dressing.
+(() => {
+const { hash, RNG } = Z; const PI = Math.PI, S = PI / 2, N = -PI / 2, E = 0, Wd = PI;
+
+Z.levelContent = (L, k) => {
+  const { g, floorD, wallD, prop, obj, foe, item, light, AMB, CYA, BLU } = k;
+  L.spawn = { x: 21.5, y: 74.5, z: 0, dir: E };
+  L.lamp = { x: 74.5, y: 66.5, z: 0 };
+
+  // ================================================================= mechanisms
+  obj({ t: 'lamp', id: 'lamp', x: 74.5, y: 66.2, z: 0 });
+  // S1 ladder
+  obj({ t: 'ladder', id: 's1', x: 60, y: 62, z0: 0, z1: 5, rolled: 1, groove: 's1' }); light(60.5, 62.9, 3.5, 2.8, CYA, .8);
+  // S3 great gate, its lever inside, and the slab that is its counterweight (S4)
+  obj({ t: 'gate', id: 'great', x0: 72, x1: 76, y: 61, z0: 0, z1: 5, kind: 'great', flag: 's3' });
+  obj({ t: 'lever', id: 'lv_great', x: 70.5, y: 58.4, z: 0, flag: 's3', act: '門を開ける' });
+  obj({ t: 'lift', id: 's4', x0: 65, y0: 62, x1: 67, y1: 64, stops: [.06, 18], z: .06, kind: 'slab', flag: 's4' });
+  obj({ t: 'lever', id: 'lv_lift', x: 69.6, y: 60.4, z: 18, flag: 's4', act: '昇降機を動かす' });
+  // S2 the well
+  obj({ t: 'lift', id: 'well', x0: 81, y0: 65, x1: 83, y1: 67, stops: [-12, 0], z: -12, kind: 'well', flag: 's2' });
+  obj({ t: 'lid', id: 'welllid', x0: 81, y0: 65, x1: 83, y1: 67, z: 0, th: .35, kind: 'wood', flag: 's2' });
+  obj({ t: 'lever', id: 'lv_well', x: 84.6, y: 63.4, z: -12, flag: 's2', act: 'レバーを引く' });
+  // S5 the dry pool
+  obj({ t: 'lid', id: 'pool', x0: 26, y0: 60, x1: 28, y1: 65, z: 1.6, th: .3, kind: 'stone', flag: 's5' });
+  obj({ t: 'lever', id: 'lv_pool', x: 25.6, y: 67.6, z: -1.5, flag: 's5', act: '栓を抜く' });
+  // court door, opened from the yard
+  obj({ t: 'gate', id: 'court', x0: 34, x1: 35, y: 58, z0: 2, z1: 4.7, kind: 'door', flag: 'court', from: 'n' });
+  // the shrine beside the lantern, opened from its cellar; from inside, the open door shows the plaza
+  obj({ t: 'gate', id: 'shrine', x0: 84, x1: 85, y: 78, z0: 0, z1: 2.6, kind: 'door', flag: 'shrine', from: 'n' }); obj({ t: 'ladder', id: 'lG', x: 84, y: 76, z0: -6, z1: 0 });
+  for (const [x0, y0, x1, y1] of [[62, 62, 90, 73], [62, 74, 81, 78], [87, 74, 90, 78], [62, 79, 90, 80]]) g.regByName.shrine.extra.push({ x0, y0, x1, y1, flag: 'shrine', clip: 5.4, reveal: 1, z: 0 });
+  // lobby cell
+  obj({ t: 'gate', id: 'cell', x0: 80, x1: 84, y: 50, z0: 0, z1: 5, kind: 'bars', flag: 'cell' });
+  obj({ t: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', act: '格子を開ける' });
+  obj({ t: 'valve', id: 'valve', x: 95.5, y: 37.4, z: -9, flag: 'drain', needs: 'handle' });
+  obj({ t: 'ladder', id: 'lA', x: 113, y: 88, z0: -4, z1: 2 });
+  obj({ t: 'ladder', id: 'lB', x: 98, y: 90, z0: -12, z1: -4 }); obj({ t: 'ladder', id: 'lF', x: 93, y: 81, z0: -12, z1: -6 });
+  obj({ t: 'ladder', id: 'lC', x: 38, y: 76, z0: -4, z1: 0 }); obj({ t: 'ladder', id: 'lE', x: 18, y: 78, z0: -6, z1: 0 }); obj({ t: 'ladder', id: 'lD', x: 87, y: 81, z0: -4, z1: 0 }); // both ledges can be left again: going further down is a decision
+  obj({ t: 'gear', id: 'g1', x: 73.0, y: 48.8, z: 6, r: 2.7, w: .85 }); obj({ t: 'gear', id: 'g2', x: 76.9, y: 52.7, z: 6, r: 2.7, w: -.85 });
+  obj({ t: 'plank', id: 'plank', x0: 84, x1: 85, y0: 76, y1: 78, z: 8, hx: 86.9, hy: 77.5, flag: 'plank' });
+  obj({ t: 'vine', id: 'v_yard', x0: 40, x1: 41, y: 45, z0: 2, z1: 5.2, flag: 'v_yard' }); obj({ t: 'vine', id: 'v_face', x0: 79, x1: 80, y: 35, z0: -15, z1: -12.4, flag: 'v_face' });
+  obj({ t: 'crackwall', id: 'cw1', x0: 93, x1: 93, y: 73, z0: -6, z1: -3.4, flag: 'cw1' });
+  obj({ t: 'bell', id: 'bell', x: 74.5, y: 50, z: 12 }); obj({ t: 'bell', id: 'bell0', x: 43.4, y: 41.9, z: 7, fallen: 1 }); // the upper terrace: what a hard blow on a bell does can be learnt here
+  obj({ t: 'fog', id: 'fog', x0: 73, x1: 75, y: 57, z: 18 });
+  obj({ t: 'greatlamp', id: 'greatlamp', x: 74.5, y: 47.3, z: 18 });
+  obj({ t: 'wheel', x: 127.6, y: 86.5, z: -3.2, w: .22 });
+  for (const [x, y] of [[15.8, 42], [17.6, 42.2], [16.7, 40.8]]) obj({ t: 'barrel', x, y, z: 7 });
+  obj({ t: 'roller', id: 'roller', x: 16.9, y: 42.4, z: 7, by: 'kicker' }); // endless burning barrels while their thrower lives
+
+  // from inside the lobby the plaza stays black until the gate has opened
+  g.regByName.f1.extra.push({ x0: 54, y0: 62, x1: 92, y1: 82, flag: 'gateOpen', clip: 5.4, reveal: 1, z: 0 });
+  // the end of the great stair: a door in the side wall, and the light of the hall behind it
+  g.regByName.shaft.extra.push({ x0: 82, y0: 40, x1: 84, y1: 43, clip: 3.2, reveal: .8, z: 0 }); light(84.4, 42, 1.5, 5, [1, .62, .42], 1);
+  // when the valve has been turned: the place outside where the great fall came down
+  g.regByName.cist.extra.push({ x0: 87, y0: 80, x1: 99, y1: 93, flag: 'fallLook', clip: 4.2, reveal: 1, z: -12 });
+  // and once the pool is open, daylight falls down its steps
+  g.regByName.cave.extra.push({ x0: 20, y0: 54, x1: 35, y1: 66, flag: 's5open', clip: 31, reveal: 1, z: 2 });
+
+  // ================================================================= enemies
+  // causeway and town
+  foe('soldier', 45, 74.4, 0, E, { still: 1, id: 'first' });
+  foe('soldier', 49.5, 66.8, 2, Wd, { patrol: [[49.5, 66.8], [42, 66.8]] }); foe('soldier', 38, 67.2, 2, N, { still: 1 }); foe('thrower', 39.5, 64.74, 5, S, {});
+  foe('shield', 31, 64.5, 2, E, {}); foe('soldier', 23.5, 60.2, 2, S, { still: 1 });
+  foe('soldier', 19.4, 51.9, 4.3, Wd, { lurk: 1 }); foe('thrower', 16.6, 40.6, 7, S, { id: 'kicker', roll: 1, range: 22 });
+  foe('soldier', 28.6, 52.8, 5, E, { still: 1 });
+  foe('archer', 36, 40.3, 7, Wd, { range: 12 }); foe('soldier', 44, 45.9, 4.2, N, { climb: [44, 44.4, 7], trig: [42, 37, 47, 45] }); foe('shield', 51.5, 43, 7, Wd, {});
+  foe('shield', 40, 52, 2, E, {}); foe('soldier', 46, 47.2, 2, S, { lurk: 1 }); foe('soldier', 40.8, 44.1, 2, S, { camp: 1, trig: [39.6, 45.4, 42.4, 47.4], after: 'v_yard' }); foe('soldier', 44.6, 64.5, 5, S, { roof: 1, trig: [42.4, 65.3, 47, 68.9, 2] }); foe('soldier', 54.5, 51.6, 9, Wd, { roof: 1, trig: [51.1, 48.4, 53.9, 52.8, 6] }); foe('soldier', 60.4, 60.6, 5, S, { still: 1 });
+  // aqueduct
+  foe('soldier', 64.5, 77.5, 8, Wd, { patrol: [[64.5, 77.5], [69.5, 77]] }); foe('shield', 75.5, 77.5, 8, Wd, {}); foe('soldier', 82, 77.5, 8, Wd, { still: 1 }); foe('soldier', 90.5, 77, 8, Wd, {}); foe('archer', 106.5, 73.4, 10.5, Wd, { range: 30, big: 1, id: 'sniper' });
+  // sluice tower, scaffold, pump room
+  foe('soldier', 110, 77, 8, N, {}); foe('soldier', 125, 82.6, 5, Wd, { still: 1 }); foe('shield', 112, 84.5, 2, E, {}); foe('thrower', 104.5, 84.5, 2, E, {}); foe('soldier', 119, 85, -4, Wd, {}); foe('thrower', 100, 85, -4, E, {});
+  foe('shield', 111, 77, -4, S, {}); foe('soldier', 118.7, 79.3, -4, E, { camp: 1, trig: [120, 78, 122, 80.4] }); foe('soldier', 104.5, 74, -4, E, {}); foe('thrower', 101.5, 73.4, -4, E, {});
+  foe('angler', 118.4, 71.5, 6, S, { bait: 1 });
+  // canyon
+  foe('angler', 86.6, 90.3, -12, S, { bait: 1 }); foe('soldier', 82, 85.5, -12, E, {}); foe('angler', 72.4, 89.8, -12, S, { bait: 1 }); foe('angler', 60, 87, -12, E, {}); foe('archer', 57.4, 82.8, -12, E, { range: 9 });
+  foe('angler', 28, 88.5, -12, S, { bait: 1 }); foe('angler', 25, 83, -12, E, {});
+  // caves
+  foe('soldier', 49, 69.3, -12, Wd, { camp: 1, trig: [45, 67.9, 48, 70.3] }); for (const [x, y, z] of [[36, 67, -5], [35, 67.4, -4.6], [32, 66.8, -2.6]]) foe('moth', x, y, z, E, {}); foe('soldier', 48, 64, -12, S, { still: 1 }); foe('soldier', 55, 64.5, -12, Wd, {}); for (const [x, y] of [[58.5, 61.5], [60, 62], [61.5, 66], [62, 67.5]]) foe('moth', x, y, -10, S, {}); foe('angler', 61.4, 67.2, -12, N, { lurk: 1 });
+  foe('golem', 70.5, 63.8, -12, S, { id: 'golem', once: 1 }); obj({ t: 'mimic', id: 'mimic', x: 70.5, y: 63.8, z: -12 }); // it offers a rest like the real one
+  // cistern
+  foe('shield', 73.5, 46, -9, Wd, {}); foe('soldier', 76, 53, -9, E, {}); foe('soldier', 84.7, 54.4, -9, Wd, { camp: 1, trig: [82, 52.8, 84, 55.2] }); for (const [x, y] of [[69, 47], [71, 43], [74, 47], [83, 47], [90, 43]]) foe('moth', x, y, -7.6, S, {}); foe('archer', 89.6, 50, -9, Wd, { range: 14 }); foe('soldier', 65, 41, -9, S, { still: 1 }); foe('soldier', 90, 45, -9, Wd, {}); foe('archer', 95, 40.5, -9, Wd, { range: 11 });
+  foe('angler', 84, 49, -15, Wd, { after: 'drain' }); foe('angler', 74, 41, -15, E, { after: 'drain' }); foe('soldier', 91.7, 37.3, -15, S, { after: 'drain', still: 1 }); // guards the door that was under water; from the walkway you see him before you jump
+  // great stair
+  foe('soldier', 96, 32.4, -15, Wd, {}); foe('shield', 102.2, 28, -7.5, Wd, {}); foe('thrower', 87.4, 25.4, 0, E, { id: 'kicker2', roll: 1, range: 17 }); obj({ t: 'roller', id: 'roller2', x: 88.6, y: 25.5, z: 0, by: 'kicker2', dir: 0 }); foe('soldier', 87, 38.5, 0, N, { still: 1 });
+  // lobby, gears, loft
+  foe('watch', 74.5, 52, 0, N, { id: 'watch1', once: 1, elite: 1 }); foe('soldier', 69, 44, 0, E, {}); foe('soldier', 84.3, 43.7, 0, N, { camp: 1, trig: [82.4, 41, 85.2, 43] }); foe('archer', 80.5, 43.5, 0, Wd, { range: 13 });
+  foe('shield', 68, 50, 6, N, {}); foe('soldier', 67.5, 44, 6, Wd, { camp: 1, trig: [64, 43.4, 67, 45.4] }); foe('thrower', 77, 58, 6, N, { range: 12 }); foe('soldier', 72, 57.6, 6, Wd, {}); foe('archer', 78.4, 42.6, 6, Wd, { range: 13 }); for (const [x, y] of [[73, 50], [76, 48]]) foe('moth', x, y, 7.6, S, {});
+  foe('soldier', 83, 41, 12, Wd, {}); foe('watch', 73, 53, 12, N, { id: 'watch2', once: 1, elite: 1 }); foe('archer', 82.6, 58, 12, Wd, { range: 16 }); foe('soldier', 65, 58, 12, N, { still: 1 });
+  foe('boss', 74.5, 41, 18, S, { id: 'boss', once: 1 });
+
+  // ================================================================= items
+  // four things that can do something new, each with a price. Three vessels. The rest is what happened here (memory.js), and sparks
+  item('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 });                  // the lamplighter before you: he never used it
+  item('flint', 38.5, 47.5, 2, { id: 'i_yard' });                           // dry creepers cover a hole in the wall of the same yard
+  item('mask', 85.2, 77.6, 4, { id: 'i_mask', after: 'rem_m11' });              // left behind where the people of the town put theirs on
+  item('handle', 118.6, 78.2, -4, { id: 'i_handle' });
+  item('drop', 17.6, 82.4, -6, { id: 'i_body' }); item('drop', 82, 58, 0, { id: 'i_cell' }); item('drop', 69.2, 62.5, 6, { id: 'i_sill' });
+  for (const [id, x, y, z, o] of [['m1', 24.4, 55.2, 5], ['m2', 30.4, 50.6, 5], ['m3', 51.3, 77.3, 8], ['m4', 56.7, 50.2, 9], ['m5', 133.6, 80.4, -6], ['m6', 117.2, 96.5, -12], ['m7', 125.6, 69.8, 6], ['m8', 87.6, 82.3, -4], ['m9', 76.5, 80.2, -12], ['m10', 74.4, 55.2, 0, 'dead_watch1'], ['m11', 85.2, 77.2, 4], ['m12', 79.9, 33, -15], ['m13', 67.6, 66.6, -12, 'dead_golem'], ['m14', 74.5, 52.9, 12, 'dead_watch2']]) item('mem', x, y, z, { id, after: o });
+  light(76.5, 83.4, -14.4, 3.6, [.28, .5, .95], .9);
+  for (const [id, x, y, z, n] of [['i_fall', 94.6, 76, -6, 380], ['i_creep', 41, 43.8, 2, 260], ['i_ribs', 78.6, 94, -12, 320], ['i_ledge', 88.2, 66.5, -6, 280], ['i_cave', 58.7, 68.7, -12, 300], ['i_fall2', 93.5, 68.2, -6, 340], ['i_well', 24, 91.5, -12, 360], ['i_cist', 65, 37, -9, 340], ['i_cist2', 95.4, 53, -15, 400], ['i_shaft', 102.6, 30.8, -7.5, 320], ['i_f2', 65, 41, 6, 400], ['i_high', 70.3, 63.2, 12, 460], ['i_grave', 56.3, 71.8, -20, 520]]) item('spark', x, y, z, { id, n });
+
+  // ================================================================= lights and lamps
+  const post = (x, y, z, on = 1) => { prop(on ? 'post_on' : 'post', x, y, z, { r: .18, h: 2 }); if (on) light(x + .4, y + .15, z + 1.9, 5.2, AMB, .75, { fl: 1 }); };
+  const andon = (x, y, z) => { prop('andon', x, y, z, { r: .25, h: 1 }); light(x, y + .1, z + .7, 4, AMB, .7, { fl: 1 }); };
+  post(28.4, 73.3, 0); post(60.6, 76.2, 0); post(53.4, 65.4, 2); post(23.4, 67.8, 2); post(14.6, 42.6, 7); post(48.6, 37.6, 7); post(50.6, 61.3, 5);
+  [[43.2, 73.3, 0], [36.4, 65.3, 2], [14.6, 58.4, 2], [34.4, 38, 7], [55.4, 75.6, 8], [91.4, 64.6, 4], [126.8, 67.2, 6], [61.4, 91.7, -12], [75.7, 58.8, -8], [70.4, 36.7, -9], [103.2, 31.4, -7.5], [65.3, 45.6, 12], [30.4, 75.4, -20]].forEach(([x, y, z], i) => obj({ t: 'post', id: 't' + (i + 1), x, y, z, flag: 't' + (i + 1), skull: i === 7 })); L.nPost = 13;
+  for (const [k, x, y] of [['s1', 62, 62.8], ['s4', 64.2, 62.8], ['s3', 77.4, 62.8], ['s2', 84.6, 64.6], ['s5', 60.7, 70.4]]) obj({ t: 'post', id: 'a_' + k, x, y, z: 0, auto: k });
+  andon(108.5, 78.4, 8); andon(122.6, 81.4, 5); andon(105, 82.7, 2); andon(122.6, 82, -4); andon(97.7, 82, -4); andon(110, 74.6, -4); andon(105.6, 79, -4); light(121, 80.5, -2.8, 3.5, AMB, .9);
+  andon(50.6, 62.4 + .7, -12); andon(44.7, 65.2, -12); andon(28.4, 69.3, -1.5); andon(65.4, 61.3, -8); andon(84.5, 61.3, -12); andon(83.7, 55.7, -9.2); andon(64.6, 52.4, -9); andon(94.4, 46.6, -9);
+  andon(91.8, 36.5, -15); andon(89.35, 30.5, -15); andon(86.4, 40.35, 0); light(90.8, 36.3, -13.6, 5, AMB, .7, { fl: 1 }); andon(103.4, 24.6, -7.5); andon(86.5, 33.4, 0); andon(67.6, 40.7, 0); andon(83.6, 44.6, 0); andon(71.6, 59.3, 0);
+  andon(67.6, 40.7, 6); andon(79.6, 57.5 + 1.2, 6); andon(84.4, 40.6, 12); andon(64.6, 59.2, 12); andon(84.4, 62.4, 18); andon(63, 60.8, 18);
+  for (const [x, y, z, n] of [[87.7, 87, -12, 'bigmush'], [38.3, 83, -12, 'bigmush'], [73.2, 84.2, -12, 'bigmush'], [76.5, 82.5, -12, 'bigmush'], [41.6, 86.4, -12, 'bigmush'], [22.6, 85.4, -12, 'bigmush'], [51.4, 64.6, -12, 'mush2'], [62.8, 60.6, -12, 'mush3'], [78.6, 63.8, -12, 'mush2'], [55.6, 63.5, -12, 'mush1'], [66, 69.6, -12, 'mush1'], [97.6, 95, -12, 'mush2'], [62, 96, -12, 'mush2'], [94.6, 80.5, -6, 'mush3'], [92.4, 80.7, -6, 'mush1'], [85.6, 66.4, -6, 'mush2'], [89.2, 66.6, -6, 'mush1'], [38, 92, -12, 'mush2']]) { prop(n, x, y, z, n === 'bigmush' ? { r: .4, h: 1.4, hi: x === 76.5 ? 13 : 11 } : {}); if (n === 'bigmush') (L.mushes ||= []).push(L.props[L.props.length - 1]); light(x, y, z + 1.2, n === 'bigmush' ? 5.5 : 3.2, BLU, n === 'bigmush' ? .85 : .5); }
+
+  // ================================================================= dressing
+  const R = new RNG(9001);
+  // plaza
+  floorD('mural', 74.5 - 7, 66.5 - 4.4, 0); 
+  prop('tree1', 63.3, 70.2, 0, { r: .45, h: 3 }); floorD('petals1', 61.6, 69.4, 0); floorD('petals2', 84.6, 70, 0); floorD('petals1', 86, 68.6, 0);
+  prop('statue', 70.3, 63.4, 0, { r: .7, h: 3 }); prop('statue2', 78.6, 63.4, 0, { r: .7, h: 2.2 }); prop('bush', 88, 64.6, 0, { r: .5 }); prop('jar', 79.8, 63.2, 0, { brk: 1 }); prop('jar2', 80.6, 63.7, 0, { brk: 1 }); prop('crate', 87.6, 72.2, 0, { brk: 1 }); prop('crate', 86.8, 72.8, 0, { brk: 1 });
+  for (let x = 61; x < 88; x++) if (!(x >= 67 && x <= 69) && !(x >= 81 && x <= 83) && x < 86 && x !== 76) prop(x % 5 === 2 ? 'railpost' : 'rail', x, 80.8, 0, { rail: 1 });
+  prop('rubble2', 68, 80, 0); prop('rubble1', 82.8, 80.2, 0);
+  // tower face
+  wallD('gateframe', 70.5, 62, 6.5); wallD('relief', 69, 62, 17.6); for (const [z, h] of [[18, 128], [10, 128], [2, 31]]) wallD('liftrail', 65, 62, z, { hpx: h });
+  for (const [x, z] of [[62.4, 9.5], [84, 9.5], [84, 15.2]]) wallD('winbig', x, 62, z); wallD('banner', 78.3, 62, 9.6); wallD('banner', 68.9, 62, 10.8); wallD('vine2', 62.6, 62, 17.8); wallD('vine3', 81, 62, 6.5); wallD('vine1', 84.6, 62, 5); wallD('pipe', 86, 62, 8); wallD('ladder_roll', 60, 62, 5); wallD('niche', 79, 62, 4);
+  // town houses
+  for (const [x, on] of [[22.4, 0], [30.4, 1]]) wallD(on ? 'win_on' : 'win', x, 58, 4.4); wallD('door', 24.6, 58, 4.5); wallD('vine1', 21.6, 58, 4.9);
+  for (const [x, on] of [[37.4, 0], [40, 1], [45.6, 0]]) wallD(on ? 'win_on' : 'win', x, 65, 4.4); light(40.5, 65.6, 3.6, 3.6, AMB, .5); light(31, 58.6, 3.6, 3.6, AMB, .5); wallD('vine2', 36.2, 65, 4.9);
+  prop('statue2', 27.5, 59.4, 2, { r: .55, h: 2.2 }); for (const [x, y, z, n] of [[33, 61, 2, 'crate'], [33.2, 62, 2, 'barrel'], [22.8, 65.8, 2, 'jar'], [22.7, 66.9, 2, 'jar2'], [47.5, 65.6, 2, 'crate'], [46.6, 65.5, 2, 'jar'], [52.8, 67.8, 2, 'crate'], [45.4, 46.8, 2, 'crate'], [46.8, 46.6, 2, 'crate'], [47.2, 48.2, 2, 'crate'], [36, 53.4, 2, 'jar'], [36.8, 53.8, 2, 'jar2'], [51.5, 57.3, 5, 'crate'], [59.6, 55, 5, 'jar'], [60.6, 55.4, 5, 'jar2'], [23.4, 38, 7, 'crate'], [22.6, 38.2, 7, 'jar'], [47, 37.6, 7, 'jar'], [39.6, 38, 7, 'crate'], [40.6, 38.3, 7, 'jar2'], [17.6, 60, 2, 'jar']]) prop(n, x, y, z, { brk: 1 });
+  prop('tree1', 44, 56.6, 2.7, { r: .4, h: 3 }); prop('tree2', 38.6, 56.8, 2.7, { r: .4, h: 3 }); prop('bush', 41.6, 56.8, 2.7, { r: .4 }); prop('sign', 53.6, 68.6, 2, { r: .2 }); prop('sign', 60.8, 65.9, 0, { flip: 1 }); andon(60.5, 65.5, 0);
+  wallD('vine3', 24, 71, 2); wallD('vine2', 49, 71, 2); wallD('pipe', 41, 71, 1); wallD('drip', 33, 71, 1.4); wallD('niche', 28, 71, -.6); wallD('niche', 37.4, 71, 0); wallD('drip', 45, 71, -4); wallD('vine1', 53, 71, 1); wallD('vine2', 43.4, 71, -5); wallD('vine1', 48.2, 71, -6);
+  wallD('banner', 37, 46, 6.9); wallD('banner', 47, 46, 6.9); wallD('vine2', 41.6, 46, 6.9); wallD('winbig', 43.4, 46, 5.6); wallD('vine1', 21, 43, 6.9); wallD('vine3', 55, 54, 8.9); wallD('niche', 57.6, 54, 8.2);
+  for (const [x, y, z] of [[120, 81, -1.15], [101, 81, -1.15]]) { wallD('noren', x, y + .01, z); light(x + 1, y + .3, z - 1.6, 3.4, AMB, 1.1, { fl: 1 }); } wallD('rope', 71, 62.02, 6.2);
+  for (const [x, y, z] of [[34.6, 73.1, 0], [35.4, 73.0, 0], [36.3, 73.15, 0], [21.6, 63.4, 4], [58.4, 70.5, 2.4], [49.4, 45.4, 7]]) prop('jizo', x, y, z, { r: .25, h: 1.1 });
+  prop('string_on', 50.6, 65.1, 4.6, { nosh: 1 }); light(48.6, 65.5, 4, 3.4, AMB, .45, { fl: 1 }); light(52, 65.5, 4, 3.4, AMB, .45, { fl: 1 });
+  for (let x = 24; x < 54; x++) prop(x % 5 === 2 || x === 24 ? 'railpost' : 'rail', x, 69.4, 2.6, { rail: 1 }); // the street ends at a parapet, not at a pavement you cannot step on
+  for (const y of [47.8, 48.95, 50.1, 51.25, 52.4, 53.6]) prop('railpost', 54.3, y, 9, { rail: 1 }); prop('railpost', 61.6, 61.9, 5, { rail: 1, r: .42, h: .9 }); for (const x of [55.6, 57, 58.4]) prop('railpost', x, 53.8, 9, { rail: 1 }); // the balcony over the gatehouse is a storey higher than the stairs beside it
+  // the long stair: a gate at its foot and one at its head, paper lanterns strung across
+  prop('torii2', 17, 58.7, 2, { ghost: 1 }); L.solids.push({ x: 14.95, y: 58.7, z: 2, r: .26, h: 4 }, { x: 19.05, y: 58.7, z: 2, r: .26, h: 4 }); prop('torii3', 17, 42.95, 7, { ghost: 1 }); L.solids.push({ x: 14.95, y: 42.95, z: 7, r: .26, h: 4 }, { x: 19.05, y: 42.95, z: 7, r: .26, h: 4 });
+  for (const [y, z] of [[54.2, 7.0], [48.4, 8.9]]) { prop('string_on', 17.2, y, z, { nosh: 1 }); light(15.4, y + .2, z - 1.7, 4.4, AMB, .85, { fl: 1 }); light(18.8, y + .2, z - 1.7, 4.4, AMB, .85, { fl: 1 }); }
+  // where the drop hides behind the platform itself, there is a railing, and it holds: the causeway, the wooden bridge of the town, the lower ramp of the scaffold (tools/slots.js lists such edges)
+  const block = (x, y, z) => L.solids.push({ x, y, z, r: .36, h: 1 }); for (let x = 27; x < 55; x++) { prop(x % 5 === 2 ? 'railpost' : 'rail', x, 73.02, 0, { rail: 1 }); block(x + .5, 72.72, 0); }
+  for (let x = 25; x < 34; x++) { prop('wrail', x, 39.12, 7, { rail: 1 }); block(x + .5, 38.8, 7); } for (let x = 117; x < 122; x++) { prop('wrail', x, 83.06, 2.35 + (x - 117) * .5, { rail: 1 }); block(x + .5, 82.72, 2.25 + (x - 117) * .5); }
+  // the way into the rock behind the lit gate in the gorge
+  prop('maw', 46.5, 71.06, -12, { ghost: 1 });
+  // the upper terrace of the town: the bell has come down
+  prop('bellframe', 43.6, 40, 7, { ghost: 1 }); L.solids.push({ x: 41.4, y: 40, z: 7, r: .32, h: 4 }, { x: 45.7, y: 40, z: 7, r: .32, h: 3 }); prop('rubble2', 47.2, 40.6, 7); prop('rubble1', 40.3, 42.8, 7);
+  // causeway, start
+  prop('torii', 32, 73.2, 0, { ghost: 1 }); L.solids.push({ x: 30.2, y: 73.2, z: 0, r: .3, h: 4 }, { x: 34, y: 73.2, z: 0, r: .3, h: 4 }); prop('boat', 20.4, 72.4, 0, { r: .8 }); prop('tablet', 24.6, 73, 0, { r: .3 }); L.texts.push({ x: 24.6, y: 73, z: 0, s: '広場の灯籠に火があれば\n倒れても そこへ帰れる' });
+  for (let x = 27; x < 60; x++) if (!(x >= 36 && x <= 38) && x !== 45 && x !== 52 && !(x >= 55 && x <= 57)) prop(x % 5 === 2 ? 'railpost' : 'rail', x, 75.8, 0, { rail: 1 }); prop('rubble2', 35.6, 75.4, 0); prop('rubble1', 39.3, 75.6, 0);
+  // aqueduct
+  for (const [x, n] of [[64, 1], [72, 1], [92, .84]]) void [x, n]; for (const x of [64, 72]) wallD('arch', x, 79, 7); wallD('vine2', 60, 80, 7.8); wallD('vine1', 75, 80, 7.8); wallD('vine3', 88, 80, 7.8); wallD('vine1', 54, 80, 7.8);
+  for (const [x, y] of [[60.5, 78.3], [68.3, 76.4], [83, 78.4], [93.4, 76.5]]) prop('rubble2', x, y, 8); prop('grass2', 74.6, 78.5, 8); prop('grass1', 71, 78.6, 8); prop('jar', 97.6, 76.5, 8, { brk: 1 }); prop('jar', 98.4, 78.3, 8, { brk: 1 });
+  prop('tablet', 82.5, 76.4, 8, { r: .25 }); L.texts.push({ x: 82.5, y: 76.4, z: 8, s: '光弾で 遠くの留め具を外せる' });
+  // shrine
+  wallD('win_on', 82.6, 79, 3.4); andon(83.4, 75.5, 0); prop('jizo', 83.4, 76.7, 0, { r: .25, h: 1.1 }); light(84.5, 77, -2.6, 5, AMB, .7); light(83, 79.5, 2.6, 3.4, AMB, .5);
+  // waterworks
+  for (const [x, z] of [[101, 7.6], [112.4, 7.2]]) wallD('pipe', x, 81, z); wallD('vine2', 114, 81, 5.8); wallD('vine3', 128, 81, 5.8); wallD('drip', 105, 81, 6); wallD('winbig', 104.4, 81, 6.2); L.falls.push({ x: 93.5, y: 81.12, z0: 4, z1: -11.7, w: 3.2, gone: 1 }, { x: 119, y: 81.1, z0: 6, z1: -12, w: 1.1 }, { x: 129.5, y: 81.12, z0: 6, z1: 2, w: .9 }, { x: 129.3, y: 88.04, z0: 1.8, z1: -12, w: .8 }); floorD('trough', 129, 81, 2);
+  for (const [x, y, z, n] of [[111, 82, 8, 'crate'], [126.6, 83.4, 5, 'crate'], [125.8, 83.6, 5, 'barrel'], [104, 86.3, 2, 'crate'], [104.6, 87, 2, 'jar'], [121.4, 88.3, -4, 'crate'], [120.6, 88.5, -4, 'jar'], [111, 88.4, -4, 'barrel'], [98, 88.6, -4, 'crate'], [118.6, 72.7, -4, 'crate'], [117.8, 72.6, -4, 'barrel'], [112, 73, -4, 'crate'], [101, 78.6, -4, 'barrel'], [106, 73, -4, 'crate']]) prop(n, x, y, z, { brk: 1 });
+  prop('gear', 112.6, 72.05, -2.7, { nosh: 1 }); prop('gear', 116.4, 72.05, -3.3, { nosh: 1 }); prop('gear', 103.6, 72.05, -2.9, { nosh: 1 });
+  for (const [x, y, n] of [[137.2, 79, 'tree3'], [138, 88, 'tree1'], [137, 97, 'tree3']]) prop(n, x, y, 4); prop('tree1', 133.6, 71.6, 8); prop('tree3', 137.4, 71.2, 8); prop('tree3', 134.8, 68.6, 10); for (const [x, y, n] of [[132, 78, 'tree2'], [131.4, 91.6, 'rubble3'], [132.6, 85, 'rubble2'], [130.8, 80.4, 'fern']]) prop(n, x, y, -6);
+  // canyon bones: a headless giant
+  for (let i = 0; i < 7; i++) { const x = 66 + i * 3.1; prop('spine', x, 87.4 + Math.sin(i) * .3, -12, { r: .5, h: .8 }); prop('rib', x, 87.7, -12, { sc: 1 }); if (i % 2) prop('rib_r', x + 1.4, 92.6, -12, {}); } prop('skull', 61.4, 90.2, -12, { r: 1.7, h: 2.6 }); prop('bones', 64.6, 91.6, -12); prop('bones', 88, 93, -12); prop('bones', 93, 70, -6);
+  for (const [x, y, n] of [[104, 95, 'pillar_m'], [110, 92, 'pillar_s'], [94.4, 90, 'pillar_s'], [58, 91.6, 'pillar_m'], [52, 85.4, 'pillar_s'], [43, 94, 'pillar_m'], [30, 94, 'pillar_s'], [79.6, 96.2, 'pillar_s']]) prop(n, x, y, -12, { r: .5, h: 2 }); for (const [x, y] of [[106, 90.5], [96, 86], [84.6, 83.4], [66.6, 84.6], [54.4, 95], [47.8, 83], [40, 86.4], [33, 85], [85.4, 96]]) prop('rubble3', x, y, -12); prop('boat', 116, 95.5, -12, { r: .8 }); prop('torii', 46.5, 75.6, -12, { ghost: 1 }); L.solids.push({ x: 44.7, y: 75.6, z: -12, r: .3, h: 4 }, { x: 48.3, y: 75.6, z: -12, r: .3, h: 4 }); andon(43.8, 71.7, -12); andon(49.2, 71.7, -12); for (const y of [80.6, 86.2]) for (const x of [44.4, 48.6]) andon(x, y, -12); light(46.5, 69.6, -10.6, 5.5, [1, .5, .28], 1, { fl: 0 });
+  wallD('vine3', 63, 81, -.2); wallD('vine2', 71, 81, -.4); wallD('vine3', 80, 81, -.2); wallD('drip', 67, 81, -3); wallD('pipe', 77, 81, -.4); wallD('niche', 65, 81, -.4); wallD('niche', 84, 81, -.4);
+  // caves
+  for (const [x, y] of [[49.6, 63.4], [53.4, 63.4], [60.6, 69.4], [57, 60.6]]) prop('rubble2', x, y, -12); prop('bones', 62.4, 63.4, -12); prop('bones', 67.4, 70.6, -12); prop('statue', 75.4, 61.6, -12, { r: .6, h: 3 }); prop('statue2', 66, 61.8, -12, { r: .6, h: 2.2 }); prop('pillar_m', 72.8, 70.6, -12, { r: .5, h: 2.6 }); prop('pillar_s', 68.2, 63.6, -12, { r: .5, h: 1.8 });
+  for (const [x, y] of [[80.8, 64], [85.4, 70.2]]) prop('barrel', x, y, -12, { brk: 1 }); wallD('chainv', 0, 81, 0, { skip: 1 }); prop('jar', 57.2, 60.3, -12, { brk: 1 });
+  // cistern
+  wallD('face_giant', 76, 36, -8); light(76.6, 38, -11.5, 6, [.45, .85, .8], .85); light(83.4, 38, -11.5, 6, [.45, .85, .8], .85); light(80, 34.4, -13.6, 4, AMB, .7, { fl: 1 }); wallD('pipe', 70, 36, -5); wallD('pipe', 87, 36, -5); wallD('drip', 72, 36, -5); wallD('winbig', 93.2, 36, -5.4); prop('valve', 0, 0, -99);
+  // stair shaft, lobby, tower rooms
+  wallD('winbig', 92, 24, 2.6); wallD('winbig', 97, 24, 2.6); floorD('rug', 73, 42, 0); floorD('rug', 73, 50, 0); wallD('winbig', 68, 40, 4.6); wallD('winbig', 79, 40, 4.6); wallD('relief', 0, 0, -99, { skip: 1 });
+  for (const x of [70.4, 78.6]) for (const y of [44.6, 50.4]) prop('pillar_t', x, y, 0, { r: .55, h: 4 }); prop('statue', 71.4, 41, 0, { r: .6, h: 3 }); prop('statue', 77.6, 41, 0, { r: .6, h: 3 }); for (const [x, y, z, n] of [[83.4, 48.6, 0, 'jar'], [82.6, 49.2, 0, 'jar2'], [68.6, 58.6, 0, 'crate'], [81, 58.6, 0, 'crate'], [68.4, 42, 6, 'crate'], [78.6, 41, 6, 'barrel'], [79.6, 41.4, 6, 'crate'], [66.4, 58.4, 6, 'jar'], [70, 58.6, 6, 'jar2'], [79, 48, 12, 'crate'], [70, 47, 12, 'jar']]) prop(n, x, y, z, { brk: 1 });
+  prop('gear', 76, 40.05, 9.2, { nosh: 1 }); prop('gear', 71.6, 40.05, 8.4, { nosh: 1 }); wallD('winbig', 74, 40, 16);
+  // cloth in the wind: indigo in the town, red on the tower
+  L.flags = [[37.7, 73.2, 0, 0], [27.0, 58.7, 2, 0], [61.55, 61.65, 5, 0], [63.6, 75.6, 8.55, 0], [79.7, 75.6, 8.55, 0], [96.5, 75.6, 8.55, 0], [34.7, 45.6, 7, 0], [62.5, 37.6, 18.7, 1], [62.5, 44.6, 18.7, 1], [62.5, 51.6, 18.7, 1], [86.5, 37.6, 18.7, 1], [86.5, 44.6, 18.7, 1], [86.5, 51.6, 18.7, 1], [71.7, 57.7, 19.4, 1], [77.2, 57.7, 19.4, 1]].map(([x, y, z, k], i) => ({ x, y, z, k, s: hash(i, 77) }));
+  // roof
+  floorD('arena', 74.5 - 10.5, 45.5 - 9.5, 18); for (const [x, y] of [[63.6, 36], [85.2, 36], [63.6, 55.4], [85.2, 55.4]]) prop('pillar_m', x, y, 18, { r: .5, h: 2.4 });
+  // scenery far north: groves
+  for (let i = 0; i < 70; i++) { const x = R.r(6, 133), y = R.r(10, 48); const c = g.col(x | 0, y | 0), s = c[c.length - 1]; if (!s || s.m !== 'grass' || s.b < 5.5) continue; prop(R.pick(['tree1', 'tree3', 'tree3', 'tree2', 'bush']), x, y, s.b, { flip: hash(i, 5) < .5 }); }
+  for (const [x, y] of [[92, 66], [96.6, 70], [94, 74], [98, 64], [118, 70], [124, 74], [128, 69], [121, 78], [7, 50], [9.6, 58], [6, 66], [16.4, 66], [58, 40], [56, 44], [90, 48], [97, 55], [101, 40], [92, 58], [110, 56], [122, 60], [130, 54]]) { const c = g.col(x | 0, y | 0), s = c[c.length - 1]; if (s && s.m === 'grass') prop(R.pick(['tree1', 'tree3', 'tree3']), x, y, s.b, { r: .4, h: 3, flip: (x * 7 | 0) & 1 }); }
+  // grass and moss scatter on suitable tops
+  for (let y = 8; y < 99; y++) for (let x = 5; x < 134; x++) for (const s of g.col(x, y)) {
+    if (s.gx || s.gy || s.b < -13) continue; const h = hash(x, y, Math.round(s.b) + 50); const z = s.b; let clear = 1; for (const o of g.col(x, y)) if (o !== s && o.a < z + 2 && o.b > z + .1) clear = 0; if (!clear) continue;
+    if (s.m === 'grass' && h < .5) prop(h < .16 ? 'grass2' : h < .3 ? 'grass1' : h < .42 ? 'grass3' : 'fern', x + .2 + h, y + .3 + hash(x, y, 3) * .6, z);
+    else if ((s.m === 'slab' || s.m === 'street') && z > -1 && h < .045) prop(h < .02 ? 'grass3' : 'grass1', x + .5, y + .6, z);
+    else if (s.m === 'sand' && h < .05) prop(h < .02 ? 'rubble1' : 'reed', x + .5, y + .5, z);
+    const wall = [[1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1]].some(([i, j]) => g.col(x + i, y + j).some(o => o.a < z + .5 && o.b > z + .45)); if ((s.m === 'slab' || s.m === 'street') && hash(x, y, 71) < (wall ? .11 : .006)) floorD('moss' + (1 + (hash(x, y, 5) * 4 | 0)), x, y, z); if ((s.m === 'slab' || s.m === 'intile' || s.m === 'street') && hash(x, y, 72) < .02) floorD('crack' + (1 + (hash(x, y, 6) * 3 | 0)), x, y, z); }
+  for (let y = 8; y < 103; y++) for (let x = 4; x < 136; x++) for (const s of g.col(x, y)) { if (s.m !== 'grass' || s.gx || s.gy) continue; const open = (X, Y) => !g.col(X, Y).some(o => o.a < s.b - .3 && o.b > s.b - .3), h = hash(x, y, 91); if (open(x, y + 1)) wallD('lip' + (1 + (h * 3 | 0)), x, y + 1, s.b); if (open(x - 1, y) && h < .75) prop(h < .4 ? 'grass1' : 'grass3', x + .12, y + .35 + h * .5, s.b); if (open(x + 1, y) && h > .25) prop(h > .6 ? 'grass1' : 'grass3', x + .9, y + .3 + h * .6, s.b); }
+  L.decals = L.decals.filter(d => !d.skip);
+
+  // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern
+  const wset = new Map(); const wet = (x, y, id) => wset.set(y * L.W + x, id);
+  for (let x = 14; x < 134; x++) { const c = L.river(x); for (let y = 88; y < 101; y++) if (Math.abs(y + .5 - c) < 2.2 && g.col(x, y).some(s => Math.abs(s.b + 12) < .1)) wet(x, y, 0); }
+  for (let y = 81; y < 93; y++) for (let x = 86; x < 101; x++) if (Math.hypot((x - 93) / 5, (y - 83.5) / 4.4) < 1 || (Math.abs(x - 92.5 - (y - 86) * .2) < 1.6 && y > 85)) if (g.col(x, y).some(s => Math.abs(s.b + 12) < .1)) wet(x, y, wset.get(y * L.W + x) ?? 0);
+  for (let y = 71; y < 75; y++) for (let x = 25; x < 31; x++) if (Math.hypot((x + .5 - 27.6) / 1.9, (y + .5 - 72.1) / 1.6) < 1 && g.col(x, y).some(s => Math.abs(s.b + 12) < .1)) wet(x, y, 1); // where the basin's overflow lands
+  // two outflows: the river pours over the brink
+  for (const [x0, x1] of [[56, 58], [101, 103]]) { for (let x = x0; x <= x1; x++) for (let y = Math.floor(L.river(x)); y < L.brink(x); y++) if (g.col(x, y).some(s => Math.abs(s.b + 12) < .1)) wet(x, y, 0); L.falls.push({ x: (x0 + x1 + 1) / 2, y: L.brink(x0) + .1, z0: -11.9, z1: -34, w: x1 - x0 + .7, void: 1 }); }
+  for (let y = 88; y < 94; y++) for (let x = 127; x < 130; x++) if (g.col(x, y).some(s => Math.abs(s.b + 12) < .1)) wet(x, y, 0);
+  for (let y = 36; y < 55; y++) for (let x = 64; x < 97; x++) wet(x, y, 2); for (const x of [90, 91]) wet(x, 35, 2); for (const x of [79, 80]) wet(x, 35, 2); for (let y = 31; y < 35; y++) for (let x = 77; x < 83; x++) wet(x, y, 2);
+  for (const [i, id] of wset) { const x = i % L.W, y = (i / L.W) | 0; const f = (a, b) => wset.get(b * L.W + a) !== id ? 1 : 0; if (id === 2) L.waters.push([x, y, id, f(x, y - 1) | f(x + 1, y) << 1 | f(x, y + 1) << 2 | f(x - 1, y) << 3, 1, 1, 1, 1]); } L.wet = wset;
+  // the river keeps a soft field instead of tile edges: 1 in the stream, .5 on the shore line
+  const low = (x, y) => g.col(x, y).some(s => Math.abs(s.b + 12) < .1), isW = (x, y) => { const v = wset.get(y * L.W + x); return v === 0 || v === 1; }, w01 = (x, y) => isW(x, y) ? 1 : low(x, y) ? 0 : isW(x + 1, y) || isW(x - 1, y) || isW(x, y + 1) || isW(x, y - 1) ? .85 : 0; const fc = new Map();
+  const corner = (x, y) => { const k = y * L.W + x; if (fc.has(k)) return fc.get(k); let t = 0, n = 0; for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) { const w = (i === -1 || i === 0) && (j === -1 || j === 0) ? 2.4 : 1; t += w01(x + i, y + j) * w; n += w; } fc.set(k, t / n); return t / n; };
+  for (let y = 70; y < 103; y++) for (let x = 14; x < 134; x++) { if (!low(x, y) || (y < 78 && x > 33)) continue; const c = [corner(x, y), corner(x + 1, y), corner(x + 1, y + 1), corner(x, y + 1)]; if (Math.max(...c) < .3) continue; L.waters.push([x, y, y < 78 ? 1 : wset.get(y * L.W + x) ?? 0, 0, ...c]); }
+  L.shore = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; return low(i, j) ? (corner(i, j) * (1 - u) + corner(i + 1, j) * u) * (1 - v) + (corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u) * v : 0; };
+  // body 3: the basin in the fountain court, full to the brim until its plug is turned from below. It feeds a spout next to the very first torii: the water that stops is the thing you remember
+  const bw = new Set(); for (let y = 60; y < 66; y++) for (let x = 26; x < 29; x++) bw.add(y * L.W + x); for (let y = 66; y < 71; y++) bw.add(y * L.W + 27);
+  for (const i of bw) { const x = i % L.W, y = (i / L.W) | 0, f = (a, b) => bw.has(b * L.W + a) ? 0 : 1; L.waters.push([x, y, 3, f(x, y - 1) | f(x + 1, y) << 1 | (y < 70 ? f(x, y + 1) << 2 : 0) | f(x - 1, y) << 3, 1, 1, 1, 1]); wset.set(i, 3); }
+  L.falls.push({ x: 27.5, y: 60.05, z0: 3.1, z1: 1.96, w: .34, flag: 's5' }, { x: 27.5, y: 71.04, z0: 1.95, z1: -12, w: .86, flag: 's5' }, { x: 27.2, y: 63.2, z0: 1.25, z1: .1, w: .16, flag: 's5', reg: 'cave' });
+  // mud: no dashing
+  L.mud = [[68.5, 90, 3.6, 1.7], [56, 87.8, 2.8, 1.5], [44, 91.2, 3.2, 1.6], [104.5, 94, 3, 1.5], [76.5, 82.625, 6.75, 4, 82]]; L.mud.forEach((m, i) => floorD('mud' + (i + 1), m[0] - m[2], m[1] - m[3], -12));
+  for (const [x, y] of [[26.4, 62], [28.6, 63.4], [27.4, 61.2]]) L.moths.push({ x, y, z: 2.8 }); for (const [x, y, z] of [[92.6, 82.2, -4.2], [94.2, 82.6, -3.6], [93.4, 82.9, -5]]) L.moths.push({ x, y, z });
+  for (const [x, y, z] of [[66.6, 70.6, 0], [67.6, 71.4, 0], [69, 69.8, 0], [80, 71, 0], [38, 60.4, 5], [44, 61, 5], [30.4, 74.2, 0], [31.6, 74.8, 0], [57.6, 57, 5], [46, 41, 7]]) L.birds.push({ x, y, z });
+
+  // beams along the holes in the floors of the tower
+  const rim = (x0, y0, x1, y1, z, n = 1, e = 1, s = 1, w = 1) => { for (let x = x0; x <= x1; x++) { if (n) floorD('beamx', x, y0 - .3125, z); if (s) floorD('beamx', x, y1 + 1, z); } for (let y = y0; y <= y1; y++) { if (w) floorD('beamy', x0 - .3125, y, z); if (e) floorD('beamy', x1 + 1, y, z); } };
+  rim(67, 44, 68, 48, 12, 0); rim(69, 43, 75, 43, 12, 0, 0, 1, 0); rim(67, 50, 68, 55, 12); rim(64, 54, 65, 55, 12, 1, 0, 1, 0); rim(69, 56, 76, 56, 12, 0, 1, 1, 0); rim(78, 56, 80, 56, 12, 1, 0, 1, 1); rim(81, 46, 81, 55, 12, 0, 0, 0, 1); rim(70, 46, 79, 55, 6); rim(81, 56, 83, 58, 6);
+
+  // ================================================================= under the gorge: the graves of the lanterns
+  obj({ t: 'ladder', id: 'lH', x: 46, y: 99, z0: -17, z1: -12 }); obj({ t: 'ladder', id: 'lI', x: 39, y: 60, z0: -20, z1: 2, slice: 1 });
+  prop('tablet', 50.2, 97.5, -12, { r: .25 }); L.texts.push({ x: 50.2, y: 97.5, z: -12, s: '消えた灯籠は この下に捨てた\n下りて 戻った者は いない' });
+  // a dead lantern remembers: it glows while your own light is near. Where something false lies in wait it stays dark
+  const mem = (x, y, z) => prop('toro', x, y, z, { r: .32, h: 1.5, mem: 1 });
+  mem(44.5, 98.2, -12); mem(48.5, 98.2, -12); mem(43.8, 100.8, -20); mem(51.4, 100.3, -20); andon(48.9, 99.8, -20);
+  for (const [x, y] of [[44.6, 86.5], [49.7, 86.3], [43.2, 88.8], [50.7, 89.9], [45, 92.6], [39.5, 79.6], [42, 79.9], [44.8, 80.4], [49.1, 79.8], [51.7, 79.4], [36.4, 77.2], [40.6, 77.3], [44.6, 77.6], [49.1, 77], [52.6, 77.2], [55.4, 76.9], [38.5, 75.7], [42.4, 75.6], [44.7, 75.4], [50.9, 74.9], [54, 74.7], [49.4, 72.6], [52.5, 72.5], [37.7, 70.9], [40.4, 71.1], [43.3, 70.8], [46.2, 71], [55.7, 70.1], [49.3, 70.1], [38.8, 68.5], [42, 68.4], [45.1, 68.7], [48.1, 68.2], [51.3, 68.3], [53.8, 69.3], [24.3, 69.5], [30.6, 69.5], [24.3, 74.4], [27.4, 75.9], [38.5, 62.5]]) mem(x, y, -20);
+  for (const [x, y, z, k] of [[43.4, 90.6, -20, 'jizo'], [36.6, 70, -20, 'jizo'], [56.4, 75.6, -20, 'jizo'], [47.6, 69.3, -20, 'tablet'], [40.9, 81.3, -20, 'corpse'], [52.8, 80.3, -20, 'bones'], [35.4, 76, -20, 'bones'], [55.6, 78.2, -20, 'mush1'], [57.3, 73.2, -20, 'mush1'], [34.6, 71.3, -20, 'mush1'], [48.9, 92.6, -20, 'mush1']]) prop(k, x, y, z, k === 'jizo' || k === 'tablet' ? { r: .25, h: 1 } : {});
+  L.texts.push({ x: 47.6, y: 69.3, z: -20, s: '灯籠を守った人たちが\nここに眠っている' });
+  foe('soldier', 46.9, 87.5, -20, N, { still: 1 }); foe('soldier', 49.6, 91.6, -20, Wd, { lurk: 1 });
+  for (const [x, y] of [[43.1, 78.8], [51, 71.2], [54.2, 78.6], [37.1, 72.4]]) foe('angler', x, y, -20, S, { bait: 1 }); for (const [x, y] of [[41, 74], [50.4, 73.6], [52.4, 78]]) foe('moth', x, y, -18.2, S, {});
+  item('mirror', 27.5, 69, -19.2, { id: 'i_mirror' }); foe('shield', 27.5, 72.7, -20, N, { still: 1 }); light(27.5, 69.4, -17.6, 4.6, CYA, .7);
+  foe('archer', 36.6, 60.6, -20, Wd, { range: 13 }); foe('archer', 36.6, 62.4, -20, Wd, { range: 13 });
+  // the house: somebody has kept a fire in
+  obj({ t: 'gate', id: 'house', x0: 42, x1: 43, y: 64, z0: 2, z1: 4.6, kind: 'door', flag: 'house', from: 'n' }); g.regByName.house.extra.push({ x0: 25, y0: 65, x1: 53, y1: 70, flag: 'house', clip: 5.6, reveal: 1, z: 2 });
+  prop('irori', 44.4, 61, 2, { r: .55, h: .4 }); light(44.4, 61.2, 2.7, 6.5, AMB, 1.25, { fl: 1 }); light(39.5, 60.5, .6, 4, AMB, .5); prop('futon', 45.9, 59.7, 2); prop('jar', 41.3, 59.5, 2, { r: .25, h: .8 }); prop('jar2', 42.1, 59.4, 2, { r: .25, h: .8 }); prop('crate', 37.6, 63.4, 2, { r: .4, h: 1 });
+  prop('desk', 37.8, 61.6, 2, { r: .35, h: .5 }); L.texts.push({ x: 37.8, y: 61.6, z: 2, s: 'あの人が 帰るまで\n火を 絶やさないこと' }); obj({ t: 'cat', x: 43.1, y: 61.7, z: 2 }); L.smoke = [44.6, 60.6, 5.3];
+};
+})();
