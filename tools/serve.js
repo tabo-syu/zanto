@@ -1,3 +1,5 @@
+// 開発用サーバー: node tools/serve.js [ポート]
+// このパソコンからだけ開ける。同じネットワークのスマホで試す時は、HOST=0.0.0.0 を付けて起動する
 const http = require('http'),
   fs = require('fs'),
   path = require('path');
@@ -13,7 +15,7 @@ const T = {
 http
   .createServer((q, r) => {
     let f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
-    if (!f.startsWith(root)) {
+    if (!f.startsWith(root + path.sep)) {
       r.writeHead(403);
       return r.end();
     }
@@ -39,4 +41,4 @@ http
       r.end(d);
     });
   })
-  .listen(+process.argv[2] || 8123, () => console.log('up'));
+  .listen(+process.argv[2] || 8123, process.env.HOST || '127.0.0.1', () => console.log('up'));
