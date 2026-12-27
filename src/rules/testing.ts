@@ -1,5 +1,5 @@
 // テストから、画面なしでゲームのルールを動かす
-import { DT, game, makeFoe, makeLevel, Random } from '.';
+import { TICK_SECONDS, game, makeFoe, makeLevel, Random } from '.';
 import { setUpGame, applyFlags, stepGame } from './game';
 import { saveGame } from './save';
 import type { FoeDefinition, Item, ItemKind } from '../stage/types';
@@ -14,7 +14,7 @@ export const WEST = Math.PI;
 const NO_INPUT: Input = { tilt: 0, angle: 0, aim: null, attack: 0, attackHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
 
 /** ルールを 1 tick（60 分の 1 秒）進める */
-export const tick = (input: Partial<Input> = {}) => stepGame({ ...NO_INPUT, ...input }, DT);
+export const tick = (input: Partial<Input> = {}) => stepGame({ ...NO_INPUT, ...input }, TICK_SECONDS);
 
 /** ルールを ticks 回進める。input に関数を渡すと、何回目かを受け取って、その時の入力を決められる */
 export const play = (ticks: number, input: Partial<Input> | ((count: number) => Partial<Input>) = {}) => {
@@ -28,12 +28,12 @@ export const playWhile = (condition: () => boolean, input: Partial<Input> = {}, 
     tick(input);
     ticks++;
   }
-  return ticks * DT;
+  return ticks * TICK_SECONDS;
 };
 
 interface Start {
   /** 主人公が立つ場所。決めなければ、広場の開けた所 */
-  at?: Vec3;
+  position?: Vec3;
   facing?: number;
   items?: Partial<Record<ItemKind, number>>;
   /** 立てておく、進み具合の印 */
@@ -43,7 +43,7 @@ interface Start {
 }
 
 /** ゲームを最初から始める。灯籠には火が灯っていて、敵はいない */
-export const startGame = ({ at = [70, 75, 0], facing = EAST, items = {}, flags = [], keepFoes }: Start = {}) => {
+export const startGame = ({ position = [70, 75, 0], facing = EAST, items = {}, flags = [], keepFoes }: Start = {}) => {
   game.random = new Random(1);
   game.god = 0;
   setUpGame(makeLevel());
@@ -54,7 +54,7 @@ export const startGame = ({ at = [70, 75, 0], facing = EAST, items = {}, flags =
   // 初めての時だけ出る説明で、動きが止まらないようにする
   game.seen = { breath: 1, mud: 1 };
   game.player.has = { ...items };
-  game.player.place(...at, facing);
+  game.player.place(...position, facing);
   play(8);
   return game.player;
 };

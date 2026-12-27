@@ -2,18 +2,18 @@
 import { game, random } from '../game_state';
 import { moveBody } from '../physics';
 import { addEffect, addRing, burstParticles, freezeTime } from '../effects';
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { saveGame } from '../save';
 import { countMemories, ITEM, updateBelongings } from '../player/belongings';
 import type { Player } from '../player/player';
 import type { Input } from '../types';
 import type { Item } from '../../stage/types';
 
-export const gainSparks = (n: number, x: number, y: number, z: number) => {
-  game.player.sparks += n;
-  game.stats.sparks = (game.stats.sparks || 0) + n;
-  const k = Math.min(14, (2 + n / 12) | 0);
-  for (let i = 0; i < k; i++)
+export const gainSparks = (amount: number, x: number, y: number, z: number) => {
+  game.player.sparks += amount;
+  game.stats.sparks = (game.stats.sparks || 0) + amount;
+  const orbCount = Math.min(14, (2 + amount / 12) | 0);
+  for (let i = 0; i < orbCount; i++)
     addEffect({
       kind: 'orb',
       x,
@@ -28,15 +28,15 @@ export const gainSparks = (n: number, x: number, y: number, z: number) => {
 };
 
 // touching what is left of a moment: it goes on where it stopped, and leaves a little warmth
-const recall = (i: Item, p: Player) => {
-  const m = game.memoryOf(i.id);
-  if (!m) return;
-  game.memory = { scene: m, place: i, time: 0, end: m.length + 0.6, nextNote: 0, cameraStep: 0 };
-  game.flags['rem_' + i.id] = 1;
-  gainSparks(120, i.x, i.y, i.z + 0.6);
-  game.sfx('kindleS', i.x, i.y, i.z, m.order % 8);
-  addRing(i.x, i.y, i.z + 0.05, 5, 0xffc35e, 0.7, 3);
-  burstParticles(i.x, i.y, i.z + 0.5, 26, [0xffc35e, 0xfff2bf, 0xec8a32], {
+const recall = (item: Item, player: Player) => {
+  const scene = game.memoryOf(item.id);
+  if (!scene) return;
+  game.memory = { scene, place: item, time: 0, end: scene.length + 0.6, nextNote: 0, cameraStep: 0 };
+  game.flags['rem_' + item.id] = 1;
+  gainSparks(120, item.x, item.y, item.z + 0.6);
+  game.sfx('kindleS', item.x, item.y, item.z, scene.order % 8);
+  addRing(item.x, item.y, item.z + 0.05, 5, 0xffc35e, 0.7, 3);
+  burstParticles(item.x, item.y, item.z + 0.5, 26, [0xffc35e, 0xfff2bf, 0xec8a32], {
     speed: 2.6,
     upSpeed: 3,
     life: 1.1,
@@ -44,50 +44,58 @@ const recall = (i: Item, p: Player) => {
     glow: 1,
     floor: 0,
   });
-  p.set('light');
-  p.velocityX = p.velocityY = 0;
+  player.set('light');
+  player.velocityX = player.velocityY = 0;
   game.vib(16);
   game.stats.mem = countMemories()[0];
 };
 
-export const stepItem = (p: Player, i: Item) => {
-  if (i.got || (i.after && !game.flags[i.after]) || (i.kind === 'mask' && game.memory)) return;
-  if (Math.abs(i.z - p.z) < 0.9 && Math.hypot(i.x - p.x, i.y - p.y) < (i.kind === 'mem' ? 1.95 : 1)) {
-    if (i.kind === 'mem') {
+export const stepItem = (player: Player, item: Item) => {
+  if (item.got || (item.after && !game.flags[item.after]) || (item.kind === 'mask' && game.memory)) return;
+  if (
+    Math.abs(item.z - player.z) < 0.9 &&
+    Math.hypot(item.x - player.x, item.y - player.y) < (item.kind === 'mem' ? 1.95 : 1)
+  ) {
+    if (item.kind === 'mem') {
       if (
         game.sequence ||
         game.memory ||
         game.lock ||
-        p.air ||
-        !['idle', 'run'].includes(p.action) ||
+        player.air ||
+        !['idle', 'run'].includes(player.action) ||
         game.foes.some(
-          (f) => f.alert && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.y - p.y) < 7 && Math.abs(f.z - p.z) < 2,
+          (foe) =>
+            foe.alert &&
+            !foe.dead &&
+            !foe.hidden &&
+            Math.hypot(foe.x - player.x, foe.y - player.y) < 7 &&
+            Math.abs(foe.z - player.z) < 2,
         )
       )
         return;
-      i.got = 1;
-      recall(i, p);
+      item.got = 1;
+      recall(item, player);
       return;
     }
-    i.got = 1;
-    const d = ITEM[i.kind];
-    if (i.kind === 'spark') {
-      gainSparks(i.amount!, i.x, i.y, i.z + 0.4);
-      game.pop(d[0], '+' + i.amount, i.kind);
+    item.got = 1;
+    const text = ITEM[item.kind];
+    if (item.kind === 'spark') {
+      gainSparks(item.amount!, item.x, item.y, item.z + 0.4);
+      game.pop(text[0], '+' + item.amount, item.kind);
     } else {
       updateBelongings();
-      if (i.kind === 'drop') p.drops++;
-      p.velocityX = p.velocityY = 0;
-      if (game.found) game.found(i.kind);
-      else game.pop(d[0], d[1].split('\n')[0], i.kind);
+      if (item.kind === 'drop') player.drops++;
+      player.velocityX = player.velocityY = 0;
+      if (game.found) game.found(item.kind);
+      else game.pop(text[0], text[1].split('\n')[0], item.kind);
     }
-    game.sfx(i.kind === 'spark' ? 'item' : 'itemBig', i.x, i.y, i.z);
+    game.sfx(item.kind === 'spark' ? 'item' : 'itemBig', item.x, item.y, item.z);
     burstParticles(
-      i.x,
-      i.y,
-      i.z + 0.4,
+      item.x,
+      item.y,
+      item.z + 0.4,
       18,
-      i.kind === 'spark' ? [0xffc35e, 0xfff2bf] : [0xdcfffb, 0x6ff0ec, 0xffffff],
+      item.kind === 'spark' ? [0xffc35e, 0xfff2bf] : [0xdcfffb, 0x6ff0ec, 0xffffff],
       {
         speed: 2.4,
         upSpeed: 5,
@@ -101,40 +109,44 @@ export const stepItem = (p: Player, i: Item) => {
   }
 };
 
-export const stepMemo = (I: Input, p: Player, dt: number) => {
+export const stepMemory = (input: Input, player: Player, dt: number) => {
   // what is being remembered goes on by itself. You may walk about in it, or walk away
   if (game.memory) {
-    const M = game.memory;
-    M.time += dt;
-    if (M.time * 2 > M.nextNote && M.nextNote < 9)
-      game.sfx('memo', M.place.x, M.place.y, M.place.z, M.nextNote++ + M.scene.order);
-    if (M.time < 0.6 && p.action === 'light') {
-      const dx = p.x - M.place.x,
-        dy = p.y - M.place.y + 0.01,
-        d = Math.hypot(dx, dy);
-      if (d < 2.6) {
-        p.velocityX = (dx / d) * 2.4;
-        p.velocityY = (dy / d) * 2.4;
-        p.guard = 1;
-        moveBody(p, dt);
-        p.velocityX = p.velocityY = 0;
+    const memory = game.memory;
+    memory.time += dt;
+    if (memory.time * 2 > memory.nextNote && memory.nextNote < 9)
+      game.sfx('memo', memory.place.x, memory.place.y, memory.place.z, memory.nextNote++ + memory.scene.order);
+    if (memory.time < 0.6 && player.action === 'light') {
+      const deltaX = player.x - memory.place.x,
+        deltaY = player.y - memory.place.y + 0.01,
+        distance = Math.hypot(deltaX, deltaY);
+      if (distance < 2.6) {
+        player.velocityX = (deltaX / distance) * 2.4;
+        player.velocityY = (deltaY / distance) * 2.4;
+        player.guard = 1;
+        moveBody(player, dt);
+        player.velocityX = player.velocityY = 0;
       }
     }
-    /* a step back, to see it */ if (M.time > 0.7 && !M.cameraStep) {
-      M.cameraStep = 1;
-      game.cameraTarget = { x: M.place.x, y: M.place.y - 0.3, z: M.place.z, zoom: 0.84 };
+    /* a step back, to see it */ if (memory.time > 0.7 && !memory.cameraStep) {
+      memory.cameraStep = 1;
+      game.cameraTarget = { x: memory.place.x, y: memory.place.y - 0.3, z: memory.place.z, zoom: 0.84 };
     }
-    if (M.cameraStep === 1 && (I.tilt > 0.3 || M.time > M.end - 0.5)) {
-      M.cameraStep = 2;
+    if (memory.cameraStep === 1 && (input.tilt > 0.3 || memory.time > memory.end - 0.5)) {
+      memory.cameraStep = 2;
       game.cameraTarget = null;
     }
-    if (p.dead || p.action === 'hurt' || Math.hypot(p.x - M.place.x, p.y - M.place.y) > 12)
-      M.end = Math.min(M.end, M.time + 0.7);
-    if (M.time > M.end) {
-      if (M.cameraStep === 1) game.cameraTarget = null;
+    if (
+      player.dead ||
+      player.action === 'hurt' ||
+      Math.hypot(player.x - memory.place.x, player.y - memory.place.y) > 12
+    )
+      memory.end = Math.min(memory.end, memory.time + 0.7);
+    if (memory.time > memory.end) {
+      if (memory.cameraStep === 1) game.cameraTarget = null;
       game.memory = null;
-      if (M.place.id === PL.lastMemory.id) {
-        burstParticles(...PL.lastMemory.at, 14, [0xff6a9c, 0xffc35e], { speed: 2, upSpeed: 3, life: 0.8, glow: 1 });
+      if (memory.place.id === PLACES.lastMemory.id) {
+        burstParticles(...PLACES.lastMemory.at, 14, [0xff6a9c, 0xffc35e], { speed: 2, upSpeed: 3, life: 0.8, glow: 1 });
       }
       saveGame();
     }
@@ -142,13 +154,17 @@ export const stepMemo = (I: Input, p: Player, dt: number) => {
 };
 
 // 落とした火の粉に触れると取り戻す
-export const stepLost = (p: Player, dt: number) => {
+export const stepLostSparks = (player: Player, dt: number) => {
   if (game.lost) {
     game.lost.age += dt;
-    if (!p.dead && Math.abs(game.lost.z - p.z) < 1.2 && Math.hypot(game.lost.x - p.x, game.lost.y - p.y) < 0.9) {
+    if (
+      !player.dead &&
+      Math.abs(game.lost.z - player.z) < 1.2 &&
+      Math.hypot(game.lost.x - player.x, game.lost.y - player.y) < 0.9
+    ) {
       gainSparks(game.lost.amount, game.lost.x, game.lost.y, game.lost.z + 0.4);
       game.pop('火の粉', '取り戻した +' + game.lost.amount, 'spark');
-      game.sfx('regain', p.x, p.y, p.z);
+      game.sfx('regain', player.x, player.y, player.z);
       game.lost = null;
       saveGame();
     }

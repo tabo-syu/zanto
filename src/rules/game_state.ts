@@ -107,5 +107,5 @@ export const resetState = () => {
   Object.assign(game.flow, { distance: null, node: -1, time: 0 });
 };
 
-export const random = (a = 1, b?: number) =>
-  b === undefined ? game.random.next() * a : a + (b - a) * game.random.next();
+export const random = (low = 1, high?: number) =>
+  high === undefined ? game.random.next() * low : low + (high - low) * game.random.next();

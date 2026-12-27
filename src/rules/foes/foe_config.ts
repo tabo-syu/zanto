@@ -176,7 +176,7 @@ interface FoeKind {
   hold: number;
   rush: number;
   second: number;
-  rest: (f: Foe) => number;
+  rest: (foe: Foe) => number;
   afterStun: () => number;
   strideRate: number;
   stride: number;
@@ -209,7 +209,7 @@ const BASE: FoeKind = {
 const DIFFERENCES: Record<FoeType, Partial<FoeKind>> = {
   soldier: { husk: 1, second: 0.38 },
   shield: { husk: 1, hold: 2.5, rush: 1.95, afterStun: () => 0.15 },
-  archer: { husk: 1, sightHeight: 9, rest: (f) => (f.definition.big ? 1.1 : 1.3 + random(0.8)) },
+  archer: { husk: 1, sightHeight: 9, rest: (foe) => (foe.definition.big ? 1.1 : 1.3 + random(0.8)) },
   thrower: { husk: 1, sightHeight: 9, rest: () => 1.2 + random(0.9) },
   watch: { hold: 3.3, second: 0.72, rest: () => 0.35 + random(0.6), die: 'killBig', beaten: '夜番を倒した' },
   moth: {},
@@ -217,7 +217,7 @@ const DIFFERENCES: Record<FoeType, Partial<FoeKind>> = {
   golem: {
     keep: 14,
     turn: 2.6,
-    rest: (f) => (f.armor ? 0.6 : 0.3) + random(0.45),
+    rest: (foe) => (foe.armor ? 0.6 : 0.3) + random(0.45),
     strideRate: 1.7,
     stride: 1.5,
     foot: 'stomp',

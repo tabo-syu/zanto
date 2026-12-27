@@ -14,9 +14,9 @@ export const position = () => {
 const nearestNode = (x: number, y: number, z: number) => {
   let nearest: NavNode | null = null;
   let nearestDistance = Infinity;
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const node = game.geometry.nodeAt(x + dx, y + dy, z, 1.2);
+  for (let deltaY = -1; deltaY <= 1; deltaY++)
+    for (let deltaX = -1; deltaX <= 1; deltaX++) {
+      const node = game.geometry.nodeAt(x + deltaX, y + deltaY, z, 1.2);
       if (!node || node.blocked) continue;
       const distance = Math.hypot(node.x + 0.5 - x, node.y + 0.5 - y);
       if (distance < nearestDistance) {
@@ -105,14 +105,14 @@ export const walkTo = (x: number, y: number, z: number) => {
       continue;
     }
     const isLast = step === path.length - 1;
-    const dx = (isLast ? x : path[step].x + 0.5) - player.x;
-    const dy = (isLast ? y : path[step].y + 0.5) - player.y;
-    const distance = Math.hypot(dx, dy);
+    const deltaX = (isLast ? x : path[step].x + 0.5) - player.x;
+    const deltaY = (isLast ? y : path[step].y + 0.5) - player.y;
+    const distance = Math.hypot(deltaX, deltaY);
     if (distance < (isLast ? 0.22 : 0.42) || (isLast && distance < 0.75 && stuckCount > 0)) {
       step++;
       continue;
     }
-    const direction = Math.atan2(dy, dx);
+    const direction = Math.atan2(deltaY, deltaX);
     act({ tilt: isLast && distance < 0.6 ? 0.5 : 1, angle: direction });
     // 途中で落ちたら、着いた所から道を探し直す
     if (Math.abs(path[Math.max(0, step - 1)].z - player.z) > 2.5) findWay();

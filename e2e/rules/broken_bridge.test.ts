@@ -79,7 +79,7 @@ describe('橋が下りる前', () => {
   });
 
   test('下の足場の縁は落ちても安全だと示し、谷底まで傷を受けずに降りられる', () => {
-    const player = startGame({ at: [87.7, 83.4, -4], facing: SOUTH });
+    const player = startGame({ position: [87.7, 83.4, -4], facing: SOUTH });
     play(12, { tilt: 1, angle: SOUTH });
     expect((player.edge ?? player.look)?.loss).toBe(0);
     play(260, () => (player.z < -5 ? {} : { tilt: 1, angle: SOUTH }));
@@ -88,7 +88,7 @@ describe('橋が下りる前', () => {
   });
 
   test('着いた所から、足場の縁まで歩ける', () => {
-    const player = startGame({ at: [89.5, 76.2, -4], facing: SOUTH });
+    const player = startGame({ position: [89.5, 76.2, -4], facing: SOUTH });
     play(500, () => {
       const [x, y] = player.y < 80.6 ? [88.6, 81.2] : [87.7, 84.5];
       return { tilt: 1, angle: Math.atan2(y - player.y, x - player.x) };

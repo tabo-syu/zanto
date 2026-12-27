@@ -44,8 +44,8 @@ const capture = (e: Panorama) => {
     e.done = true;
     return;
   }
-  const X = PX.x0 * 16 + cx * e.iw + e.iw / 2,
-    Y = PX.s0 * 16 + cy * e.ih + e.ih / 2;
+  const X = PX.left * 16 + cx * e.iw + e.iw / 2,
+    Y = PX.top * 16 + cy * e.ih + e.ih / 2;
 
   view.override = { x: X / 16, s: Y / 16, zoom: 1 };
   view.still = view.flat = 1;
@@ -159,8 +159,8 @@ const showPicture = (e: Panorama, t: number) => {
   const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
     z0 = W / (view.baseW * PX.k) / Math.max(1, view.cam.zoom),
     z = Math.exp(lerp(Math.log(z0), Math.log(fit), u));
-  const lx = (PL.greatLamp.look.x - PX.x0) * 16 * PX.k,
-    ly = (PL.greatLamp.look.y - PL.greatLamp.look.z - PX.s0) * 16 * PX.k;
+  const lx = (PL.greatLamp.look.x - PX.left) * 16 * PX.k,
+    ly = (PL.greatLamp.look.y - PL.greatLamp.look.z - PX.top) * 16 * PX.k;
   const off = W > H * 1.2 ? Math.min(W * 0.15, (W - e.cv.width * fit) / 2 - 8) : 0,
     fx = lerp(lx, e.cv.width / 2, u) + (off * u) / z,
     fy = lerp(
@@ -178,8 +178,8 @@ const showPicture = (e: Panorama, t: number) => {
   x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
   const P = game.path,
     n = Math.floor(P.length * smoothstep(9.2, 18, t));
-  const tx = (q: Vec3) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
-    ty = (q: Vec3) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
+  const tx = (q: Vec3) => W / 2 + ((q[0] - PX.left) * 16 * PX.k - fx) * z,
+    ty = (q: Vec3) => H / 2 + ((q[1] - q[2] - PX.top) * 16 * PX.k - fy) * z;
   drawWay(x, P, n, tx, ty);
   drawDeaths(t, x, tx, ty);
   const g = x.createRadialGradient(
@@ -215,13 +215,22 @@ export const drawEnding = () => {
       q.style.display = 'block';
       // assembled at half size
       const cv = document.createElement('canvas');
-      cv.width = PX.w * 16 * PX.k;
-      cv.height = PX.h * 16 * PX.k;
+      cv.width = PX.width * 16 * PX.k;
+      cv.height = PX.height * 16 * PX.k;
       const cx = cv.getContext('2d')!,
         iw = Math.min(view.baseW, view.g.maxW) - 40,
         ih = Math.min(view.baseH, view.g.maxH) - 40;
       cx.imageSmoothingEnabled = true;
-      shot = { cv, cx, n: 0, nx: Math.ceil((PX.w * 16) / iw), ny: Math.ceil((PX.h * 16) / ih), iw, ih, done: false };
+      shot = {
+        cv,
+        cx,
+        n: 0,
+        nx: Math.ceil((PX.width * 16) / iw),
+        ny: Math.ceil((PX.height * 16) / ih),
+        iw,
+        ih,
+        done: false,
+      };
     }
     for (let i = 0; i < 2 && !shot.done; i++) capture(shot);
     return true;

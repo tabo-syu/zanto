@@ -5,33 +5,33 @@ import type { Vec2 } from '../../math/vector';
 
 // 動く足場や壁を、列の並びに 1 枚足す
 export const addSpan = (
-  o: Partial<Spanned>,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  a: number,
-  b: number,
-  x: Partial<Span> = {},
+  object: Partial<Spanned>,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+  bottom: number,
+  top: number,
+  options: Partial<Span> = {},
 ) => {
-  const geo = game.geometry,
-    sp: Span = {
-      bottom: a,
-      top: b,
+  const geometry = game.geometry,
+    span: Span = {
+      bottom,
+      top,
       slopeX: 0,
       slopeY: 0,
-      topTile: x.topTile || 'slab',
-      sideTile: x.sideTile || 'brick',
+      topTile: options.topTile || 'slab',
+      sideTile: options.sideTile || 'brick',
       dynamic: 1,
-      ...x,
+      ...options,
     };
-  o.span = sp;
-  geo.each(x0, y0, x1, y1, (X, Y, c) => {
-    c.push(sp);
-    geo.sort(c);
+  object.span = span;
+  geometry.each(minX, minY, maxX, maxY, (tileX, tileY, column) => {
+    column.push(span);
+    geometry.sort(column);
   });
-  o.cells = [x0, y0, x1, y1];
-  return sp;
+  object.cells = [minX, minY, maxX, maxY];
+  return span;
 };
 /** 敵の通り道をふさぐ仕掛け。wall: 壁、floor: 下りるまで渡れない足場 */
 const PATH_BLOCKERS: Partial<Record<ObjectKind, 'wall' | 'floor'>> = {
@@ -42,26 +42,27 @@ const PATH_BLOCKERS: Partial<Record<ObjectKind, 'wall' | 'floor'>> = {
   plank: 'floor',
 };
 // 敵の通り道をふさぐ・あける。通り道をふさがない仕掛けなら、何もしない
-export const setPathBlocked = (o: StageObject, v: number) => {
-  const blocker = PATH_BLOCKERS[o.type];
+export const setPathBlocked = (object: StageObject, blocked: number) => {
+  const blocker = PATH_BLOCKERS[object.type];
   if (!blocker) return;
-  const { cells, span: sp } = o as SpanObject,
-    geo = game.geometry;
-  geo.each(...cells, (x, y, c, i) => {
-    for (const n of geo.navNodesAt[i] || [])
-      if (blocker === 'floor' ? n.span === sp : n.z < sp.top - 0.2 && n.z > sp.bottom - 1) n.blocked = v;
+  const { cells, span } = object as SpanObject,
+    geometry = game.geometry;
+  geometry.each(...cells, (x, y, column, i) => {
+    for (const node of geometry.navNodesAt[i] || [])
+      if (blocker === 'floor' ? node.span === span : node.z < span.top - 0.2 && node.z > span.bottom - 1)
+        node.blocked = blocked;
   });
 };
 
 // 壁や床の形が変わった。at があれば、描画の切り口はそこから広がる
-export const markTerrainChanged = (at?: Vec2) => {
+export const markTerrainChanged = (place?: Vec2) => {
   game.terrainVersion++;
-  if (at) game.reveal = [...at];
+  if (place) game.reveal = [...place];
 };
 
 // もう開いた後の姿にする
-export const openWall = (o: SpanObject) => {
-  o.progress = 1;
-  o.span.ghost = 1;
-  setPathBlocked(o, 0);
+export const openWall = (object: SpanObject) => {
+  object.progress = 1;
+  object.span.ghost = 1;
+  setPathBlocked(object, 0);
 };

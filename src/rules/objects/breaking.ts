@@ -2,7 +2,7 @@
 import { angleDifference, clamp01 } from '../../math/numbers';
 import { game, random } from '../game_state';
 import { burstParticles, shakeScreen, freezeTime, addRing } from '../effects';
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { gainSparks } from './items';
 import { setPathBlocked, markTerrainChanged } from './walls';
 import { saveGame } from '../save';
@@ -11,124 +11,153 @@ import type { Player } from '../player/player';
 import type { Facing, HitSet, Target, Shot } from '../types';
 import type { Prop, Flag, Plank, Bell } from '../../stage/types';
 
-const CR: Record<string, number[]> = {
+const PIECE_COLORS: Record<string, number[]> = {
   crate: [0x906e68, 0x6d4e52, 0xba9884],
   barrel: [0x906e68, 0x5a6980, 0xba9884],
   jar: [0x855872, 0xb37a86, 0xe3b2a4],
   jar2: [0x4d7889, 0x76a8a8, 0xb9dcc8],
 };
-const breakProp = (p: Prop) => {
-  if (p.dead) return;
-  p.dead = 1;
-  if (p.node) p.node.blocked = 0;
-  p.solid!.dead = 1;
-  const jar = p.name.startsWith('jar');
-  game.sfx(jar ? 'jar' : 'crate', p.x, p.y, p.z);
-  burstParticles(p.x, p.y, p.z + 0.5, 16, CR[p.name] || CR.crate, { speed: 4.5, upSpeed: 4, life: 0.8, size: 2 });
-  if (jar) gainSparks(4 + ((random() * 6) | 0), p.x, p.y, p.z + 0.5);
+const breakProp = (prop: Prop) => {
+  if (prop.dead) return;
+  prop.dead = 1;
+  if (prop.node) prop.node.blocked = 0;
+  prop.solid!.dead = 1;
+  const jar = prop.name.startsWith('jar');
+  game.sfx(jar ? 'jar' : 'crate', prop.x, prop.y, prop.z);
+  burstParticles(prop.x, prop.y, prop.z + 0.5, 16, PIECE_COLORS[prop.name] || PIECE_COLORS.crate, {
+    speed: 4.5,
+    upSpeed: 4,
+    life: 0.8,
+    size: 2,
+  });
+  if (jar) gainSparks(4 + ((random() * 6) | 0), prop.x, prop.y, prop.z + 0.5);
 }; // a jar always holds a few sparks, a crate never does: worth learning
-export const breakPropsAround = (x: number, y: number, z: number, r: number) => {
-  for (const p of game.props)
-    if (p.breakable && !p.dead && Math.abs(p.z - z) < 1.4 && Math.hypot(p.x - x, p.y - y) < r + 0.4) breakProp(p);
-  for (const b of game.barrels)
-    if (!b.dead && Math.abs(b.z - z) < 1.4 && Math.hypot(b.x - x, b.y - y) < r + 0.4 && !b.fuse) {
-      b.fuse = 0.08 + random() * 0.1;
+export const breakPropsAround = (x: number, y: number, z: number, radius: number) => {
+  for (const prop of game.props)
+    if (prop.breakable && !prop.dead && Math.abs(prop.z - z) < 1.4 && Math.hypot(prop.x - x, prop.y - y) < radius + 0.4)
+      breakProp(prop);
+  for (const barrel of game.barrels)
+    if (
+      !barrel.dead &&
+      Math.abs(barrel.z - z) < 1.4 &&
+      Math.hypot(barrel.x - x, barrel.y - y) < radius + 0.4 &&
+      !barrel.fuse
+    ) {
+      barrel.fuse = 0.08 + random() * 0.1;
     }
 };
-export const breakWallsAround = (x: number, y: number, z: number, r: number) => {
-  for (const o of game.objects)
+export const breakWallsAround = (x: number, y: number, z: number, radius: number) => {
+  for (const object of game.objects)
     if (
-      o.type === 'crackwall' &&
-      !o.activated &&
-      Math.abs(z - o.bottomZ) < 3 &&
-      Math.hypot(x - o.minX - 0.5, y - o.y - 0.5) < r + 1.2
+      object.type === 'crackwall' &&
+      !object.activated &&
+      Math.abs(z - object.bottomZ) < 3 &&
+      Math.hypot(x - object.minX - 0.5, y - object.y - 0.5) < radius + 1.2
     ) {
-      o.activated = 1;
-      o.progress = 1;
-      o.span.ghost = 1;
-      setPathBlocked(o, 0);
-      game.flags[o.flag] = 1;
-      game.sfx('wallbreak', o.minX, o.y, o.bottomZ);
+      object.activated = 1;
+      object.progress = 1;
+      object.span.ghost = 1;
+      setPathBlocked(object, 0);
+      game.flags[object.flag] = 1;
+      game.sfx('wallbreak', object.minX, object.y, object.bottomZ);
       shakeScreen(4, 0.3);
       for (let i = 0; i < 3; i++)
-        burstParticles(o.minX + 0.5, o.y + 0.8, o.bottomZ + 0.6 + i * 0.7, 14, [0x6b6686, 0x4a4564, 0x8c87a4], {
-          speed: 4,
-          upSpeed: 3,
-          life: 0.9,
-          size: 3,
-        });
+        burstParticles(
+          object.minX + 0.5,
+          object.y + 0.8,
+          object.bottomZ + 0.6 + i * 0.7,
+          14,
+          [0x6b6686, 0x4a4564, 0x8c87a4],
+          {
+            speed: 4,
+            upSpeed: 3,
+            life: 0.9,
+            size: 3,
+          },
+        );
       markTerrainChanged();
     }
 };
-export const strikeObjects = (p: Facing, m: { reach: number; half: number }, big: Flag, set: HitSet) => {
+export const strikeObjects = (from: Facing, blow: { reach: number; half: number }, big: Flag, alreadyHit: HitSet) => {
   const inArc = (x: number, y: number, z: number, pad = 0) => {
-    const dx = x - p.x,
-      dy = y - p.y,
-      d = Math.hypot(dx, dy);
+    const deltaX = x - from.x,
+      deltaY = y - from.y,
+      distance = Math.hypot(deltaX, deltaY);
     return (
-      d < m.reach + pad &&
-      Math.abs(z - p.z) < 1.7 &&
-      (d < 0.7 || Math.abs(angleDifference(p.dir, Math.atan2(dy, dx))) < m.half + 0.3)
+      distance < blow.reach + pad &&
+      Math.abs(z - from.z) < 1.7 &&
+      (distance < 0.7 || Math.abs(angleDifference(from.dir, Math.atan2(deltaY, deltaX))) < blow.half + 0.3)
     );
   };
-  for (const q of game.props)
+  for (const prop of game.props)
     if (
-      q.breakable &&
-      !q.dead &&
-      inArc(q.x, q.y, q.z, 0.2) &&
-      (Math.hypot(q.x - p.x, q.y - p.y) < 0.8 || game.geometry.hasLineOfSight(p.x, p.y, p.z + 0.7, q.x, q.y, q.z + 0.7))
+      prop.breakable &&
+      !prop.dead &&
+      inArc(prop.x, prop.y, prop.z, 0.2) &&
+      (Math.hypot(prop.x - from.x, prop.y - from.y) < 0.8 ||
+        game.geometry.hasLineOfSight(from.x, from.y, from.z + 0.7, prop.x, prop.y, prop.z + 0.7))
     ) {
-      breakProp(q);
+      breakProp(prop);
       freezeTime(0.022);
       shakeScreen(1.2, 0.1);
     }
-  for (const b of game.barrels)
-    if (!b.dead && !set.has(b) && inArc(b.x, b.y, b.z, 0.3)) {
-      set.add(b);
-      b.still = 0;
-      b.burn = 1;
-      b.mine = 1;
-      b.velocityX = Math.cos(p.dir) * 7.5;
-      b.velocityY = Math.sin(p.dir) * 7.5;
-      game.sfx('barrel', b.x, b.y, b.z);
+  for (const barrel of game.barrels)
+    if (!barrel.dead && !alreadyHit.has(barrel) && inArc(barrel.x, barrel.y, barrel.z, 0.3)) {
+      alreadyHit.add(barrel);
+      barrel.still = 0;
+      barrel.burn = 1;
+      barrel.mine = 1;
+      barrel.velocityX = Math.cos(from.dir) * 7.5;
+      barrel.velocityY = Math.sin(from.dir) * 7.5;
+      game.sfx('barrel', barrel.x, barrel.y, barrel.z);
       freezeTime(0.04);
       shakeScreen(2, 0.12);
     }
-  for (const o of game.objects) {
-    if (o.type === 'crackwall' && !o.activated && inArc(o.minX + 0.5, o.y + 1, o.bottomZ, 0.4)) {
-      if (big) breakWallsAround(o.minX + 0.5, o.y + 0.5, o.bottomZ, 1);
-      else if (!set.has(o)) {
-        set.add(o);
-        game.sfx('crackhit', o.minX, o.y, o.bottomZ);
-        burstParticles(o.minX + 0.5, o.y + 1.1, o.bottomZ + 1, 8, [0x6b6686, 0x8c87a4], {
+  for (const object of game.objects) {
+    if (
+      object.type === 'crackwall' &&
+      !object.activated &&
+      inArc(object.minX + 0.5, object.y + 1, object.bottomZ, 0.4)
+    ) {
+      if (big) breakWallsAround(object.minX + 0.5, object.y + 0.5, object.bottomZ, 1);
+      else if (!alreadyHit.has(object)) {
+        alreadyHit.add(object);
+        game.sfx('crackhit', object.minX, object.y, object.bottomZ);
+        burstParticles(object.minX + 0.5, object.y + 1.1, object.bottomZ + 1, 8, [0x6b6686, 0x8c87a4], {
           speed: 3,
           upSpeed: 2,
           life: 0.5,
         });
-        o.health = (o.health ?? 3) - 1;
-        if (o.health <= 0) breakWallsAround(o.minX + 0.5, o.y + 0.5, o.bottomZ, 1);
+        object.health = (object.health ?? 3) - 1;
+        if (object.health <= 0) breakWallsAround(object.minX + 0.5, object.y + 0.5, object.bottomZ, 1);
       }
     }
-    if (o.type === 'plank' && !o.activated && inArc(o.catchX, o.catchY, o.z, 0.3)) dropPlank(o);
-    if (o.type === 'bell' && !set.has(o) && inArc(o.x, o.y, o.z, 1.2)) {
-      set.add(o);
-      ringBell(o, big);
+    if (object.type === 'plank' && !object.activated && inArc(object.catchX, object.catchY, object.z, 0.3))
+      dropPlank(object);
+    if (object.type === 'bell' && !alreadyHit.has(object) && inArc(object.x, object.y, object.z, 1.2)) {
+      alreadyHit.add(object);
+      ringBell(object, big);
     }
   }
 };
-const dropPlank = (o: Plank) => {
-  o.activated = 1;
-  game.flags[o.flag] = 1;
-  o.anim = 0;
-  game.sfx('chain', o.catchX, o.catchY, o.z);
-  burstParticles(o.catchX, o.catchY, o.z + 1.2, 10, [0x6ff0ec, 0xffffff], { speed: 4, upSpeed: 2, life: 0.3, glow: 1 });
+const dropPlank = (plank: Plank) => {
+  plank.activated = 1;
+  game.flags[plank.flag] = 1;
+  plank.anim = 0;
+  game.sfx('chain', plank.catchX, plank.catchY, plank.z);
+  burstParticles(plank.catchX, plank.catchY, plank.z + 1.2, 10, [0x6ff0ec, 0xffffff], {
+    speed: 4,
+    upSpeed: 2,
+    life: 0.3,
+    glow: 1,
+  });
   game.say('跳ね橋が 下りた', 2.2);
-  if (Math.hypot(game.player.x - o.catchX, game.player.y - o.catchY) > 5 && !game.sequence) {
-    const c = { x: (o.minX + o.catchX) / 2, y: o.catchY, z: o.z, zoom: 1 };
+  if (Math.hypot(game.player.x - plank.catchX, game.player.y - plank.catchY) > 5 && !game.sequence) {
+    const look = { x: (plank.minX + plank.catchX) / 2, y: plank.catchY, z: plank.z, zoom: 1 };
     playSequence(
       1.7,
-      (t) => {
-        game.cameraTarget = t > 0.05 && t < 1.2 ? c : null;
+      (time) => {
+        game.cameraTarget = time > 0.05 && time < 1.2 ? look : null;
       },
       () => {
         game.cameraTarget = null;
@@ -137,82 +166,105 @@ const dropPlank = (o: Plank) => {
     );
   }
 };
-const ringBell = (o: Bell, big: Flag) => {
-  o.swing = 1;
-  if (!big || o.cooldown > 0) {
-    game.sfx('bellS', o.x, o.y, o.z);
+const ringBell = (bell: Bell, big: Flag) => {
+  bell.swing = 1;
+  if (!big || bell.cooldown > 0) {
+    game.sfx('bellS', bell.x, bell.y, bell.z);
     return;
   }
-  o.cooldown = 3;
-  game.sfx(o.fallen ? 'bellC' : 'bell', o.x, o.y, o.z);
-  if (o.fallen)
-    burstParticles(o.x, o.y + 0.3, o.z + 0.2, 22, [0x9a92b0, 0xba9884, 0x62b697], {
+  bell.cooldown = 3;
+  game.sfx(bell.fallen ? 'bellC' : 'bell', bell.x, bell.y, bell.z);
+  if (bell.fallen)
+    burstParticles(bell.x, bell.y + 0.3, bell.z + 0.2, 22, [0x9a92b0, 0xba9884, 0x62b697], {
       speed: 5,
       upSpeed: 3,
       life: 0.7,
       size: 2,
     });
   shakeScreen(6, 0.5);
-  addRing(o.x, o.y, o.z + 0.2, 9, 0xe8cf92, 0.5, 5);
-  addRing(o.x, o.y, o.z + 0.2, 6, 0xfff2bf, 0.4, 3);
-  for (const f of game.foes)
-    if (!f.dead && Math.abs(f.z - o.z) < 2 && Math.hypot(f.x - o.x, f.y - o.y) < 9.5)
-      f.hurt(12, Math.atan2(f.y - o.y, f.x - o.x), { push: 15, heavy: 1, big: 1, kind: 'bell' });
-  const p = game.player;
-  if (Math.abs(p.z - o.z) < 2 && p.invincible <= 0) {
-    const a = Math.atan2(p.y - o.y, p.x - o.x);
-    p.velocityX = Math.cos(a) * 13;
-    p.velocityY = Math.sin(a) * 13;
-    p.set('hurt');
-    p.offEdge = 1;
+  addRing(bell.x, bell.y, bell.z + 0.2, 9, 0xe8cf92, 0.5, 5);
+  addRing(bell.x, bell.y, bell.z + 0.2, 6, 0xfff2bf, 0.4, 3);
+  for (const foe of game.foes)
+    if (!foe.dead && Math.abs(foe.z - bell.z) < 2 && Math.hypot(foe.x - bell.x, foe.y - bell.y) < 9.5)
+      foe.hurt(12, Math.atan2(foe.y - bell.y, foe.x - bell.x), { push: 15, heavy: 1, big: 1, kind: 'bell' });
+  const player = game.player;
+  if (Math.abs(player.z - bell.z) < 2 && player.invincible <= 0) {
+    const angle = Math.atan2(player.y - bell.y, player.x - bell.x);
+    player.velocityX = Math.cos(angle) * 13;
+    player.velocityY = Math.sin(angle) * 13;
+    player.set('hurt');
+    player.offEdge = 1;
   }
 };
 export const shootableObjects = (): Target[] => {
-  const r: Target[] = [];
-  for (const o of game.objects) {
-    if (o.type === 'plank' && !o.activated)
-      r.push({ x: o.catchX, y: o.catchY, z: o.z + 0.5, radius: 0.4, height: 1.2, object: o });
-    if (o.type === 'bell') r.push({ x: o.x, y: o.y, z: o.z + 0.6, radius: 0.8, height: 2, object: o });
+  const targets: Target[] = [];
+  for (const object of game.objects) {
+    if (object.type === 'plank' && !object.activated)
+      targets.push({ x: object.catchX, y: object.catchY, z: object.z + 0.5, radius: 0.4, height: 1.2, object });
+    if (object.type === 'bell')
+      targets.push({ x: object.x, y: object.y, z: object.z + 0.6, radius: 0.8, height: 2, object });
   }
-  return r;
+  return targets;
 };
-export const shotHitsObject = (s: Shot) => {
-  for (const t of shootableObjects())
-    if (Math.hypot(s.x - t.x, s.y - t.y) < t.radius + 0.3 && Math.abs(s.z - t.z - 0.3) < 1.6) {
-      if (t.object.type === 'plank') dropPlank(t.object);
-      else ringBell(t.object, 0);
+export const shotHitsObject = (shot: Shot) => {
+  for (const target of shootableObjects())
+    if (
+      Math.hypot(shot.x - target.x, shot.y - target.y) < target.radius + 0.3 &&
+      Math.abs(shot.z - target.z - 0.3) < 1.6
+    ) {
+      if (target.object.type === 'plank') dropPlank(target.object);
+      else ringBell(target.object, 0);
       return true;
     }
-  for (const b of game.barrels)
-    if (!b.dead && Math.hypot(s.x - b.x, s.y - b.y) < 0.55 && Math.abs(s.z - b.z - 0.4) < 0.8) {
-      b.fuse = 0.01;
-      b.mine = 1;
+  for (const barrel of game.barrels)
+    if (
+      !barrel.dead &&
+      Math.hypot(shot.x - barrel.x, shot.y - barrel.y) < 0.55 &&
+      Math.abs(shot.z - barrel.z - 0.4) < 0.8
+    ) {
+      barrel.fuse = 0.01;
+      barrel.mine = 1;
       return true;
     }
-  for (const p of game.props)
-    if (p.breakable && !p.dead && Math.hypot(s.x - p.x, s.y - p.y) < 0.5 && s.z > p.z && s.z < p.z + 1.2) {
-      breakProp(p);
+  for (const prop of game.props)
+    if (
+      prop.breakable &&
+      !prop.dead &&
+      Math.hypot(shot.x - prop.x, shot.y - prop.y) < 0.5 &&
+      shot.z > prop.z &&
+      shot.z < prop.z + 1.2
+    ) {
+      breakProp(prop);
       return true;
     }
-  for (const f of game.foes)
-    if (f.type === 'angler' && f.lying && Math.hypot(s.x - f.x, s.y - f.y) < 1 && Math.abs(s.z - f.z) < 1.4) {
-      f.wake();
+  for (const foe of game.foes)
+    if (
+      foe.type === 'angler' &&
+      foe.lying &&
+      Math.hypot(shot.x - foe.x, shot.y - foe.y) < 1 &&
+      Math.abs(shot.z - foe.z) < 1.4
+    ) {
+      foe.wake();
       return true;
     }
   return false;
 };
 
-export const stepPlank = (o: Plank, p: Player, dt: number) => {
-  if (o.activated && o.progress < 1) {
-    o.anim = (o.anim || 0) + dt;
-    o.progress = clamp01(o.anim / 0.55);
-    if (o.progress >= 1) {
-      o.span.ghost = 0;
-      for (const r of o.rail) r.ghost = 0;
-      setPathBlocked(o, 0);
-      game.sfx('plank', o.minX, o.minY, o.z);
+export const stepPlank = (plank: Plank, player: Player, dt: number) => {
+  if (plank.activated && plank.progress < 1) {
+    plank.anim = (plank.anim || 0) + dt;
+    plank.progress = clamp01(plank.anim / 0.55);
+    if (plank.progress >= 1) {
+      plank.span.ghost = 0;
+      for (const rail of plank.rail) rail.ghost = 0;
+      setPathBlocked(plank, 0);
+      game.sfx('plank', plank.minX, plank.minY, plank.z);
       shakeScreen(3.4, 0.25);
-      burstParticles(o.minX + 0.5, ...PL.bridge.dropped, 16, [0xba9884, 0x906e68], { speed: 3, upSpeed: 2, life: 0.6 });
+      burstParticles(plank.minX + 0.5, ...PLACES.bridge.dropped, 16, [0xba9884, 0x906e68], {
+        speed: 3,
+        upSpeed: 2,
+        life: 0.6,
+      });
       saveGame();
     }
   }

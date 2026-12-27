@@ -8,30 +8,30 @@ import type { Vec2 } from '../../math/vector';
 
 // how many cuts in a row, and how many dodges, a full bar is worth
 export const countStaminaActions = (max: number): Vec2 => {
-  const C = PLAYER_CONFIG,
-    n = (f: (k: number) => number) => {
-      let s = max,
-        k = 0;
-      while (s > 0 && k < 40) s -= f(k++);
-      return k;
+  const config = PLAYER_CONFIG,
+    countActions = (costOf: (index: number) => number) => {
+      let stamina = max,
+        count = 0;
+      while (stamina > 0 && count < 40) stamina -= costOf(count++);
+      return count;
     };
-  return [n((k) => C.light[k % 3].cost), n(() => C.dashCost)];
+  return [countActions((index) => config.light[index % 3].cost), countActions(() => config.dashCost)];
 };
 export const levelUpCost = () => {
-  const l = game.player.upgrades,
-    n = l.health + l.stamina + l.attack;
-  return Math.round((160 + n * 85 + n * n * 13) / 10) * 10;
+  const upgrades = game.player.upgrades,
+    total = upgrades.health + upgrades.stamina + upgrades.attack;
+  return Math.round((160 + total * 85 + total * total * 13) / 10) * 10;
 };
-export const levelUp = (k: Growth) => {
-  const c = levelUpCost(),
-    p = game.player;
-  if (p.sparks < c || p.upgrades[k] >= 12) return false;
-  p.sparks -= c;
-  p.upgrades[k]++;
-  p.health = p.maxHealth;
-  p.stamina = p.maxStamina;
-  game.sfx('level', p.x, p.y, p.z);
-  burstParticles(p.x, p.y, p.z + 0.6, 26, [0xffc35e, 0xfff2bf], {
+export const levelUp = (growth: Growth) => {
+  const cost = levelUpCost(),
+    player = game.player;
+  if (player.sparks < cost || player.upgrades[growth] >= 12) return false;
+  player.sparks -= cost;
+  player.upgrades[growth]++;
+  player.health = player.maxHealth;
+  player.stamina = player.maxStamina;
+  game.sfx('level', player.x, player.y, player.z);
+  burstParticles(player.x, player.y, player.z + 0.6, 26, [0xffc35e, 0xfff2bf], {
     speed: 3,
     upSpeed: 6,
     life: 0.9,

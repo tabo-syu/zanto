@@ -2,7 +2,7 @@
 import { lerp, clamp01 } from '../../math/numbers';
 import { game } from '../game_state';
 import { shakeScreen, burstParticles } from '../effects';
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { runAfter, playSequence } from '../sequence';
 import { openShortcut } from './gates';
 import type { Player } from '../player/player';
@@ -11,86 +11,91 @@ import type { Ladder, StageObject } from '../../stage/types';
 import type { Point3, Vec2 } from '../../math/vector';
 
 // put every mechanism into the state its flag says, without ceremony
-export const unstop = (o: Ladder) => {
-  for (const q of o.stop!) {
-    q.dead = 1;
-    for (const n of q.free!) n.blocked = 0;
+export const freeLadder = (ladder: Ladder) => {
+  for (const solid of ladder.stop!) {
+    solid.dead = 1;
+    for (const node of solid.free!) node.blocked = 0;
   }
 };
 
-const ladOk = (l: StageObject): l is Ladder => l.type === 'ladder' && !l.rolled;
-export const findLadderTop = (p: Point3): Ladder | null => {
-  for (const l of game.objects)
+const isUsableLadder = (ladder: StageObject): ladder is Ladder => ladder.type === 'ladder' && !ladder.rolled;
+export const findLadderTop = (point: Point3): Ladder | null => {
+  for (const ladder of game.objects)
     if (
-      ladOk(l) &&
-      l.hole &&
-      Math.abs(p.z - l.topZ) < 0.5 &&
-      p.x > l.x - 0.5 &&
-      p.x < l.x + 1.5 &&
-      p.y > l.y - 0.6 &&
-      p.y < l.y + l.hole + 0.5
+      isUsableLadder(ladder) &&
+      ladder.hole &&
+      Math.abs(point.z - ladder.topZ) < 0.5 &&
+      point.x > ladder.x - 0.5 &&
+      point.x < ladder.x + 1.5 &&
+      point.y > ladder.y - 0.6 &&
+      point.y < ladder.y + ladder.hole + 0.5
     )
-      return l;
-  /* a hatch: from whichever side one comes, one takes the ladder */ for (const l of game.objects)
+      return ladder;
+  /* a hatch: from whichever side one comes, one takes the ladder */ for (const ladder of game.objects)
     if (
-      ladOk(l) &&
-      Math.abs(p.x - l.x - 0.5) < 0.75 &&
-      Math.abs(p.y - (l.y - 0.3)) < 0.8 &&
-      Math.abs(p.z - l.topZ) < 0.5
+      isUsableLadder(ladder) &&
+      Math.abs(point.x - ladder.x - 0.5) < 0.75 &&
+      Math.abs(point.y - (ladder.y - 0.3)) < 0.8 &&
+      Math.abs(point.z - ladder.topZ) < 0.5
     )
-      return l;
+      return ladder;
   return null;
 };
 // pushing up anywhere near its foot is enough: a ladder draws you in
-export const pullToLadder = (p: Point3, I: Input): Vec2 | null => {
-  if (Math.sin(I.angle) > -0.6) return null;
-  for (const l of game.objects) {
-    if (!ladOk(l) || Math.abs(p.z - l.bottomZ) > 0.6) continue;
-    const dx = l.x + 0.5 - p.x,
-      dy = p.y - l.y;
-    if (dy > -0.3 && dy < 2 && Math.abs(dx) < 1.15 && Math.cos(I.angle) * dx > -0.35) return [dx, dy];
+export const pullToLadder = (point: Point3, input: Input): Vec2 | null => {
+  if (Math.sin(input.angle) > -0.6) return null;
+  for (const ladder of game.objects) {
+    if (!isUsableLadder(ladder) || Math.abs(point.z - ladder.bottomZ) > 0.6) continue;
+    const deltaX = ladder.x + 0.5 - point.x,
+      deltaY = point.y - ladder.y;
+    if (deltaY > -0.3 && deltaY < 2 && Math.abs(deltaX) < 1.15 && Math.cos(input.angle) * deltaX > -0.35)
+      return [deltaX, deltaY];
   }
   return null;
 };
-export const findLadderFoot = (p: Point3, I: Input): Ladder | null => {
-  if (Math.sin(I.angle) > -0.45) return null;
-  for (const l of game.objects)
+export const findLadderFoot = (point: Point3, input: Input): Ladder | null => {
+  if (Math.sin(input.angle) > -0.45) return null;
+  for (const ladder of game.objects)
     if (
-      ladOk(l) &&
-      Math.abs(p.x - l.x - 0.5) < 0.7 &&
-      Math.abs(p.y - (l.y + 0.3)) < 0.6 &&
-      Math.abs(p.z - l.bottomZ) < 0.6
+      isUsableLadder(ladder) &&
+      Math.abs(point.x - ladder.x - 0.5) < 0.7 &&
+      Math.abs(point.y - (ladder.y + 0.3)) < 0.6 &&
+      Math.abs(point.z - ladder.bottomZ) < 0.6
     )
-      return l;
+      return ladder;
   return null;
 };
 
-export const useLadder = (o: Ladder, p: Player) => {
-  p.set('kick');
-  p.dir = Math.PI / 2;
-  p.x = lerp(p.x, o.x + 0.5, 0.8);
-  o.anim = 0;
-  o.rolled = 2;
-  unstop(o);
-  game.sfx('kick', o.x, o.y, o.topZ);
+export const useLadder = (ladder: Ladder, player: Player) => {
+  player.set('kick');
+  player.dir = Math.PI / 2;
+  player.x = lerp(player.x, ladder.x + 0.5, 0.8);
+  ladder.anim = 0;
+  ladder.rolled = 2;
+  freeLadder(ladder);
+  game.sfx('kick', ladder.x, ladder.y, ladder.topZ);
   runAfter(0.22, () => {
-    game.sfx('ladder', o.x, o.y, o.bottomZ);
+    game.sfx('ladder', ladder.x, ladder.y, ladder.bottomZ);
     shakeScreen(3, 0.3);
   });
-  game.cameraTarget = PL.firstLadder.look;
+  game.cameraTarget = PLACES.firstLadder.look;
   playSequence(
     3.4,
-    (t) => {
-      o.progress = clamp01((t - 0.22) / 0.5);
-      if (t > 0.74 && !o.hit) {
-        o.hit = 1;
-        burstParticles(o.x + 0.5, o.y + 0.4, o.bottomZ, 14, [0x9a92b0, 0xba9884], { speed: 3, upSpeed: 2, life: 0.5 });
+    (time) => {
+      ladder.progress = clamp01((time - 0.22) / 0.5);
+      if (time > 0.74 && !ladder.hit) {
+        ladder.hit = 1;
+        burstParticles(ladder.x + 0.5, ladder.y + 0.4, ladder.bottomZ, 14, [0x9a92b0, 0xba9884], {
+          speed: 3,
+          upSpeed: 2,
+          life: 0.5,
+        });
         openShortcut('s1');
       }
     },
     () => {
-      o.rolled = 0;
-      o.progress = 1;
+      ladder.rolled = 0;
+      ladder.progress = 1;
       game.cameraTarget = null;
     },
   );

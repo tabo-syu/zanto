@@ -5,11 +5,16 @@ import type { CameraTarget, Shortcut } from './types';
 
 const ALL = Infinity;
 // 範囲の中にいるか。grow: 四方へ広げる長さ
-export const inBox = (p: Point3, [x0, x1, y0, y1, z0 = -ALL, z1 = ALL]: Box, grow = 0) =>
-  p.x > x0 - grow && p.x < x1 + grow && p.y > y0 - grow && p.y < y1 + grow && p.z > z0 && p.z < z1;
+export const inBox = (point: Point3, [minX, maxX, minY, maxY, minZ = -ALL, maxZ = ALL]: Box, grow = 0) =>
+  point.x > minX - grow &&
+  point.x < maxX + grow &&
+  point.y > minY - grow &&
+  point.y < maxY + grow &&
+  point.z > minZ &&
+  point.z < maxZ;
 
 // 数の並びを、長さの決まった組として扱わせる（[] を含めると、配列ではなく組として型が決まる）
-type Place = number | string | [] | Place[] | Box | CameraTarget | Vec4[] | Vec2[] | { [k: string]: Place };
+type Place = number | string | [] | Place[] | Box | CameraTarget | Vec4[] | Vec2[] | { [name: string]: Place };
 
 export const PLACES = {
   // ---------------------------------------------------------------- 高さ
@@ -62,7 +67,7 @@ export const PLACES = {
     leap: [64.4, 84.6, 36.4, 55.4],
     leapAim: [64.6, 84.4, 36.6, 55],
     spitAim: [64.6, 84.4, 36.6, 55.4],
-    rim: { x: 64.1, y0: 44, y1: 55, start: [63.9, 50.5] }, // 戦う前の鳥がとまる縁
+    rim: { x: 64.1, minY: 44, maxY: 55, start: [63.9, 50.5] }, // 戦う前の鳥がとまる縁
     rimSeenFrom: [40, 62], // この間にいる相手をのぞき込む
     bird: { x: 73.9, y: 39.5 }, // 戦いの始まりに鳥が立つ所
     intro: { x: 74.5, y: 39.8, z: 19.6, zoom: 0.44 },
@@ -130,8 +135,8 @@ export const PLACES = {
     ripples: [66, 38, 28, 15], // x, y, 幅, 奥行き
   },
   greatFall: { look: { x: 93.5, y: 82, z: -4.6, zoom: 1 }, open: [93.5, 82] },
-  bridge: { end: [74.8, 80, 6.5], sound: [77, 2], dropped: [77.5, 8] }, // 跳ね橋の壊れた端: y0, y1, z0
-  drawbridge: { y0: 76, y1: 79 },
+  bridge: { end: [74.8, 80, 6.5], sound: [77, 2], dropped: [77.5, 8] }, // end は、跳ね橋の壊れた端: 北の端 y、南の端 y、下の端 z
+  drawbridge: { minY: 76, maxY: 79 },
   longLadder: { startZ: -16.2, endZ: 1.42 }, // この間は、地面の断面を見せる
   // 樽を転がす相手が、狙ってくる範囲
   rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] } as Record<string, Box>,
@@ -194,7 +199,7 @@ export const PLACES = {
     stairTiles: [55, 66, 57, 74],
     stairWall: [69, 75],
   },
-  // 地下へ降りる間も中を見せない建物: x0, y0, x1, y1, 高さ
+  // 地下へ降りる間も中を見せない建物: minX, minY, maxX, maxY, 高さ
   closedHouses: [
     [61, 34, 87, 61],
     [36, 58, 47, 64],
@@ -216,5 +221,5 @@ export const PLACES = {
     [112, 70],
     [92, 58],
   ],
-  picture: { x0: 5, s0: -7, w: 130, h: 118 }, // 最後の絵に写す範囲
+  picture: { left: 5, top: -7, width: 130, height: 118 }, // 最後の絵に写す範囲
 } satisfies Record<string, Place>;

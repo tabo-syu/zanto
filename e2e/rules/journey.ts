@@ -22,7 +22,7 @@ import {
 export interface Leg {
   name: string;
   isDone: () => boolean;
-  go: () => void;
+  play: () => void;
 }
 
 export const startJourney = ({ skill, seed }: { skill: number; seed: number }) => {
@@ -61,7 +61,7 @@ export const journey: Leg[] = [
   {
     name: '広場の灯籠を灯す',
     isDone: () => !!game.lampLit,
-    go: () => {
+    play: () => {
       goTo(74.5, 67.9, 0);
       interact('広場の灯籠');
       wait(30);
@@ -72,7 +72,7 @@ export const journey: Leg[] = [
   {
     name: '町を通って、門番小屋のはしごを下ろす',
     isDone: () => !!game.flags.s1,
-    go: () => {
+    play: () => {
       goTo(30, 67.4, 2);
       goTo(16.5, 61, 2);
       goTo(16.5, 41.5, 7);
@@ -89,7 +89,7 @@ export const journey: Leg[] = [
   {
     name: '谷を越えて、水門の取っ手を取り、跳ね橋を下ろす',
     isDone: () => !!game.player.has.handle && !!game.flags.plank,
-    go: () => {
+    play: () => {
       const { player, flags } = game;
       goTo(60.5, 62.8, 0);
       walk(NORTH, 20);
@@ -133,7 +133,7 @@ export const journey: Leg[] = [
   {
     name: '谷底の洞窟を通って、噴水の庭へ出る',
     isDone: () => !!game.flags.s5,
-    go: () => {
+    play: () => {
       // 谷の縁から、きのこの上へ落ちる
       goTo(38, 75.2, 0);
       walkUntil(() => game.player.z < -3, SOUTH);
@@ -151,7 +151,7 @@ export const journey: Leg[] = [
   {
     name: '洞窟を抜けて、井戸を開ける',
     isDone: () => !!game.flags.s2,
-    go: () => {
+    play: () => {
       goTo(27.5, 58.8, 2);
       goTo(26.3, 67.7, -1.5);
       // 灯籠に化けた石の敵は、起こさずに通り過ぎる
@@ -169,7 +169,7 @@ export const journey: Leg[] = [
   {
     name: '貯水槽の水を抜く',
     isDone: () => !!game.flags.drain,
-    go: () => {
+    play: () => {
       goTo(82.5, 66.5, 0);
       for (let ticks = 0; (game.objectById.well.moving || game.objectById.well.z < -1) && ticks < 900; ticks++) tick();
       interact('井戸の台');
@@ -184,7 +184,7 @@ export const journey: Leg[] = [
   {
     name: '大階段を上がって、塔の門を開ける',
     isDone: () => !!game.flags.s3,
-    go: () => {
+    play: () => {
       if (game.player.z > -5) {
         goTo(82.5, 66.5, 0);
         interact('井戸の台');
@@ -210,7 +210,7 @@ export const journey: Leg[] = [
   {
     name: '塔を登って、昇降機を動かす',
     isDone: () => !!game.flags.s4,
-    go: () => {
+    play: () => {
       goTo(74.5, 62.5, 0);
       goTo(65, 57, 0);
       goTo(65.5, 43, 6);
@@ -243,7 +243,7 @@ export const travel = (legs: Leg[]) => {
       if (attempts === MAX_ATTEMPTS)
         throw new Error([`${leg.name}: ${attempts} 回やり直しても終わらない`, ...failures].join('\n'));
       try {
-        leg.go();
+        leg.play();
       } catch (error) {
         if (!(error instanceof Halted)) throw error;
         failures.push(error.message);

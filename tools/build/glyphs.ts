@@ -3,21 +3,21 @@ import * as espree from 'espree';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import type { ITEM } from '../../src/rules/player/belongings';
-import type { MEMS } from '../../src/stage/memories';
+import type { MEMORIES } from '../../src/stage/memories';
 import { bundle, GAME_SCRIPT, ROOT } from './bundle.ts';
 
 const texts = vm.runInNewContext(
   bundle({
     stdin: {
-      contents: `export { ITEM } from './src/rules/player/belongings'; export { MEMS } from './src/stage/memories';`,
+      contents: `export { ITEM } from './src/rules/player/belongings'; export { MEMORIES } from './src/stage/memories';`,
       resolveDir: ROOT,
     },
     globalName: 'texts',
   }) + ';texts',
-) as { ITEM: typeof ITEM; MEMS: typeof MEMS };
+) as { ITEM: typeof ITEM; MEMORIES: typeof MEMORIES };
 
 // 明朝体で出す文字: 物の名前と、町の記憶の文
-const title = [...Object.values(texts.ITEM).map(([name]) => name), ...texts.MEMS.map((memory) => memory.text)]
+const title = [...Object.values(texts.ITEM).map(([name]) => name), ...texts.MEMORIES.map((memory) => memory.text)]
   .join('')
   .replace(/\n/g, '');
 

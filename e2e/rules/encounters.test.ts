@@ -18,45 +18,45 @@ import { expectSameHistory, tick } from './session';
 
 interface Encounter {
   /** 主人公の場所。敵の場所は、ここからのずれ */
-  at: Vec3;
-  foes: [type: FoeType, dx: number, dy: number, dz?: number][];
+  position: Vec3;
+  foes: [type: FoeType, deltaX: number, deltaY: number, deltaZ?: number][];
 }
 const PLAZA: Vec3 = [70, 75, 0];
 const encounters: Record<string, Encounter> = {
-  '兵士 1 人': { at: PLAZA, foes: [['soldier', 5, 0]] },
+  '兵士 1 人': { position: PLAZA, foes: [['soldier', 5, 0]] },
   '兵士 3 人': {
-    at: PLAZA,
+    position: PLAZA,
     foes: [
       ['soldier', 5, -1],
       ['soldier', 5.5, 1.5],
       ['soldier', -5, 1],
     ],
   },
-  盾: { at: PLAZA, foes: [['shield', 5, 0]] },
+  盾: { position: PLAZA, foes: [['shield', 5, 0]] },
   盾と投げ手: {
-    at: PLAZA,
+    position: PLAZA,
     foes: [
       ['shield', 4.5, 0],
       ['thrower', 8, -1],
     ],
   },
-  弓: { at: PLAZA, foes: [['archer', 9, 0]] },
+  弓: { position: PLAZA, foes: [['archer', 9, 0]] },
   弓と兵士: {
-    at: PLAZA,
+    position: PLAZA,
     foes: [
       ['archer', 9, 0],
       ['soldier', 5, 1],
     ],
   },
   '提灯持ち 2 人': {
-    at: PLAZA,
+    position: PLAZA,
     foes: [
       ['angler', 5, 0],
       ['angler', 5, 3],
     ],
   },
   '蛾 4 匹': {
-    at: PLAZA,
+    position: PLAZA,
     foes: [
       ['moth', 4, 0, 1.4],
       ['moth', 5, 1, 1.4],
@@ -64,27 +64,27 @@ const encounters: Record<string, Encounter> = {
       ['moth', 6, 0, 1.4],
     ],
   },
-  見張り: { at: PLAZA, foes: [['watch', 5, 0]] },
-  石の体の敵: { at: [68.6, 66.5, -12], foes: [['golem', 1.9, -2.7]] },
-  ボス: { at: [74.5, 55.5, 18], foes: [['boss', 0, 0]] },
+  見張り: { position: PLAZA, foes: [['watch', 5, 0]] },
+  石の体の敵: { position: [68.6, 66.5, -12], foes: [['golem', 1.9, -2.7]] },
+  ボス: { position: [74.5, 55.5, 18], foes: [['boss', 0, 0]] },
 };
 
 /** どちらかが倒れるまで戦う。勝てば true */
 const fightEncounter = (
-  { at, foes }: Encounter,
+  { position, foes }: Encounter,
   { skill, items, growth }: { skill: number; items: Partial<Record<ItemKind, number>>; growth: Record<Growth, number> },
 ) => {
-  const player = startGame({ at, items });
+  const player = startGame({ position, items });
   updatePathsToPlayer(1);
   Object.assign(player.upgrades, growth);
   player.health = player.maxHealth;
   player.stamina = player.maxStamina;
-  for (const [type, dx, dy, dz = 0] of foes) {
+  for (const [type, deltaX, deltaY, deltaZ = 0] of foes) {
     // 石の敵とボスは、ステージに置かれている所で戦う
     const definition =
       type === 'golem' || type === 'boss'
         ? game.level.enemies.find((foe) => foe.type === type)
-        : { type, x: at[0] + dx, y: at[1] + dy, z: at[2] + dz, dir: WEST };
+        : { type, x: position[0] + deltaX, y: position[1] + deltaY, z: position[2] + deltaZ, dir: WEST };
     if (!definition) throw new Error(`ステージに ${type} がいない`);
     const foe = makeFoe(definition);
     game.foes.push(foe);

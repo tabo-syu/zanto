@@ -2,7 +2,7 @@
 import { smoothstep, lerp } from '../../math/numbers';
 import { game, random } from '../game_state';
 import { shakeScreen, burstParticles } from '../effects';
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { makeFoe } from '../foes/foes';
 import { saveGame } from '../save';
 import { playSequence } from '../sequence';
@@ -10,42 +10,42 @@ import { setPathBlocked, markTerrainChanged } from './walls';
 import type { Player } from '../player/player';
 import type { Shortcut, Gate, Lever, Valve } from '../../stage/types';
 
-export const openShortcut = (k: Shortcut) => {
-  game.flags[k] = 1;
-  if (game.grooves[k] === undefined) {
-    game.grooves[k] = 0;
+export const openShortcut = (shortcut: Shortcut) => {
+  game.flags[shortcut] = 1;
+  if (game.grooves[shortcut] === undefined) {
+    game.grooves[shortcut] = 0;
     game.sfx('groove', game.level.lamp.x, game.level.lamp.y, 0);
   }
   game.sfx('shortcut', game.player.x, game.player.y, game.player.z);
-  game.stats.cuts = ['s1', 's2', 's3', 's4', 's5'].filter((q) => game.flags[q]).length;
+  game.stats.cuts = ['s1', 's2', 's3', 's4', 's5'].filter((id) => game.flags[id]).length;
   saveGame();
 };
 
-export const useDoor = (o: Gate, p: Player) => {
-  if (p.y > o.y + 0.5) {
-    game.sfx('locked', p.x, p.y, p.z);
-    game.say('向こう側から かんぬきが掛かっている', 3, [p.x, p.y]);
+export const useDoor = (gate: Gate, player: Player) => {
+  if (player.y > gate.y + 0.5) {
+    game.sfx('locked', player.x, player.y, player.z);
+    game.say('向こう側から かんぬきが掛かっている', 3, [player.x, player.y]);
     return;
   }
-  game.flags[o.flag] = 1;
-  o.activated = 1;
-  game.sfx('bolt', o.minX + 1, o.y, o.bottomZ);
-  const out = PL.doors[o.id];
+  game.flags[gate.flag] = 1;
+  gate.activated = 1;
+  game.sfx('bolt', gate.minX + 1, gate.y, gate.bottomZ);
+  const lookOut = PLACES.doors[gate.id];
   /* where have I come out? one look says it */ playSequence(
-    out ? 3.2 : 1.1,
-    (t) => {
-      o.progress = smoothstep(0.25, 1, t);
-      if (o.progress > 0.5 && !o.span.ghost) {
-        o.span.ghost = 1;
-        setPathBlocked(o, 0);
-        if (out) {
-          markTerrainChanged([o.minX + 1, o.y + 1]);
+    lookOut ? 3.2 : 1.1,
+    (time) => {
+      gate.progress = smoothstep(0.25, 1, time);
+      if (gate.progress > 0.5 && !gate.span.ghost) {
+        gate.span.ghost = 1;
+        setPathBlocked(gate, 0);
+        if (lookOut) {
+          markTerrainChanged([gate.minX + 1, gate.y + 1]);
         }
       }
-      if (out) game.cameraTarget = t > 0.5 && t < 2.5 ? out : null;
+      if (lookOut) game.cameraTarget = time > 0.5 && time < 2.5 ? lookOut : null;
     },
     () => {
-      o.progress = 1;
+      gate.progress = 1;
       game.cameraTarget = null;
       saveGame();
     },
@@ -56,50 +56,50 @@ export const useDoor = (o: Gate, p: Player) => {
 // 塔の大扉が上がる。その重みで昇降台も上がる
 const openGreatGate = () => {
   game.flags.s3 = 1;
-  const gt = game.objectById.great,
-    sl = game.objectById.s4;
-  gt.activated = 1;
-  let rum = 0;
-  game.cameraTarget = PL.greatGate.look;
+  const gate = game.objectById.great,
+    slab = game.objectById.s4;
+  gate.activated = 1;
+  let rumbleTime = 0;
+  game.cameraTarget = PLACES.greatGate.look;
   playSequence(
     6.2,
-    (t, dt) => {
-      if (t > 4) game.cameraTarget = { ...PL.greatGate.slab, z: sl.z };
-      /* and there goes the slab, up along the tower */ gt.progress = smoothstep(0.7, 3.6, t);
-      rum -= dt;
-      if (t > 0.6 && t < 3.7 && rum < 0) {
-        rum = 0.1;
+    (time, dt) => {
+      if (time > 4) game.cameraTarget = { ...PLACES.greatGate.slab, z: slab.z };
+      /* and there goes the slab, up along the tower */ gate.progress = smoothstep(0.7, 3.6, time);
+      rumbleTime -= dt;
+      if (time > 0.6 && time < 3.7 && rumbleTime < 0) {
+        rumbleTime = 0.1;
         shakeScreen(2.2, 0.16);
         burstParticles(
-          PL.greatGate.dust[0] + random() * PL.greatGate.dust[2],
-          PL.greatGate.dust[1],
+          PLACES.greatGate.dust[0] + random() * PLACES.greatGate.dust[2],
+          PLACES.greatGate.dust[1],
           random() * 5,
           2,
           [0x8c87a4, 0x6b6686],
           { speed: 1, upSpeed: 0.5, life: 0.8 },
         );
       }
-      if (t > 0.6 && !gt.soundPlayed) {
-        gt.soundPlayed = 1;
-        game.sfx('gate', ...PL.greatGate.sound);
+      if (time > 0.6 && !gate.soundPlayed) {
+        gate.soundPlayed = 1;
+        game.sfx('gate', ...PLACES.greatGate.sound);
       }
-      if (gt.progress > 0.55) gt.span.ghost = 1;
-      if (!sl.active) {
-        sl.z = lerp(sl.stops[0], sl.stops[1], smoothstep(0.8, 9, t));
-        sl.span.bottom = sl.z - 0.3;
-        sl.span.top = sl.z;
+      if (gate.progress > 0.55) gate.span.ghost = 1;
+      if (!slab.active) {
+        slab.z = lerp(slab.stops[0], slab.stops[1], smoothstep(0.8, 9, time));
+        slab.span.bottom = slab.z - 0.3;
+        slab.span.top = slab.z;
       }
-      if (gt.progress > 0.5 && !game.flags.gateOpen) {
+      if (gate.progress > 0.5 && !game.flags.gateOpen) {
         game.flags.gateOpen = 1;
-        markTerrainChanged(PL.greatGate.open);
+        markTerrainChanged(PLACES.greatGate.open);
       }
     },
     () => {
-      gt.progress = 1;
-      gt.span.ghost = 1;
-      setPathBlocked(gt, 0);
+      gate.progress = 1;
+      gate.span.ghost = 1;
+      setPathBlocked(gate, 0);
       game.cameraTarget = null;
-      if (!sl.active) sl.rising = 1;
+      if (!slab.active) slab.rising = 1;
       openShortcut('s3');
     },
   );
@@ -108,28 +108,28 @@ const openGreatGate = () => {
 // 水盤の水が階段を流れ落ち、底が開く
 const drainPool = () => {
   const lid = game.objectById.pool,
-    w = game.water,
-    z0 = w.z[3];
-  game.cameraTarget = PL.pool.look;
+    water = game.water,
+    startZ = water.z[3];
+  game.cameraTarget = PLACES.pool.look;
   // the basin overhead runs dry down its own stairs; only then its floor slides away, and there is the town
   playSequence(
     5,
-    (t) => {
-      w.z[3] = lerp(z0, 1.5, smoothstep(0.5, 2, t));
-      if (t > 2) w.filled[3] = w.filled[1] = 0;
-      game.gush = smoothstep(0.42, 0.62, t) * (1 - smoothstep(1.7, 2.7, t));
-      if (t > 0.4 && !lid.wet) {
+    (time) => {
+      water.z[3] = lerp(startZ, 1.5, smoothstep(0.5, 2, time));
+      if (time > 2) water.filled[3] = water.filled[1] = 0;
+      game.gush = smoothstep(0.42, 0.62, time) * (1 - smoothstep(1.7, 2.7, time));
+      if (time > 0.4 && !lid.wet) {
         lid.wet = 1;
-        game.sfx('gush', ...PL.pool.gushSound);
+        game.sfx('gush', ...PLACES.pool.gushSound);
         shakeScreen(1.8, 0.6);
       }
       if (game.gush > 0.06) {
         for (let i = 0; i < 3; i++)
           if (random() < game.gush)
             game.addParticle(
-              PL.pool.spray[0] + random() * 2.8,
-              PL.pool.spray[1] + random() * 1.1,
-              PL.pool.spray[2] + random() * 0.7,
+              PLACES.pool.spray[0] + random() * 2.8,
+              PLACES.pool.spray[1] + random() * 1.1,
+              PLACES.pool.spray[2] + random() * 0.7,
               (random() - 0.5) * 2.6,
               2 + random() * 4,
               1 + random() * 2.2,
@@ -140,9 +140,9 @@ const drainPool = () => {
             );
         if (game.frame % 3 === 0)
           burstParticles(
-            PL.pool.splash[0] + random() * 3.2,
-            PL.pool.splash[1] + random() * 2.4,
-            PL.pool.splash[2],
+            PLACES.pool.splash[0] + random() * 3.2,
+            PLACES.pool.splash[1] + random() * 2.4,
+            PLACES.pool.splash[2],
             1,
             0xb9dcc8,
             {
@@ -152,16 +152,16 @@ const drainPool = () => {
             },
           );
       }
-      lid.progress = smoothstep(2.1, 4, t);
-      if (t > 2.1 && !lid.soundPlayed) {
+      lid.progress = smoothstep(2.1, 4, time);
+      if (time > 2.1 && !lid.soundPlayed) {
         lid.soundPlayed = 1;
-        game.sfx('lid', ...PL.pool.sound);
+        game.sfx('lid', ...PLACES.pool.sound);
       }
       if (lid.progress > 0.25) {
         lid.span.ghost = 1;
         if (!game.flags.s5open) {
           game.flags.s5open = 1;
-          markTerrainChanged(PL.pool.open);
+          markTerrainChanged(PLACES.pool.open);
         }
       }
     },
@@ -175,22 +175,22 @@ const drainPool = () => {
   );
 };
 
-const openBars = (o: Lever) => {
-  const t = game.objects.find((q): q is Gate => q.type === 'gate' && q.flag === o.flag);
-  game.flags[o.flag] = 1;
-  if (t) {
-    t.activated = 1;
-    game.sfx('bars', t.minX, t.y, t.bottomZ);
+const openBars = (lever: Lever) => {
+  const gate = game.objects.find((object): object is Gate => object.type === 'gate' && object.flag === lever.flag);
+  game.flags[lever.flag] = 1;
+  if (gate) {
+    gate.activated = 1;
+    game.sfx('bars', gate.minX, gate.y, gate.bottomZ);
     playSequence(
       1.3,
-      (tt) => {
-        t.progress = smoothstep(0.2, 1.2, tt);
-        if (t.progress > 0.7) t.span.ghost = 1;
+      (time) => {
+        gate.progress = smoothstep(0.2, 1.2, time);
+        if (gate.progress > 0.7) gate.span.ghost = 1;
       },
       () => {
-        t.progress = 1;
-        t.span.ghost = 1;
-        setPathBlocked(t, 0);
+        gate.progress = 1;
+        gate.span.ghost = 1;
+        setPathBlocked(gate, 0);
         saveGame();
       },
     );
@@ -198,17 +198,17 @@ const openBars = (o: Lever) => {
 };
 
 // 井戸のふたが開く
-const openWell = (o: Lever) => {
-  game.sfx('chain', o.x, o.y, o.z);
-  game.cameraTarget = PL.well.look;
+const openWell = (lever: Lever) => {
+  game.sfx('chain', lever.x, lever.y, lever.z);
+  game.cameraTarget = PLACES.well.look;
   const lid = game.objectById.welllid;
   playSequence(
     3.4,
-    (t) => {
-      lid.progress = smoothstep(0.7, 2.2, t);
-      if (t > 0.7 && !lid.soundPlayed) {
+    (time) => {
+      lid.progress = smoothstep(0.7, 2.2, time);
+      if (time > 0.7 && !lid.soundPlayed) {
         lid.soundPlayed = 1;
-        game.sfx('lid', ...PL.well.sound);
+        game.sfx('lid', ...PLACES.well.sound);
       }
       if (lid.progress > 0.3) lid.span.ghost = 1;
     },
@@ -216,73 +216,81 @@ const openWell = (o: Lever) => {
       game.cameraTarget = null;
       lid.progress = 1;
       lid.activated = 1;
-      const w = game.objectById.well;
-      w.active = 1;
+      const well = game.objectById.well;
+      well.active = 1;
       game.flags.s2lid = 1;
       saveGame();
     },
   );
 };
 
-export const useLever = (o: Lever) => {
-  if (o.activated) return;
-  o.activated = 1;
-  o.swing = 0;
-  game.sfx('lever', o.x, o.y, o.z);
+export const useLever = (lever: Lever) => {
+  if (lever.activated) return;
+  lever.activated = 1;
+  lever.swing = 0;
+  game.sfx('lever', lever.x, lever.y, lever.z);
   shakeScreen(1.5, 0.15);
-  if (o.flag === 's3') {
+  if (lever.flag === 's3') {
     openGreatGate();
-  } else if (o.flag === 's2') {
-    openWell(o);
-  } else if (o.flag === 's5') {
+  } else if (lever.flag === 's2') {
+    openWell(lever);
+  } else if (lever.flag === 's5') {
     drainPool();
-  } else if (o.flag === 's4') {
+  } else if (lever.flag === 's4') {
     game.flags.s4 = 1;
     game.objectById.s4.active = 1;
-    game.sfx('chain', o.x, o.y, o.z);
+    game.sfx('chain', lever.x, lever.y, lever.z);
     game.say('昇降機が動くようになった');
     saveGame();
   } else {
-    openBars(o);
+    openBars(lever);
   }
   return;
 };
 
-export const useValve = (o: Valve, p: Player) => {
-  const [rx, ry, rw, rd] = PL.cistern.ripples;
-  if (o.activated) return;
-  if (!p.has.handle) {
-    game.sfx('locked', p.x, p.y, p.z);
+export const useValve = (valve: Valve, player: Player) => {
+  const [rippleX, rippleY, rippleWidth, rippleDepth] = PLACES.cistern.ripples;
+  if (valve.activated) return;
+  if (!player.has.handle) {
+    game.sfx('locked', player.x, player.y, player.z);
     game.say('取っ手がなくて 回せない\n橋番が 持っていったはずだ', 4.5);
     return;
   }
-  o.activated = 1;
-  game.sfx('valve', o.x, o.y, o.z);
-  game.cameraTarget = PL.cistern.look;
-  const z0 = game.water.z[2];
+  valve.activated = 1;
+  game.sfx('valve', valve.x, valve.y, valve.z);
+  game.cameraTarget = PLACES.cistern.look;
+  const startZ = game.water.z[2];
   playSequence(
     6.2,
-    (t, dt) => {
-      o.turn = (o.turn || 0) + dt * (t < 1.6 ? 5 : 0);
-      const q = smoothstep(1.2, 5.8, t);
-      game.water.z[2] = lerp(z0, -15.4, q);
-      if (t > 1.2 && !o.soundPlayed) {
-        o.soundPlayed = 1;
-        game.sfx('drain', ...PL.cistern.sound);
+    (time, dt) => {
+      valve.turn = (valve.turn || 0) + dt * (time < 1.6 ? 5 : 0);
+      const progress = smoothstep(1.2, 5.8, time);
+      game.water.z[2] = lerp(startZ, -15.4, progress);
+      if (time > 1.2 && !valve.soundPlayed) {
+        valve.soundPlayed = 1;
+        game.sfx('drain', ...PLACES.cistern.sound);
       }
-      if (t > 1.2 && game.frame % 7 === 0) shakeScreen(1.4, 0.14);
+      if (time > 1.2 && game.frame % 7 === 0) shakeScreen(1.4, 0.14);
       if (game.frame % 3 === 0)
-        burstParticles(rx + random() * rw, ry + random() * rd, game.water.z[2], 1, 0xb9dcc8, {
-          speed: 1.5,
-          upSpeed: 2.5,
-          life: 0.5,
-        });
+        burstParticles(
+          rippleX + random() * rippleWidth,
+          rippleY + random() * rippleDepth,
+          game.water.z[2],
+          1,
+          0xb9dcc8,
+          {
+            speed: 1.5,
+            upSpeed: 2.5,
+            life: 0.5,
+          },
+        );
     },
     () => {
       game.water.filled[2] = 0;
       game.cameraTarget = null;
       game.flags.drain = 1;
-      for (const d of game.level.enemies) if (d.after === 'drain') game.foes.push(makeFoe(d));
+      for (const definition of game.level.enemies)
+        if (definition.after === 'drain') game.foes.push(makeFoe(definition));
       saveGame();
       dryFall();
     },
@@ -292,12 +300,12 @@ export const useValve = (o: Valve, p: Player) => {
 // the great fall outside lived on the same water: it thins out and stops, and there is a hole in the rock where it came down
 const dryFall = () => {
   game.flags.fallLook = 1;
-  markTerrainChanged(PL.greatFall.open);
+  markTerrainChanged(PLACES.greatFall.open);
   playSequence(
     4.2,
-    (t) => {
-      game.cameraTarget = t < 3.3 ? PL.greatFall.look : null;
-      game.fallFlow = 1 - smoothstep(1, 2.3, t);
+    (time) => {
+      game.cameraTarget = time < 3.3 ? PLACES.greatFall.look : null;
+      game.fallFlow = 1 - smoothstep(1, 2.3, time);
     },
     () => {
       game.fallFlow = 0;

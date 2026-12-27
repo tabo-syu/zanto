@@ -2,110 +2,121 @@
 import { game, random } from '../game_state';
 import { moveBody } from '../physics';
 import { explode } from '../projectiles';
-import { inBox, PLACES as PL } from '../../stage/places';
+import { inBox, PLACES } from '../../stage/places';
 import type { Player } from '../player/player';
 import type { Barrel } from '../types';
 import type { Roller } from '../../stage/types';
 
 // 樽を蹴って転がす敵がいる場所。近づくと樽が転がってくる
-export const stepRoller = (o: Roller, p: Player, dt: number) => {
-  const by = game.foes.find((f) => f.id === o.throwerId && !f.dead);
-  if (!by || !by.alert) {
-    o.cooldown = Math.max(o.cooldown, 0.8);
+export const stepRoller = (roller: Roller, player: Player, dt: number) => {
+  const thrower = game.foes.find((foe) => foe.id === roller.throwerId && !foe.dead);
+  if (!thrower || !thrower.alert) {
+    roller.cooldown = Math.max(roller.cooldown, 0.8);
     return;
   }
-  if (!inBox(p, PL.rollers[o.id])) return;
-  o.cooldown -= dt;
-  if (o.cooldown <= 0) {
-    o.cooldown = (o.id === 'roller' ? 2.2 : 1.8) + random() * 0.4;
-    by.kick = 0.4;
-    const a = o.dir ?? Math.PI / 2;
+  if (!inBox(player, PLACES.rollers[roller.id])) return;
+  roller.cooldown -= dt;
+  if (roller.cooldown <= 0) {
+    roller.cooldown = (roller.id === 'roller' ? 2.2 : 1.8) + random() * 0.4;
+    thrower.kick = 0.4;
+    const angle = roller.dir ?? Math.PI / 2;
     game.barrels.push({
-      x: o.x + (o.dir === undefined ? (random() - 0.5) * 2.4 : 0),
-      y: o.y + (o.dir === undefined ? 0 : (random() - 0.5) * 1.4),
-      z: o.z,
-      velocityX: Math.cos(a) * 5,
-      velocityY: Math.sin(a) * 5,
+      x: roller.x + (roller.dir === undefined ? (random() - 0.5) * 2.4 : 0),
+      y: roller.y + (roller.dir === undefined ? 0 : (random() - 0.5) * 1.4),
+      z: roller.z,
+      velocityX: Math.cos(angle) * 5,
+      velocityY: Math.sin(angle) * 5,
       velocityZ: 0,
       radius: 0.4,
       height: 0.9,
       burn: 1,
       angle: 0,
     });
-    game.sfx('barrel', o.x, o.y, o.z);
+    game.sfx('barrel', roller.x, roller.y, roller.z);
   }
 };
 
-export const stepBarrel = (p: Player, b: Barrel, dt: number) => {
-  if (b.dead) return;
-  if (b.fuse) {
-    b.fuse -= dt;
-    if (b.fuse <= 0) {
-      b.dead = 1;
-      explode(b.x, b.y, b.z, 1.6, 26, { mine: b.mine, all: 1, fire: 1.4 });
+export const stepBarrel = (player: Player, barrel: Barrel, dt: number) => {
+  if (barrel.dead) return;
+  if (barrel.fuse) {
+    barrel.fuse -= dt;
+    if (barrel.fuse <= 0) {
+      barrel.dead = 1;
+      explode(barrel.x, barrel.y, barrel.z, 1.6, 26, { mine: barrel.mine, all: 1, fire: 1.4 });
       return;
     }
   }
-  if (b.still) {
-    const d = Math.hypot(p.x - b.x, p.y - b.y),
-      m = b.radius + p.radius;
-    if (d < m && Math.abs(p.z - b.z) < 0.9 && d > 0.01) {
-      p.x += ((p.x - b.x) / d) * (m - d);
-      p.y += ((p.y - b.y) / d) * (m - d);
+  if (barrel.still) {
+    const distance = Math.hypot(player.x - barrel.x, player.y - barrel.y),
+      reach = barrel.radius + player.radius;
+    if (distance < reach && Math.abs(player.z - barrel.z) < 0.9 && distance > 0.01) {
+      player.x += ((player.x - barrel.x) / distance) * (reach - distance);
+      player.y += ((player.y - barrel.y) / distance) * (reach - distance);
     }
     return;
   }
-  game.geometry.ground(b.x, b.y, b.z);
-  const s = game.geometry.lastSpan;
-  if (s && !b.air) {
-    b.velocityX -= s.slopeX * 16 * dt;
-    b.velocityY -= s.slopeY * 16 * dt;
+  game.geometry.ground(barrel.x, barrel.y, barrel.z);
+  const span = game.geometry.lastSpan;
+  if (span && !barrel.air) {
+    barrel.velocityX -= span.slopeX * 16 * dt;
+    barrel.velocityY -= span.slopeY * 16 * dt;
   }
-  const v0 = Math.hypot(b.velocityX, b.velocityY);
-  const k = Math.exp(-0.35 * dt);
-  b.velocityX *= k;
-  b.velocityY *= k;
-  const m = moveBody(b, dt);
-  b.angle += v0 * dt * 2.4;
-  b.life = (b.life || 0) + dt;
-  if (b.burn && game.frame % 3 === 0)
-    game.addParticle(b.x, b.y, b.z + 0.6, 0, 0, 2, 0.4, 2, random() < 0.5 ? 0xffc35e : b.mine ? 0xec8a32 : 0xff6a9c, {
-      gravity: -0.05,
-      glow: 1,
-      floor: 0,
-    });
-  if (game.frame % 16 === 0 && v0 > 2) game.sfx('roll', b.x, b.y, b.z);
-  if (m.land > 2) {
-    b.fuse = 0.001;
+  const speed = Math.hypot(barrel.velocityX, barrel.velocityY);
+  const damping = Math.exp(-0.35 * dt);
+  barrel.velocityX *= damping;
+  barrel.velocityY *= damping;
+  const result = moveBody(barrel, dt);
+  barrel.angle += speed * dt * 2.4;
+  barrel.life = (barrel.life || 0) + dt;
+  if (barrel.burn && game.frame % 3 === 0)
+    game.addParticle(
+      barrel.x,
+      barrel.y,
+      barrel.z + 0.6,
+      0,
+      0,
+      2,
+      0.4,
+      2,
+      random() < 0.5 ? 0xffc35e : barrel.mine ? 0xec8a32 : 0xff6a9c,
+      {
+        gravity: -0.05,
+        glow: 1,
+        floor: 0,
+      },
+    );
+  if (game.frame % 16 === 0 && speed > 2) game.sfx('roll', barrel.x, barrel.y, barrel.z);
+  if (result.land > 2) {
+    barrel.fuse = 0.001;
   }
-  if (m.wall && v0 > 2.6) {
-    b.fuse = 0.001;
+  if (result.wall && speed > 2.6) {
+    barrel.fuse = 0.001;
     return;
   }
   if (
-    !b.mine &&
-    Math.hypot(p.x - b.x, p.y - b.y) < b.radius + p.radius + 0.05 &&
-    Math.abs(p.z - b.z) < 1 &&
-    p.invincible <= 0 &&
-    !p.dead
+    !barrel.mine &&
+    Math.hypot(player.x - barrel.x, player.y - barrel.y) < barrel.radius + player.radius + 0.05 &&
+    Math.abs(player.z - barrel.z) < 1 &&
+    player.invincible <= 0 &&
+    !player.dead
   ) {
-    b.fuse = 0.001;
+    barrel.fuse = 0.001;
     return;
   }
-  for (const f of game.foes)
+  for (const foe of game.foes)
     if (
-      !f.dead &&
-      !f.fly &&
-      f.id !== 'kicker' &&
-      f.id !== 'kicker2' &&
-      (b.mine || b.life > 0.8) &&
-      Math.hypot(f.x - b.x, f.y - b.y) < b.radius + f.radius &&
-      Math.abs(f.z - b.z) < 1
+      !foe.dead &&
+      !foe.fly &&
+      foe.id !== 'kicker' &&
+      foe.id !== 'kicker2' &&
+      (barrel.mine || barrel.life > 0.8) &&
+      Math.hypot(foe.x - barrel.x, foe.y - barrel.y) < barrel.radius + foe.radius &&
+      Math.abs(foe.z - barrel.z) < 1
     ) {
-      b.fuse = 0.001;
-      b.mine = b.mine || 0;
+      barrel.fuse = 0.001;
+      barrel.mine = barrel.mine || 0;
       break;
     }
-  if (v0 < 0.8 && b.life > 1.2 && !b.fuse) b.fuse = 0.6;
-  if (b.life > 9 || b.z < PL.bottom - 8) b.dead = 1;
+  if (speed < 0.8 && barrel.life > 1.2 && !barrel.fuse) barrel.fuse = 0.6;
+  if (barrel.life > 9 || barrel.z < PLACES.bottom - 8) barrel.dead = 1;
 };

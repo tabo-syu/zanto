@@ -1,4 +1,4 @@
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { game, random } from '../game_state';
 import { GRAVITY, groundAt, deepWaterAt, moveBody } from '../physics';
 import { angleDifference, lerp, clamp, clamp01, smoothstep, easeOut } from '../../math/numbers';
@@ -17,59 +17,59 @@ import type { FoeType, FoeDefinition, Flag } from '../../stage/types';
 import type { FoeStats } from './foe_config';
 
 // a body may have a second, softer part that sometimes comes down to where a sword reaches: the nearer of the two is what you hit
-export const partOf = (f: Foe, q: Point3) => (f.soft && f.soft(q)) || f;
+export const partOf = (foe: Foe, from: Point3) => (foe.soft && foe.soft(from)) || foe;
 
 // a husk's lantern flies off, bounces once, glows out and stays for a while
-const dropHead = (f: Foe, dir: number, v: number) => {
-  if (f.fly || ['golem', 'boss', 'angler'].includes(f.type)) return;
+const dropHead = (foe: Foe, dir: number, speed: number) => {
+  if (foe.fly || ['golem', 'boss', 'angler'].includes(foe.type)) return;
   if (game.heads.length > 14) game.heads.shift();
   game.heads.push({
-    x: f.x,
-    y: f.y,
-    z: f.z + f.height * 0.8,
-    velocityX: Math.cos(dir) * v * 0.55,
-    velocityY: Math.sin(dir) * v * 0.55,
+    x: foe.x,
+    y: foe.y,
+    z: foe.z + foe.height * 0.8,
+    velocityX: Math.cos(dir) * speed * 0.55,
+    velocityY: Math.sin(dir) * speed * 0.55,
     velocityZ: 4 + random(1.4),
     age: 0,
     angle: random(6),
     spinSpeed: (random() - 0.5) * 16,
-    foeType: f.type,
+    foeType: foe.type,
     still: 0,
   });
 };
 export const stepHeads = (dt: number) => {
-  for (const h of game.heads) {
-    h.age += dt;
-    if (h.still) continue;
-    h.velocityZ -= GRAVITY * 0.8 * dt;
-    const nx = h.x + h.velocityX * dt,
-      ny = h.y + h.velocityY * dt;
-    if (game.geometry.isSolid(nx, ny, h.z + 0.1, h.z + 0.3)) {
-      h.velocityX *= -0.4;
-      h.velocityY *= -0.4;
+  for (const head of game.heads) {
+    head.age += dt;
+    if (head.still) continue;
+    head.velocityZ -= GRAVITY * 0.8 * dt;
+    const nextX = head.x + head.velocityX * dt,
+      nextY = head.y + head.velocityY * dt;
+    if (game.geometry.isSolid(nextX, nextY, head.z + 0.1, head.z + 0.3)) {
+      head.velocityX *= -0.4;
+      head.velocityY *= -0.4;
     } else {
-      h.x = nx;
-      h.y = ny;
+      head.x = nextX;
+      head.y = nextY;
     }
-    h.angle += h.spinSpeed * dt;
-    const g = groundAt(h.x, h.y, h.z + 0.3, 0.2);
-    h.z += h.velocityZ * dt;
-    if (h.z < g) {
-      h.z = g;
-      if (h.velocityZ < -2.4) {
-        h.velocityZ *= -0.35;
-        h.velocityX *= 0.5;
-        h.velocityY *= 0.5;
-        h.spinSpeed *= 0.4;
-        game.sfx('headfall', h.x, h.y, h.z);
+    head.angle += head.spinSpeed * dt;
+    const ground = groundAt(head.x, head.y, head.z + 0.3, 0.2);
+    head.z += head.velocityZ * dt;
+    if (head.z < ground) {
+      head.z = ground;
+      if (head.velocityZ < -2.4) {
+        head.velocityZ *= -0.35;
+        head.velocityX *= 0.5;
+        head.velocityY *= 0.5;
+        head.spinSpeed *= 0.4;
+        game.sfx('headfall', head.x, head.y, head.z);
       } else {
-        h.velocityZ = 0;
-        h.still = 1;
-        h.angle = (Math.round(h.angle / (Math.PI / 2)) * Math.PI) / 2;
+        head.velocityZ = 0;
+        head.still = 1;
+        head.angle = (Math.round(head.angle / (Math.PI / 2)) * Math.PI) / 2;
       }
     }
   }
-  game.heads = game.heads.filter((h) => h.age < 9 && h.z > PL.bottom - 4);
+  game.heads = game.heads.filter((head) => head.age < 9 && head.z > PLACES.bottom - 4);
 };
 
 /** 近くで殴る敵。弓と壺を投げる敵、鳥は、攻撃をその場で作る */
@@ -84,7 +84,7 @@ export class Foe implements Body {
   type: FoeType;
   id: string;
   uid: number;
-  // 強さ（表 T の値。二周目からは増える）
+  // 強さ（表 FOE_STATS の値。二周目からは増える）
   health: number;
   maxHealth: number;
   radius: number;
@@ -131,7 +131,7 @@ export class Foe implements Body {
   blockCount = 0;
   /** のけぞりの残り時間。一度もこの敵を殴っていなければ、まだない */
   declare knockback?: number;
-  /** pd が消えるまで */
+  /** poiseDamage が消えるまで */
   poiseDamageTime = 0;
   /** 続けてひるんだ回数 */
   chainHit = 0;
@@ -188,41 +188,45 @@ export class Foe implements Body {
   declare deadTime: number;
   // 鳥だけの動き。同じフォルダの boss.ts が入れる
   declare bossStep?: (dt: number) => void;
-  declare onHurt?: (o: FoeHit) => void;
-  declare soft?: (q: Point3) => SoftSpot | null;
+  declare onHurt?: (hit: FoeHit) => void;
+  declare soft?: (from: Point3) => SoftSpot | null;
   declare pose?: () => BirdPose;
-  constructor(d: FoeDefinition) {
-    const t0 = FOE_STATS[d.type],
-      lp = game.loop || 0,
-      t: FoeStats = lp
-        ? { ...t0, health: Math.round(t0.health * (1 + 0.55 * lp)), gain: Math.round(t0.gain * (1 + 0.5 * lp)) }
-        : t0;
-    this.health = this.maxHealth = t.health;
-    this.radius = t.radius;
-    this.height = t.height;
-    this.speed = t.speed;
-    this.sight = t.sight;
-    this.poise = t.poise;
-    this.mass = t.mass;
-    this.gain = t.gain;
-    if (t.fly) this.fly = t.fly;
-    this.type = d.type;
-    this.definition = d;
-    this.id = d.id || 'e' + uid;
+  constructor(definition: FoeDefinition) {
+    const base = FOE_STATS[definition.type],
+      loop = game.loop || 0,
+      stats: FoeStats = loop
+        ? {
+            ...base,
+            health: Math.round(base.health * (1 + 0.55 * loop)),
+            gain: Math.round(base.gain * (1 + 0.5 * loop)),
+          }
+        : base;
+    this.health = this.maxHealth = stats.health;
+    this.radius = stats.radius;
+    this.height = stats.height;
+    this.speed = stats.speed;
+    this.sight = stats.sight;
+    this.poise = stats.poise;
+    this.mass = stats.mass;
+    this.gain = stats.gain;
+    if (stats.fly) this.fly = stats.fly;
+    this.type = definition.type;
+    this.definition = definition;
+    this.id = definition.id || 'e' + uid;
     this.uid = uid++;
-    this.x = d.x;
-    this.y = d.y;
-    this.z = this.fallStartZ = d.z;
-    this.dir = this.homeDir = d.dir ?? 0;
-    this.home = [d.x, d.y, d.z];
-    if (d.lurk) this.state = 'lurk';
-    if (d.camp) this.state = 'camp';
-    if (d.roof) this.state = 'roof';
-    if (d.climb) {
+    this.x = definition.x;
+    this.y = definition.y;
+    this.z = this.fallStartZ = definition.z;
+    this.dir = this.homeDir = definition.dir ?? 0;
+    this.home = [definition.x, definition.y, definition.z];
+    if (definition.lurk) this.state = 'lurk';
+    if (definition.camp) this.state = 'camp';
+    if (definition.roof) this.state = 'roof';
+    if (definition.climb) {
       this.state = 'under';
       this.hidden = 1;
     }
-    if (d.bait) {
+    if (definition.bait) {
       this.state = 'bait';
       this.lying = 1;
       this.hide = 1;
@@ -237,8 +241,8 @@ export class Foe implements Body {
   get kind() {
     return FOE_KINDS[this.type];
   }
-  set(s: FoeState) {
-    this.state = s;
+  set(state: FoeState) {
+    this.state = state;
     this.stateTime = 0;
   }
   /** 殴られて、のけぞっている */
@@ -274,75 +278,75 @@ export class Foe implements Body {
     }
   }
   spot() {
-    const p = game.player;
-    if (p.dead || (p.mask && !this.alert && this.kind.husk)) return false;
-    const dx = p.x - this.x,
-      dy = p.y - this.y,
-      d = Math.hypot(dx, dy);
-    const R = this.definition.range ? Math.max(this.baseSight(), this.definition.range) : this.baseSight();
-    if (d > R || Math.abs(p.z - this.z) > this.kind.sightHeight) return false;
+    const player = game.player;
+    if (player.dead || (player.mask && !this.alert && this.kind.husk)) return false;
+    const deltaX = player.x - this.x,
+      deltaY = player.y - this.y,
+      distance = Math.hypot(deltaX, deltaY);
+    const range = this.definition.range ? Math.max(this.baseSight(), this.definition.range) : this.baseSight();
+    if (distance > range || Math.abs(player.z - this.z) > this.kind.sightHeight) return false;
     if (
       !this.alert &&
       game.region &&
-      Math.abs(p.z - this.z) > 2 &&
+      Math.abs(player.z - this.z) > 2 &&
       game.geometry.regionAt(this.x, this.y, this.z + 0.4) !== game.region
     )
       return false;
     /* nobody notices you from a floor that you do not see */ const near =
-      d < 1.7 || (d < 3.4 && Math.hypot(p.velocityX, p.velocityY) > 4);
-    if (!near && !this.alert && Math.abs(angleDifference(this.dir, Math.atan2(dy, dx))) > 1.45) return false;
-    return canSee(this, p, this.fly ? 0 : 1.1);
+      distance < 1.7 || (distance < 3.4 && Math.hypot(player.velocityX, player.velocityY) > 4);
+    if (!near && !this.alert && Math.abs(angleDifference(this.dir, Math.atan2(deltaY, deltaX))) > 1.45) return false;
+    return canSee(this, player, this.fly ? 0 : 1.1);
   }
   baseSight() {
     return FOE_STATS[this.type].sight;
   }
   // 斬られた音に、近くの者が気づく
   wakeNeighbours() {
-    const R = 5;
-    for (const q of game.foes)
+    const range = 5;
+    for (const foe of game.foes)
       if (
-        q !== this &&
-        q.state === 'idle' &&
-        !q.alert &&
-        !q.dead &&
-        !q.hidden &&
-        !q.fly &&
-        Math.abs(q.z - this.z) < 2.2 &&
-        Math.hypot(q.x - this.x, q.y - this.y) < R &&
-        game.geometry.hasLineOfSight(q.x, q.y, q.z + 1, this.x, this.y, this.z + 1)
+        foe !== this &&
+        foe.state === 'idle' &&
+        !foe.alert &&
+        !foe.dead &&
+        !foe.hidden &&
+        !foe.fly &&
+        Math.abs(foe.z - this.z) < 2.2 &&
+        Math.hypot(foe.x - this.x, foe.y - this.y) < range &&
+        game.geometry.hasLineOfSight(foe.x, foe.y, foe.z + 1, this.x, this.y, this.z + 1)
       ) {
-        q.alert = 1;
-        q.set('notice');
-        q.stateTime = -0.25;
-        game.sfx('notice', q.x, q.y, q.z);
+        foe.alert = 1;
+        foe.set('notice');
+        foe.stateTime = -0.25;
+        game.sfx('notice', foe.x, foe.y, foe.z);
       }
   }
 
   // 斬られた所の火花と音
-  showHit(dir: number, o: FoeHit, q: Foe | SoftSpot, hx: number, hy: number, hz: number) {
+  showHit(dir: number, hit: FoeHit, part: Foe | SoftSpot, hitX: number, hitY: number, hitZ: number) {
     addEffect({
       kind: 'star',
-      x: hx,
-      y: hy,
-      z: hz,
-      color: o.kind === 'shot' ? 0xffc35e : 0xffffff,
-      radius: o.big ? 13 : 9,
+      x: hitX,
+      y: hitY,
+      z: hitZ,
+      color: hit.kind === 'shot' ? 0xffc35e : 0xffffff,
+      radius: hit.big ? 13 : 9,
       life: 0.13,
       angle: dir,
     });
-    if (o.kind !== 'shot' && o.kind !== 'boom')
+    if (hit.kind !== 'shot' && hit.kind !== 'boom')
       addEffect({
         kind: 'cut',
-        x: q.x + Math.cos(dir) * 0.1,
-        y: q.y + 0.1,
-        z: hz + 0.1,
+        x: part.x + Math.cos(dir) * 0.1,
+        y: part.y + 0.1,
+        z: hitZ + 0.1,
         angle: (this.cutSide = -this.cutSide) * 0.7 + (Math.cos(dir) < 0 ? Math.PI : 0),
-        radius: o.big ? 1.5 : 1,
+        radius: hit.big ? 1.5 : 1,
         life: 0.12,
       });
-    game.sfx(o.big ? 'hitH' : o.kind === 'shot' ? 'hitS' : 'hit', this.x, this.y, this.z);
-    burstParticles(hx, hy, hz, o.big ? 16 : 9, this.kind.blood, {
-      speed: o.big ? 8 : 6,
+    game.sfx(hit.big ? 'hitH' : hit.kind === 'shot' ? 'hitS' : 'hit', this.x, this.y, this.z);
+    burstParticles(hitX, hitY, hitZ, hit.big ? 16 : 9, this.kind.blood, {
+      speed: hit.big ? 8 : 6,
       upSpeed: 3,
       life: 0.45,
       dir,
@@ -353,25 +357,25 @@ export class Foe implements Body {
   }
 
   // 盾で受けるか。正面から来て、盾を構えている時だけ
-  shielded(dir: number, o: FoeHit) {
+  shielded(dir: number, hit: FoeHit) {
     return (
       this.type === 'shield' &&
-      !o.plunge &&
-      o.kind !== 'boom' &&
+      !hit.plunge &&
+      hit.kind !== 'boom' &&
       !['broken', 'stun', 'hit', 'rec'].includes(this.state) &&
       !(this.state === 'wind' && this.blow && this.blow.index === 1) &&
       Math.abs(angleDifference(this.dir, dir + Math.PI)) < 1.15
     );
   }
   // 重い一撃で盾の構えが崩れる
-  breakGuard(dir: number, o: FoeHit) {
-    const p = game.player;
+  breakGuard(dir: number, hit: FoeHit) {
+    const player = game.player;
     this.free();
     this.set('broken');
     this.stunLength = 1.5;
-    if (o.kind === 'heavy') {
-      p.stamina = Math.min(p.maxStamina, p.stamina + PLAYER_CONFIG.stamina.guard);
-      addRing(p.x, p.y, p.z + 0.5, 1.4, 0xdcfffb, 0.3, 3);
+    if (hit.kind === 'heavy') {
+      player.stamina = Math.min(player.maxStamina, player.stamina + PLAYER_CONFIG.stamina.guard);
+      addRing(player.x, player.y, player.z + 0.5, 1.4, 0xdcfffb, 0.3, 3);
     }
     game.sfx('guardbreak', this.x, this.y, this.z);
     burstParticles(
@@ -388,9 +392,9 @@ export class Foe implements Body {
   // 盾で弾く。3 回続くと打ち返す
   parry(dir: number) {
     game.sfx('clang', this.x, this.y, this.z);
-    const hx = this.x - Math.cos(dir) * 0.5,
-      hy = this.y - Math.sin(dir) * 0.5;
-    burstParticles(hx, hy, this.z + 0.8, 9, [0xffffff, 0xffc35e], {
+    const hitX = this.x - Math.cos(dir) * 0.5,
+      hitY = this.y - Math.sin(dir) * 0.5;
+    burstParticles(hitX, hitY, this.z + 0.8, 9, [0xffffff, 0xffc35e], {
       speed: 6,
       upSpeed: 2,
       life: 0.25,
@@ -408,17 +412,17 @@ export class Foe implements Body {
     }
   }
   // 石の殻。はがれるまで、傷の大半を受けない。傷に掛ける倍率を返す
-  wearArmor(dir: number, o: FoeHit, armor: number) {
-    let k = 1;
-    if (o.plunge) this.crack(dir);
-    else if (o.kind === 'boom') {
+  wearArmor(dir: number, hit: FoeHit, armor: number) {
+    let scale = 1;
+    if (hit.plunge) this.crack(dir);
+    else if (hit.kind === 'boom') {
       this.armor = armor - 0.34;
       if (this.armor <= 0.02) this.crack(dir);
-    } else if (o.heavy) {
+    } else if (hit.heavy) {
       this.armor = armor - 0.2;
       if (this.armor <= 0.02) this.crack(dir);
-      else k = 0.5;
-    } else k = 0.32;
+      else scale = 0.5;
+    } else scale = 0.32;
     if (this.armor) {
       game.sfx('clang', this.x, this.y, this.z);
       burstParticles(this.x - Math.cos(dir) * 0.8, this.y - Math.sin(dir) * 0.8, this.z + 1, 8, [0xb6b0c6, 0xffffff], {
@@ -427,12 +431,12 @@ export class Foe implements Body {
         life: 0.3,
       });
     }
-    return k;
+    return scale;
   }
   // 続けて当たるとひるむ
-  stagger(dir: number, o: FoeHit, sneak: boolean) {
+  stagger(dir: number, hit: FoeHit, sneak: boolean) {
     // poise
-    this.poiseDamage += o.big ? 2.2 : o.kind === 'shot' ? 0.6 : 1;
+    this.poiseDamage += hit.big ? 2.2 : hit.kind === 'shot' ? 0.6 : 1;
     this.poiseDamageTime = 1.1;
     const inHyper =
       this.state === 'hit' ||
@@ -440,9 +444,9 @@ export class Foe implements Body {
     const canStun =
       this.type !== 'boss' &&
       this.type !== 'golem' &&
-      (this.poiseDamage >= this.poise || sneak || o.heavy || o.start) &&
-      !(this.staggerImmunity > 0 && !o.heavy) &&
-      !(inHyper && !o.heavy && this.type !== 'moth');
+      (this.poiseDamage >= this.poise || sneak || hit.heavy || hit.start) &&
+      !(this.staggerImmunity > 0 && !hit.heavy) &&
+      !(inHyper && !hit.heavy && this.type !== 'moth');
     if (canStun) {
       this.free();
       this.poiseDamage = 0;
@@ -453,45 +457,45 @@ export class Foe implements Body {
       }
       if (this.state !== 'broken') {
         this.set('stun');
-        this.stunLength = o.heavy ? 0.62 : sneak ? 0.7 : 0.3;
+        this.stunLength = hit.heavy ? 0.62 : sneak ? 0.7 : 0.3;
       }
-      this.push(dir, o.push ?? 4, o.heavy || o.plunge || o.kind === 'reflect');
-    } else this.push(dir, (o.push ?? 4) * 0.35);
+      this.push(dir, hit.push ?? 4, hit.heavy || hit.plunge || hit.kind === 'reflect');
+    } else this.push(dir, (hit.push ?? 4) * 0.35);
   }
 
-  hurt(dmg: number, dir: number, o: FoeHit = {}) {
+  hurt(damage: number, dir: number, hit: FoeHit = {}) {
     if (this.dead || this.hidden) return null;
-    const sneak = !this.alert && !this.lying && this.type !== 'golem' && this.type !== 'boss' && o.kind !== 'boom';
-    let r = 'hit';
+    const sneak = !this.alert && !this.lying && this.type !== 'golem' && this.type !== 'boss' && hit.kind !== 'boom';
+    let result = 'hit';
     if (this.type === 'golem' && this.state === 'sit') {
       this.wakeGolem();
       this.armor = 0.55;
       game.sfx('crackhit', this.x, this.y, this.z);
     } // who strikes first has it half open already
-    if (!sneak && this.shielded(dir, o)) {
-      if (!o.heavy) {
+    if (!sneak && this.shielded(dir, hit)) {
+      if (!hit.heavy) {
         this.parry(dir);
         return 'block';
       }
-      this.breakGuard(dir, o);
-      dmg *= 0.5;
+      this.breakGuard(dir, hit);
+      damage *= 0.5;
     }
     if (this.type === 'golem' && this.armor) {
-      dmg *= this.wearArmor(dir, o, this.armor);
-      if (this.armor) r = 'block';
+      damage *= this.wearArmor(dir, hit, this.armor);
+      if (this.armor) result = 'block';
     }
     if (sneak) {
-      dmg *= 2.6;
+      damage *= 2.6;
       game.sfx('sneak', this.x, this.y, this.z);
       addEffect({ kind: 'star', x: this.x, y: this.y, z: this.z + 1, color: 0xffc35e, radius: 15, life: 0.22 });
       game.stats.sneak = (game.stats.sneak || 0) + 1;
     }
-    if (this.state === 'broken' || this.state === 'stag') dmg *= 1.35;
+    if (this.state === 'broken' || this.state === 'stag') damage *= 1.35;
     if (this.lying) {
       this.wake();
-      dmg *= 1.6;
+      damage *= 1.6;
     }
-    this.health -= dmg;
+    this.health -= damage;
     this.flash = 0.075;
     this.squashTime = 0.12;
     if (this.type !== 'moth') {
@@ -500,25 +504,25 @@ export class Foe implements Body {
     this.alert = 1;
     this.lostTime = 0;
     this.healthBarTime = 2.6;
-    const q = o.spot || this,
-      hx = q.x - Math.cos(dir) * q.radius * 0.7,
-      hy = q.y - Math.sin(dir) * q.radius * 0.7,
-      hz = o.spot ? q.z + 0.2 : this.z + (this.fly ? 0 : Math.min(this.height * 0.55, 1.2));
-    if (r !== 'block') {
-      this.showHit(dir, o, q, hx, hy, hz);
+    const part = hit.spot || this,
+      hitX = part.x - Math.cos(dir) * part.radius * 0.7,
+      hitY = part.y - Math.sin(dir) * part.radius * 0.7,
+      hitZ = hit.spot ? part.z + 0.2 : this.z + (this.fly ? 0 : Math.min(this.height * 0.55, 1.2));
+    if (result !== 'block') {
+      this.showHit(dir, hit, part, hitX, hitY, hitZ);
     }
     if (this.health <= 0) {
-      this.kill(dir, o);
+      this.kill(dir, hit);
       return 'kill';
     }
-    this.stagger(dir, o, sneak);
-    if (this.type === 'boss' && this.onHurt) this.onHurt(o);
-    return r;
+    this.stagger(dir, hit, sneak);
+    if (this.type === 'boss' && this.onHurt) this.onHurt(hit);
+    return result;
   }
-  push(dir: number, v: number, edge?: Flag) {
-    const k = v / this.mass;
-    this.velocityX = Math.cos(dir) * k;
-    this.velocityY = Math.sin(dir) * k;
+  push(dir: number, strength: number, edge?: Flag) {
+    const speed = strength / this.mass;
+    this.velocityX = Math.cos(dir) * speed;
+    this.velocityY = Math.sin(dir) * speed;
     this.knockback = 0.22;
     this.offEdge = edge ? 1 : 0;
   }
@@ -538,34 +542,35 @@ export class Foe implements Body {
         size: 3,
       });
   }
-  kill(dir: number, o: FoeHit) {
+  kill(dir: number, hit: FoeHit) {
     this.health = 0;
     this.dead = 1;
     this.deadTime = 0;
     this.free();
     {
-      const v = (o && (o.big || o.heavy || o.plunge) ? 9 : 6) / Math.sqrt(Math.max(1, this.mass));
-      this.velocityX = Math.cos(dir) * v;
-      this.velocityY = Math.sin(dir) * v;
+      const speed = (hit && (hit.big || hit.heavy || hit.plunge) ? 9 : 6) / Math.sqrt(Math.max(1, this.mass));
+      this.velocityX = Math.cos(dir) * speed;
+      this.velocityY = Math.sin(dir) * speed;
       this.knockback = 0;
-      dropHead(this, dir, v);
+      dropHead(this, dir, speed);
       if (
         !this.fly &&
         this.type !== 'boss' &&
         !game.foes.some(
-          (f) => f !== this && f.alert && !f.dead && !f.hidden && Math.hypot(f.x - this.x, f.y - this.y) < 10,
+          (foe) =>
+            foe !== this && foe.alert && !foe.dead && !foe.hidden && Math.hypot(foe.x - this.x, foe.y - this.y) < 10,
         )
       ) {
         game.slow = Math.max(game.slow, 0.18);
       }
     }
     if (this.type !== 'boss') {
-      const k = game.level.enemies.indexOf(this.definition);
-      if (k >= 0) game.slain[k] = 1;
+      const index = game.level.enemies.indexOf(this.definition);
+      if (index >= 0) game.slain[index] = 1;
     }
     game.stats.kills++;
-    const g = this.type === 'boss' ? FOE_STATS.boss.gain : this.gain;
-    gainSparks(g, this.x, this.y, this.z + 0.8);
+    const gain = this.type === 'boss' ? FOE_STATS.boss.gain : this.gain;
+    gainSparks(gain, this.x, this.y, this.z + 0.8);
     game.sfx(this.kind.die, this.x, this.y, this.z);
     burstParticles(this.x, this.y, this.z + 0.9, this.fly ? 8 : 22, this.kind.shards, {
       speed: 5,
@@ -594,23 +599,23 @@ export class Foe implements Body {
         freezeTime(0.14);
         shakeScreen(6, 0.45);
       }
-      if (this.kind.beaten) game.pop(this.kind.beaten, '+' + g, 'spark');
+      if (this.kind.beaten) game.pop(this.kind.beaten, '+' + gain, 'spark');
       saveGame();
     }
-    if (o && o.plunge) game.stats.plunge = (game.stats.plunge || 0) + 1;
+    if (hit && hit.plunge) game.stats.plunge = (game.stats.plunge || 0) + 1;
   }
   // somebody has sat down in front of it
   bite() {
-    const p = game.player,
-      a = Math.atan2(p.y - this.y, p.x - this.x);
+    const player = game.player,
+      angle = Math.atan2(player.y - this.y, player.x - this.x);
     this.wakeGolem();
     this.rise = 1;
-    this.dir = a;
+    this.dir = angle;
     this.blow = FOE_ATTACKS.golem[0];
     this.set('rec');
     this.chain = 1;
-    const x = p.x,
-      y = p.y;
+    const x = player.x,
+      y = player.y;
     shakeScreen(9, 0.5);
     freezeTime(0.12);
     game.sfx('slam', x, y, this.z);
@@ -621,9 +626,9 @@ export class Foe implements Body {
       life: 0.7,
       size: 2,
     });
-    addEffect({ kind: 'eslash', source: this, dir: a, radius: 3, half: 1.5, life: 0.2, side: 1 });
+    addEffect({ kind: 'eslash', source: this, dir: angle, radius: 3, half: 1.5, life: 0.2, side: 1 });
     game.seen.mimic = (game.seen.mimic || 0) + 1;
-    p.hurt(56, a, { push: 13, attacker: this, pierce: 1 });
+    player.hurt(56, angle, { push: 13, attacker: this, pierce: 1 });
   }
   wakeGolem() {
     this.set('rising');
@@ -632,14 +637,14 @@ export class Foe implements Body {
     game.sfx('golemUp', this.x, this.y, this.z);
     shakeScreen(3, 0.9);
   }
-  begin(a: Attack) {
-    this.blow = a;
-    const melee = !a.shoot && !a.lob,
-      T0 = game.time + a.windup;
-    if (melee && game.lastStrike > game.time && Math.abs(T0 - game.lastStrike) < 0.34)
-      this.windupScale = Math.max(this.windupScale || 1, (game.lastStrike + 0.34 - game.time) / a.windup);
+  begin(blow: Attack) {
+    this.blow = blow;
+    const melee = !blow.shoot && !blow.lob,
+      strikeTime = game.time + blow.windup;
+    if (melee && game.lastStrike > game.time && Math.abs(strikeTime - game.lastStrike) < 0.34)
+      this.windupScale = Math.max(this.windupScale || 1, (game.lastStrike + 0.34 - game.time) / blow.windup);
     this.set('wind');
-    this.windupTime = Math.max(0.45, a.windup * (this.windupScale || 1));
+    this.windupTime = Math.max(0.45, blow.windup * (this.windupScale || 1));
     this.windupScale = 0;
     if (melee) game.lastStrike = Math.max(game.lastStrike, game.time + this.windupTime);
     this.hitDone = 0;
@@ -655,63 +660,64 @@ export class Foe implements Body {
         spread: 1,
       });
   }
-  walk(ax: number, ay: number, sp: number, dt: number) {
-    const k = 1 - Math.exp(-12 * dt);
-    this.velocityX = lerp(this.velocityX, ax * sp, k);
-    this.velocityY = lerp(this.velocityY, ay * sp, k);
+  walk(directionX: number, directionY: number, speed: number, dt: number) {
+    const blend = 1 - Math.exp(-12 * dt);
+    this.velocityX = lerp(this.velocityX, directionX * speed, blend);
+    this.velocityY = lerp(this.velocityY, directionY * speed, blend);
   }
-  turn(a: number, r: number, dt: number) {
-    const d = angleDifference(this.dir, a);
-    this.dir += clamp(d, -r * dt, r * dt);
+  turn(angle: number, rate: number, dt: number) {
+    const difference = angleDifference(this.dir, angle);
+    this.dir += clamp(difference, -rate * dt, rate * dt);
   }
-  toPlayer(sp: number, dt: number, d: number) {
-    const p = game.player;
-    let v = null;
-    if (d > 2.4 || Math.abs(p.z - this.z) > 0.8) v = directionToPlayer(this);
-    if (!v && d < 9 && Math.abs(p.z - this.z) < 0.8) v = [(p.x - this.x) / d, (p.y - this.y) / d];
-    if (v) {
-      this.walk(v[0], v[1], sp, dt);
-      this.turn(Math.atan2(v[1], v[0]), 9, dt);
+  toPlayer(speed: number, dt: number, distance: number) {
+    const player = game.player;
+    let direction = null;
+    if (distance > 2.4 || Math.abs(player.z - this.z) > 0.8) direction = directionToPlayer(this);
+    if (!direction && distance < 9 && Math.abs(player.z - this.z) < 0.8)
+      direction = [(player.x - this.x) / distance, (player.y - this.y) / distance];
+    if (direction) {
+      this.walk(direction[0], direction[1], speed, dt);
+      this.turn(Math.atan2(direction[1], direction[0]), 9, dt);
       return true;
     }
     this.walk(0, 0, 0, dt);
-    this.turn(Math.atan2(p.y - this.y, p.x - this.x), 7, dt);
+    this.turn(Math.atan2(player.y - this.y, player.x - this.x), 7, dt);
     return false;
   }
   // まだ気づいていない。立っているか、決まった道を回る
-  inIdle(p: Player, d: number, a: number, dz: number, dt: number) {
+  inIdle(player: Player, distance: number, angle: number, heightGap: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    const stare = p.mask && d < 2.6 && Math.abs(dz) < 1 && this.kind.husk,
-      P = this.definition.patrol;
+    const stare = player.mask && distance < 2.6 && Math.abs(heightGap) < 1 && this.kind.husk,
+      patrol = this.definition.patrol;
     if (stare)
       this.turn(
-        a,
+        angle,
         2.4,
         dt,
       ); /* a guard looks to the left and right now and then, and back to where he was told to look */
-    else if (!P) {
-      const w = Math.sin(game.time * 0.5 + this.seed * 9);
-      this.turn(this.homeDir + (!this.definition.still && Math.abs(w) > 0.8 ? Math.sign(w) * 0.7 : 0), 1.5, dt);
+    else if (!patrol) {
+      const sweep = Math.sin(game.time * 0.5 + this.seed * 9);
+      this.turn(this.homeDir + (!this.definition.still && Math.abs(sweep) > 0.8 ? Math.sign(sweep) * 0.7 : 0), 1.5, dt);
     }
-    if (P) {
+    if (patrol) {
       this.patrolIndex ??= 0;
-      const t = P[this.patrolIndex],
-        qx = t[0] - this.x,
-        qy = t[1] - this.y,
-        q = Math.hypot(qx, qy);
-      if (q < 0.25) {
+      const waypoint = patrol[this.patrolIndex],
+        deltaX = waypoint[0] - this.x,
+        deltaY = waypoint[1] - this.y,
+        remaining = Math.hypot(deltaX, deltaY);
+      if (remaining < 0.25) {
         this.patrolWait = this.patrolWait + dt;
         if (this.patrolWait > 1.6) {
           this.patrolWait = 0;
-          this.patrolIndex = (this.patrolIndex + 1) % P.length;
+          this.patrolIndex = (this.patrolIndex + 1) % patrol.length;
         }
       } else {
-        this.walk(qx / q, qy / q, 1.35, dt);
-        this.turn(Math.atan2(qy, qx), 4, dt);
+        this.walk(deltaX / remaining, deltaY / remaining, 1.35, dt);
+        this.turn(Math.atan2(deltaY, deltaX), 4, dt);
       }
     }
     if (this.spot()) {
-      this.notice += dt * (d < 3 ? 3.2 : 1.6);
+      this.notice += dt * (distance < 3 ? 3.2 : 1.6);
       if (this.notice > 0.32) {
         this.alert = 1;
         this.set('notice');
@@ -721,11 +727,11 @@ export class Foe implements Body {
   }
 
   // 物陰で待ち伏せる
-  inLurk(p: Player, d: number, a: number, dz: number, dt: number) {
+  inLurk(player: Player, distance: number, angle: number, heightGap: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    if (!p.dead && !p.mask && d < 2.7 && Math.abs(dz) < 1.6 && canSee(this, p)) {
+    if (!player.dead && !player.mask && distance < 2.7 && Math.abs(heightGap) < 1.6 && canSee(this, player)) {
       this.alert = 1;
-      this.dir = a;
+      this.dir = angle;
       game.sfx('ambush', this.x, this.y, this.z);
       this.set('chase');
       this.cooldown = 0;
@@ -733,10 +739,18 @@ export class Foe implements Body {
   }
 
   // 足場の下に隠れていて、上を通ると登ってくる
-  inUnder(p: Player) {
-    const [x0, y0, x1, y1] = this.definition.trigger!,
+  inUnder(player: Player) {
+    const [minX, minY, maxX, maxY] = this.definition.trigger!,
       top = this.definition.climb![2];
-    if (!p.dead && !p.mask && p.x > x0 && p.x < x1 + 1 && p.y > y0 && p.y < y1 + 1 && Math.abs(p.z - top) < 1) {
+    if (
+      !player.dead &&
+      !player.mask &&
+      player.x > minX &&
+      player.x < maxX + 1 &&
+      player.y > minY &&
+      player.y < maxY + 1 &&
+      Math.abs(player.z - top) < 1
+    ) {
       this.hidden = 0;
       this.set('climbUp');
       game.sfx('ambush', this.x, this.y, top);
@@ -744,15 +758,15 @@ export class Foe implements Body {
   }
 
   inClimbUp(dt: number) {
-    const c = this.definition.climb!,
-      u = clamp01(this.stateTime / 0.8);
+    const climb = this.definition.climb!,
+      progress = clamp01(this.stateTime / 0.8);
     this.alert = 1;
-    this.x = lerp(this.home[0], c[0], smoothstep(0.6, 1, u));
-    this.y = lerp(this.home[1], c[1], smoothstep(0.6, 1, u));
-    this.z = lerp(this.home[2], c[2], easeOut(u));
+    this.x = lerp(this.home[0], climb[0], smoothstep(0.6, 1, progress));
+    this.y = lerp(this.home[1], climb[1], smoothstep(0.6, 1, progress));
+    this.z = lerp(this.home[2], climb[2], easeOut(progress));
     this.velocityX = this.velocityY = 0;
-    if (u >= 1) {
-      this.home = [c[0], c[1], c[2]];
+    if (progress >= 1) {
+      this.home = [climb[0], climb[1], climb[2]];
       this.set('chase');
     }
     this.moveAmount = 1;
@@ -760,16 +774,16 @@ export class Foe implements Body {
   }
 
   // 死んだふり
-  inBait(p: Player, d: number, dz: number, dt: number) {
+  inBait(player: Player, distance: number, heightGap: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    if (!p.dead && d < 1.75 && Math.abs(dz) < 1) {
+    if (!player.dead && distance < 1.75 && Math.abs(heightGap) < 1) {
       this.wake();
     }
   }
 
-  inRoar(a: number, dt: number) {
+  inRoar(angle: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    this.turn(a, 12, dt);
+    this.turn(angle, 12, dt);
     this.hide = Math.max(0, 1 - this.stateTime / 0.25);
     if (this.stateTime > 0.42) {
       this.set('chase');
@@ -778,34 +792,42 @@ export class Foe implements Body {
   }
 
   // 屋根の上で、灯を消して下を通る者を待つ
-  inRoof(p: Player, dt: number) {
+  inRoof(player: Player, dt: number) {
     this.walk(0, 0, 0, dt);
     this.dir = this.homeDir;
-    const [x0, y0, x1, y1, z] = this.definition.trigger!;
-    if (!p.dead && !p.mask && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(p.z - z) < 1.6) {
+    const [minX, minY, maxX, maxY, z] = this.definition.trigger!;
+    if (
+      !player.dead &&
+      !player.mask &&
+      player.x > minX &&
+      player.x < maxX &&
+      player.y > minY &&
+      player.y < maxY &&
+      Math.abs(player.z - z) < 1.6
+    ) {
       this.alert = 1;
       game.sfx('ambush', this.x, this.y, this.z);
-      const v = 4.4,
-        g = Math.max(0.3, this.z - p.z),
-        T = (v + Math.sqrt(v * v + 60 * g)) / 30,
-        tx = clamp(p.x + p.velocityX * T * 0.75, x0 + 0.3, x1 - 0.3),
-        ty = clamp(p.y + p.velocityY * T * 0.75, y0 + 0.3, y1 - 0.3);
-      this.targetX = tx;
-      this.targetY = ty;
-      this.targetZ = p.z;
-      this.flightTime = T;
+      const jumpSpeed = 4.4,
+        height = Math.max(0.3, this.z - player.z),
+        flightTime = (jumpSpeed + Math.sqrt(jumpSpeed * jumpSpeed + 60 * height)) / 30,
+        targetX = clamp(player.x + player.velocityX * flightTime * 0.75, minX + 0.3, maxX - 0.3),
+        targetY = clamp(player.y + player.velocityY * flightTime * 0.75, minY + 0.3, maxY - 0.3);
+      this.targetX = targetX;
+      this.targetY = targetY;
+      this.targetZ = player.z;
+      this.flightTime = flightTime;
       this.set('drop');
       this.air = 1;
       this.fallStartZ = this.z;
-      this.velocityZ = v;
-      this.velocityX = (tx - this.x) / T;
-      this.velocityY = (ty - this.y) / T;
+      this.velocityZ = jumpSpeed;
+      this.velocityX = (targetX - this.x) / flightTime;
+      this.velocityY = (targetY - this.y) / flightTime;
       this.dir = Math.atan2(this.velocityY, this.velocityX);
     }
   }
 
   // 屋根から飛び降りる
-  inDrop(p: Player) {
+  inDrop(player: Player) {
     if (this.air) {
       this.velocityX = (this.targetX - this.x) / Math.max(0.05, this.flightTime - this.stateTime);
       this.velocityY = (this.targetY - this.y) / Math.max(0.05, this.flightTime - this.stateTime);
@@ -825,8 +847,8 @@ export class Foe implements Body {
       game.sfx('stomp', this.x, this.y, this.z);
       addRing(this.x, this.y, this.z + 0.06, 1.6, 0xff6a9c, 0.3, 4);
       burstParticles(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { speed: 5, upSpeed: 2, life: 0.5 });
-      if (Math.hypot(p.x - this.x, p.y - this.y) < 1.15 + p.radius && Math.abs(p.z - this.z) < 1.1)
-        p.hurt(26, Math.atan2(p.y - this.y, p.x - this.x), { push: 7, attacker: this });
+      if (Math.hypot(player.x - this.x, player.y - this.y) < 1.15 + player.radius && Math.abs(player.z - this.z) < 1.1)
+        player.hurt(26, Math.atan2(player.y - this.y, player.x - this.x), { push: 7, attacker: this });
       this.blow = FOE_ATTACKS.soldier[0];
       this.set('rec');
       this.chain = 1;
@@ -834,10 +856,13 @@ export class Foe implements Body {
   }
 
   // 角のむこうで、腕を上げて灯を消して待つ。いつも同じ角、同じ一歩で動く
-  inCamp(p: Player, dx: number, dy: number, a: number, dz: number, dt: number) {
+  inCamp(player: Player, deltaX: number, deltaY: number, angle: number, heightGap: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    const [x0, y0, x1, y1] = this.definition.trigger!;
-    if ((this.breathTime = (this.breathTime ?? this.seed * 2) - dt) < 0 && Math.max(Math.abs(dx), Math.abs(dy)) < 11) {
+    const [minX, minY, maxX, maxY] = this.definition.trigger!;
+    if (
+      (this.breathTime = (this.breathTime ?? this.seed * 2) - dt) < 0 &&
+      Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 11
+    ) {
       this.breathTime = 1.7;
       game.sfx('breathe', this.x, this.y, this.z);
       for (let i = 0; i < 3; i++)
@@ -858,9 +883,17 @@ export class Foe implements Body {
           },
         );
     }
-    if (!p.dead && !p.mask && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(dz) < 1.2) {
+    if (
+      !player.dead &&
+      !player.mask &&
+      player.x > minX &&
+      player.x < maxX &&
+      player.y > minY &&
+      player.y < maxY &&
+      Math.abs(heightGap) < 1.2
+    ) {
       this.alert = 1;
-      this.dir = a;
+      this.dir = angle;
       game.tokens++;
       this.hasToken = 1;
       game.sfx('ambush', this.x, this.y, this.z);
@@ -874,21 +907,21 @@ export class Foe implements Body {
     }
   }
 
-  inRising(a: number, dt: number) {
+  inRising(angle: number, dt: number) {
     this.rise = easeOut(clamp01(this.stateTime / 1.3));
-    this.turn(a, 1.6, dt);
+    this.turn(angle, 1.6, dt);
     if (this.stateTime > 1.5) {
       this.set('chase');
       this.cooldown = 0.2;
     }
   }
 
-  inNotice(d: number, a: number, dt: number) {
+  inNotice(distance: number, angle: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    this.turn(a, 10, dt);
-    if (this.stateTime > (d < 5 ? 0.2 : 0.34)) {
+    this.turn(angle, 10, dt);
+    if (this.stateTime > (distance < 5 ? 0.2 : 0.34)) {
       this.set('chase');
-      this.cooldown = d < 6 ? 0 : Math.min(this.cooldown, 0.1 + random(0.3));
+      this.cooldown = distance < 6 ? 0 : Math.min(this.cooldown, 0.1 + random(0.3));
     }
   }
 
@@ -902,12 +935,12 @@ export class Foe implements Body {
   }
 
   // 見失って、持ち場へ帰る
-  inReturn(p: Player, d: number, TT: FoeStats, dt: number) {
-    const hx = this.home[0] - this.x,
-      hy = this.home[1] - this.y,
-      h = Math.hypot(hx, hy);
-    if (h < 0.5 || this.stateTime > 9) {
-      if (h > 3) {
+  inReturn(player: Player, distance: number, stats: FoeStats, dt: number) {
+    const homeX = this.home[0] - this.x,
+      homeY = this.home[1] - this.y,
+      homeDistance = Math.hypot(homeX, homeY);
+    if (homeDistance < 0.5 || this.stateTime > 9) {
+      if (homeDistance > 3) {
         this.x = this.home[0];
         this.y = this.home[1];
         this.z = this.home[2];
@@ -915,48 +948,48 @@ export class Foe implements Body {
       this.alert = 0;
       this.notice = 0;
       this.dir = this.homeDir;
-      if (this.type !== 'golem' || d > 16 || p.dead) this.health = this.maxHealth;
+      if (this.type !== 'golem' || distance > 16 || player.dead) this.health = this.maxHealth;
       this.set('idle');
       return;
     }
-    this.walk(hx / h, hy / h, TT.speed * 0.8, dt);
-    this.turn(Math.atan2(hy, hx), 6, dt);
+    this.walk(homeX / homeDistance, homeY / homeDistance, stats.speed * 0.8, dt);
+    this.turn(Math.atan2(homeY, homeX), 6, dt);
     if (this.spot()) this.set('chase');
   }
 
-  inHop(a: number, dt: number) {
-    const v = 11 * (1 - this.stateTime / 0.26);
-    this.velocityX = Math.cos(this.hopAngle) * v;
-    this.velocityY = Math.sin(this.hopAngle) * v;
-    this.turn(a, 14, dt);
+  inHop(angle: number, dt: number) {
+    const speed = 11 * (1 - this.stateTime / 0.26);
+    this.velocityX = Math.cos(this.hopAngle) * speed;
+    this.velocityY = Math.sin(this.hopAngle) * speed;
+    this.turn(angle, 14, dt);
     if (this.stateTime > 0.22) {
       this.set('chase');
       this.cooldown = random(0.18);
     }
   }
 
-  footsteps(d: number, dt: number) {
-    const sp = Math.hypot(this.velocityX, this.velocityY);
-    const mvT = this.reeling || this.isAttacking ? 0 : clamp01(sp / 2.2);
-    this.moveAmount = lerp(this.moveAmount, mvT, 1 - Math.exp(-14 * dt));
-    this.stridePhase += sp * dt * this.kind.strideRate;
+  footsteps(distance: number, dt: number) {
+    const speed = Math.hypot(this.velocityX, this.velocityY);
+    const targetAmount = this.reeling || this.isAttacking ? 0 : clamp01(speed / 2.2);
+    this.moveAmount = lerp(this.moveAmount, targetAmount, 1 - Math.exp(-14 * dt));
+    this.stridePhase += speed * dt * this.kind.strideRate;
     if (this.moveAmount > 0.5 && this.alert) {
-      this.strideDistance = this.strideDistance + sp * dt;
+      this.strideDistance = this.strideDistance + speed * dt;
       if (this.strideDistance > this.kind.stride) {
         this.strideDistance = 0;
         game.sfx(this.kind.foot, this.x, this.y, this.z);
-        if (this.type === 'golem') shakeScreen(clamp(3 - d * 0.3, 0, 2), 0.12);
+        if (this.type === 'golem') shakeScreen(clamp(3 - distance * 0.3, 0, 2), 0.12);
       }
     }
   }
 
   // 長く見失うか、持ち場から離れすぎると帰る
-  loseSight(p: Player, d: number, dz: number, dt: number) {
+  loseSight(player: Player, distance: number, heightGap: number, dt: number) {
     if (this.alert && !this.isAttacking && this.state !== 'return') {
-      this.lostTime = this.spot() || (d < 4 && Math.abs(dz) < 1.5) ? 0 : this.lostTime + dt;
-      const hd = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
-      if (p.dead || this.lostTime > 5.5 || hd > this.kind.keep) {
-        if (this.type === 'golem' && hd <= this.kind.keep && !p.dead) this.lostTime = 0;
+      this.lostTime = this.spot() || (distance < 4 && Math.abs(heightGap) < 1.5) ? 0 : this.lostTime + dt;
+      const homeDistance = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
+      if (player.dead || this.lostTime > 5.5 || homeDistance > this.kind.keep) {
+        if (this.type === 'golem' && homeDistance <= this.kind.keep && !player.dead) this.lostTime = 0;
         else {
           this.free();
           this.set('return');
@@ -967,7 +1000,7 @@ export class Foe implements Body {
 
   // 額の灯の明るさ
   stepLantern(dt: number) {
-    const lt =
+    const targetLight =
       this.type === 'golem'
         ? this.rise! > 0.5
           ? 1
@@ -981,13 +1014,13 @@ export class Foe implements Body {
             : this.state === 'stun' || this.state === 'broken'
               ? 0.35
               : 0.74 + Math.sin(game.time * 9 + this.seed * 30) * 0.06;
-    this.lit = lt === 2 ? 2 : lerp(Math.min(this.lit, 1.15), lt, 1 - Math.exp(-10 * dt));
+    this.lit = targetLight === 2 ? 2 : lerp(Math.min(this.lit, 1.15), targetLight, 1 - Math.exp(-10 * dt));
   }
 
   // 高い所や水へ落ちる
-  fallHarm(m: MoveResult) {
-    if (m.land > 3.4 && this.state !== 'drop') {
-      this.health -= (m.land - 3) * 17;
+  fallHarm(move: MoveResult) {
+    if (move.land > 3.4 && this.state !== 'drop') {
+      this.health -= (move.land - 3) * 17;
       game.sfx('landH', this.x, this.y, this.z);
       this.flash = 0.1;
       if (this.health <= 0) {
@@ -998,8 +1031,8 @@ export class Foe implements Body {
         this.stunLength = 0.8;
       }
     }
-    if (this.z < PL.bottom || deepWaterAt(this.x, this.y, this.z) !== null) {
-      if (this.z > PL.bottom) {
+    if (this.z < PLACES.bottom || deepWaterAt(this.x, this.y, this.z) !== null) {
+      if (this.z > PLACES.bottom) {
         game.sfx('splash', this.x, this.y, this.z);
       }
       this.kill(this.dir, {});
@@ -1041,56 +1074,56 @@ export class Foe implements Body {
       this.moth(dt);
       return;
     }
-    const p = game.player,
-      dx = p.x - this.x,
-      dy = p.y - this.y,
-      d = Math.hypot(dx, dy) || 0.01,
-      a = Math.atan2(dy, dx),
-      dz = p.z - this.z;
-    const TT = FOE_STATS[this.type];
+    const player = game.player,
+      deltaX = player.x - this.x,
+      deltaY = player.y - this.y,
+      distance = Math.hypot(deltaX, deltaY) || 0.01,
+      angle = Math.atan2(deltaY, deltaX),
+      heightGap = player.z - this.z;
+    const stats = FOE_STATS[this.type];
     if (this.reeling) {
       this.knockback! -= dt;
-      const k = Math.exp(-7 * dt);
-      this.velocityX *= k;
-      this.velocityY *= k;
+      const damping = Math.exp(-7 * dt);
+      this.velocityX *= damping;
+      this.velocityY *= damping;
     } else this.offEdge = 0;
     switch (this.state) {
       case 'idle':
-        this.inIdle(p, d, a, dz, dt);
+        this.inIdle(player, distance, angle, heightGap, dt);
         break;
       case 'lurk':
-        this.inLurk(p, d, a, dz, dt);
+        this.inLurk(player, distance, angle, heightGap, dt);
         break;
       case 'under':
-        this.inUnder(p);
+        this.inUnder(player);
         return;
       case 'climbUp':
         this.inClimbUp(dt);
         return;
       case 'bait':
-        this.inBait(p, d, dz, dt);
+        this.inBait(player, distance, heightGap, dt);
         break;
       case 'roar':
-        this.inRoar(a, dt);
+        this.inRoar(angle, dt);
         break;
       case 'sit':
         return; // it does not move until somebody sits down beside it, or strikes it
       // up on a roof, lantern out, waiting for somebody to pass below
       case 'roof':
-        this.inRoof(p, dt);
+        this.inRoof(player, dt);
         break;
       case 'drop':
-        this.inDrop(p);
+        this.inDrop(player);
         break;
       // round the corner, arm raised, lantern out. Always the same corner, always the same step that sets it off
       case 'camp':
-        this.inCamp(p, dx, dy, a, dz, dt);
+        this.inCamp(player, deltaX, deltaY, angle, heightGap, dt);
         break;
       case 'rising':
-        this.inRising(a, dt);
+        this.inRising(angle, dt);
         break;
       case 'notice':
-        this.inNotice(d, a, dt);
+        this.inNotice(distance, angle, dt);
         break;
       case 'stun':
       case 'broken':
@@ -1098,31 +1131,39 @@ export class Foe implements Body {
         this.inStun(dt);
         break;
       case 'return':
-        this.inReturn(p, d, TT, dt);
+        this.inReturn(player, distance, stats, dt);
         break;
       case 'hop':
-        this.inHop(a, dt);
+        this.inHop(angle, dt);
         break;
       case 'chase':
-        this.chase(p, d, a, dz, dt, TT);
+        this.chase(player, distance, angle, heightGap, dt, stats);
         break;
       case 'wind':
       case 'hit':
       case 'rec':
-        this.attack(p, d, a, dz, dt);
+        this.attack(player, distance, angle, heightGap, dt);
         break;
     }
-    this.footsteps(d, dt);
-    this.loseSight(p, d, dz, dt);
+    this.footsteps(distance, dt);
+    this.loseSight(player, distance, heightGap, dt);
     this.stepLantern(dt);
     this.guard = !(this.offEdge && this.reeling);
-    const m = moveBody(this, dt);
-    this.fallHarm(m);
+    const move = moveBody(this, dt);
+    this.fallHarm(move);
   }
-  chaseArcher(d: number, a: number, TT: FoeStats, los: boolean, seen: boolean, calm: boolean, dt: number) {
-    const R = this.definition.range || 11,
+  chaseArcher(
+    distance: number,
+    angle: number,
+    stats: FoeStats,
+    canSeePlayer: boolean,
+    onScreen: boolean,
+    calm: boolean,
+    dt: number,
+  ) {
+    const range = this.definition.range || 11,
       big = this.definition.big;
-    if (los && seen && calm && d < R && d > 1.6 && this.cooldown <= 0) {
+    if (canSeePlayer && onScreen && calm && distance < range && distance > 1.6 && this.cooldown <= 0) {
       this.begin({
         index: 0,
         windup: big ? 1.2 : 0.92,
@@ -1134,34 +1175,37 @@ export class Foe implements Body {
       });
       return;
     }
-    if (los && d < 3.4 && !big) {
-      const gx = this.x - Math.cos(a) * 0.9,
-        gy = this.y - Math.sin(a) * 0.9;
-      if (groundAt(gx, gy, this.z) > this.z - 0.6 && !game.geometry.isSolid(gx, gy, this.z + 0.5, this.z + 1.4))
-        this.walk(-Math.cos(a), -Math.sin(a), TT.speed, dt);
-      else this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.speed * 0.8, dt);
-      this.turn(a, 8, dt);
-    } else if (!los && !big && stepsToPlayer(this) < 26) this.toPlayer(TT.speed * 0.8, dt, d);
+    if (canSeePlayer && distance < 3.4 && !big) {
+      const backX = this.x - Math.cos(angle) * 0.9,
+        backY = this.y - Math.sin(angle) * 0.9;
+      if (
+        groundAt(backX, backY, this.z) > this.z - 0.6 &&
+        !game.geometry.isSolid(backX, backY, this.z + 0.5, this.z + 1.4)
+      )
+        this.walk(-Math.cos(angle), -Math.sin(angle), stats.speed, dt);
+      else this.walk(-Math.sin(angle) * this.side, Math.cos(angle) * this.side, stats.speed * 0.8, dt);
+      this.turn(angle, 8, dt);
+    } else if (!canSeePlayer && !big && stepsToPlayer(this) < 26) this.toPlayer(stats.speed * 0.8, dt, distance);
     else {
       this.walk(0, 0, 0, dt);
-      this.turn(a, 7, dt);
+      this.turn(angle, 7, dt);
     }
     return;
   }
 
   chaseThrower(
-    p: Player,
-    d: number,
-    a: number,
-    dz: number,
-    TT: FoeStats,
-    los: boolean,
-    seen: boolean,
+    player: Player,
+    distance: number,
+    angle: number,
+    heightGap: number,
+    stats: FoeStats,
+    canSeePlayer: boolean,
+    onScreen: boolean,
     calm: boolean,
     dt: number,
   ) {
-    const R = this.definition.range || 8.5;
-    if (los && Math.abs(dz) < 0.8 && d < 1.8 && this.cooldown <= 0.35 && this.token()) {
+    const range = this.definition.range || 8.5;
+    if (canSeePlayer && Math.abs(heightGap) < 0.8 && distance < 1.8 && this.cooldown <= 0.35 && this.token()) {
       this.begin({
         index: 1,
         windup: 0.46,
@@ -1178,194 +1222,227 @@ export class Foe implements Body {
       return;
     }
     /* who comes too close is kicked away like a barrel */ if (
-      los &&
-      seen &&
+      canSeePlayer &&
+      onScreen &&
       calm &&
-      d < R &&
-      d > 2.2 &&
+      distance < range &&
+      distance > 2.2 &&
       this.cooldown <= 0 &&
-      !(this.definition.roll && p.y > PL.rollers.roller[2] && d > 4)
+      !(this.definition.roll && player.y > PLACES.rollers.roller[2] && distance > 4)
     ) {
       this.begin({ index: 0, windup: 0.68, active: 0.14, recovery: 0.6, damage: 28, lob: 1 });
       return;
     }
-    if (this.definition.roll && d > 4) {
+    if (this.definition.roll && distance > 4) {
       this.walk(0, 0, 0, dt);
-      this.turn(a, 6, dt);
+      this.turn(angle, 6, dt);
       return;
     }
-    if (los && d < 3.6) {
-      const gx = this.x - Math.cos(a) * 0.9,
-        gy = this.y - Math.sin(a) * 0.9;
-      if (groundAt(gx, gy, this.z) > this.z - 0.6 && !game.geometry.isSolid(gx, gy, this.z + 0.5, this.z + 1.3))
-        this.walk(-Math.cos(a), -Math.sin(a), TT.speed, dt);
+    if (canSeePlayer && distance < 3.6) {
+      const backX = this.x - Math.cos(angle) * 0.9,
+        backY = this.y - Math.sin(angle) * 0.9;
+      if (
+        groundAt(backX, backY, this.z) > this.z - 0.6 &&
+        !game.geometry.isSolid(backX, backY, this.z + 0.5, this.z + 1.3)
+      )
+        this.walk(-Math.cos(angle), -Math.sin(angle), stats.speed, dt);
       else {
-        this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.speed * 0.7, dt);
+        this.walk(-Math.sin(angle) * this.side, Math.cos(angle) * this.side, stats.speed * 0.7, dt);
       }
-      this.turn(a, 8, dt);
-    } else if (!los && stepsToPlayer(this) < 22) this.toPlayer(TT.speed * 0.7, dt, d);
+      this.turn(angle, 8, dt);
+    } else if (!canSeePlayer && stepsToPlayer(this) < 22) this.toPlayer(stats.speed * 0.7, dt, distance);
     else {
       this.walk(0, 0, 0, dt);
-      this.turn(a, 7, dt);
+      this.turn(angle, 7, dt);
     }
     return;
   }
 
-  chaseAngler(d: number, a: number, TT: FoeStats, same: boolean, los: boolean, dt: number) {
-    if (same && los && d < 3.7 && d > 1 && this.cooldown <= 0 && this.token()) {
+  chaseAngler(distance: number, angle: number, stats: FoeStats, sameLevel: boolean, canSeePlayer: boolean, dt: number) {
+    if (sameLevel && canSeePlayer && distance < 3.7 && distance > 1 && this.cooldown <= 0 && this.token()) {
       this.begin(FOE_ATTACKS.angler[0]);
       return;
     }
-    if (same && los && d < 5) {
+    if (sameLevel && canSeePlayer && distance < 5) {
       const want = 3.1,
-        r = (d - want) * 0.8,
-        vx = Math.cos(a) * r - Math.sin(a) * this.side * 1.0,
-        vy = Math.sin(a) * r + Math.cos(a) * this.side,
-        q = Math.hypot(vx, vy) || 1;
-      this.walk(vx / q, vy / q, TT.speed * 0.78, dt);
-      this.turn(a, 7, dt);
-    } else this.toPlayer(TT.speed, dt, d);
+        approach = (distance - want) * 0.8,
+        directionX = Math.cos(angle) * approach - Math.sin(angle) * this.side * 1.0,
+        directionY = Math.sin(angle) * approach + Math.cos(angle) * this.side,
+        length = Math.hypot(directionX, directionY) || 1;
+      this.walk(directionX / length, directionY / length, stats.speed * 0.78, dt);
+      this.turn(angle, 7, dt);
+    } else this.toPlayer(stats.speed, dt, distance);
     return;
   }
 
-  chaseGolem(d: number, a: number, TT: FoeStats, same: boolean, dt: number) {
-    if (this.cooldown <= 0 && same) {
-      const back = Math.abs(angleDifference(this.dir, a)) > 1.9;
-      if (d < 2.6 && back) {
+  chaseGolem(distance: number, angle: number, stats: FoeStats, sameLevel: boolean, dt: number) {
+    if (this.cooldown <= 0 && sameLevel) {
+      const back = Math.abs(angleDifference(this.dir, angle)) > 1.9;
+      if (distance < 2.6 && back) {
         this.begin(FOE_ATTACKS.golem[2]);
         return;
       }
-      if (d < 3.1) {
+      if (distance < 3.1) {
         this.begin(random() < 0.55 ? FOE_ATTACKS.golem[0] : FOE_ATTACKS.golem[1]);
         return;
       }
     }
-    this.toPlayer(TT.speed * (this.armor ? 1 : 1.35), dt, d);
+    this.toPlayer(stats.speed * (this.armor ? 1 : 1.35), dt, distance);
     return;
   }
 
   // 今出せる攻撃を選ぶ。なければ null
-  pickBlow(p: Player, d: number, same: boolean, los: boolean, ty: Melee) {
-    const clo =
-      -((p.velocityX - this.velocityX) * (p.x - this.x) + (p.velocityY - this.velocityY) * (p.y - this.y)) / d;
-    const list = FOE_ATTACKS[ty];
+  pickBlow(player: Player, distance: number, sameLevel: boolean, canSeePlayer: boolean, type: Melee) {
+    const closingSpeed =
+      -(
+        (player.velocityX - this.velocityX) * (player.x - this.x) +
+        (player.velocityY - this.velocityY) * (player.y - this.y)
+      ) / distance;
+    const list = FOE_ATTACKS[type];
     let pick = null;
-    if (same && los && this.cooldown <= 0 && clo > 3 && d < 3.9 && d > 2.2) pick = ty === 'shield' ? list[1] : list[0];
-    else if (same && los && this.cooldown <= 0) {
-      if (ty === 'watch') {
-        if (d < 2.9) pick = list[0];
-        else if (d < 5.6 && d > 3.4 && random() < 0.035) pick = list[2];
-      } else if (ty === 'shield') {
-        if (d < 2.2) pick = random() < 0.55 ? list[0] : list[1];
-        else if (d < 2.85) pick = list[1];
-      } else if (d < 2.85) pick = d > 2.3 || random() < 0.6 ? list[0] : list[1];
+    if (sameLevel && canSeePlayer && this.cooldown <= 0 && closingSpeed > 3 && distance < 3.9 && distance > 2.2)
+      pick = type === 'shield' ? list[1] : list[0];
+    else if (sameLevel && canSeePlayer && this.cooldown <= 0) {
+      if (type === 'watch') {
+        if (distance < 2.9) pick = list[0];
+        else if (distance < 5.6 && distance > 3.4 && random() < 0.035) pick = list[2];
+      } else if (type === 'shield') {
+        if (distance < 2.2) pick = random() < 0.55 ? list[0] : list[1];
+        else if (distance < 2.85) pick = list[1];
+      } else if (distance < 2.85) pick = distance > 2.3 || random() < 0.6 ? list[0] : list[1];
     }
     return pick;
   }
 
   // 間合いを取って回るか、詰める
-  circle(p: Player, d: number, a: number, TT: FoeStats, same: boolean, los: boolean, ty: Melee, dt: number) {
+  circle(
+    player: Player,
+    distance: number,
+    angle: number,
+    stats: FoeStats,
+    sameLevel: boolean,
+    canSeePlayer: boolean,
+    type: Melee,
+    dt: number,
+  ) {
     const hold = this.kind.hold;
     const flow = stepsToPlayer(this);
-    if (!same && flow > 60) {
+    if (!sameLevel && flow > 60) {
       this.walk(0, 0, 0, dt);
-      this.turn(a, 6, dt);
+      this.turn(angle, 6, dt);
       return;
     }
-    if (d < hold + 0.8 && same && los && (game.tokens >= 2 || this.cooldown > 0)) {
-      const r = (d - hold) * 1.2,
-        vx = Math.cos(a) * r - Math.sin(a) * this.side * 0.8,
-        vy = Math.sin(a) * r + Math.cos(a) * this.side * 0.8,
-        q = Math.max(1, Math.hypot(vx, vy));
-      this.walk(vx / q, vy / q, TT.speed * 0.55, dt);
-      this.turn(a, 7, dt);
+    if (distance < hold + 0.8 && sameLevel && canSeePlayer && (game.tokens >= 2 || this.cooldown > 0)) {
+      const approach = (distance - hold) * 1.2,
+        directionX = Math.cos(angle) * approach - Math.sin(angle) * this.side * 0.8,
+        directionY = Math.sin(angle) * approach + Math.cos(angle) * this.side * 0.8,
+        length = Math.max(1, Math.hypot(directionX, directionY));
+      this.walk(directionX / length, directionY / length, stats.speed * 0.55, dt);
+      this.turn(angle, 7, dt);
     } else
       this.toPlayer(
-        TT.speed * (d > 3.2 && Math.hypot(p.velocityX, p.velocityY) > 4.5 ? this.kind.rush : d > 4.5 ? 1.25 : 1),
+        stats.speed *
+          (distance > 3.2 && Math.hypot(player.velocityX, player.velocityY) > 4.5
+            ? this.kind.rush
+            : distance > 4.5
+              ? 1.25
+              : 1),
         dt,
-        d,
+        distance,
       );
   }
 
-  chaseMelee(p: Player, d: number, a: number, TT: FoeStats, same: boolean, los: boolean, ty: Melee, dt: number) {
+  chaseMelee(
+    player: Player,
+    distance: number,
+    angle: number,
+    stats: FoeStats,
+    sameLevel: boolean,
+    canSeePlayer: boolean,
+    type: Melee,
+    dt: number,
+  ) {
     // melee
-    const pick = this.pickBlow(p, d, same, los, ty);
-    const pa = ['attack', 'thrust', 'heavy'].includes(p.action);
+    const pick = this.pickBlow(player, distance, sameLevel, canSeePlayer, type);
+    const playerAttacking = ['attack', 'thrust', 'heavy'].includes(player.action);
     if (
-      pa &&
+      playerAttacking &&
       !pick &&
-      same &&
-      los &&
-      d < 2.7 &&
+      sameLevel &&
+      canSeePlayer &&
+      distance < 2.7 &&
       this.cooldown > 0 &&
-      p.actionTime > 0.2 &&
-      !(p.hitSet && p.hitSet.size) &&
-      random() < (ty === 'watch' ? 0.16 : 0.07)
+      player.actionTime > 0.2 &&
+      !(player.hitSet && player.hitSet.size) &&
+      random() < (type === 'watch' ? 0.16 : 0.07)
     ) {
       this.cooldown = 0;
       this.windupScale = 0.82;
     }
     if (
-      pa &&
-      p.actionTime < 0.06 &&
-      same &&
-      d < 2.6 &&
-      (ty === 'soldier' || ty === 'watch') &&
-      random() < (ty === 'watch' ? 0.22 : 0.075)
+      playerAttacking &&
+      player.actionTime < 0.06 &&
+      sameLevel &&
+      distance < 2.6 &&
+      (type === 'soldier' || type === 'watch') &&
+      random() < (type === 'watch' ? 0.22 : 0.075)
     ) {
-      const bx = this.x - Math.cos(a) * 1.7,
-        by = this.y - Math.sin(a) * 1.7;
-      if (groundAt(bx, by, this.z) > this.z - 0.6 && !game.geometry.isSolid(bx, by, this.z + 0.5, this.z + 1.4)) {
+      const backX = this.x - Math.cos(angle) * 1.7,
+        backY = this.y - Math.sin(angle) * 1.7;
+      if (
+        groundAt(backX, backY, this.z) > this.z - 0.6 &&
+        !game.geometry.isSolid(backX, backY, this.z + 0.5, this.z + 1.4)
+      ) {
         this.set('hop');
-        this.hopAngle = a + (ty === 'watch' ? Math.PI * 0.72 * this.side : Math.PI);
+        this.hopAngle = angle + (type === 'watch' ? Math.PI * 0.72 * this.side : Math.PI);
         game.sfx('hop', this.x, this.y, this.z);
         return;
       }
     }
     if (pick && this.token()) {
       const held =
-        pick.index === 0 && !this.windupScale && random() < (ty === 'soldier' ? 0.28 : ty === 'watch' ? 0.35 : 0);
+        pick.index === 0 && !this.windupScale && random() < (type === 'soldier' ? 0.28 : type === 'watch' ? 0.35 : 0);
       if (held) this.windupScale = 1.65;
       this.begin(held ? { ...pick, damage: pick.damage + 6, recovery: pick.recovery + 0.25 } : pick);
       this.chain = held ? 1 : 0;
       return;
     } // held: the arm stays up, the glint tells the moment
-    return this.circle(p, d, a, TT, same, los, ty, dt);
+    return this.circle(player, distance, angle, stats, sameLevel, canSeePlayer, type, dt);
   }
 
-  chase(p: Player, d: number, a: number, dz: number, dt: number, TT: FoeStats) {
-    const same = Math.abs(dz) < 1.1,
-      los = d < Math.max(13, this.definition.range || 0) && canSee(this, p, 1.1);
-    const seen =
+  chase(player: Player, distance: number, angle: number, heightGap: number, dt: number, stats: FoeStats) {
+    const sameLevel = Math.abs(heightGap) < 1.1,
+      canSeePlayer = distance < Math.max(13, this.definition.range || 0) && canSee(this, player, 1.1);
+    const onScreen =
         !game.view ||
         (Math.abs(this.x - game.view[0]) < game.view[2] + (this.definition.big ? 13 : 1.6) &&
           Math.abs(this.y - this.z - game.view[1]) < game.view[3] + 1.6),
-      calm = game.tokens < 2 || d > 8;
-    const ty = this.type;
+      calm = game.tokens < 2 || distance > 8;
+    const type = this.type;
     this.sideTime -= dt;
     if (this.sideTime <= 0) {
       this.sideTime = 0.8 + random(1.2);
       if (random() < 0.5) this.side *= -1;
     }
-    if (ty === 'archer') {
-      return this.chaseArcher(d, a, TT, los, seen, calm, dt);
+    if (type === 'archer') {
+      return this.chaseArcher(distance, angle, stats, canSeePlayer, onScreen, calm, dt);
     }
-    if (ty === 'thrower') {
-      return this.chaseThrower(p, d, a, dz, TT, los, seen, calm, dt);
+    if (type === 'thrower') {
+      return this.chaseThrower(player, distance, angle, heightGap, stats, canSeePlayer, onScreen, calm, dt);
     }
-    if (ty === 'angler') {
-      return this.chaseAngler(d, a, TT, same, los, dt);
+    if (type === 'angler') {
+      return this.chaseAngler(distance, angle, stats, sameLevel, canSeePlayer, dt);
     }
-    if (ty === 'golem') {
-      return this.chaseGolem(d, a, TT, same, dt);
+    if (type === 'golem') {
+      return this.chaseGolem(distance, angle, stats, sameLevel, dt);
     }
-    return this.chaseMelee(p, d, a, TT, same, los, ty as Melee, dt);
+    return this.chaseMelee(player, distance, angle, stats, sameLevel, canSeePlayer, type as Melee, dt);
   }
   // どこへ来るかを地面に描く
-  telegraph(p: Player, d: number, k: Attack, u: number) {
-    if (k.shoot) {
+  telegraph(player: Player, distance: number, blow: Attack, progress: number) {
+    if (blow.shoot) {
       this.aimZ = this.aimZ ?? 0;
-      if (u < 0.72) this.aimZ = clamp((p.z + 0.7 - this.z - 0.85) / Math.max(0.6, d), -1.6, 1.6);
+      if (progress < 0.72) this.aimZ = clamp((player.z + 0.7 - this.z - 0.85) / Math.max(0.6, distance), -1.6, 1.6);
       game.telegraphs.push({
         kind: 'laser',
         x: this.x,
@@ -1373,19 +1450,19 @@ export class Foe implements Body {
         z: this.z + 0.85,
         dir: this.dir,
         slope: this.aimZ,
-        opacity: u < 0.72 ? 0.35 + u * 0.5 : 1,
-        hot: u > 0.74,
+        opacity: progress < 0.72 ? 0.35 + progress * 0.5 : 1,
+        hot: progress > 0.74,
       });
     }
-    if (k.slam) {
-      const f = [this.x + Math.cos(this.dir) * k.offset!, this.y + Math.sin(this.dir) * k.offset!];
-      game.telegraphs.push({ kind: 'disc', x: f[0], y: f[1], z: this.z, radius: k.slam, progress: u });
+    if (blow.slam) {
+      const center = [this.x + Math.cos(this.dir) * blow.offset!, this.y + Math.sin(this.dir) * blow.offset!];
+      game.telegraphs.push({ kind: 'disc', x: center[0], y: center[1], z: this.z, radius: blow.slam, progress });
     }
-    if (k.leap) {
+    if (blow.leap) {
       this.leapOffset = this.leapOffset || [0, 0];
-      if (u < 0.7) {
-        const L = Math.min(3.9, d + 0.6);
-        this.leapOffset = [Math.cos(this.dir) * L, Math.sin(this.dir) * L];
+      if (progress < 0.7) {
+        const length = Math.min(3.9, distance + 0.6);
+        this.leapOffset = [Math.cos(this.dir) * length, Math.sin(this.dir) * length];
       }
       game.telegraphs.push({
         kind: 'line',
@@ -1395,142 +1472,146 @@ export class Foe implements Body {
         dir: this.dir,
         length: Math.hypot(...this.leapOffset) + 0.7,
         width: 0.72,
-        progress: u,
+        progress,
       });
     }
-    if (this.type === 'watch' && k.index === 2)
+    if (this.type === 'watch' && blow.index === 2)
       game.telegraphs.push({
         kind: 'line',
         x: this.x,
         y: this.y,
         z: this.z,
         dir: this.dir,
-        length: k.lunge! + k.reach! - 0.1,
+        length: blow.lunge! + blow.reach! - 0.1,
         width: 0.55,
-        progress: u,
+        progress,
       });
   }
 
   // 構えから攻撃へ移る瞬間
-  release(p: Player, d: number, k: Attack) {
+  release(player: Player, distance: number, blow: Attack) {
     this.set('hit');
-    if (k.shove) this.kick = 0.32;
-    if (k.shoot) this.fire(k, p, d);
-    else if (k.lob) this.lob(k, p);
+    if (blow.shove) this.kick = 0.32;
+    if (blow.shoot) this.fire(blow, player, distance);
+    else if (blow.lob) this.lob(blow, player);
     else {
       game.sfx(this.kind.swing, this.x, this.y, this.z);
-      if (k.leap) {
+      if (blow.leap) {
         this.air = 1;
         this.fallStartZ = this.z;
         this.velocityZ = 4.4;
-      } else if (!k.slam)
+      } else if (!blow.slam)
         addEffect({
           kind: 'eslash',
           source: this,
           dir: this.dir,
-          radius: k.reach!,
-          half: k.half!,
+          radius: blow.reach!,
+          half: blow.half!,
           life: 0.16,
-          side: k.index === 1 ? -1 : 1,
+          side: blow.index === 1 ? -1 : 1,
         });
     }
   }
 
-  windUp(p: Player, d: number, a: number, k: Attack, dt: number) {
-    const u = this.stateTime / this.windupTime;
+  windUp(player: Player, distance: number, angle: number, blow: Attack, dt: number) {
+    const progress = this.stateTime / this.windupTime;
     this.walk(0, 0, 0, dt);
-    if (u < 0.7) this.turn(a, k.shoot ? 5 : this.kind.turn, dt);
-    if ((k.shoot || k.lob ? u > 0.74 : this.windupTime - this.stateTime < 0.24) && !this.glintDone) {
+    if (progress < 0.7) this.turn(angle, blow.shoot ? 5 : this.kind.turn, dt);
+    if ((blow.shoot || blow.lob ? progress > 0.74 : this.windupTime - this.stateTime < 0.24) && !this.glintDone) {
       this.glintDone = 1;
-      game.sfx(k.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
+      game.sfx(blow.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
       addEffect({ kind: 'glint', source: this, life: 0.16 });
     }
-    this.telegraph(p, d, k, u);
-    if (u >= 1) {
-      this.release(p, d, k);
+    this.telegraph(player, distance, blow, progress);
+    if (progress >= 1) {
+      this.release(player, distance, blow);
     }
     return;
   }
 
   // 縁へ突き飛ばす攻撃が当たった時の効果
-  showShove(p: Player, a: number) {
-    const c = Math.cos(a),
-      s = Math.sin(a),
-      bx = this.x + c * 0.85,
-      by = this.y + s * 0.85;
+  showShove(player: Player, angle: number) {
+    const cos = Math.cos(angle),
+      sin = Math.sin(angle),
+      hitX = this.x + cos * 0.85,
+      hitY = this.y + sin * 0.85;
     freezeTime(0.1);
     shakeScreen(5.5, 0.3);
-    pushCamera(a, 8);
-    game.sfx('stomp', bx, by, this.z);
-    addEffect({ kind: 'star', x: bx, y: by, z: this.z + 0.85, color: 0xffffff, radius: 17, life: 0.2 });
-    addRing(p.x, p.y, p.z + 0.05, 2.3, 0xe3d3d8, 0.3, 4);
-    burstParticles(p.x - c * 0.3, p.y - s * 0.3, p.z + 0.1, 16, [0x9a92b0, 0xd9cdd2, 0x6b6686], {
+    pushCamera(angle, 8);
+    game.sfx('stomp', hitX, hitY, this.z);
+    addEffect({ kind: 'star', x: hitX, y: hitY, z: this.z + 0.85, color: 0xffffff, radius: 17, life: 0.2 });
+    addRing(player.x, player.y, player.z + 0.05, 2.3, 0xe3d3d8, 0.3, 4);
+    burstParticles(player.x - cos * 0.3, player.y - sin * 0.3, player.z + 0.1, 16, [0x9a92b0, 0xd9cdd2, 0x6b6686], {
       speed: 6.5,
       upSpeed: 2.2,
       life: 0.5,
       size: 2,
-      dir: a,
+      dir: angle,
       spread: 1.3,
     });
   }
 
-  hitting(p: Player, d: number, a: number, dz: number, k: Attack) {
-    const u = this.stateTime / k.active;
-    if (k.leap) {
-      this.velocityX = this.leapOffset![0] / k.active;
-      this.velocityY = this.leapOffset![1] / k.active;
+  hitting(player: Player, distance: number, angle: number, heightGap: number, blow: Attack) {
+    const progress = this.stateTime / blow.active;
+    if (blow.leap) {
+      this.velocityX = this.leapOffset![0] / blow.active;
+      this.velocityY = this.leapOffset![1] / blow.active;
     } else {
-      const v = (k.lunge || 0) / k.active;
-      this.velocityX = Math.cos(this.dir) * v;
-      this.velocityY = Math.sin(this.dir) * v;
+      const speed = (blow.lunge || 0) / blow.active;
+      this.velocityX = Math.cos(this.dir) * speed;
+      this.velocityY = Math.sin(this.dir) * speed;
     }
-    if (!this.hitDone && !k.shoot && !k.lob) {
-      let ok = false;
-      if (k.slam) {
-        if (u > 0.5) {
+    if (!this.hitDone && !blow.shoot && !blow.lob) {
+      let isHit = false;
+      if (blow.slam) {
+        if (progress > 0.5) {
           this.hitDone = 1;
-          const fx = this.x + Math.cos(this.dir) * k.offset!,
-            fy = this.y + Math.sin(this.dir) * k.offset!;
+          const centerX = this.x + Math.cos(this.dir) * blow.offset!,
+            centerY = this.y + Math.sin(this.dir) * blow.offset!;
           shakeScreen(6, 0.35);
-          game.sfx('slam', fx, fy, this.z);
-          addRing(fx, fy, this.z + 0.06, k.slam * 1.1, 0xff6a9c, 0.3, 5);
-          burstParticles(fx, fy, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+          game.sfx('slam', centerX, centerY, this.z);
+          addRing(centerX, centerY, this.z + 0.06, blow.slam * 1.1, 0xff6a9c, 0.3, 5);
+          burstParticles(centerX, centerY, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], {
             speed: 7,
             upSpeed: 4,
             life: 0.6,
             size: 2,
           });
-          breakPropsAround(fx, fy, this.z, k.slam);
-          const q = Math.hypot(p.x - fx, p.y - fy);
-          if (q < k.slam + p.radius && Math.abs(dz) < 1.2)
-            p.hurt(k.damage, Math.atan2(p.y - this.y, p.x - this.x), { push: k.push, attacker: this, edge: 1 });
+          breakPropsAround(centerX, centerY, this.z, blow.slam);
+          const centerDistance = Math.hypot(player.x - centerX, player.y - centerY);
+          if (centerDistance < blow.slam + player.radius && Math.abs(heightGap) < 1.2)
+            player.hurt(blow.damage, Math.atan2(player.y - this.y, player.x - this.x), {
+              push: blow.push,
+              attacker: this,
+              edge: 1,
+            });
         }
-      } else if (k.leap) ok = d < this.radius + p.radius + 0.28 && Math.abs(dz) < 1.1;
-      else if (k.half! < 0.4) {
-        const c = Math.cos(this.dir),
-          s = Math.sin(this.dir),
-          u = (p.x - this.x) * c + (p.y - this.y) * s,
-          v = Math.abs(-(p.x - this.x) * s + (p.y - this.y) * c);
-        ok =
-          u > -0.3 &&
-          u < k.reach! + p.radius &&
-          v < 0.45 + p.radius &&
-          Math.abs(dz) < 1.25 &&
-          game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.8, p.x, p.y, p.z + 0.7);
+      } else if (blow.leap) isHit = distance < this.radius + player.radius + 0.28 && Math.abs(heightGap) < 1.1;
+      else if (blow.half! < 0.4) {
+        const cos = Math.cos(this.dir),
+          sin = Math.sin(this.dir),
+          forward = (player.x - this.x) * cos + (player.y - this.y) * sin,
+          sideways = Math.abs(-(player.x - this.x) * sin + (player.y - this.y) * cos);
+        isHit =
+          forward > -0.3 &&
+          forward < blow.reach! + player.radius &&
+          sideways < 0.45 + player.radius &&
+          Math.abs(heightGap) < 1.25 &&
+          game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.8, player.x, player.y, player.z + 0.7);
       } else
-        ok =
-          d < k.reach! + p.radius &&
-          Math.abs(dz) < 1.25 &&
-          (Math.abs(angleDifference(this.dir, a)) < k.half! + 0.2 || d < 0.6) &&
-          game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.8, p.x, p.y, p.z + 0.7);
-      if (ok && p.hurt(k.damage, a, { push: k.push, edge: k.edge, attacker: this })) {
+        isHit =
+          distance < blow.reach! + player.radius &&
+          Math.abs(heightGap) < 1.25 &&
+          (Math.abs(angleDifference(this.dir, angle)) < blow.half! + 0.2 || distance < 0.6) &&
+          game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.8, player.x, player.y, player.z + 0.7);
+      if (isHit && player.hurt(blow.damage, angle, { push: blow.push, edge: blow.edge, attacker: this })) {
         this.hitDone = 1;
-        if (k.edge) {
-          this.showShove(p, a);
+        if (blow.edge) {
+          this.showShove(player, angle);
         }
       }
     }
-    if (this.stateTime >= k.active) {
+    if (this.stateTime >= blow.active) {
       this.set('rec');
       this.velocityX *= 0.2;
       this.velocityY *= 0.2;
@@ -1538,132 +1619,133 @@ export class Foe implements Body {
     return;
   }
 
-  recover(d: number, k: Attack, dt: number) {
+  recover(distance: number, blow: Attack, dt: number) {
     // recovery
     this.walk(0, 0, 0, dt);
-    const ch = this.kind.second * (this.hitDone ? FOLLOW : 1);
-    if (k.index === 0 && this.stateTime > 0.1 && !this.chain && random() < ch * dt * 14 && d < 3.2) {
+    const chance = this.kind.second * (this.hitDone ? FOLLOW : 1);
+    if (blow.index === 0 && this.stateTime > 0.1 && !this.chain && random() < chance * dt * 14 && distance < 3.2) {
       this.chain = 1;
       this.begin(FOE_ATTACKS[this.type as Fighter][1]);
       return;
     }
-    if (this.stateTime >= k.recovery) {
+    if (this.stateTime >= blow.recovery) {
       this.free();
       this.set('chase');
       this.cooldown = this.kind.rest(this);
     }
   }
 
-  attack(p: Player, d: number, a: number, dz: number, dt: number) {
-    const k = this.blow;
+  attack(player: Player, distance: number, angle: number, heightGap: number, dt: number) {
+    const blow = this.blow;
     if (this.state === 'wind') {
-      return this.windUp(p, d, a, k, dt);
+      return this.windUp(player, distance, angle, blow, dt);
     }
     if (this.state === 'hit') {
-      return this.hitting(p, d, a, dz, k);
+      return this.hitting(player, distance, angle, heightGap, blow);
     }
-    return this.recover(d, k, dt);
+    return this.recover(distance, blow, dt);
   }
-  fire(k: Attack, p: Player, d: number) {
-    const c = Math.cos(this.dir),
-      s = Math.sin(this.dir),
-      V = k.shotSpeed!,
-      m = Math.hypot(1, this.aimZ || 0);
+  fire(blow: Attack, player: Player, distance: number) {
+    const cos = Math.cos(this.dir),
+      sin = Math.sin(this.dir),
+      shotSpeed = blow.shotSpeed!,
+      length = Math.hypot(1, this.aimZ || 0);
     game.shots.push({
       kind: 'arrow',
-      x: this.x + c * 0.7,
-      y: this.y + s * 0.7,
+      x: this.x + cos * 0.7,
+      y: this.y + sin * 0.7,
       z: this.z + 0.85,
-      velocityX: (c * V) / m,
-      velocityY: (s * V) / m,
-      velocityZ: ((this.aimZ || 0) * V) / m,
+      velocityX: (cos * shotSpeed) / length,
+      velocityY: (sin * shotSpeed) / length,
+      velocityZ: ((this.aimZ || 0) * shotSpeed) / length,
       radius: 0.12,
       life: 1.9,
-      damage: k.damage,
+      damage: blow.damage,
       attacker: this,
       age: 0,
       push: this.definition.big ? 7 : 5,
     });
     game.sfx('arrow', this.x, this.y, this.z);
   }
-  lob(k: Attack, p: Player) {
-    const T0 = 0.8;
-    let tx = p.x + p.velocityX * 0.32,
-      ty = p.y + p.velocityY * 0.32;
-    const dd = Math.hypot(tx - this.x, ty - this.y),
-      R = 9.5;
-    if (dd > R) {
-      tx = this.x + ((tx - this.x) / dd) * R;
-      ty = this.y + ((ty - this.y) / dd) * R;
+  lob(blow: Attack, player: Player) {
+    const flightTime = 0.8;
+    let targetX = player.x + player.velocityX * 0.32,
+      targetY = player.y + player.velocityY * 0.32;
+    const targetDistance = Math.hypot(targetX - this.x, targetY - this.y),
+      maxDistance = 9.5;
+    if (targetDistance > maxDistance) {
+      targetX = this.x + ((targetX - this.x) / targetDistance) * maxDistance;
+      targetY = this.y + ((targetY - this.y) / targetDistance) * maxDistance;
     }
-    const g = groundAt(tx, ty, p.z + 0.6, 0.3);
-    const tz = g > -30 ? g : p.z;
-    const z0 = this.z + 1.5;
+    const ground = groundAt(targetX, targetY, player.z + 0.6, 0.3);
+    const targetZ = ground > -30 ? ground : player.z;
+    const startZ = this.z + 1.5;
     game.shots.push({
       kind: 'pot',
       x: this.x,
       y: this.y,
-      z: z0,
-      velocityX: (tx - this.x) / T0,
-      velocityY: (ty - this.y) / T0,
-      velocityZ: (tz - z0 + 15 * T0 * T0) / T0,
+      z: startZ,
+      velocityX: (targetX - this.x) / flightTime,
+      velocityY: (targetY - this.y) / flightTime,
+      velocityZ: (targetZ - startZ + 15 * flightTime * flightTime) / flightTime,
       radius: 0.22,
       life: 3,
-      damage: k.damage,
+      damage: blow.damage,
       attacker: this,
       age: 0,
-      targetX: tx,
-      targetY: ty,
-      targetZ: tz,
-      flightTime: T0,
+      targetX,
+      targetY,
+      targetZ,
+      flightTime,
     });
     game.sfx('throw', this.x, this.y, this.z);
   }
   // 主人公か巣のまわりを飛ぶ
-  mothFly(p: Player, dx: number, dy: number, d: number, t: number, damp: number, dt: number) {
-    let tx, ty, tz;
-    const see = !p.dead && d < 7 && Math.abs(p.z - this.z) < 5 && (this.alert || canSee(this, p, 0));
-    if (see) {
+  mothFly(player: Player, deltaX: number, deltaY: number, distance: number, time: number, damp: number, dt: number) {
+    let targetX, targetY, targetZ;
+    const seesPlayer =
+      !player.dead && distance < 7 && Math.abs(player.z - this.z) < 5 && (this.alert || canSee(this, player, 0));
+    if (seesPlayer) {
       if (!this.alert) {
         this.alert = 1;
         this.cooldown = 0.8 + random(1.2);
         game.sfx('moth', this.x, this.y, this.z);
       }
-      const r = 2.1 + Math.sin(t * 0.7) * 0.7;
-      tx = p.x + Math.cos(t) * r;
-      ty = p.y + Math.sin(t) * r;
-      tz = p.z + 1.3 + Math.sin(t * 1.9) * 0.5;
-      if (this.cooldown <= 0 && d < 3.2) {
+      const radius = 2.1 + Math.sin(time * 0.7) * 0.7;
+      targetX = player.x + Math.cos(time) * radius;
+      targetY = player.y + Math.sin(time) * radius;
+      targetZ = player.z + 1.3 + Math.sin(time * 1.9) * 0.5;
+      if (this.cooldown <= 0 && distance < 3.2) {
         this.begin(FOE_ATTACKS.moth[0]);
         return true;
       }
     } else {
-      if (d > 11) this.alert = 0;
-      tx = this.home[0] + Math.cos(t * 0.6) * 1.1;
-      ty = this.home[1] + Math.sin(t * 0.8) * 1.1;
-      tz = this.home[2] + Math.sin(t) * 0.5;
+      if (distance > 11) this.alert = 0;
+      targetX = this.home[0] + Math.cos(time * 0.6) * 1.1;
+      targetY = this.home[1] + Math.sin(time * 0.8) * 1.1;
+      targetZ = this.home[2] + Math.sin(time) * 0.5;
     }
-    const k = 9 * dt;
-    this.velocityX = (this.velocityX + clamp(tx - this.x, -2, 2) * k) * damp;
-    this.velocityY = (this.velocityY + clamp(ty - this.y, -2, 2) * k) * damp;
-    this.velocityZ = (this.velocityZ + clamp(tz - this.z, -2, 2) * k * 1.3) * damp;
-    this.dir = Math.atan2(dy, dx);
+    const acceleration = 9 * dt;
+    this.velocityX = (this.velocityX + clamp(targetX - this.x, -2, 2) * acceleration) * damp;
+    this.velocityY = (this.velocityY + clamp(targetY - this.y, -2, 2) * acceleration) * damp;
+    this.velocityZ = (this.velocityZ + clamp(targetZ - this.z, -2, 2) * acceleration * 1.3) * damp;
+    this.dir = Math.atan2(deltaY, deltaX);
     return false;
   }
 
   moth(dt: number) {
-    const p = game.player,
-      dx = p.x - this.x,
-      dy = p.y - this.y,
-      d = Math.hypot(dx, dy) || 0.01,
-      dz = p.z + 0.9 - this.z;
-    const t = game.time * 1.7 + this.seed * 40;
+    const player = game.player,
+      deltaX = player.x - this.x,
+      deltaY = player.y - this.y,
+      distance = Math.hypot(deltaX, deltaY) || 0.01,
+      heightGap = player.z + 0.9 - this.z;
+    const time = game.time * 1.7 + this.seed * 40;
     const damp = Math.exp(-3.4 * dt);
     this.lit = this.alert ? 1 : 0;
-    const solid = () => {
-      const g = game.geometry.ground(this.x, this.y, this.z + 0.2, 0.3);
-      if (this.z < g + 0.5) {
-        this.z = g + 0.5;
+    const bounceOffWalls = () => {
+      const ground = game.geometry.ground(this.x, this.y, this.z + 0.2, 0.3);
+      if (this.z < ground + 0.5) {
+        this.z = ground + 0.5;
         this.velocityZ = Math.abs(this.velocityZ) * 0.4;
       }
       if (game.geometry.collide(this, 0)) {
@@ -1675,12 +1757,12 @@ export class Foe implements Body {
       this.velocityX *= damp;
       this.velocityY *= damp;
       this.velocityZ *= damp;
-      this.dir = Math.atan2(dy, dx);
+      this.dir = Math.atan2(deltaY, deltaX);
       if (this.stateTime > FOE_ATTACKS.moth[0].windup) {
-        const m = Math.hypot(dx, dy, dz) || 1;
-        this.velocityX = (dx / m) * 8.6;
-        this.velocityY = (dy / m) * 8.6;
-        this.velocityZ = (dz / m) * 8.6;
+        const length = Math.hypot(deltaX, deltaY, heightGap) || 1;
+        this.velocityX = (deltaX / length) * 8.6;
+        this.velocityY = (deltaY / length) * 8.6;
+        this.velocityZ = (heightGap / length) * 8.6;
         this.set('hit');
         this.hitDone = 0;
         game.sfx('moth', this.x, this.y, this.z);
@@ -1688,9 +1770,9 @@ export class Foe implements Body {
     } else if (this.state === 'hit') {
       if (
         !this.hitDone &&
-        d < 0.62 &&
-        Math.abs(dz) < 0.9 &&
-        p.hurt(11, Math.atan2(dy, dx), { push: 3.4, attacker: this })
+        distance < 0.62 &&
+        Math.abs(heightGap) < 0.9 &&
+        player.hurt(11, Math.atan2(deltaY, deltaX), { push: 3.4, attacker: this })
       )
         this.hitDone = 1;
       if (this.stateTime > 0.44) {
@@ -1702,13 +1784,13 @@ export class Foe implements Body {
       this.velocityY *= damp;
       if (this.stateTime > 0.3) this.set('chase');
     } else {
-      if (this.mothFly(p, dx, dy, d, t, damp, dt)) return;
+      if (this.mothFly(player, deltaX, deltaY, distance, time, damp, dt)) return;
     }
     this.x += this.velocityX * dt;
     this.y += this.velocityY * dt;
     this.z += this.velocityZ * dt;
-    solid();
+    bounceOffWalls();
   }
 }
 /** 鳥（ボス）か。ほかの敵にない体の値を持つ */
-export const isBoss = (f: Foe): f is Boss => f.type === 'boss';
+export const isBoss = (foe: Foe): foe is Boss => foe.type === 'boss';

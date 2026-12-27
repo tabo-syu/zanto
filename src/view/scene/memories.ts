@@ -9,7 +9,7 @@ import { addParticle } from './particles';
 import { drawn } from './cut_away';
 import { isInMist } from './mood';
 import { isFolk } from '../art/folk';
-import { memOf, EPILOGUE } from '../../stage/memories';
+import { memoryOf, EPILOGUE } from '../../stage/memories';
 import type { Point3, Vec4, Vec3 } from '../../math/vector';
 import type { FolkPose } from '../art/folk';
 import type { Keys, Track, Actor, ThingKind, Scene } from '../../stage/memories';
@@ -208,7 +208,7 @@ export const drawMemories = (dt: number) => {
   const p = game.player;
   for (const i of game.items) {
     if (i.kind !== 'mem' || i.got || (i.after && !game.flags[i.after])) continue;
-    const m = memOf(i.id);
+    const m = memoryOf(i.id);
     if (
       !m ||
       Math.abs(i.x * 16 - view.x0 - view.vw / 2) > view.vw / 2 + 90 ||

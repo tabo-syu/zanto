@@ -7,7 +7,7 @@ import type { Point3, Area, Vec2, Vec3, Point2, Vec4 } from '../math/vector';
 export type Flag = number | boolean;
 
 // ------------------------------------------------------------------ 地形
-/** 列の中の、中身の詰まった区間 [a, b]。上の面は gx, gy だけ傾く */
+/** 列の中の、中身の詰まった区間。上の面は slopeX, slopeY だけ傾く */
 export interface Span {
   bottom: number;
   top: number;
@@ -26,7 +26,7 @@ export interface Span {
   noWalk?: number;
 }
 export type Column = Span[];
-/** 敵が歩ける面。e は 4 方向の隣の番号（なければ -1） */
+/** 敵が歩ける面。neighbours は 4 方向の隣の番号（なければ -1） */
 export interface NavNode extends Point3 {
   id: number;
   span: Span;

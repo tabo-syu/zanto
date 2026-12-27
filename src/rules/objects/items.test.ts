@@ -14,15 +14,15 @@ describe('町の記憶', () => {
       player.set('idle');
       player.air = 0;
       player.health = 100;
-      for (const [dx, dy] of [
+      for (const [deltaX, deltaY] of [
         [0, 0],
         [0, 1],
         [1, 0],
         [-1, 0],
         [0, -1],
       ]) {
-        const x = memory.x + dx;
-        const y = memory.y + dy;
+        const x = memory.x + deltaX;
+        const y = memory.y + deltaY;
         const ground = groundAt(x, y, memory.z, 0.5);
         if (Math.abs(ground - memory.z) > 0.5 || game.geometry.isSolid(x, y, memory.z + 0.4, memory.z + 1.2)) continue;
         player.place(x, y, ground, 0);

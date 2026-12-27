@@ -5,50 +5,57 @@ import { Foe } from './foe';
 import type { Player } from '../player/player';
 import type { FoeDefinition } from '../../stage/types';
 
-export const makeFoe = (d: FoeDefinition) => {
-  const f = new Foe(d);
-  if (d.type === 'boss') setUpBoss(f);
-  return f;
+export const makeFoe = (definition: FoeDefinition) => {
+  const foe = new Foe(definition);
+  if (definition.type === 'boss') setUpBoss(foe);
+  return foe;
 };
 // 体が重ならないように離す
-const keepApart = (p: Player, F: Foe[], dt: number) => {
+const keepApart = (player: Player, foes: Foe[], dt: number) => {
   // keep bodies apart
-  for (let i = 0; i < F.length; i++) {
-    const a = F[i];
-    if (a.dead || a.hidden || a.fly || Math.abs(a.x - p.x) > 24 || Math.abs(a.y - p.y) > 24) continue;
-    const q = Math.hypot(p.x - a.x, p.y - a.y),
-      m = a.radius + p.radius;
-    if (q < m && q > 0.001 && Math.abs(p.z - a.z) < 1.2 && p.action !== 'dash' && !p.dead) {
-      const k = (m - q) * 0.5,
-        ux = (p.x - a.x) / q,
-        uy = (p.y - a.y) / q;
-      const big = a.mass > 5;
+  for (let i = 0; i < foes.length; i++) {
+    const foe = foes[i];
+    if (foe.dead || foe.hidden || foe.fly || Math.abs(foe.x - player.x) > 24 || Math.abs(foe.y - player.y) > 24)
+      continue;
+    const distance = Math.hypot(player.x - foe.x, player.y - foe.y),
+      reach = foe.radius + player.radius;
+    if (
+      distance < reach &&
+      distance > 0.001 &&
+      Math.abs(player.z - foe.z) < 1.2 &&
+      player.action !== 'dash' &&
+      !player.dead
+    ) {
+      const strength = (reach - distance) * 0.5,
+        directionX = (player.x - foe.x) / distance,
+        directionY = (player.y - foe.y) / distance;
+      const big = foe.mass > 5;
       if (!game.lock) {
-        p.velocityX += ux * k * 20;
-        p.velocityY += uy * k * 20;
+        player.velocityX += directionX * strength * 20;
+        player.velocityY += directionY * strength * 20;
       }
-      if (!big && !a.air) {
-        a.velocityX -= ux * k * 14;
-        a.velocityY -= uy * k * 14;
+      if (!big && !foe.air) {
+        foe.velocityX -= directionX * strength * 14;
+        foe.velocityY -= directionY * strength * 14;
       }
     }
-    for (let j = i + 1; j < F.length; j++) {
-      const b = F[j];
-      if (b.dead || b.hidden || b.fly) continue;
-      const dx = b.x - a.x,
-        dy = b.y - a.y;
-      if (dx > 3 || dx < -3 || dy > 3 || dy < -3) continue;
-      const d = Math.hypot(dx, dy),
-        r = a.radius + b.radius + 0.1;
-      if (d < r && d > 0.001 && Math.abs(a.z - b.z) < 1) {
-        const k = (r - d) * 9 * dt;
-        if (a.mass < 5) {
-          a.velocityX -= (dx / d) * k * 8;
-          a.velocityY -= (dy / d) * k * 8;
+    for (let j = i + 1; j < foes.length; j++) {
+      const other = foes[j];
+      if (other.dead || other.hidden || other.fly) continue;
+      const deltaX = other.x - foe.x,
+        deltaY = other.y - foe.y;
+      if (deltaX > 3 || deltaX < -3 || deltaY > 3 || deltaY < -3) continue;
+      const distance = Math.hypot(deltaX, deltaY),
+        reach = foe.radius + other.radius + 0.1;
+      if (distance < reach && distance > 0.001 && Math.abs(foe.z - other.z) < 1) {
+        const strength = (reach - distance) * 9 * dt;
+        if (foe.mass < 5) {
+          foe.velocityX -= (deltaX / distance) * strength * 8;
+          foe.velocityY -= (deltaY / distance) * strength * 8;
         }
-        if (b.mass < 5) {
-          b.velocityX += (dx / d) * k * 8;
-          b.velocityY += (dy / d) * k * 8;
+        if (other.mass < 5) {
+          other.velocityX += (deltaX / distance) * strength * 8;
+          other.velocityY += (deltaY / distance) * strength * 8;
         }
       }
     }
@@ -57,41 +64,43 @@ const keepApart = (p: Player, F: Foe[], dt: number) => {
 
 export const stepFoes = (dt: number) => {
   if (game.lock && game.sequence && !game.bossOn) dt = 0; // while a lever shows what it has moved nobody creeps up on the one who pulled it
-  const p = game.player,
-    F = game.foes;
-  game.crowd = F.filter((f) => f.alert && !f.dead && !f.fly && Math.hypot(f.x - p.x, f.y - p.y) < 8).length;
-  for (const f of F) {
-    const far = Math.max(Math.abs(f.x - p.x), Math.abs(f.y - p.y));
-    if (far > 30 && !f.alert && f.type !== 'boss') continue;
-    f.step(dt);
+  const player = game.player,
+    foes = game.foes;
+  game.crowd = foes.filter(
+    (foe) => foe.alert && !foe.dead && !foe.fly && Math.hypot(foe.x - player.x, foe.y - player.y) < 8,
+  ).length;
+  for (const foe of foes) {
+    const far = Math.max(Math.abs(foe.x - player.x), Math.abs(foe.y - player.y));
+    if (far > 30 && !foe.alert && foe.type !== 'boss') continue;
+    foe.step(dt);
   }
-  keepApart(p, F, dt);
-  if (F.some((f) => f.dead && f.deadTime > 1.2))
-    game.foes = F.filter((f) => !(f.dead && f.deadTime > 1.2 && f.type !== 'boss'));
+  keepApart(player, foes, dt);
+  if (foes.some((foe) => foe.dead && foe.deadTime > 1.2))
+    game.foes = foes.filter((foe) => !(foe.dead && foe.deadTime > 1.2 && foe.type !== 'boss'));
 };
 
 export const spawnFoes = (first?: number) => {
-  game.foes = game.foes.filter((f) => (first ? false : f.keep && !f.dead));
+  game.foes = game.foes.filter((foe) => (first ? false : foe.keep && !foe.dead));
   game.slain = {};
-  for (const d of game.level.enemies) {
-    if (d.once && game.flags['dead_' + d.id]) continue;
-    if (d.after && !game.flags[d.after]) continue;
-    game.foes.push(makeFoe(d));
+  for (const definition of game.level.enemies) {
+    if (definition.once && game.flags['dead_' + definition.id]) continue;
+    if (definition.after && !game.flags[definition.after]) continue;
+    game.foes.push(makeFoe(definition));
   }
   game.shots = [];
   game.fires = [];
-  for (const p of game.props)
-    if (p.dead && p.breakable) {
-      p.dead = 0;
-      p.solid!.dead = 0;
-      if (p.node) p.node.blocked = 1;
+  for (const prop of game.props)
+    if (prop.dead && prop.breakable) {
+      prop.dead = 0;
+      prop.solid!.dead = 0;
+      if (prop.node) prop.node.blocked = 1;
     }
-  for (const b of game.barrels)
-    if (b.home) {
-      Object.assign(b, {
-        x: b.home.x,
-        y: b.home.y,
-        z: b.home.z,
+  for (const barrel of game.barrels)
+    if (barrel.home) {
+      Object.assign(barrel, {
+        x: barrel.home.x,
+        y: barrel.home.y,
+        z: barrel.home.z,
         velocityX: 0,
         velocityY: 0,
         velocityZ: 0,
@@ -103,6 +112,6 @@ export const spawnFoes = (first?: number) => {
         air: 0,
       });
     }
-  game.barrels = game.barrels.filter((b) => b.home);
+  game.barrels = game.barrels.filter((barrel) => barrel.home);
   game.tokens = 0;
 };

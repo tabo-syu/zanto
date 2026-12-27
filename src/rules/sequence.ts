@@ -2,28 +2,33 @@
 import { game } from './game_state';
 import type { Sequence, SequenceOptions } from './types';
 
-export const playSequence = (len: number, f: Sequence['update'], end?: () => void, o: SequenceOptions = {}) => {
-  game.sequence = { time: 0, length: len, update: f, end, ...o };
-  game.lock = o.free ? 0 : 1;
+export const playSequence = (
+  length: number,
+  update: Sequence['update'],
+  end?: () => void,
+  options: SequenceOptions = {},
+) => {
+  game.sequence = { time: 0, length, update, end, ...options };
+  game.lock = options.free ? 0 : 1;
 };
-export const runAfter = (t: number, f: () => void) => game.timers.push({ time: t, action: f });
+export const runAfter = (delay: number, action: () => void) => game.timers.push({ time: delay, action });
 
 // 予約した処理を時間が来たら動かし、演出を進める
 export const stepSequence = (dt: number) => {
   for (let i = game.timers.length - 1; i >= 0; i--)
     if ((game.timers[i].time -= dt) <= 0) {
-      const f = game.timers[i].action;
+      const action = game.timers[i].action;
       game.timers.splice(i, 1);
-      f();
+      action();
     }
-  const s = game.sequence;
-  if (!s) return;
-  s.time += dt;
-  s.update(s.time, dt);
-  if (s.time >= s.length) {
+  const sequence = game.sequence;
+  if (!sequence) return;
+  sequence.time += dt;
+  sequence.update(sequence.time, dt);
+  if (sequence.time >= sequence.length) {
     game.sequence = null;
-    if (!s.keepLock) game.lock = 0;
-    if (!s.free) game.grace = game.time + 0.6;
-    s.end?.();
+    if (!sequence.keepLock) game.lock = 0;
+    if (!sequence.free) game.grace = game.time + 0.6;
+    sequence.end?.();
   }
 };

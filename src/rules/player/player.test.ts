@@ -81,7 +81,7 @@ describe('光弾', () => {
 
 describe('火打ち石', () => {
   test('溜め攻撃の炎が、離れた敵をひるませる。傷は浅い', () => {
-    startGame({ at: [40, 66.8, 2], items: { flint: 1 } });
+    startGame({ position: [40, 66.8, 2], items: { flint: 1 } });
     const foe = placeFoe({ type: 'soldier', x: 45.4, y: 66.8, z: 2, dir: 0, still: 1 });
     const before = foe.health;
     let staggered = false;
@@ -101,7 +101,7 @@ describe('銅の鏡', () => {
     { name: '回避の出だしなら、矢をはね返す', items: { mirror: 1 }, seconds: 0.03, deflected: true },
     { name: '出だしを過ぎると、矢をはね返さない', items: { mirror: 1 }, seconds: 0.12, deflected: false },
   ])('$name', ({ items, seconds, deflected }) => {
-    const player = startGame({ at: [43, 66.8, 2], items });
+    const player = startGame({ position: [43, 66.8, 2], items });
     const archer = placeFoe({ type: 'archer', x: 52, y: 66.8, z: 2, dir: WEST });
     archer.cooldown = 99;
     tick({ dash: 1, tilt: 1, angle: SOUTH });
@@ -127,7 +127,7 @@ describe('銅の鏡', () => {
   });
 
   test('投げられた壺も、投げた敵へはね返す', () => {
-    const player = startGame({ at: [70, 70, 0], items: { mirror: 1 } });
+    const player = startGame({ position: [70, 70, 0], items: { mirror: 1 } });
     const thrower = placeFoe({ type: 'thrower', x: 76, y: 70, z: 0, dir: WEST });
     thrower.step = () => {};
     const before = thrower.health;
@@ -142,7 +142,7 @@ describe('銅の鏡', () => {
 });
 
 test('壁のくぼみには床があり、回避で入って立てる', () => {
-  const player = startGame({ at: [16.2, 46.8, 5.8], facing: WEST });
+  const player = startGame({ position: [16.2, 46.8, 5.8], facing: WEST });
   for (const [x, y, z] of [
     [14.5, 46.5, 6],
     [14.5, 47.5, 5.8],

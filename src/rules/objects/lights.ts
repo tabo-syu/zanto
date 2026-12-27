@@ -10,55 +10,56 @@ import type { Vine, Post, Mimic, Lamp } from '../../stage/types';
 
 // what a flame does besides hurting: it lights the dead lamps along the way, and dry creepers burn away
 export const igniteAt = (x: number, y: number, z: number) => {
-  for (const o of game.objects) {
-    if (o.activated) continue;
+  for (const object of game.objects) {
+    if (object.activated) continue;
     if (
-      o.type === 'post' &&
-      !o.auto &&
-      o.flag &&
-      Math.abs(o.z - z) < 2.2 &&
-      Math.hypot(o.x - x, o.y - y) < 1.15 + (o.skull ? 1 : 0)
+      object.type === 'post' &&
+      !object.auto &&
+      object.flag &&
+      Math.abs(object.z - z) < 2.2 &&
+      Math.hypot(object.x - x, object.y - y) < 1.15 + (object.skull ? 1 : 0)
     ) {
-      kindle(o, game.player);
+      kindle(object, game.player);
       saveGame();
     }
     if (
-      o.type === 'vine' &&
-      Math.abs(o.bottomZ - z) < 2 &&
-      x > o.minX - 0.5 &&
-      x < o.maxX + 1.5 &&
-      Math.abs(y - o.y - 0.5) < 1.3
+      object.type === 'vine' &&
+      Math.abs(object.bottomZ - z) < 2 &&
+      x > object.minX - 0.5 &&
+      x < object.maxX + 1.5 &&
+      Math.abs(y - object.y - 0.5) < 1.3
     )
-      burnVine(o);
+      burnVine(object);
   }
 };
-const burnVine = (o: Vine) => {
-  o.activated = 1;
-  o.progress = 0;
-  o.burnedAt = game.time;
-  game.flags[o.flag] = 1;
-  game.sfx('wave', o.minX + 1, o.y, o.bottomZ);
-  game.sfx('regain', o.minX + 1, o.y, o.bottomZ);
+const burnVine = (vine: Vine) => {
+  vine.activated = 1;
+  vine.progress = 0;
+  vine.burnedAt = game.time;
+  game.flags[vine.flag] = 1;
+  game.sfx('wave', vine.minX + 1, vine.y, vine.bottomZ);
+  game.sfx('regain', vine.minX + 1, vine.y, vine.bottomZ);
   runAfter(0.75, () => {
-    o.span.ghost = 1;
-    setPathBlocked(o, 0);
+    vine.span.ghost = 1;
+    setPathBlocked(vine, 0);
     markTerrainChanged();
     saveGame();
   });
-  for (const d of game.level.enemies)
-    if (d.after === o.flag && !game.foes.some((f) => f.definition === d)) game.foes.push(makeFoe(d));
+  for (const definition of game.level.enemies)
+    if (definition.after === vine.flag && !game.foes.some((foe) => foe.definition === definition))
+      game.foes.push(makeFoe(definition));
   for (let i = 0; i < 26; i++)
     runAfter(i * 0.035, () => {
-      const x = o.minX + random() * (o.maxX - o.minX + 1),
-        z = o.bottomZ + random() * (o.topZ - o.bottomZ);
-      game.addParticle(x, o.y + 1.05, z, random(1) - 0.5, 0.4, 2 + random(2), 0.5 + random(0.3), 3, 0, {
+      const x = vine.minX + random() * (vine.maxX - vine.minX + 1),
+        z = vine.bottomZ + random() * (vine.topZ - vine.bottomZ);
+      game.addParticle(x, vine.y + 1.05, z, random(1) - 0.5, 0.4, 2 + random(2), 0.5 + random(0.3), 3, 0, {
         kind: 'fire',
         gravity: -0.05,
         glow: 1,
         floor: 0,
         drag: 2,
       });
-      game.addParticle(x, o.y + 1.1, z, random(2) - 1, 0.5, 1.6, 1.4, 1, random() < 0.5 ? 0xffc35e : 0xec8a32, {
+      game.addParticle(x, vine.y + 1.1, z, random(2) - 1, 0.5, 1.6, 1.4, 1, random() < 0.5 ? 0xffc35e : 0xec8a32, {
         gravity: -0.02,
         glow: 1,
         floor: 0,
@@ -67,30 +68,30 @@ const burnVine = (o: Vine) => {
     });
 };
 export const restAtLamp = () => {
-  const p = game.player;
-  p.mask = 0;
-  p.health = p.maxHealth;
-  p.stamina = p.maxStamina;
-  p.drops = p.dropMax;
-  p.ammo = p.ammoMax;
+  const player = game.player;
+  player.mask = 0;
+  player.health = player.maxHealth;
+  player.stamina = player.maxStamina;
+  player.drops = player.dropMax;
+  player.ammo = player.ammoMax;
   spawnFoes();
   game.bossOn = 0;
   game.boss = null;
   saveGame();
 };
 // a dead lantern: lighting it is worth one full recovery, once. It stays lit, so it also marks the way you came
-const kindle = (o: Post, p: Player) => {
-  o.activated = 1;
-  o.litAt = game.time;
-  game.flags[o.flag!] = 1;
-  const n = game.objects.filter((q) => q.type === 'post' && q.flag && q.activated).length;
-  game.sfx('kindleS', o.x, o.y, o.z, n);
-  p.health = p.maxHealth;
-  p.stamina = p.maxStamina;
-  p.drown = 0;
+const kindle = (post: Post, player: Player) => {
+  post.activated = 1;
+  post.litAt = game.time;
+  game.flags[post.flag!] = 1;
+  const litCount = game.objects.filter((object) => object.type === 'post' && object.flag && object.activated).length;
+  game.sfx('kindleS', post.x, post.y, post.z, litCount);
+  player.health = player.maxHealth;
+  player.stamina = player.maxStamina;
+  player.drown = 0;
   game.vib(18);
-  for (const x of o.skull ? [-0.84, 0.84] : [0.4])
-    burstParticles(o.x + x, o.y - (o.skull ? 1.4 : 0), o.z + 1.8, 22, [0xffc35e, 0xfff2bf, 0xec8a32], {
+  for (const x of post.skull ? [-0.84, 0.84] : [0.4])
+    burstParticles(post.x + x, post.y - (post.skull ? 1.4 : 0), post.z + 1.8, 22, [0xffc35e, 0xfff2bf, 0xec8a32], {
       speed: 2.4,
       upSpeed: 3,
       life: 0.9,
@@ -98,12 +99,12 @@ const kindle = (o: Post, p: Player) => {
       glow: 1,
       floor: 0,
     });
-  addRing(o.x, o.y + 0.1, o.z + 0.05, 4.5, 0xffc35e, 0.6, 3);
+  addRing(post.x, post.y + 0.1, post.z + 0.05, 4.5, 0xffc35e, 0.6, 3);
   for (let i = 0; i < 12; i++)
     game.addParticle(
-      p.x + Math.cos(i * 0.52) * 0.5,
-      p.y + Math.sin(i * 0.52) * 0.35,
-      p.z + 0.1,
+      player.x + Math.cos(i * 0.52) * 0.5,
+      player.y + Math.sin(i * 0.52) * 0.35,
+      player.z + 0.1,
       0,
       0,
       1.4 + (i % 3) * 0.5,
@@ -115,61 +116,61 @@ const kindle = (o: Post, p: Player) => {
   if (!game.seen.post) {
     game.seen.post = 1;
     game.say('道の明かりを灯すと 体力が全部戻る\n一つにつき 一度だけ', 5);
-  } else game.say('道の明かり ' + n + ' / ' + game.level.postCount, 1.8);
+  } else game.say('道の明かり ' + litCount + ' / ' + game.level.postCount, 1.8);
 };
-export const useMimic = (o: Mimic, p: Player) => {
-  const f = game.foes.find((q) => q.id === 'golem' && !q.dead);
-  if (!f) return;
-  p.mask = 0;
-  p.set('rest');
-  p.dir = Math.atan2(f.y - p.y, f.x - p.x);
-  p.velocityX = p.velocityY = 0;
-  game.sfx('rest', p.x, p.y, p.z);
+export const useMimic = (mimic: Mimic, player: Player) => {
+  const golem = game.foes.find((foe) => foe.id === 'golem' && !foe.dead);
+  if (!golem) return;
+  player.mask = 0;
+  player.set('rest');
+  player.dir = Math.atan2(golem.y - player.y, golem.x - player.x);
+  player.velocityX = player.velocityY = 0;
+  game.sfx('rest', player.x, player.y, player.z);
   playSequence(
     0.72,
-    (t) => {
-      if (t > 0.4 && !o.eye) {
-        o.eye = 1;
-        f.eye = 1;
-        game.sfx('golemUp', f.x, f.y, f.z);
+    (time) => {
+      if (time > 0.4 && !mimic.eye) {
+        mimic.eye = 1;
+        golem.eye = 1;
+        game.sfx('golemUp', golem.x, golem.y, golem.z);
         shakeScreen(2, 0.4);
       }
     },
     () => {
-      o.eye = 0;
-      f.eye = 0;
-      if (p.dead) return;
-      p.set('idle');
-      f.bite();
+      mimic.eye = 0;
+      golem.eye = 0;
+      if (player.dead) return;
+      player.set('idle');
+      golem.bite();
     },
     { free: 1 },
   );
   return;
 };
 
-export const usePost = (o: Post, p: Player) => {
-  if (o.activated) return;
-  p.set('light');
-  p.dir = Math.atan2(o.y - p.y, o.x - p.x);
+export const usePost = (post: Post, player: Player) => {
+  if (post.activated) return;
+  player.set('light');
+  player.dir = Math.atan2(post.y - player.y, post.x - player.x);
   playSequence(
     0.8,
-    (t) => {
-      if (t > 0.36 && !o.activated) kindle(o, p);
+    (time) => {
+      if (time > 0.36 && !post.activated) kindle(post, player);
     },
     () => {
-      p.set('idle');
+      player.set('idle');
       saveGame();
     },
   );
   return;
 };
 
-export const useLamp = (o: Lamp, p: Player) => {
+export const useLamp = (lamp: Lamp, player: Player) => {
   if (!game.lampLit) {
     game.lampLit = 1;
     game.lampTime = 0;
-    game.sfx('kindle', o.x, o.y, o.z);
-    burstParticles(o.x, o.y + 0.1, 2, 40, [0xffc35e, 0xfff2bf, 0xec8a32], {
+    game.sfx('kindle', lamp.x, lamp.y, lamp.z);
+    burstParticles(lamp.x, lamp.y + 0.1, 2, 40, [0xffc35e, 0xfff2bf, 0xec8a32], {
       speed: 4,
       upSpeed: 6,
       life: 1,
@@ -177,13 +178,13 @@ export const useLamp = (o: Lamp, p: Player) => {
       glow: 1,
       floor: 0,
     });
-    addRing(o.x, o.y, 0.1, 8, 0xffc35e, 0.7, 4);
+    addRing(lamp.x, lamp.y, 0.1, 8, 0xffc35e, 0.7, 4);
     shakeScreen(2, 0.3);
     restAtLamp();
     playSequence(
       1.5,
       () => {
-        p.dir = Math.atan2(o.y - p.y, o.x - p.x);
+        player.dir = Math.atan2(lamp.y - player.y, lamp.x - player.x);
       },
       () => {
         game.panTower = 1;
@@ -191,20 +192,20 @@ export const useLamp = (o: Lamp, p: Player) => {
     );
     return;
   }
-  p.set('rest');
-  p.dir = Math.atan2(o.y - p.y, o.x - p.x);
+  player.set('rest');
+  player.dir = Math.atan2(lamp.y - player.y, lamp.x - player.x);
   restAtLamp();
-  game.sfx('rest', o.x, o.y, o.z);
+  game.sfx('rest', lamp.x, lamp.y, lamp.z);
   game.openRest();
   return;
 };
 
-export const stepPost = (o: Post) => {
-  if (o.auto && !o.activated && game.grooves[o.auto]! > 0.55) {
-    o.activated = 1;
-    o.litAt = game.time;
-    game.sfx('kindleS', o.x, o.y, o.z, (game.stats.cuts || 1) - 1);
-    burstParticles(o.x, o.y, o.z + 1.1, 14, [0xffc35e, 0xfff2bf], {
+export const stepPost = (post: Post) => {
+  if (post.auto && !post.activated && game.grooves[post.auto]! > 0.55) {
+    post.activated = 1;
+    post.litAt = game.time;
+    game.sfx('kindleS', post.x, post.y, post.z, (game.stats.cuts || 1) - 1);
+    burstParticles(post.x, post.y, post.z + 1.1, 14, [0xffc35e, 0xfff2bf], {
       speed: 2,
       upSpeed: 2,
       life: 0.8,

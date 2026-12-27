@@ -47,7 +47,7 @@ describe('道の灯籠', () => {
   });
 
   test('敵に追われている間は、火を灯せない', () => {
-    startGame({ at: [44.3, 74.3, 0], facing: WEST });
+    startGame({ position: [44.3, 74.3, 0], facing: WEST });
     placeChasingFoe({ type: 'soldier', x: 46.6, y: 74.4, z: 0 });
     tick();
     game.player.x = 43.9;
@@ -56,7 +56,7 @@ describe('道の灯籠', () => {
   });
 
   test('火打ち石の炎は、離れた灯籠を灯す', () => {
-    const player = startGame({ at: [31.4, 65.3, 2], items: { flint: 1 } });
+    const player = startGame({ position: [31.4, 65.3, 2], items: { flint: 1 } });
     player.health = 40;
     play(140, (count) => ({ attack: count === 0, attackHeld: count < 62, aim: 0 }));
     expect(game.objectById.t2.activated).toBe(1);
@@ -68,7 +68,7 @@ describe('枯れたつた', () => {
     { name: '火打ち石の炎で燃えて、奥に隠れていた敵が出てくる', items: { flint: 1 }, burnt: true },
     { name: '火打ち石がなければ、溜め攻撃でも燃えない', items: {}, burnt: false },
   ])('$name', ({ items, burnt }) => {
-    startGame({ at: [41, 49.6, 2], items });
+    startGame({ position: [41, 49.6, 2], items });
     play(200, (count) => ({ attack: count === 0, attackHeld: count < 62, aim: NORTH }));
     const vine = game.objectById.v_yard;
     expect('span' in vine && !!vine.span.ghost).toBe(burnt);
