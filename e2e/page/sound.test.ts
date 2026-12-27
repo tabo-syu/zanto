@@ -1,6 +1,6 @@
 // 音のテスト。すべての効果音と、場所ごとの音楽を計算で描き出し、楽譜（鳴らした音の列）と大きさの移り変わりを、基準と比べる
 import { expect, inject, test } from 'vitest';
-import type { Mood, SfxOpt } from '../../src/view/audio/audio';
+import type { Mood, SfxOpt } from '../../src/view/audio/types';
 import { readTextBaseline } from '../baseline';
 import { addInPageScript, launchBrowser } from './game_page';
 

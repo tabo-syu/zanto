@@ -4,9 +4,9 @@ import { col, half, glow } from './pixels';
 import { hash } from '../../math/random';
 import { Rig, ball, PUP } from './characters';
 import { RAMPS } from './props';
-import { NK } from '../../rules/boss';
+import { NK } from '../../rules/foes/boss';
 import type { CPix, Layer } from './characters';
-import type { BirdPose } from '../../rules/boss';
+import type { BirdPose } from '../../rules/foes/boss';
 
 // ------------------------------------------------------------------ drawing
 const F = [0x0e0a1e, 0x1a1336, 0x2a2054, 0x41357c, 0x7264bc].map((h) => col(h)),

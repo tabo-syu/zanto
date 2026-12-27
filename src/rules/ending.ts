@@ -1,16 +1,19 @@
 // 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は src/view/scene/ending_picture.ts にある
-import { G } from './game';
+import { G } from './game_state';
+import { shakeScreen } from './effects';
 import { lerp, smooth, easeIO, sat } from '../math/numbers';
 import { PLACES as PL } from '../stage/places';
 import { EPILOGUE } from '../stage/memories';
+import { saveGame } from './save';
+import { countMemories } from './player/belongings';
 import type { EndState } from './types';
 import type { GreatLamp } from '../stage/types';
 
 const GL = PL.greatLamp;
 
-G.ending = () => {
+export const startEnding = () => {
   G.flags.won = 1;
-  G.save();
+  saveGame();
   G.ended = 1;
   G.lock = 1;
   G.endS = { t: 0 };
@@ -22,7 +25,7 @@ G.ending = () => {
 
 // 町の記憶をすべて見つけていれば、最後の場面を見せる
 const epilogue = (e: EndState, gl: GreatLamp, dt: number) => {
-  const all = G.memN();
+  const all = countMemories();
   if (all[0] < all[1] || e.t <= 3.4 || e.ep) return;
   const at = GL.epilogue;
   G.memo ||= { m: EPILOGUE, o: GL.front, t: 0, end: 11.4, note: 0, cam: 9 };
@@ -40,8 +43,8 @@ const epilogue = (e: EndState, gl: GreatLamp, dt: number) => {
   }
 };
 
-// G.ended の間は、G.step の代わりにこれが時間を進める
-G.stepEnding = (dt) => {
+// G.ended の間は、stepGame の代わりにこれが時間を進める
+export const stepEnding = (dt: number) => {
   const e = G.endS!;
   e.t += dt;
   if (e.t > 0.8) G.orb = null;
@@ -49,7 +52,7 @@ G.stepEnding = (dt) => {
   gl.lit = smooth(0.8, 3.2, e.t);
   if (e.t > 0.8 && !e.fl) {
     e.fl = 1;
-    G.quake(5, 1.2);
+    shakeScreen(5, 1.2);
     G.dawn = 1;
   }
   G.time += dt;
@@ -57,14 +60,14 @@ G.stepEnding = (dt) => {
 };
 
 // 一枚の絵ができた。ここから、歩いた道と記録を順に見せる
-G.endPicture = () => {
+export const finishEndingPicture = () => {
   const e = G.endS!;
   e.pic = 1;
   e.t = 5.4;
 };
 
 // 灯籠に最初の火を入れた後、塔を下から上まで見せる
-G.stepPan = (dt) => {
+export const stepTowerPan = (dt: number) => {
   if (!G.panTower) return;
   G.panT = G.panT + dt;
   const t = G.panT;
@@ -79,7 +82,7 @@ G.stepPan = (dt) => {
 };
 
 // 題名の画面の後ろで、水車や歯車だけが回る
-G.idle = (dt) => {
+export const stepTitleScene = (dt: number) => {
   G.time += dt;
   for (const o of G.objs) if (o.t === 'wheel' || o.t === 'gear') o.a = (o.a || 0) + o.w * dt;
 };

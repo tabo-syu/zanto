@@ -1,7 +1,9 @@
 // 画面の大きさに合わせた配置と、全画面
 import { cancelUnfinishedPicture } from '../view/scene/ending_picture';
-import { V } from '../view/scene/view';
-import { UI } from '../view/ui/ui';
+import { V } from '../view/scene/view_state';
+import { resizeView } from '../view/scene/setup';
+import { UI } from '../view/ui/ui_state';
+import { resizeUi } from '../view/ui/canvas';
 import { In } from '../view/input';
 import { element } from '../view/page';
 
@@ -34,13 +36,13 @@ export const layout = () => {
     bh = Math.ceil(dh / S);
   V.minTiles = bw < 420 ? 23 : 0;
   V.big = Math.min(2.02, 1500 / Math.max(bw, bh));
-  V.size(Math.round(bw * out), Math.round(bh * out), bw, bh);
+  resizeView(Math.round(bw * out), Math.round(bh * out), bw, bh);
   for (const c of [element('c'), element('u')]) {
     c.style.width = (bw * S) / d + 'px';
     c.style.height = (bh * S) / d + 'px';
   }
   const us = Math.max(S, Math.round(S * (bw > 640 ? 1.35 : 1)));
-  UI.size(Math.ceil((bw * S) / us), Math.ceil((bh * S) / us), us);
+  resizeUi(Math.ceil((bw * S) / us), Math.ceil((bh * S) / us), us);
   UI.k = us / d;
   UI.padTop = t && !port ? 26 : 0;
   In.stickR = port ? 56 : 50;

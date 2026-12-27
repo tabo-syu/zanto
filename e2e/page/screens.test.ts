@@ -114,7 +114,7 @@ describe.concurrent('画面', () => {
       G.player.sparks = 900;
       for (const item of G.items)
         if (['ember', 'mask', 'drop', 'handle'].includes(item.kind) || /^m[125]$/.test(item.id)) item.got = 1;
-      G.own();
+      Z.updateBelongings();
     });
     await game.step(20);
     await game.tap('KeyE', 60);
@@ -132,14 +132,14 @@ describe.concurrent('画面', () => {
     await screen.recordWithPicture('持ち物');
     await game.tap('ArrowRight', 20);
     await screen.record('持ち物の2つ目');
-    await game.evaluate(() => Z.UI.go('mem', 1));
+    await game.evaluate(() => Z.openScreen('mem', 1));
     await game.step(90);
     await screen.recordWithPicture('町の記憶');
     await game.tap('ArrowRight', 90);
-    await game.evaluate(() => Z.UI.go('controls'));
+    await game.evaluate(() => Z.openScreen('controls'));
     await game.step(10);
     await screen.recordWithPicture('操作の説明');
-    await game.evaluate(() => Z.UI.go('pause', 3));
+    await game.evaluate(() => Z.openScreen('pause', 3));
     await game.step(5);
     await game.tap('Enter', 10);
     for (let i = 0; i < 6; i++) {
@@ -378,7 +378,7 @@ describe.concurrent('画面', () => {
     }, corners);
     await game.place(74.5, 48.6, 18, NORTH);
     await game.step(30);
-    await game.evaluate(() => Z.G.ending());
+    await game.evaluate(() => Z.startEnding());
     await game.step(180);
     await screen.recordWithPicture('明かりが戻る');
     for (let i = 0; i < 40 && !(await game.evaluate(() => !!Z.G.endS?.pic)); i++) await game.step(20);

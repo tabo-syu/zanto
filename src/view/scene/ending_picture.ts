@@ -1,10 +1,12 @@
 // 結末の絵。ステージの全体を 1 枚に写し取り、歩いた道を重ねて見せる
-import { G } from '../../rules/game';
+import { G } from '../../rules/game_state';
 import { PLACES as PL } from '../../stage/places';
 import { easeIO, lerp, sat, smooth } from '../../math/numbers';
 import { element } from '../page';
-import { UI } from '../ui/ui';
-import { V } from './view';
+import { UI } from '../ui/ui_state';
+import { V } from './view_state';
+import { drawFrame } from './frame';
+import { finishEndingPicture } from '../../rules/ending';
 import type { Vec3, Vec4 } from '../../math/vector';
 
 /** 写し取っている途中の絵 */
@@ -32,17 +34,6 @@ export const isCapturingPicture = () => !!G.endS && G.endS.t > 4.4 && !shot?.don
 
 /** 今の画面を写し取る時に使う、ステージの範囲。k: 絵の大きさの倍率 */
 const PX = { ...PL.picture, k: 0.5 };
-// assembled at half size
-const panorama = (): Panorama => {
-  const cv = document.createElement('canvas');
-  cv.width = PX.w * 16 * PX.k;
-  cv.height = PX.h * 16 * PX.k;
-  const cx = cv.getContext('2d')!,
-    iw = Math.min(V.baseW, V.g.maxW) - 40,
-    ih = Math.min(V.baseH, V.g.maxH) - 40;
-  cx.imageSmoothingEnabled = true;
-  return { cv, cx, n: 0, nx: Math.ceil((PX.w * 16) / iw), ny: Math.ceil((PX.h * 16) / ih), iw, ih, done: false };
-};
 const capture = (e: Panorama) => {
   // a few tiles per frame
   const i = e.n++,
@@ -58,7 +49,7 @@ const capture = (e: Panorama) => {
 
   V.override = { x: X / 16, s: Y / 16, zoom: 1 };
   V.still = V.flat = 1;
-  V.frame(0, 1);
+  drawFrame(0, 1);
   V.still = V.flat = 0;
   const k = V.canvas.width / V.vw;
   e.cx.drawImage(
@@ -75,7 +66,7 @@ const capture = (e: Panorama) => {
 };
 // できた絵のふちをぼかす
 const fadeEdges = (e: Panorama) => {
-  G.endPicture();
+  finishEndingPicture();
   const q = e.cx,
     W0 = e.cv.width,
     H0 = e.cv.height,
@@ -217,12 +208,20 @@ export const drawEnding = () => {
     if (!shot) {
       const q = element('pic'),
         qx = q.getContext('2d')!;
-      V.frame(0, 1);
+      drawFrame(0, 1);
       qx.imageSmoothingEnabled = false;
       qx.drawImage(V.canvas, 0, 0, q.width, q.height);
       q.style.opacity = '1';
       q.style.display = 'block';
-      shot = panorama();
+      // assembled at half size
+      const cv = document.createElement('canvas');
+      cv.width = PX.w * 16 * PX.k;
+      cv.height = PX.h * 16 * PX.k;
+      const cx = cv.getContext('2d')!,
+        iw = Math.min(V.baseW, V.g.maxW) - 40,
+        ih = Math.min(V.baseH, V.g.maxH) - 40;
+      cx.imageSmoothingEnabled = true;
+      shot = { cv, cx, n: 0, nx: Math.ceil((PX.w * 16) / iw), ny: Math.ceil((PX.h * 16) / ih), iw, ih, done: false };
     }
     for (let i = 0; i < 2 && !shot.done; i++) capture(shot);
     return true;

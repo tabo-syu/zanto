@@ -171,7 +171,7 @@ export class Gfx {
   declare sh: number;
   declare rt?: WebGLTexture[];
   declare fb?: WebGLFramebuffer[];
-  /** 絵の場所。view.ts が入れる */
+  /** 絵の場所。src/view/scene/setup.ts が入れる */
   declare parts: Atlas;
   // setAtlas と setLevel が作る
   declare atlas: WebGLTexture;

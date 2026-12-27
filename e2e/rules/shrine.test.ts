@@ -1,13 +1,21 @@
-import { expect, test } from 'vitest';
-import { G, makeLevel } from '../../src/rules';
+import { expect, test, vi } from 'vitest';
+import type * as Foes from '../../src/rules/foes/foes';
+import { G, makeLevel, setUpGame } from '../../src/rules';
 import { NORTH, saveAndLoad, SOUTH } from '../../src/rules/testing';
 import { expectSameHistory, said, seconds, tick } from './session';
 import { climb, interact, wait, walk, walkTo } from './walker';
 
+// 続きから始めても、敵を出さない
+const foesSpawn = vi.hoisted(() => ({ enabled: true }));
+vi.mock('../../src/rules/foes/foes', async (importOriginal) => {
+  const original = await importOriginal<typeof Foes>();
+  return { ...original, spawnFoes: (first?: number) => foesSpawn.enabled && original.spawnFoes(first) };
+});
+
 test('滝の裏の足場から祠へ登り、中からかんぬきを外して広場へ出られる', () => {
-  G.init(makeLevel());
+  setUpGame(makeLevel());
   G.foes = [];
-  G.spawnFoes = () => {};
+  foesSpawn.enabled = false;
   G.god = 1;
   G.lampLit = 1;
   const { player } = G;

@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { G, makeLevel } from '../../src/rules';
+import { G, makeLevel, setUpGame } from '../../src/rules';
 import { NORTH, SOUTH } from '../../src/rules/testing';
 import { expectSameHistory, play, tick } from './session';
 
 test('広場の下のくぼみには、上からきのこで跳ねて入り、回避で出られる。下からは入れない', () => {
-  G.init(makeLevel());
+  setUpGame(makeLevel());
   G.foes = [];
   G.lampLit = 1;
   const { player } = G;

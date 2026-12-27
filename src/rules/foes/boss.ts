@@ -1,9 +1,14 @@
 // 火喰鳥 — the cassowary that swallowed the great lamp. Feet are planted with IK, the neck is a chain that chases a target.
-import { angDiff, clamp, lerp, easeOut, TAU, easeIn, smooth } from '../math/numbers';
-import { G, rnd } from './game';
-import { PLACES as PL } from '../stage/places';
-import type { Boss, Foot, FoeHit, BossMove, BossState, FoeState } from './types';
-import type { Vec3, XYZ } from '../math/vector';
+import { angDiff, clamp, lerp, easeOut, TAU, easeIn, smooth } from '../../math/numbers';
+import { G, rnd } from '../game_state';
+import { shakeScreen, addRing, addEffect, burstParticles, freezeTime } from '../effects';
+import { PLACES as PL } from '../../stage/places';
+import { playSequence, runAfter } from '../sequence';
+import { saveGame } from '../save';
+import { setPathBlocked } from '../objects/walls';
+import type { Boss, Foot, BossMove, BossState, FoeState } from '../types';
+import type { Vec3 } from '../../math/vector';
+import type { Foe } from './foe';
 
 const AR = PL.arena;
 const CX = PL.greatLamp.x,
@@ -29,7 +34,7 @@ export interface BirdPose {
   leg: number;
 }
 
-G.initBoss = (foe) => {
+export const setUpBoss = (foe: Foe) => {
   const f = foe as Boss;
   f.st = 'perch';
   const foot = (i: number): Foot => ({
@@ -61,12 +66,27 @@ G.initBoss = (foe) => {
   f.once = 1;
   f.bump = 0;
   f.bossStep = (dt) => step(f, dt);
-  f.onHurt = (o) => onHurt(f, o);
-  f.soft = (q) => softHead(f, q);
+  f.onHurt = (o) => {
+    f.belly = Math.min(1.6, f.belly + 0.25);
+    f.lean = Math.min(1, f.lean + 0.15);
+    if (o.plunge && f.st !== 'stag') {
+      f.set('stag');
+      f.stunL = 1.3;
+    }
+  };
+  // its head: within reach after a peck, after a landing, and while it is dazed
+  f.soft = (q) => {
+    const h = f.neck[NK - 1];
+    return h.z - FL < 1.7 &&
+      f.jump < 0.5 &&
+      Math.hypot(h.x - q.x, h.y - q.y) - 0.5 < Math.hypot(f.x - q.x, f.y - q.y) - f.r
+      ? { x: h.x, y: h.y, z: FL + 0.4, r: 0.5 }
+      : null;
+  };
   f.pose = () => pose(f);
   G.boss = f;
 };
-G.startBoss = () => {
+export const startBossFight = () => {
   const f = G.foes.find((q): q is Boss => q.type === 'boss');
   if (!f) return;
   G.player.mask = 0;
@@ -84,14 +104,14 @@ G.startBoss = () => {
   }
   G.camTo = AR.intro;
   G.sfx('bossIntro', f.x, f.y, f.z);
-  G.play(
+  playSequence(
     3.1,
     (t) => {
       if (t > 1.1 && !f.scr) {
         f.scr = 1;
         G.sfx('bossScream', f.x, f.y, f.z);
-        G.quake(6, 0.9);
-        G.ring(f.x, f.y, f.z + 2.8, 7, 0xffc35e, 0.6, 3);
+        shakeScreen(6, 0.9);
+        addRing(f.x, f.y, f.z + 2.8, 7, 0xffc35e, 0.6, 3);
         G.show('boss');
       }
     },
@@ -105,23 +125,6 @@ G.startBoss = () => {
   );
 };
 
-const onHurt = (f: Boss, o: FoeHit) => {
-  f.belly = Math.min(1.6, f.belly + 0.25);
-  f.lean = Math.min(1, f.lean + 0.15);
-  if (o.plunge && f.st !== 'stag') {
-    f.set('stag');
-    f.stunL = 1.3;
-  }
-};
-// its head: within reach after a peck, after a landing, and while it is dazed
-const softHead = (f: Boss, q: XYZ) => {
-  const h = f.neck[NK - 1];
-  return h.z - FL < 1.7 &&
-    f.jump < 0.5 &&
-    Math.hypot(h.x - q.x, h.y - q.y) - 0.5 < Math.hypot(f.x - q.x, f.y - q.y) - f.r
-    ? { x: h.x, y: h.y, z: FL + 0.4, r: 0.5 }
-    : null;
-};
 const lineHit = (f: Boss, len: number, w: number, dmg: number, push: number, edge?: number) => {
   const p = G.player,
     c = Math.cos(f.dir),
@@ -235,7 +238,7 @@ const glint = (f: Boss) => {
   if (!f.gl) {
     f.gl = 1;
     G.sfx('glint', f.x, f.y, f.z);
-    G.addFx({ k: 'glint', src: f, life: 0.18, up: 3.3 });
+    addEffect({ k: 'glint', src: f, life: 0.18, up: 3.3 });
   }
 };
 
@@ -357,12 +360,19 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
       if (!f.pk) {
         f.pk = 1;
         G.sfx('peck', f.x, f.y, f.z);
-        G.quake(3, 0.2);
-        G.burst(f.x + Math.cos(f.dir) * L, f.y + Math.sin(f.dir) * L, f.z + 0.1, 12, [0x8c87a4, 0xffc35e, 0xffffff], {
-          sp: 5,
-          up: 4,
-          life: 0.4,
-        });
+        shakeScreen(3, 0.2);
+        burstParticles(
+          f.x + Math.cos(f.dir) * L,
+          f.y + Math.sin(f.dir) * L,
+          f.z + 0.1,
+          12,
+          [0x8c87a4, 0xffc35e, 0xffffff],
+          {
+            sp: 5,
+            up: 4,
+            life: 0.4,
+          },
+        );
       }
     } else if (f.t < W + H + R) {
       f.head = [f.x + Math.cos(f.dir) * L * 0.96, f.y + Math.sin(f.dir) * L * 0.96, f.z + 0.45];
@@ -401,8 +411,8 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
       if (!f.pk) {
         f.pk = 1;
         G.sfx('golemSwing', f.x, f.y, f.z);
-        G.quake(4, 0.2);
-        G.addFx({ k: 'eslash', src: f, dir: f.dir, r: 3.6, half: 0.9, life: 0.2, sgn: 1 });
+        shakeScreen(4, 0.2);
+        addEffect({ k: 'eslash', src: f, dir: f.dir, r: 3.6, half: 0.9, life: 0.2, sgn: 1 });
       }
       if (!f.hitDone && arcHit(f, 3.0, 0.9, 32, 13, 1)) f.hitDone = 1;
     } else if (f.t < W + H + R) {
@@ -436,8 +446,8 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
       if (!f.pk) {
         f.pk = 1;
         G.sfx('golemSwing', f.x, f.y, f.z);
-        G.quake(4, 0.3);
-        G.addFx({ k: 'eslash', src: f, dir: f.dir, r: 3.2, half: 3.1, life: 0.28, sgn: 1 });
+        shakeScreen(4, 0.3);
+        addEffect({ k: 'eslash', src: f, dir: f.dir, r: 3.2, half: 3.1, life: 0.28, sgn: 1 });
       }
       if (!f.hitDone && d < 3.1 + p.r && p.hurt(26, a, { push: 13, edge: 1, by: f })) f.hitDone = 1;
     } else if (f.t > W + H + R) {
@@ -464,8 +474,8 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
       if (!f.up) {
         f.up = 1;
         G.sfx('leap', f.x, f.y, f.z);
-        G.quake(4, 0.25);
-        G.burst(f.x, f.y, FL, 20, [0x8c87a4, 0x6b6686], { sp: 6, up: 2, life: 0.6 });
+        shakeScreen(4, 0.25);
+        burstParticles(f.x, f.y, FL, 20, [0x8c87a4, 0x6b6686], { sp: 6, up: 2, life: 0.6 });
         f.sx = f.x;
         f.sy = f.y;
       }
@@ -490,7 +500,7 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
         f.pk = 1;
         f.jump = 0;
         G.sfx('slam', f.x, f.y, FL);
-        G.quake(9, 0.5);
+        shakeScreen(9, 0.5);
         G.vib(60);
         for (const q of f.feet) {
           q.x = f.x;
@@ -499,7 +509,7 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
         }
         if (d < 2.3 + p.r && Math.abs(p.z - FL) < 1.5) p.hurt(40, a, { push: 13, edge: 1, by: f });
         G.waves.push({ x: f.x, y: f.y, z: FL, r: 1.2, v: 7.2, max: 9.5, dmg: 20 });
-        G.burst(f.x, f.y, FL, 34, [0x8c87a4, 0x6b6686, 0xffc35e], { sp: 9, up: 5, life: 0.7, size: 2 });
+        burstParticles(f.x, f.y, FL, 34, [0x8c87a4, 0x6b6686, 0xffc35e], { sp: 9, up: 5, life: 0.7, size: 2 });
         if (f.ph2)
           for (let i = 0; i < 5; i++) {
             const q = (i / 5) * TAU + rnd();
@@ -544,7 +554,7 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
       f.vy = -Math.sin(f.dir) * 1.1;
       if (G.frame % 9 === 0) {
         G.sfx('scrape', f.x, f.y, f.z);
-        G.burst(f.x - Math.cos(f.dir), f.y - Math.sin(f.dir), f.z, 5, 0x8c87a4, {
+        burstParticles(f.x - Math.cos(f.dir), f.y - Math.sin(f.dir), f.z, 5, 0x8c87a4, {
           sp: 4,
           up: 2,
           dir: f.dir + Math.PI,
@@ -558,7 +568,7 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
       f.vy = Math.sin(f.dir) * v;
       f.run = 1;
       f.head = [f.x + Math.cos(f.dir) * 2.4, f.y + Math.sin(f.dir) * 2.4, f.z + 1.4];
-      if (G.frame % 3 === 0) G.burst(f.x, f.y, f.z, 3, 0x8c87a4, { sp: 3, up: 2, life: 0.4 });
+      if (G.frame % 3 === 0) burstParticles(f.x, f.y, f.z, 3, 0x8c87a4, { sp: 3, up: 2, life: 0.4 });
       if (f.ph2 && G.frame % 6 === 0) G.fires.push({ x: f.x, y: f.y, z: FL, r: 0.75, t: 0, life: 2.8 });
       if (!f.hitDone && d < 1.7 && p.hurt(34, a, { push: 14, edge: 1, by: f })) f.hitDone = 1;
     }
@@ -724,7 +734,7 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
         });
         G.sfx('flame', hx, hy, f.z);
         G.sfx('throw', hx, hy, f.z);
-        G.burst(hx, hy, f.z + 5, 8, [0xffc35e, 0xec8a32, 0xfff2bf], { sp: 4, up: 4, life: 0.5, em: 1 });
+        burstParticles(hx, hy, f.z + 5, 8, [0xffc35e, 0xec8a32, 0xfff2bf], { sp: 4, up: 4, life: 0.5, em: 1 });
         f.sub++;
       }
     } else if (f.t > W + N * g + 0.7) {
@@ -761,11 +771,17 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
     f.belly = 1.6;
     f.wing = 1;
     if (G.frame % 2 === 0)
-      G.burst(f.x, f.y, f.z + 2, 3, [0xffc35e, 0xec8a32, 0xfff2bf], { sp: 6, up: 6, life: 0.8, em: 1, g: -0.05 });
+      burstParticles(f.x, f.y, f.z + 2, 3, [0xffc35e, 0xec8a32, 0xfff2bf], {
+        sp: 6,
+        up: 6,
+        life: 0.8,
+        em: 1,
+        g: -0.05,
+      });
     if (f.t > 1.3 && !f.rg) {
       f.rg = 1;
       G.waves.push({ x: f.x, y: f.y, z: FL, r: 1, v: 7, max: 8, dmg: 16 });
-      G.quake(6, 0.4);
+      shakeScreen(6, 0.4);
       G.sfx('slam', f.x, f.y, FL);
     }
     if (f.t > 1.9) {
@@ -780,7 +796,7 @@ const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> =
     if (f.lampStun) f.belly = 1.5 + Math.sin(f.t * 9) * 0.15;
     f.head = [f.x + Math.cos(f.dir) * 2.3 + Math.sin(f.t * 6) * 0.2, f.y + Math.sin(f.dir) * 2.3, f.z + 0.7];
     if (G.frame % 10 === 0)
-      G.addFx({
+      addEffect({
         k: 'star',
         x: f.x + Math.cos(f.dir) * 1.8 + rnd(1) - 0.5,
         y: f.y + Math.sin(f.dir) * 1.8,
@@ -802,13 +818,20 @@ const crash = (f: Boss) => {
   f.run = 0;
   const lamp = Math.hypot(f.x - CX, f.y - CY) < 3.6;
   G.sfx(lamp ? 'bell' : 'slam', f.x, f.y, f.z);
-  G.quake(lamp ? 11 : 6, 0.6);
-  G.burst(f.x + Math.cos(f.dir) * 1.2, f.y + Math.sin(f.dir) * 1.2, f.z + 1, 30, [0x8c87a4, 0xffffff, 0xffc35e], {
-    sp: 8,
-    up: 5,
-    life: 0.7,
-    size: 2,
-  });
+  shakeScreen(lamp ? 11 : 6, 0.6);
+  burstParticles(
+    f.x + Math.cos(f.dir) * 1.2,
+    f.y + Math.sin(f.dir) * 1.2,
+    f.z + 1,
+    30,
+    [0x8c87a4, 0xffffff, 0xffc35e],
+    {
+      sp: 8,
+      up: 5,
+      life: 0.7,
+      size: 2,
+    },
+  );
   f.set('stag');
   if (lamp) f.bump++;
   f.stunL = lamp ? [3.4, 2.7, 1.8][Math.min(2, f.bump - 1)] : 0.9;
@@ -817,7 +840,7 @@ const crash = (f: Boss) => {
   if (lamp) {
     f.x -= Math.cos(f.dir) * 0.8;
     f.y -= Math.sin(f.dir) * 0.8;
-    G.freeze(0.12);
+    freezeTime(0.12);
     G.stats.bait = (G.stats.bait || 0) + 1;
   }
 };
@@ -882,7 +905,7 @@ const step = (f: Boss, dt: number) => {
     f.next = 'breath';
     go(f, 'rage');
     G.sfx('bossScream', f.x, f.y, f.z);
-    G.quake(8, 1);
+    shakeScreen(8, 1);
     f.free();
   }
   STATES[f.st]?.(f, { d, a, sp }, dt);
@@ -931,8 +954,8 @@ const legs = (f: Boss, dt: number) => {
       q.z = FL + Math.sin(u * Math.PI) * 0.7;
       if (q.t >= 1) {
         G.sfx('stomp', q.x, q.y, FL);
-        G.quake(v > 8 ? 2.4 : 1.1, 0.1);
-        G.burst(q.x, q.y, FL, 4, 0x8c87a4, { sp: 2, up: 1, life: 0.3 });
+        shakeScreen(v > 8 ? 2.4 : 1.1, 0.1);
+        burstParticles(q.x, q.y, FL, 4, 0x8c87a4, { sp: 2, up: 1, life: 0.3 });
       }
     } else q.z = FL;
   });
@@ -995,8 +1018,7 @@ const pose = (f: Boss): BirdPose => {
 };
 
 // shock rings that must be dashed through
-G.waves = [];
-G.stepWaves = (dt) => {
+export const stepBossFight = (dt: number) => {
   const p = G.player;
   for (const w of G.waves) {
     w.r += w.v * dt;
@@ -1011,39 +1033,41 @@ G.stepWaves = (dt) => {
     }
   }
   G.waves = G.waves.filter((w) => w.r < w.max);
-};
-const st0 = G.stepFoes;
-G.stepFoes = (dt) => {
-  st0(dt);
-  G.stepWaves(dt);
   const b = G.boss;
   if (b && b.dead && !G.flags.bossDead && b.deadT > 0.02) bossDown(b);
 };
 const bossDown = (b: Boss) => {
-  G.flag('bossDead');
+  G.flags.bossDead = 1;
   G.bossOn = 0;
   G.waves = [];
   G.fires = [];
   G.shots = [];
-  G.freeze(0.35);
+  freezeTime(0.35);
   G.slow = 2.2;
-  G.quake(12, 1.2);
+  shakeScreen(12, 1.2);
   G.sfx('bossDie', b.x, b.y, b.z);
   G.show('bossWin');
   G.orb = { x: b.x, y: b.y, z: b.z + 2 };
   G.ob.fog.sp.ghost = 1;
-  G.navBlock(G.ob.fog, 0);
+  setPathBlocked(G.ob.fog, 0);
   for (let i = 0; i < 5; i++)
-    G.after(0.25 + i * 0.28, () => {
-      G.burst(b.x + rnd(2) - 1, b.y + rnd(2) - 1, FL + 1 + rnd(1.5), 26, [0x2a2150, 0x3f3474, 0xffc35e, 0xfff2bf], {
-        sp: 7,
-        up: 7,
-        life: 1.4,
-        size: 2,
-        sway: 6,
-        g: 0.3,
-      });
-      G.quake(5, 0.3);
+    runAfter(0.25 + i * 0.28, () => {
+      burstParticles(
+        b.x + rnd(2) - 1,
+        b.y + rnd(2) - 1,
+        FL + 1 + rnd(1.5),
+        26,
+        [0x2a2150, 0x3f3474, 0xffc35e, 0xfff2bf],
+        {
+          sp: 7,
+          up: 7,
+          life: 1.4,
+          size: 2,
+          sway: 6,
+          g: 0.3,
+        },
+      );
+      shakeScreen(5, 0.3);
     });
-  G.save();
+  saveGame();
 };

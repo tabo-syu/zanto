@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { G } from '../../src/rules';
+import { G, levelUp } from '../../src/rules';
 import { NORTH, SOUTH } from '../../src/rules/testing';
 import { startJourney, travel } from './journey';
 import { expectSameHistory, tick } from './session';
@@ -9,9 +9,9 @@ test('少し強くなった主人公が、灯籠の墓地の敵と戦いなが�
   startJourney({ skill: 0.7, seed: 3 });
   const { player } = G;
   G.lampLit = 1;
-  G.levelUp('hp');
-  G.levelUp('at');
-  G.levelUp('hp');
+  levelUp('hp');
+  levelUp('at');
+  levelUp('hp');
   player.hp = player.hpMax;
   travel([
     {

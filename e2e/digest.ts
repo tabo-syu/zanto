@@ -1,6 +1,6 @@
 // ゲームの状態を短い値にまとめて、基準と比べられるようにする。Node.js とページの中の両方で動く。
 // 名前を変えるリファクタリングでは、この値は変わらない（項目の名前ではなく、値だけを並べる）
-import type { Foe } from '../src/rules/foes';
+import type { Foe } from '../src/rules/foes/foe';
 import type { Boss, Game } from '../src/rules/types';
 import type { Obj } from '../src/stage/types';
 

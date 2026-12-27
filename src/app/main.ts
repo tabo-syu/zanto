@@ -1,11 +1,22 @@
 // 起動と、毎フレームの進行。ルール、描画、画面の表示、音、入力をつなぐ
-import { G, DT } from '../rules/game';
+import { G } from '../rules/game_state';
+import { DT, stepGame, setUpGame } from '../rules/game';
 import { drawEnding, discardPicture, isCapturingPicture } from '../view/scene/ending_picture';
-import { V } from '../view/scene/view';
-import { UI } from '../view/ui/ui';
+import { V, rememberPositions } from '../view/scene/view_state';
+import { showLevel, setUpViewInSteps, setUpView } from '../view/scene/setup';
+import { drawFrame } from '../view/scene/frame';
+import { moveTitleCamera, toScreen } from '../view/scene/camera';
+import { addParticle, stepParticles } from '../view/scene/particles';
+import { UI } from '../view/ui/ui_state';
+import { clearNotices, showMessage, showGain, showNotice } from '../view/ui/notices';
+import { openScreen, tapUi } from '../view/ui/menu';
+import { navigateMenu } from '../view/ui/navigation';
+import { drawUi } from '../view/ui/ui';
+import { setUpUi } from '../view/ui/canvas';
+import { openFoundItem } from '../view/ui/belongings';
+import { openRest } from '../view/ui/menus';
 import { In } from '../view/input';
 import { sat } from '../math/numbers';
-import { PLACES as PL } from '../stage/places';
 import { memOf } from '../stage/memories';
 import { makeLevel } from '../stage/level';
 import { Audio } from '../view/audio/audio';
@@ -13,8 +24,12 @@ import { playSoundAt, updateMusic } from '../view/audio/game_sound';
 import { element } from '../view/page';
 import { fitScreen, layout, touchLike, turned } from './screen';
 import { OPTIONS_KEY, SAVE_KEY, store } from './storage';
+import { stepEnding, stepTowerPan, stepTitleScene } from '../rules/ending';
+import { saveGame, nextLoopSave } from '../rules/save';
+import { updateRegion } from '../rules/exploration';
+import { respawn } from '../rules/player/death';
 import type { Presses } from '../view/input';
-import type { Options } from '../view/ui/ui';
+import type { Options } from '../view/ui/ui_state';
 import type { Input, Save } from '../rules/types';
 
 /** このページを載せている側が、新しい版に入れ替える時に渡すもの */
@@ -69,14 +84,14 @@ In.any = () => {
 // ------------------------------------------------------------------ states
 let shown: number | null = null; // いま見えている世界の、記録の時刻
 export const world = (save: Save | null) => {
-  UI.clearNotes();
+  clearNotices();
   warped = 0;
   discardPicture();
   V.fade = 0;
   V.white = 0;
   element('pic').style.display = 'none';
-  G.init(makeLevel(), save);
-  V.level();
+  setUpGame(makeLevel(), save);
+  showLevel();
   shown = save?.t ?? null;
   V.first = 0;
   V.jump = 1;
@@ -91,7 +106,7 @@ const fresh = () => {
   }
 };
 const keep = () => {
-  if (booted && !stale && UI.mode !== 'title' && G.player && !G.dead && !G.ended) G.save();
+  if (booted && !stale && UI.mode !== 'title' && G.player && !G.dead && !G.ended) saveGame();
 };
 UI.toTitle = () => {
   if (UI.mode === 'pause') keep();
@@ -106,7 +121,7 @@ UI.toTitle = () => {
     UI.hasSave = false;
     world(null);
   }
-  UI.go('title');
+  openScreen('title');
   UI.confirm = 0;
   V.fade = 1;
   UI.fade = 0;
@@ -120,7 +135,7 @@ UI.newGame = () => {
 UI.loop = () => {
   const old = store.get<Save>(SAVE_KEY);
   if (!old) return;
-  const s = G.nextLoop(old);
+  const s = nextLoopSave(old);
   s.t = Date.now();
   store.set(SAVE_KEY, s);
   world(s);
@@ -132,44 +147,28 @@ UI.cont = () => {
   start();
 };
 const land = () => {
-  G.settle();
+  updateRegion();
   V.jump = 1;
   V.snap = 1;
 };
 export const start = () => {
-  UI.go('play');
+  openScreen('play');
   V.fade = 1;
   UI.fade = 0;
   V.first = 0;
   land();
   In.press = {};
 };
-const PATH = PL.titlePath;
-const cat = (a: number, b: number, c: number, d: number, t: number) =>
-  0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-const titleCam = () => {
-  const n = PATH.length,
-    q = UI.t / 9 + 1.6,
-    i = Math.floor(q),
-    t = q - i,
-    P = (k: number) => PATH[(((i + k) % n) + n) % n];
-  V.override = {
-    x: cat(P(-1)[0], P(0)[0], P(1)[0], P(2)[0], t),
-    s: cat(P(-1)[1], P(0)[1], P(1)[1], P(2)[1], t),
-    zoom: Math.min(1.25, V.g.maxW / V.baseW),
-  };
-};
-
 // ------------------------------------------------------------------ loop
 const play = (skip: boolean, dt: number) => {
   if (G.ended) {
-    G.stepEnding(dt);
+    stepEnding(dt);
     skip = drawEnding();
   } else {
     acc = Math.min(acc + dt, 0.09);
     while (acc >= DT) {
-      V.prev();
-      G.step({ ...(UI.mode === 'play' ? In.sample() : I0), view: V.view }, DT);
+      rememberPositions();
+      stepGame({ ...(UI.mode === 'play' ? In.sample() : I0), view: V.view }, DT);
       acc -= DT;
     }
   }
@@ -178,11 +177,11 @@ const play = (skip: boolean, dt: number) => {
     land();
     UI.fade = 0.3;
   } // the doll fetched you back from the depths
-  G.stepPan(dt);
+  stepTowerPan(dt);
   if (G.dead && G.dead.t > 3.1) {
     V.fade = sat((G.dead.t - 3.1) * 2.4);
     if (G.dead.t > 3.7) {
-      G.respawn();
+      respawn();
       land();
       UI.fade = 0;
     }
@@ -194,10 +193,10 @@ const menuInput = (ui: Presses) => {
   const m = UI.mode;
   if (m !== 'play' || G.ended) {
     if (ui.pause && !G.ended && m !== 'title') UI.back();
-    else UI.nav(ui);
+    else navigateMenu(ui);
     In.press = {};
   } else if (ui.pause && !G.dead && !G.ended && !G.seq) {
-    UI.go('pause');
+    openScreen('pause');
     G.sfx('pause');
   }
 };
@@ -273,20 +272,20 @@ const frame = (now: number) => {
   if (UI.mode === 'play' || UI.mode === 'rest') {
     skip = play(skip, dt);
   } else if (UI.mode === 'title') {
-    G.idle(dt);
-    titleCam();
+    stepTitleScene(dt);
+    moveTitleCamera(UI.t);
   }
   if (UI.mode !== 'title' && !isCapturingPicture()) V.override = null;
   if (!skip)
     try {
-      V.frame(dt, UI.mode === 'play' ? acc / DT : 1);
+      drawFrame(dt, UI.mode === 'play' ? acc / DT : 1);
     } catch (err) {
       if (!failed) {
         failed = true;
         console.error(err);
       }
     }
-  UI.draw(dt);
+  drawUi(dt);
   updateMusic(dt);
   updateButtons();
   watchSpeed(now, dt);
@@ -300,9 +299,9 @@ const load = async () => {
         new Promise((r) => setTimeout(r, 4000)),
       ]);
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
-    await V.initSoft(element('c'), breathe);
+    await setUpViewInSteps(element('c'), breathe);
     await breathe();
-    UI.init(element('u'));
+    setUpUi(element('u'));
     UI.opt.lum = touchLike() ? 1 : 0;
     UI.opt.full = Math.min(screen.width, screen.height) < 600 ? 1 : 0; // タブレットではバーが邪魔にならない
     Object.assign(UI.opt, store.get<Options & { t?: number }>(OPTIONS_KEY));
@@ -330,7 +329,7 @@ const load = async () => {
     if (touchLike()) In.dev = 'touch';
     In.aimFn = (cx, cy) => {
       const r = element('c').getBoundingClientRect(),
-        [u, v] = V.toScreen(G.player.x, G.player.y, G.player.z + 0.6);
+        [u, v] = toScreen(G.player.x, G.player.y, G.player.z + 0.6);
       return Math.atan2(cy - r.top - v * r.height, cx - r.left - u * r.width);
     };
     addEventListener('focus', () => {
@@ -340,7 +339,7 @@ const load = async () => {
       if (UI.mode === 'pause' && performance.now() < UI.deaf) return true;
       /* the click that brings the page back is not a choice */ const r = element('u').getBoundingClientRect();
       return UI.mode !== 'play' || G.ended
-        ? UI.tap((cx - r.left) / UI.k, (cy - r.top) / UI.k) || UI.mode !== 'play'
+        ? tapUi((cx - r.left) / UI.k, (cy - r.top) / UI.k) || UI.mode !== 'play'
         : false;
     };
     element('stage').addEventListener('pointerdown', (e) => {
@@ -349,18 +348,18 @@ const load = async () => {
       In.any?.();
       In.dev = 'touch';
       const r = element('u').getBoundingClientRect();
-      UI.tap((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
+      tapUi((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
     });
     element('pad').addEventListener('pointerdown', (e) => {
       if (UI.mode !== 'play' || G.ended) {
         const r = element('u').getBoundingClientRect();
-        UI.tap((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
+        tapUi((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
       }
     });
     layout();
     let rt: ReturnType<typeof setTimeout> | undefined;
     const halt = () => {
-      if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) UI.go('pause');
+      if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) openScreen('pause');
     };
     let tall = innerHeight > innerWidth;
     addEventListener('resize', () => {
@@ -379,7 +378,7 @@ const load = async () => {
       if (document.hidden) {
         keep();
         Audio.suspend();
-        if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) UI.go('pause');
+        if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) openScreen('pause');
       } else {
         fresh();
         if (In.woke) Audio.resume();
@@ -387,14 +386,14 @@ const load = async () => {
     });
     element('c').addEventListener('webglcontextrestored', () => {
       try {
-        V.init(element('c'));
+        setUpView(element('c'));
         V.built = 0;
-        V.level();
+        showLevel();
         layout();
         element('err').style.display = 'none';
         booted = true;
         last = performance.now();
-        if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) UI.go('pause');
+        if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) openScreen('pause');
       } catch {
         location.reload();
       }
@@ -422,7 +421,7 @@ const load = async () => {
           store.set(SAVE_KEY, d.save);
           if (d.on) {
             UI.cont();
-            UI.go('pause');
+            openScreen('pause');
           } else UI.toTitle();
         };
         if (h.ready) h.ready(back);
@@ -442,20 +441,20 @@ const load = async () => {
     element('err').style.display = 'flex';
   }
 };
-// ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は game.ts）。
+// ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は src/rules/game_state.ts）。
 // 音のテストは起動せずに中身だけを使うので、読み込んだだけではつながない（つなぐと、遊んだ記録を書き換えてしまう）
 const connect = () => {
   G.sfx = playSoundAt;
-  G.say = UI.say;
-  G.pop = UI.pop;
-  G.found = UI.found;
-  G.openRest = UI.openRest;
-  G.part = V.part;
-  G.stepParts = V.stepParts;
+  G.say = showMessage;
+  G.pop = showGain;
+  G.found = openFoundItem;
+  G.openRest = openRest;
+  G.part = addParticle;
+  G.stepParts = stepParticles;
   G.memOf = memOf;
   G.show = (what, o) => {
     if (what === 'warp') warped = 1;
-    else UI.show(what, o);
+    else showNotice(what, o);
   };
   G.vib = (ms) => {
     if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);

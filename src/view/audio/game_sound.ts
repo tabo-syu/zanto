@@ -1,7 +1,7 @@
 // 遊びの状態を、音に伝える
-import { G } from '../../rules/game';
+import { G } from '../../rules/game_state';
 import { clamp, sat } from '../../math/numbers';
-import { UI } from '../ui/ui';
+import { UI } from '../ui/ui_state';
 import { Audio } from './audio';
 
 const near = new Set(['ratchet', 'fstep', 'stomp', 'roll', 'step']);

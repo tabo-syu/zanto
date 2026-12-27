@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { DT, FA, G } from '.';
-import { NORTH, placeChasingFoe, play, startGame, tick, WEST } from './testing';
+import { DT, FOE_ATTACKS, G } from '..';
+import { NORTH, placeChasingFoe, play, startGame, tick, WEST } from '../testing';
 
 describe('構え', () => {
-  const attacks: { type: keyof typeof FA; attack: number; windupScale: number }[] = [
+  const attacks: { type: keyof typeof FOE_ATTACKS; attack: number; windupScale: number }[] = [
     { type: 'soldier', attack: 0, windupScale: 1 },
     { type: 'soldier', attack: 0, windupScale: 1.65 },
     { type: 'soldier', attack: 1, windupScale: 1 },
@@ -22,7 +22,7 @@ describe('構え', () => {
         foe.rise = 1;
       }
       foe.windK = windupScale;
-      foe.begin(FA[type][attack]);
+      foe.begin(FOE_ATTACKS[type][attack]);
       player.inv = 99;
       let glintTime: number | null = null;
       for (let ticks = 0; foe.st === 'wind' && ticks < 200; ticks++) {
@@ -61,7 +61,7 @@ describe('構え', () => {
       const soldier = placeChasingFoe({ type: 'soldier', x: 72, y: 75, z: 0, dir: WEST });
       soldier.hp = soldier.hpMax = 999;
       soldier.windK = windupScale;
-      soldier.begin(FA.soldier[0]);
+      soldier.begin(FOE_ATTACKS.soldier[0]);
       soldier.t = ticks * DT;
       soldier.hurt(20, 0, { kind: 'atk', push: 6 });
       if (soldier.st === 'stun') lastStopped = ticks * DT;

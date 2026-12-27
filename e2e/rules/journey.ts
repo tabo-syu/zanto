@@ -1,5 +1,5 @@
 // 敵と戦いながら、広場の灯籠から塔の昇降機が動くまでを遊ぶ。倒れたら、灯籠からやり直す
-import { G, makeLevel, RNG } from '../../src/rules';
+import { G, makeLevel, RNG, setUpGame, levelUpCost, levelUp, restAtLamp, respawn } from '../../src/rules';
 import { EAST, NORTH, SOUTH, WEST } from '../../src/rules/testing';
 import { Fighter } from './fighter';
 import { play, tick } from './session';
@@ -27,7 +27,7 @@ export interface Leg {
 
 export const startJourney = ({ skill, seed }: { skill: number; seed: number }) => {
   G.rng = new RNG(seed);
-  G.init(makeLevel());
+  setUpGame(makeLevel());
   G.god = 0;
   fightWith(new Fighter(skill, seed + 1000));
 };
@@ -36,8 +36,8 @@ export const startJourney = ({ skill, seed }: { skill: number; seed: number }) =
 const rest = () => {
   goTo(74.5, 67.9, 0);
   const { player } = G;
-  while (player.sparks >= G.cost()) G.levelUp(player.lv.hp <= player.lv.at ? 'hp' : 'at');
-  G.rest();
+  while (player.sparks >= levelUpCost()) levelUp(player.lv.hp <= player.lv.at ? 'hp' : 'at');
+  restAtLamp();
   wait(10);
 };
 
@@ -247,7 +247,7 @@ export const travel = (legs: Leg[]) => {
         failures.push(error.message);
         if (!G.player.dead) G.player.hurt(9999, 0, { pierce: 1 });
         play(240);
-        G.respawn();
+        respawn();
       }
     }
   }

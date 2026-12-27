@@ -1,5 +1,5 @@
 // 主人公を、決めた場所まで実際の入力で歩かせる。道を調べる時は、敵と同じ通り道の情報（G.geo.nav）を使う
-import { G } from '../../src/rules';
+import { G, deepWaterAt } from '../../src/rules';
 import { NORTH } from '../../src/rules/testing';
 import type { Input } from '../../src/rules/types';
 import type { NavNode } from '../../src/stage/types';
@@ -40,7 +40,7 @@ export const findPath = (x: number, y: number, z: number): NavNode[] | null => {
     for (const next of nav[id].e) {
       if (next < 0 || nav[next].block || cameFrom.has(next)) continue;
       const node = nav[next];
-      if (G.deepWater(node.x + 0.5, node.y + 0.5, node.z + 0.01) !== null) continue;
+      if (deepWaterAt(node.x + 0.5, node.y + 0.5, node.z + 0.01) !== null) continue;
       cameFrom.set(next, id);
       queue.push(next);
     }

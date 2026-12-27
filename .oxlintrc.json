@@ -108,7 +108,7 @@
       }
     },
     {
-      // 描画と画面の表示は、ルールの状態 G を読むだけ。描くための値は、view.ts の own() か V / UI に置く
+      // 描画と画面の表示は、ルールの状態 G を読むだけ。描くための値は、view_state.ts の own() か V / UI に置く
       "files": ["src/view/scene/**", "src/view/ui/**"],
       "rules": { "zanto/readonly-state": "error" }
     }

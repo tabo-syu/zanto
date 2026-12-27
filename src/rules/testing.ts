@@ -1,5 +1,7 @@
 // テストから、画面なしでゲームのルールを動かす
 import { DT, G, makeFoe, makeLevel, RNG } from '.';
+import { setUpGame, applyFlags, stepGame } from './game';
+import { saveGame } from './save';
 import type { FoeDef, Item, ItemKind } from '../stage/types';
 import type { Input } from './types';
 import type { Vec3 } from '../math/vector';
@@ -12,7 +14,7 @@ export const WEST = Math.PI;
 const NO_INPUT: Input = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
 
 /** ルールを 1 tick（60 分の 1 秒）進める */
-export const tick = (input: Partial<Input> = {}) => G.step({ ...NO_INPUT, ...input }, DT);
+export const tick = (input: Partial<Input> = {}) => stepGame({ ...NO_INPUT, ...input }, DT);
 
 /** ルールを ticks 回進める。input に関数を渡すと、何回目かを受け取って、その時の入力を決められる */
 export const play = (ticks: number, input: Partial<Input> | ((count: number) => Partial<Input>) = {}) => {
@@ -44,10 +46,10 @@ interface Start {
 export const startGame = ({ at = [70, 75, 0], facing = EAST, items = {}, flags = [], keepFoes }: Start = {}) => {
   G.rng = new RNG(1);
   G.god = 0;
-  G.init(makeLevel());
+  setUpGame(makeLevel());
   G.lampLit = 1;
   for (const flag of flags) G.flags[flag] = 1;
-  G.applyFlags();
+  applyFlags();
   if (!keepFoes) G.foes = [];
   // 初めての時だけ出る説明で、動きが止まらないようにする
   G.seen = { breath: 1, mud: 1 };
@@ -75,8 +77,8 @@ export const placeChasingFoe = (foe: FoeDef) => {
 
 /** 記録を残して、読み込み直す */
 export const saveAndLoad = () => {
-  const save = JSON.parse(JSON.stringify(G.save())) as ReturnType<typeof G.save>;
-  G.init(makeLevel(), save);
+  const save = JSON.parse(JSON.stringify(saveGame())) as ReturnType<typeof saveGame>;
+  setUpGame(makeLevel(), save);
   return save;
 };
 

@@ -1,0 +1,46 @@
+import { describe, expect, test } from 'vitest';
+import { G } from '..';
+import { itemsOf, play, saveAndLoad, startGame } from '../testing';
+import { countMemories } from '../player/belongings';
+import { groundAt } from '../physics';
+
+describe('町の記憶', () => {
+  test('14 個すべてに歩いて近づけて、集めたことが記録に残る', () => {
+    const player = startGame({ flags: ['dead_watch1', 'dead_golem', 'dead_watch2', 'drain'] });
+    const memories = itemsOf('mem');
+    expect(memories).toHaveLength(14);
+    for (const memory of memories) {
+      G.foes = [];
+      player.set('idle');
+      player.air = 0;
+      player.hp = 100;
+      for (const [dx, dy] of [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ]) {
+        const x = memory.x + dx;
+        const y = memory.y + dy;
+        const ground = groundAt(x, y, memory.z, 0.5);
+        if (Math.abs(ground - memory.z) > 0.5 || G.geo.solid3(x, y, memory.z + 0.4, memory.z + 1.2)) continue;
+        player.place(x, y, ground, 0);
+        play(3);
+        if (memory.got) break;
+      }
+      expect(memory.got, memory.id).toBeTruthy();
+      play(420);
+    }
+
+    // 11 番目の記憶を見ると、敵の灯籠がその場に残る
+    expect(G.flags.rem_m11).toBeTruthy();
+    player.place(96, 69.8, 4, 0);
+    play(5);
+    expect(player.has.mask).toBeTruthy();
+
+    saveAndLoad();
+    expect(countMemories()[0]).toBe(14);
+    expect(G.player.has.mask).toBeTruthy();
+  });
+});
