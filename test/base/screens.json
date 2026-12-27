@@ -488,6 +488,13 @@
    "ui": "087404d0",
    "event": "a29b1258",
    "mode": "controls"
+  },
+  "設定": {
+   "state": "811c9dc5",
+   "draw": "a002fead",
+   "ui": "442ea483",
+   "event": "a29b1258",
+   "mode": "settings"
   }
  },
  "タッチ 横": {
@@ -539,6 +546,13 @@
    "ui": "9102ce2d",
    "event": "a29b1258",
    "mode": "controls"
+  },
+  "設定": {
+   "state": "811c9dc5",
+   "draw": "e36bf5cb",
+   "ui": "8a2a0405",
+   "event": "a29b1258",
+   "mode": "settings"
   }
  }
 }
