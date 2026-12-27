@@ -23,11 +23,13 @@ var zanto = (() => {
   var index_exports = {};
   __export(index_exports, {
     AMBER: () => AMBER,
+    AREA_TILE: () => AREA_TILE,
     Atlas: () => Atlas,
     Audio: () => Audio,
     BAG_CELLS: () => BAG_CELLS,
     CPix: () => CPix,
     CYAN: () => CYAN,
+    EFFECT_SHAPES: () => EFFECT_SHAPES,
     EPILOGUE: () => EPILOGUE,
     FAR_AWAY: () => FAR_AWAY,
     FOE_ATTACKS: () => FOE_ATTACKS,
@@ -58,7 +60,7 @@ var zanto = (() => {
     Random: () => Random,
     Rig: () => Rig,
     SAVE_KEY: () => SAVE_KEY,
-    SH: () => SH,
+    SHADERS: () => SHADERS,
     Stage: () => Stage,
     TAU: () => TAU,
     TICK_SECONDS: () => TICK_SECONDS,
@@ -15866,213 +15868,1496 @@ WWWnWWWWWOOWWBBW
   };
 
   // src/view/webgl/shaders.ts
+  var EFFECT_SHAPES = {
+    dot: 0,
+    glow: 1,
+    slash: 2,
+    ring: 3,
+    disc: 4,
+    cone: 5,
+    line: 6,
+    beam: 7,
+    puff: 8,
+    waterfall: 9,
+    star: 10,
+    fog: 11
+  };
+  var AREA_TILE = 10;
   var COMMON = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2D;
-#define DMIN -700.
-#define DRANGE 3600.
-float bayer(ivec2 p){ p&=3; int v=((p.x^p.y)&1)*8+((p.y&1))*4+(((p.x^p.y)>>1)&1)*2+((p.y>>1)&1); return (float(v)+.5)/16.; }
-float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float gust(vec2 t,float s){ return smoothstep(.50,.78,vn(vec2(t.x*.10-s*.62,t.y*.05-s*.12))*.72+vn(t*.27-vec2(s*1.1,s*.3))*.28); } // one wind for grass, trees and cloth. t in tiles
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+#define MIN_DEPTH -700.
+#define DEPTH_RANGE 3600.
+
+// 4 x 4 pattern that softens the edges between two steps. returns 0..1
+float bayer(ivec2 pixel) {
+  pixel &= 3;
+  int rank = ((pixel.x ^ pixel.y) & 1) * 8
+    + (pixel.y & 1) * 4
+    + (((pixel.x ^ pixel.y) >> 1) & 1) * 2
+    + ((pixel.y >> 1) & 1);
+  return (float(rank) + .5) / 16.;
+}
+
+float hash(vec2 point) {
+  vec3 mixed = fract(vec3(point.xyx) * .1031);
+  mixed += dot(mixed, mixed.yzx + 33.33);
+  return fract((mixed.x + mixed.y) * mixed.z);
+}
+
+float valueNoise(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 part = fract(point);
+  part = part * part * (3. - 2. * part);
+  return mix(
+    mix(hash(cell), hash(cell + vec2(1, 0)), part.x),
+    mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), part.x),
+    part.y
+  );
+}
+
+// one wind for grass, trees and cloth. returns 0..1
+float gust(vec2 tile, float seconds) {
+  return smoothstep(
+    .50,
+    .78,
+    valueNoise(vec2(tile.x * .10 - seconds * .62, tile.y * .05 - seconds * .12)) * .72
+      + valueNoise(tile * .27 - vec2(seconds * 1.1, seconds * .3)) * .28
+  );
+}
 `;
   var CLIP = `
-uniform sampler2D uClipA,uClipB; uniform vec4 uWave;
-vec3 clipAt(ivec2 t){ vec4 n=texelFetch(uClipA,t,0),o=texelFetch(uClipB,t,0); float d=distance(vec2(t)+.5,uWave.xy);
-  float k=smoothstep(uWave.z-5.,uWave.z,d); return vec3((mix(n.r,o.r,k)*255.-128.)/4., mix(n.g,o.g,k), k<.5?n.b:o.b); }
-int bitsAt(ivec2 t){ float d=distance(vec2(t)+.5,uWave.xy); float g=smoothstep(uWave.z-5.,uWave.z,d)<.5?texelFetch(uClipA,t,0).g:texelFetch(uClipB,t,0).g; return int(g*255.+.5)&7; }
-float floorAt(ivec2 t){ float d=distance(vec2(t)+.5,uWave.xy); float a=smoothstep(uWave.z-5.,uWave.z,d)<.5?texelFetch(uClipA,t,0).a:texelFetch(uClipB,t,0).a; return (a*255.-128.)/4.; }
+uniform sampler2D uCurrentClip, uPreviousClip;
+uniform vec4 uWave;
+
+// returns the height above which nothing is drawn (tiles), how much is revealed 0..1, the edge bits of the cut
+vec3 clipAt(ivec2 tile) {
+  vec4 current = texelFetch(uCurrentClip, tile, 0);
+  vec4 previous = texelFetch(uPreviousClip, tile, 0);
+  float fromWave = distance(vec2(tile) + .5, uWave.xy);
+  float previousShare = smoothstep(uWave.z - 5., uWave.z, fromWave);
+  return vec3(
+    (mix(current.r, previous.r, previousShare) * 255. - 128.) / 4.,
+    mix(current.g, previous.g, previousShare),
+    previousShare < .5 ? current.b : previous.b
+  );
+}
+
+int clipBitsAt(ivec2 tile) {
+  float fromWave = distance(vec2(tile) + .5, uWave.xy);
+  float bits = smoothstep(uWave.z - 5., uWave.z, fromWave) < .5
+    ? texelFetch(uCurrentClip, tile, 0).g
+    : texelFetch(uPreviousClip, tile, 0).g;
+  return int(bits * 255. + .5) & 7;
+}
+
+float clipFloorAt(ivec2 tile) {
+  float fromWave = distance(vec2(tile) + .5, uWave.xy);
+  float encodedFloor = smoothstep(uWave.z - 5., uWave.z, fromWave) < .5
+    ? texelFetch(uCurrentClip, tile, 0).a
+    : texelFetch(uPreviousClip, tile, 0).a;
+  return (encodedFloor * 255. - 128.) / 4.;
+}
 `;
   var STOREY = `
-uniform vec4 uSt;
-float lastRow(vec3 p,vec4 w){ vec2 s=distance(p.xy,w.xy)<w.z-2.5?uSt.xy:uSt.zw; return s.y>.5&&p.z<s.y-.6?s.x:1e6; }
+uniform vec4 uStorey;
+
+float lastRow(vec3 place, vec4 wave) {
+  vec2 storey = distance(place.xy, wave.xy) < wave.z - 2.5 ? uStorey.xy : uStorey.zw;
+  return storey.y > .5 && place.z < storey.y - .6 ? storey.x : 1e6;
+}
 `;
-  var PROJ = `
-uniform vec2 uCam,uView;
-vec4 proj(float X,float S,float D){ return vec4((X-uCam.x)/uView.x*2.-1., 1.-(S-uCam.y)/uView.y*2., 1.-2.*(D-DMIN)/DRANGE, 1.); }
+  var PROJECTION = `
+uniform vec2 uCamera, uViewSize;
+
+vec4 project(float x, float screenY, float depth) {
+  return vec4(
+    (x - uCamera.x) / uViewSize.x * 2. - 1.,
+    1. - (screenY - uCamera.y) / uViewSize.y * 2.,
+    1. - 2. * (depth - MIN_DEPTH) / DEPTH_RANGE,
+    1.
+  );
+}
 `;
   var HOLE = `
-uniform vec4 uHole; uniform float uHoleZ;
-bool holed(float D,float Z){ if(uHole.z<1.||D-Z<uHole.w+7.||Z<uHoleZ+12.) return false; vec2 d=gl_FragCoord.xy-uHole.xy; if(Z<uHoleZ+34.&&abs(d.x)>15.) return false; float q=length(d*vec2(1.,1.12)), b=bayer(ivec2(gl_FragCoord.xy)); if(q>=uHole.z-9.*b) return false; return q<uHole.z*.6-7.*b||b<.86; }
+uniform vec4 uHole;
+uniform float uHoleZ;
+
+bool isInHole(float depth, float z) {
+  if (uHole.z < 1. || depth - z < uHole.w + 7. || z < uHoleZ + 12.) return false;
+  vec2 offset = gl_FragCoord.xy - uHole.xy;
+  if (z < uHoleZ + 34. && abs(offset.x) > 15.) return false;
+  float radius = length(offset * vec2(1., 1.12));
+  float dither = bayer(ivec2(gl_FragCoord.xy));
+  if (radius >= uHole.z - 9. * dither) return false;
+  return radius < uHole.z * .6 - 7. * dither || dither < .86;
+}
 `;
-  var SH = {};
-  SH.levelV = COMMON + CLIP + PROJ + `
-layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV; layout(location=2) in vec4 aA; layout(location=3) in vec4 aB; layout(location=4) in vec2 aC;
-out vec2 vUV; out vec3 vW; flat out ivec4 vI; flat out vec2 vC; out vec2 vR; flat out float vZc; flat out int vEdge;
-uniform float uLow; float rv(vec2 q){ return clipAt(ivec2(floor(q))).y; }
-void main(){ vec3 p=aPos; vec3 c=clipAt(ivec2(aA.xy)); float kind=aA.z, z0=(aB.x-160.)*.25; int cut=0; vUV=aUV;
-  vC=aC/64.; if(vC.x<uLow){ gl_Position=vec4(2,2,2,1); return; } if(p.z<uLow){ if(mod(kind,2.)>.5) vUV.y-=(uLow-p.z)*16.; p.z=uLow; } vZc=c.x; vEdge=int(c.z*255.+.5); int bt=bitsAt(ivec2(aA.xy)); if(mod(kind,2.)>.5&&((bt&1)==0||((bt&4)!=0&&vC.x<floorAt(ivec2(aA.xy))-.6))){ gl_Position=vec4(2,2,2,1); return; }
-  if(z0>=c.x-.02 || (kind>1.5 && kind<3.5 && vC.x>c.x+.02 && mod(kind,2.)<.5)){ gl_Position=vec4(2,2,2,1); return; }
-  if(p.z>c.x){ if(mod(kind,2.)<.5) cut=1; else vUV.y+=(p.z-c.x)*16.; p.z=c.x; }
-  if(cut==0&&mod(kind,2.)<.5&&((bt&2)!=0||((bt&4)!=0&&p.z<floorAt(ivec2(aA.xy))-.6))) cut=2;
-  if(mod(kind,2.)>.5 && vC.x>c.x) vC.x=c.x;
-  vW=p; vI=ivec4(int(kind),int(aB.y),int(aB.z),cut); vec2 q=p.xy; float r4=(rv(q+vec2(-.1,-.1))+rv(q+vec2(.1,-.1))+rv(q+vec2(-.1,.1))+rv(q+vec2(.1,.1)))*.25; vR=vec2(aA.w/255.,min(c.y+.02,mod(kind,2.)>.5?c.y:r4));
-  gl_Position=proj(p.x*16., (p.y-p.z)*16., (p.y+p.z)*16.+(kind>1.5?.6:0.)); }`;
-  SH.levelF = COMMON + HOLE + STOREY + `
-in vec2 vUV; in vec3 vW; flat in ivec4 vI; flat in vec2 vC; in vec2 vR; flat in float vZc; flat in int vEdge;
-uniform sampler2D uAtlas; uniform float uTime,uWind; uniform vec3 uCutA,uCutB; uniform vec4 uGrass,uWave;
-layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-uniform vec4 uNat[4];
-void main(){ int kind=vI.x; bool face=(kind&1)==1; vec3 P=vW*16.; float D=P.y+P.z;
-  if(vI.w==2||holed(D,P.z)||vW.y-vW.z>lastRow(vW,uWave)) discard;
-  float bite=0.; if(kind<2&&vI.w==0&&(vI.y&(kind==0?11:10))!=0){ bool nat=false; for(int i=0;i<4;i++) if(vUV.x>=uNat[i].x&&vUV.y>=uNat[i].y&&vUV.x<uNat[i].z&&vUV.y<uNat[i].w) nat=true;
-    if(nat){ // earth and grass have no ruler edges: the free sides are bitten off a little and the corners rounded
-      vec2 q=floor(P.xy); float X=mod(q.x,16.), t=kind==0?q.y:q.y+floor(vC.x*16.-P.z), c=floor(q.x/16.); float ex=min((vI.y&8)!=0?X:99.,(vI.y&2)!=0?15.-X:99.), ey=kind==0&&(vI.y&1)!=0?mod(q.y,16.):99.; float n=vn(vec2((ex<=ey?t:q.x)*.19,c*3.7+2.))*4.4+vn(vec2((ex<=ey?t:q.x)*.6,c))*1.2-.8, e=min(ex,ey); if(ex<8.&&ey<8.) e=8.-length(vec2(8.-ex,8.-ey)); bite=e<n?1.:e<n+1.?2.:0.; } }
-  ivec2 uv=ivec2(vUV); if(kind==3&&vI.y>0&&vI.w==0){ float dn=(vC.x-vW.z)*16.; uv.x+=int(floor((sin(uTime*1.9+vW.x*1.3+vW.y-dn*.09)*.8+gust(vW.xy,uTime)*1.7)*min(dn*.045,1.)*float(vI.y)*uWind+.5)); }
-  vec4 t=texelFetch(uAtlas,uv,0); if(t.a<.4) discard;
-  vec3 a=t.rgb; if(kind==0&&vUV.x>=uGrass.x&&vUV.y>=uGrass.y&&vUV.x<uGrass.z&&vUV.y<uGrass.w){ float q=vn(P.xy*.0065+3.)*.7+vn(P.xy*.021+8.)*.3; q=floor(smoothstep(.25,.75,q)*4.)/4.; a*=mix(vec3(.82,.90,.97),vec3(1.08,1.06,.90),q); float g=floor(gust(P.xy/16.,uTime)*3.+.35)/3., g2=floor(gust(P.xy/16.+vec2(1.6,.3),uTime)*3.+.35)/3.; a=a*(1.+.36*g-.18*g2*(1.-g))+vec3(.020,.048,.028)*g; } float em=t.a>.99?0.:(t.a>.97?1.:.5); int lx=int(floor(P.x))&15, ly=int(floor(P.y))&15; float ao=1.;
-  if(vI.w==1){ // section cut
-    int hx=int(floor(P.x))+int(floor(P.y)); a=(hx&7)<1?uCutB:uCutA; em=0.; bool out_=uCutA.x>.2; if(out_){ /* cut off in the open: courses of stone, not a hatched hole */ int Y=int(floor(P.y)), X=int(floor(P.x))+((Y>>3)&1)*8; a=uCutA*((Y&7)==7||(X&15)==15?.66:(Y&7)==0?1.14:.92+.12*vn(floor(P.xy/vec2(16.,8.))*3.1)); }
-    int e=vEdge; bool ed=((e&1)!=0&&ly<1)||((e&2)!=0&&lx>14)||((e&4)!=0&&ly>14)||((e&8)!=0&&lx<1); bool ed2=((e&1)!=0&&ly<2)||((e&2)!=0&&lx>13)||((e&4)!=0&&ly>13)||((e&8)!=0&&lx<2)
-      ||((e&16)!=0&&ly<1&&lx<1)||((e&32)!=0&&ly<1&&lx>14)||((e&64)!=0&&ly>14&&lx>14)||((e&128)!=0&&ly>14&&lx<1);
-    if(ed) a=uCutB*(out_?1.22:3.4); else if(ed2) a=uCutB*(out_?1.:1.7);
-    o0=vec4(a,0.); o1=vec4(0.,.55,vR.y,1.); return; }
-  if(kind==0){ int dr=vI.y, wa=vI.z;
-    if((dr&4)!=0){ if(ly==15) a=a*1.34+.085; else if(ly==14) a=a*1.1+.02; }
-    // walls that face east, west or north have no width in this projection: a raised floor gets a coping on that side, the lower floor a broad shadow
-    bool gr=a.g>a.r*1.25; if((dr&1)!=0){ if(ly==0) a=a*1.36+.09; else if(ly<3) a=gr?a*1.1+.02:a*1.17+.035; else if(ly==3&&!gr) a*=.62; } for(int k=0;k<2;k++) if((dr&(k==0?8:2))!=0){ int e=k==0?lx:15-lx; if(e<1) a=a*1.36+.09; else if(e<3) a=gr?a*1.1+.02:a*1.17+.035; else if(e==3&&!gr) a*=.62; }
-    if((wa&1)!=0) ao*=ly<1?.42:ly<3?.56:ly<5?.72:ly<8?.86:1.;
-    for(int k=0;k<2;k++) if((wa&(k==0?8:2))!=0){ int e=k==0?lx:15-lx; // the wall itself shows as a narrow strip of masonry
-      if(e<4){ int yy=int(floor(P.y)); a=vec3(.215,.165,.27)*(e<1?.6:e<3?1.:1.22)*((yy&7)==7?.66:(yy&7)==6?1.14:1.); em=0.; } else ao*=e<6?.46:e<8?.58:e<10?.71:e<13?.85:1.; }
-    if((wa&16)!=0&&(wa&9)==0) ao*=lx+ly<3?.7:lx+ly<6?.86:1.; if((wa&32)!=0&&(wa&3)==0) ao*=(15-lx)+ly<3?.7:(15-lx)+ly<6?.86:1.;
-  } else if(kind==1){ float ht=(vC.x-vW.z)*16., hb=(vW.z-vC.y)*16.; int e=vI.y;
-    if(ht<1.) a=a*1.3+.05; else if(ht<3.) a*=.62; else if(ht<5.) a*=.8;
-    if(hb<2.) ao*=.55; else if(hb<5.) ao*=.72; else if(hb<9.) ao*=.86;
-    if((e&8)!=0&&lx==0) a=a*1.25+.03; if((e&2)!=0){ if(lx==15) a*=.6; else if(lx>12) a*=.84; }
-    a*=1.-.22*smoothstep(2.,12.,ht/16.);
+  var SUN_PROJECTION = `
+uniform vec4 uSunMapArea;
+uniform vec2 uSunSlope;
+
+vec4 projectToSunMap(vec3 place) {
+  vec2 shifted = vec2(place.x - uSunSlope.x * place.z, place.y - uSunSlope.y * place.z) * 16.;
+  return vec4((shifted - uSunMapArea.xy) / uSunMapArea.zw * 2. - 1., 1. - 2. * (place.z + 44.) / 88., 1.);
+}
+`;
+  var SHAPE_CONSTANTS = Object.entries(EFFECT_SHAPES).map(([name, number]) => `const int SHAPE_${name.toUpperCase()} = ${number};`).join("\n");
+  var SHADERS = {
+    // ------------------------------------------------------------------ level geometry → G-buffer
+    levelVertex: `${COMMON}${CLIP}${PROJECTION}
+layout(location = 0) in vec3 aPosition;
+layout(location = 1) in vec2 aAtlasPoint;
+// tile x and y, kind (0: top, 1: face, 2: decal on a floor, 3: decal on a wall), how open the sky is
+layout(location = 2) in vec4 aTile;
+// lowest z, sides where the surface ends (wall decals: how far the wind moves it), sides that touch a wall, unused
+layout(location = 3) in vec4 aEdges;
+// z of the upper and the lower end
+layout(location = 4) in vec2 aSpan;
+out vec2 vAtlasPoint;
+out vec3 vPlace;
+// kind, sides where the surface ends, sides that touch a wall, cut (1: section, 2: not drawn)
+flat out ivec4 vTile;
+flat out vec2 vSpan;
+out vec2 vSkyAndShown;
+flat out int vCutEdges;
+uniform float uLowestZ;
+
+float shownAt(vec2 place) {
+  return clipAt(ivec2(floor(place))).y;
+}
+
+void main() {
+  vec3 place = aPosition;
+  vec3 clip = clipAt(ivec2(aTile.xy));
+  float kind = aTile.z;
+  float baseZ = (aEdges.x - 160.) * .25;
+  int cut = 0;
+  vAtlasPoint = aAtlasPoint;
+
+  vSpan = aSpan / 64.;
+  if (vSpan.x < uLowestZ) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
   }
-  if(bite==1.){ a=vec3(.042,.036,.10); ao=1.; } else if(bite>1.) a=a*1.22+.03;
-  o0=vec4(a*ao,em); o1=vec4(face?1.:0., vR.x, vR.y, 0.); }`;
-  SH.spriteV = COMMON + CLIP + STOREY + PROJ + `
-layout(location=0) in vec2 aQ; layout(location=1) in vec3 iPos; layout(location=2) in vec4 iRect; layout(location=3) in vec2 iOff; layout(location=4) in vec4 iCol; layout(location=5) in vec4 iP; layout(location=6) in vec2 iS;
-uniform float uTime,uWind,uLow;
-out vec2 vUV; flat out vec4 vCol; flat out vec4 vP; flat out vec2 vR; out vec2 vDZ; flat out float vSky; flat out float vLast;
-void main(){ ivec2 tl=ivec2(floor(iPos.xy)); vec3 c=clipAt(tl); int bt=bitsAt(tl); if(iPos.z<uLow||iPos.z>c.x+.1||c.y<.5||(bt&2)!=0||((bt&4)!=0&&iPos.z<floorAt(tl)-.8)){ gl_Position=vec4(2,2,2,1); return; }
-  vLast=lastRow(iPos,uWave)*16.; float flip=mod(floor(iP.y),2.), flr=mod(floor(iP.y/2.),2.); vec2 sz=iRect.zw; vec2 l=iOff+aQ*sz*iS;
-  float sway=iP.z/255.; if(sway>0.){ float gu=gust(iPos.xy,uTime); l.x+=floor((sin(uTime*1.7+iPos.x*1.3+iPos.y*.7)*(.75+.5*gu)+gu*1.5)*sway*3.2*(1.-aQ.y)*uWind+.5); }
-  float X=floor(iPos.x*16.+.5)+l.x, S=floor((iPos.y-iPos.z)*16.+.5)+l.y;
-  float D=(iPos.y+iPos.z)*16.+(flr>.5?l.y+.9:-l.y+5.); if(mod(floor(iP.y/4.),2.)>.5) D+=26.;
-  vUV=iRect.xy+vec2(flip>.5?1.-aQ.x:aQ.x,aQ.y)*sz; vCol=iCol/255.; vP=iP; vR=vec2(c.y,iP.w/255.); vDZ=vec2(D,iPos.z*16.-l.y); vSky=iP.w/255.;
-  gl_Position=proj(X,S,D); }`;
-  SH.spriteF = COMMON + HOLE + `
-in vec2 vUV; flat in vec4 vCol; flat in vec4 vP; flat in vec2 vR; in vec2 vDZ; flat in float vSky; flat in float vLast; uniform vec2 uCam,uView;
-uniform sampler2D uAtlas; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-void main(){ vec4 t=texelFetch(uAtlas,ivec2(vUV),0); if(t.a<.4||uView.y-gl_FragCoord.y+uCam.y>vLast) discard; if(vCol.a<.995){ ivec2 q=ivec2(gl_FragCoord.xy); if((mod(floor(vP.y/64.),2.)>.5?(float((q.y*3)&7)+.5)/8.:bayer(q))>vCol.a) discard; }
-  if(mod(floor(vP.y/8.),2.)<.5 && holed(vDZ.x,vDZ.y)) discard;
-  float em=t.a>.99?0.:(t.a>.97?1.:.5); float fl=vP.x/255.; if(mod(floor(vP.y/64.),2.)<.5) fl*=smoothstep(.10,.20,max(t.r,max(t.g,t.b))); vec3 a=t.rgb*(em>.2?vec3(1.):vCol.rgb*2.); if(em>.2) a*=clamp(vCol.rgb*2.,0.,1.); a=mix(a,mod(floor(vP.y/64.),2.)>.5?vCol.rgb*2.:vec3(1.,.92,.94),fl); em=max(em,fl*(mod(floor(vP.y/64.),2.)>.5?1.:.75));
-  float flr=mod(floor(vP.y/2.),2.); o0=vec4(a,em); o1=vec4(flr>.5?0.:.5,vSky,vR.x,mod(floor(vP.y/32.),2.)>.5?.5:0.); }`;
-  var SUN = `uniform vec4 uSm; uniform vec2 uSunK; vec4 sproj(vec3 p){ vec2 q=vec2(p.x-uSunK.x*p.z,p.y-uSunK.y*p.z)*16.; return vec4((q-uSm.xy)/uSm.zw*2.-1.,1.-2.*(p.z+44.)/88.,1.); }`;
-  SH.shadowV = COMMON + SUN + `layout(location=0) in vec3 aPos; void main(){ gl_Position=sproj(aPos); }`;
-  SH.shadowF = COMMON + `void main(){}`;
-  SH.shadowSprV = COMMON + SUN + `
-layout(location=0) in vec2 aQ; layout(location=1) in vec3 iPos; layout(location=2) in vec4 iRect; layout(location=3) in vec2 iOff; layout(location=4) in vec4 iCol; layout(location=5) in vec4 iP; layout(location=6) in vec2 iS;
-out vec2 vUV; flat out float vA; void main(){ float fb=floor(iP.y); if(mod(floor(fb/2.),2.)>.5||mod(floor(fb/16.),2.)>.5){ gl_Position=vec4(2,2,2,1); return; }
-  vec2 l=iOff+aQ*iRect.zw*iS; vec2 ax=normalize(vec2(uSunK.y,-uSunK.x)); vUV=iRect.xy+vec2(mod(fb,2.)>.5?1.-aQ.x:aQ.x,aQ.y)*iRect.zw; vA=iCol.a/255.;
-  gl_Position=sproj(vec3(iPos.xy+ax*l.x/16.,iPos.z-l.y/16.)); }`;
-  SH.shadowSprF = COMMON + `in vec2 vUV; flat in float vA; uniform sampler2D uAtlas; void main(){ if(texelFetch(uAtlas,ivec2(vUV),0).a<.4||vA<.5) discard; }`;
-  SH.quadV = `#version 300 es
-precision highp float; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;
-  SH.lightF = COMMON + `
-uniform sampler2D uG0,uG1,uDepth,uShadow,uClipA; uniform vec2 uCam,uView; uniform vec4 uSm; uniform vec2 uSunK; uniform float uTime,uPZ,uPY,uSunI,uDark,uBgMix,uBelow,uDeep; uniform vec3 uSunC,uAmb,uAmbLo,uFog,uBg0,uBg1,uVoid; uniform vec2 uFogR;
-uniform int uN; uniform vec4 uL[28]; uniform vec4 uLC[28]; uniform float uLampSh,uCloud,uMist; uniform vec4 uWave; uniform vec2 uBgW; uniform ivec2 uMapWH; uniform vec2 uGround; uniform vec4 uSplit; uniform vec2 uSplitK; // the split under the bridge: where it is, how far the mist in it has parted, how full of mist it stands
-// a sea of clouds: rows of puffs, every row covers the feet of the one behind it. returns colour, a = how far the nearest crest stands out
-vec2 crest(float r,float x,float dy){ float W=104.,xx=x+h21(vec2(r,1.7))*W*5.+uTime*(1.4+2.6*h21(vec2(r,2.9))),b=5.+3.4*sin(xx*.043+r*5.)+1.7*sin(xx*.117+r*3.),n=0.; for(int k=-1;k<=1;k++){ float i=floor(xx/W)+float(k),s=h21(vec2(i,r*7.31+.5)),R=W*(.30+.44*s),d=(xx-(i+.5+(h21(vec2(i,r+.37))-.5)*.7)*W)/R; if(abs(d)<1.){ float h=sqrt(1.-d*d)*R*(.16+.50*s*s); if(h>b){ b=h; n=d; } } }
-  float w=27.,c=b,g=b-dy; if(g>-14.&&g<17.) for(int k=-1;k<=1;k++){ float i=floor(xx/w)+float(k),s=h21(vec2(i,r*3.77+.2)),R=w*(.40+.36*s),d=(xx-(i+.5+(s-.5)*.5)*w)/R; if(abs(d)<1.){ float h=b*.80+sqrt(1.-d*d)*R*min(.62,b*.05); if(h>c){ c=h; n=mix(n,d,.5*(1.-smoothstep(5.,17.,g))); } } } return vec2(c,n); }
-vec4 sea(vec2 q){ float H=33.,r0=floor(q.y/H),L=vn(q*vec2(.0055,.0085)+uTime*.012); for(int j=2;j>=-1;j--){ float r=r0+float(j),dy=r*H-q.y; if(dy>54.) continue; vec2 c=crest(r,q.x,dy); float t=c.x-dy; if(t<0.) continue; float v=.98-t/(H*1.55)-c.y*.22+(vn(q*vec2(.035,.075)+r*3.)-.5)*.30+(L-.5)*.75; v=floor(clamp(v,0.,1.)*6.)/6.; vec3 k=v>.8?vec3(1.12,.80,.62):v>.62?vec3(1.02,.66,.53):v>.45?vec3(.88,.52,.50):v>.28?vec3(.70,.42,.51):v>.12?vec3(.56,.35,.52):vec3(.46,.30,.50); if(t<1.5&&c.x>10.&&v>.4) k=k*1.12+vec3(.10,.10,.06); return vec4(k,c.x/40.); } return vec4(.46,.30,.50,0.); }
-vec3 mistC(vec3 k){ return mix(vec3(.135,.140,.345),vec3(.43,.36,.60),smoothstep(.40,.88,(k.r+k.g+k.b)*.333)); } // the same puffs in evening blue: mist that fills the gorge under the aqueduct
-out vec4 o;
-float sunSh(vec3 P){ vec2 q=vec2(P.x-uSunK.x*P.z,P.y-uSunK.y*P.z)-uSm.xy; ivec2 i=ivec2(floor(q)); if(i.x<0||i.y<0||i.x>=int(uSm.z)||i.y>=int(uSm.w)) return 1.; float z=(1.-texelFetch(uShadow,i,0).r)*88.-44.; return z>P.z/16.+.14?0.:1.; }
+  if (place.z < uLowestZ) {
+    if (mod(kind, 2.) > .5) vAtlasPoint.y -= (uLowestZ - place.z) * 16.;
+    place.z = uLowestZ;
+  }
+  vCutEdges = int(clip.z * 255. + .5);
+  int bits = clipBitsAt(ivec2(aTile.xy));
+  if (
+    mod(kind, 2.) > .5
+      && ((bits & 1) == 0 || ((bits & 4) != 0 && vSpan.x < clipFloorAt(ivec2(aTile.xy)) - .6))
+  ) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
+  }
+
+  if (baseZ >= clip.x - .02 || (kind > 1.5 && kind < 3.5 && vSpan.x > clip.x + .02 && mod(kind, 2.) < .5)) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
+  }
+
+  if (place.z > clip.x) {
+    if (mod(kind, 2.) < .5) cut = 1;
+    else vAtlasPoint.y += (place.z - clip.x) * 16.;
+    place.z = clip.x;
+  }
+
+  if (
+    cut == 0
+      && mod(kind, 2.) < .5
+      && ((bits & 2) != 0 || ((bits & 4) != 0 && place.z < clipFloorAt(ivec2(aTile.xy)) - .6))
+  ) {
+    cut = 2;
+  }
+
+  if (mod(kind, 2.) > .5 && vSpan.x > clip.x) vSpan.x = clip.x;
+  vPlace = place;
+  vTile = ivec4(int(kind), int(aEdges.y), int(aEdges.z), cut);
+  vec2 ground = place.xy;
+  float shownAround = (
+    shownAt(ground + vec2(-.1, -.1))
+      + shownAt(ground + vec2(.1, -.1))
+      + shownAt(ground + vec2(-.1, .1))
+      + shownAt(ground + vec2(.1, .1))
+  )
+    * .25;
+  vSkyAndShown = vec2(aTile.w / 255., min(clip.y + .02, mod(kind, 2.) > .5 ? clip.y : shownAround));
+
+  gl_Position = project(
+    place.x * 16.,
+    (place.y - place.z) * 16.,
+    (place.y + place.z) * 16. + (kind > 1.5 ? .6 : 0.)
+  );
+}
+`,
+    levelFragment: `${COMMON}${HOLE}${STOREY}
+in vec2 vAtlasPoint;
+in vec3 vPlace;
+flat in ivec4 vTile;
+flat in vec2 vSpan;
+in vec2 vSkyAndShown;
+flat in int vCutEdges;
+uniform sampler2D uAtlas;
+uniform float uTime, uWind;
+uniform vec3 uCutFill, uCutLine;
+uniform vec4 uGrassArea, uWave;
+layout(location = 0) out vec4 oColor;
+layout(location = 1) out vec4 oSurface;
+uniform vec4 uNaturalAreas[4];
+
+void main() {
+  int kind = vTile.x;
+  bool isFace = (kind & 1) == 1;
+  vec3 pixelPlace = vPlace * 16.;
+  float depth = pixelPlace.y + pixelPlace.z;
+
+  if (vTile.w == 2 || isInHole(depth, pixelPlace.z) || vPlace.y - vPlace.z > lastRow(vPlace, uWave)) discard;
+  float bite = 0.;
+  if (kind < 2 && vTile.w == 0 && (vTile.y & (kind == 0 ? 11 : 10)) != 0) {
+    bool isNatural = false;
+    for (int i = 0; i < 4; i++) {
+      if (
+        vAtlasPoint.x >= uNaturalAreas[i].x
+          && vAtlasPoint.y >= uNaturalAreas[i].y
+          && vAtlasPoint.x < uNaturalAreas[i].z
+          && vAtlasPoint.y < uNaturalAreas[i].w
+      ) {
+        isNatural = true;
+      }
+    }
+
+    if (isNatural) {
+      // earth and grass have no ruler edges: the free sides are bitten off a little and the corners rounded
+      vec2 pixel = floor(pixelPlace.xy);
+      float inTileX = mod(pixel.x, 16.);
+      float along = kind == 0 ? pixel.y : pixel.y + floor(vSpan.x * 16. - pixelPlace.z);
+      float tileColumn = floor(pixel.x / 16.);
+      float toSideEdge = min((vTile.y & 8) != 0 ? inTileX : 99., (vTile.y & 2) != 0 ? 15. - inTileX : 99.);
+      float toBackEdge = kind == 0 && (vTile.y & 1) != 0 ? mod(pixel.y, 16.) : 99.;
+      float biteDepth = valueNoise(
+        vec2((toSideEdge <= toBackEdge ? along : pixel.x) * .19, tileColumn * 3.7 + 2.)
+      )
+        * 4.4
+        + valueNoise(vec2((toSideEdge <= toBackEdge ? along : pixel.x) * .6, tileColumn)) * 1.2
+        - .8;
+      float toEdge = min(toSideEdge, toBackEdge);
+      if (toSideEdge < 8. && toBackEdge < 8.) toEdge = 8. - length(vec2(8. - toSideEdge, 8. - toBackEdge));
+      bite = toEdge < biteDepth ? 1. : toEdge < biteDepth + 1. ? 2. : 0.;
+    }
+  }
+
+  ivec2 atlasPoint = ivec2(vAtlasPoint);
+  if (kind == 3 && vTile.y > 0 && vTile.w == 0) {
+    float belowTop = (vSpan.x - vPlace.z) * 16.;
+    atlasPoint.x += int(
+      floor(
+        (sin(uTime * 1.9 + vPlace.x * 1.3 + vPlace.y - belowTop * .09) * .8 + gust(vPlace.xy, uTime) * 1.7)
+          * min(belowTop * .045, 1.)
+          * float(vTile.y)
+          * uWind
+          + .5
+      )
+    );
+  }
+
+  vec4 texel = texelFetch(uAtlas, atlasPoint, 0);
+  if (texel.a < .4) discard;
+  vec3 color = texel.rgb;
+  if (
+    kind == 0
+      && vAtlasPoint.x >= uGrassArea.x
+      && vAtlasPoint.y >= uGrassArea.y
+      && vAtlasPoint.x < uGrassArea.z
+      && vAtlasPoint.y < uGrassArea.w
+  ) {
+    float tint = valueNoise(pixelPlace.xy * .0065 + 3.) * .7 + valueNoise(pixelPlace.xy * .021 + 8.) * .3;
+    tint = floor(smoothstep(.25, .75, tint) * 4.) / 4.;
+    color *= mix(vec3(.82, .90, .97), vec3(1.08, 1.06, .90), tint);
+    float gustHere = floor(gust(pixelPlace.xy / 16., uTime) * 3. + .35) / 3.;
+    float gustAhead = floor(gust(pixelPlace.xy / 16. + vec2(1.6, .3), uTime) * 3. + .35) / 3.;
+    color = color * (1. + .36 * gustHere - .18 * gustAhead * (1. - gustHere))
+      + vec3(.020, .048, .028) * gustHere;
+  }
+  float emission = texel.a > .99 ? 0. : (texel.a > .97 ? 1. : .5);
+  int inTileX = int(floor(pixelPlace.x)) & 15;
+  int inTileY = int(floor(pixelPlace.y)) & 15;
+  float occlusion = 1.;
+
+  if (vTile.w == 1) {
+    // section cut
+    int hatch = int(floor(pixelPlace.x)) + int(floor(pixelPlace.y));
+    color = (hatch & 7) < 1 ? uCutLine : uCutFill;
+    emission = 0.;
+    bool isOutdoors = uCutFill.x > .2;
+    if (isOutdoors) {
+      // cut off in the open: courses of stone, not a hatched hole
+      int pixelY = int(floor(pixelPlace.y));
+      int pixelX = int(floor(pixelPlace.x)) + ((pixelY >> 3) & 1) * 8;
+      color = uCutFill
+        * (
+          (pixelY & 7) == 7 || (pixelX & 15) == 15
+            ? .66
+            : (pixelY & 7) == 0
+            ? 1.14
+            : .92 + .12 * valueNoise(floor(pixelPlace.xy / vec2(16., 8.)) * 3.1)
+        );
+    }
+
+    int edges = vCutEdges;
+    bool isEdge = ((edges & 1) != 0 && inTileY < 1)
+      || ((edges & 2) != 0 && inTileX > 14)
+      || ((edges & 4) != 0 && inTileY > 14)
+      || ((edges & 8) != 0 && inTileX < 1);
+    bool isNearEdge = ((edges & 1) != 0 && inTileY < 2)
+      || ((edges & 2) != 0 && inTileX > 13)
+      || ((edges & 4) != 0 && inTileY > 13)
+      || ((edges & 8) != 0 && inTileX < 2)
+      || ((edges & 16) != 0 && inTileY < 1 && inTileX < 1)
+      || ((edges & 32) != 0 && inTileY < 1 && inTileX > 14)
+      || ((edges & 64) != 0 && inTileY > 14 && inTileX > 14)
+      || ((edges & 128) != 0 && inTileY > 14 && inTileX < 1);
+
+    if (isEdge) color = uCutLine * (isOutdoors ? 1.22 : 3.4);
+    else if (isNearEdge) color = uCutLine * (isOutdoors ? 1. : 1.7);
+    oColor = vec4(color, 0.);
+    oSurface = vec4(0., .55, vSkyAndShown.y, 1.);
+    return;
+  }
+
+  if (kind == 0) {
+    int drops = vTile.y;
+    int walls = vTile.z;
+    if ((drops & 4) != 0) {
+      if (inTileY == 15) color = color * 1.34 + .085;
+      else if (inTileY == 14) color = color * 1.1 + .02;
+    }
+
+    // walls that face east, west or north have no width in this projection:
+    // a raised floor gets a coping on that side, the lower floor a broad shadow
+    bool isGrass = color.g > color.r * 1.25;
+    if ((drops & 1) != 0) {
+      if (inTileY == 0) color = color * 1.36 + .09;
+      else if (inTileY < 3) color = isGrass ? color * 1.1 + .02 : color * 1.17 + .035;
+      else if (inTileY == 3 && !isGrass) color *= .62;
+    }
+    for (int side = 0; side < 2; side++) {
+      if ((drops & (side == 0 ? 8 : 2)) != 0) {
+        int toSide = side == 0 ? inTileX : 15 - inTileX;
+        if (toSide < 1) color = color * 1.36 + .09;
+        else if (toSide < 3) color = isGrass ? color * 1.1 + .02 : color * 1.17 + .035;
+        else if (toSide == 3 && !isGrass) color *= .62;
+      }
+    }
+
+    if ((walls & 1) != 0) {
+      occlusion *= inTileY < 1 ? .42 : inTileY < 3 ? .56 : inTileY < 5 ? .72 : inTileY < 8 ? .86 : 1.;
+    }
+
+    for (int side = 0; side < 2; side++) {
+      if ((walls & (side == 0 ? 8 : 2)) != 0) {
+        int toSide = side == 0 ? inTileX : 15 - inTileX;
+        if (toSide < 4) {
+          // the wall itself shows as a narrow strip of masonry
+          int pixelY = int(floor(pixelPlace.y));
+          color = vec3(.215, .165, .27)
+            * (toSide < 1 ? .6 : toSide < 3 ? 1. : 1.22)
+            * ((pixelY & 7) == 7 ? .66 : (pixelY & 7) == 6 ? 1.14 : 1.);
+          emission = 0.;
+        } else {
+          occlusion *= toSide < 6 ? .46 : toSide < 8 ? .58 : toSide < 10 ? .71 : toSide < 13 ? .85 : 1.;
+        }
+      }
+    }
+
+    if ((walls & 16) != 0 && (walls & 9) == 0) {
+      occlusion *= inTileX + inTileY < 3 ? .7 : inTileX + inTileY < 6 ? .86 : 1.;
+    }
+    if ((walls & 32) != 0 && (walls & 3) == 0) {
+      occlusion *= (15 - inTileX) + inTileY < 3 ? .7 : (15 - inTileX) + inTileY < 6 ? .86 : 1.;
+    }
+  } else if (kind == 1) {
+    float belowTop = (vSpan.x - vPlace.z) * 16.;
+    float aboveBase = (vPlace.z - vSpan.y) * 16.;
+    int edges = vTile.y;
+
+    if (belowTop < 1.) color = color * 1.3 + .05;
+    else if (belowTop < 3.) color *= .62;
+    else if (belowTop < 5.) color *= .8;
+
+    if (aboveBase < 2.) occlusion *= .55;
+    else if (aboveBase < 5.) occlusion *= .72;
+    else if (aboveBase < 9.) occlusion *= .86;
+
+    if ((edges & 8) != 0 && inTileX == 0) color = color * 1.25 + .03;
+    if ((edges & 2) != 0) {
+      if (inTileX == 15) color *= .6;
+      else if (inTileX > 12) color *= .84;
+    }
+
+    color *= 1. - .22 * smoothstep(2., 12., belowTop / 16.);
+  }
+
+  if (bite == 1.) {
+    color = vec3(.042, .036, .10);
+    occlusion = 1.;
+  } else if (bite > 1.) color = color * 1.22 + .03;
+
+  oColor = vec4(color * occlusion, emission);
+  oSurface = vec4(isFace ? 1. : 0., vSkyAndShown.x, vSkyAndShown.y, 0.);
+}
+`,
+    // ------------------------------------------------------------------ sprites → G-buffer
+    spriteVertex: `${COMMON}${CLIP}${STOREY}${PROJECTION}
+layout(location = 0) in vec2 aCorner;
+layout(location = 1) in vec3 iPosition;
+layout(location = 2) in vec4 iAtlasRect;
+layout(location = 3) in vec2 iOffset;
+layout(location = 4) in vec4 iColor;
+// white flash, flags (see Sprite in renderer.ts), how far the wind moves it, how open the sky is
+layout(location = 5) in vec4 iTraits;
+layout(location = 6) in vec2 iScale;
+uniform float uTime, uWind, uLowestZ;
+out vec2 vAtlasPoint;
+flat out vec4 vColor;
+flat out vec4 vTraits;
+flat out float vShown;
+out vec2 vDepthAndZ;
+flat out float vSky;
+flat out float vLastRow;
+
+void main() {
+  ivec2 tile = ivec2(floor(iPosition.xy));
+  vec3 clip = clipAt(tile);
+  int bits = clipBitsAt(tile);
+  if (
+    iPosition.z < uLowestZ
+      || iPosition.z > clip.x + .1
+      || clip.y < .5
+      || (bits & 2) != 0
+      || ((bits & 4) != 0 && iPosition.z < clipFloorAt(tile) - .8)
+  ) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
+  }
+
+  vLastRow = lastRow(iPosition, uWave) * 16.;
+  float flip = mod(floor(iTraits.y), 2.);
+  float onFloor = mod(floor(iTraits.y / 2.), 2.);
+  vec2 size = iAtlasRect.zw;
+  vec2 local = iOffset + aCorner * size * iScale;
+
+  float sway = iTraits.z / 255.;
+  if (sway > 0.) {
+    float gustHere = gust(iPosition.xy, uTime);
+    local.x += floor(
+      (sin(uTime * 1.7 + iPosition.x * 1.3 + iPosition.y * .7) * (.75 + .5 * gustHere) + gustHere * 1.5)
+        * sway
+        * 3.2
+        * (1. - aCorner.y)
+        * uWind
+        + .5
+    );
+  }
+
+  float x = floor(iPosition.x * 16. + .5) + local.x;
+  float screenY = floor((iPosition.y - iPosition.z) * 16. + .5) + local.y;
+  float depth = (iPosition.y + iPosition.z) * 16. + (onFloor > .5 ? local.y + .9 : -local.y + 5.);
+  if (mod(floor(iTraits.y / 4.), 2.) > .5) depth += 26.;
+
+  vAtlasPoint = iAtlasRect.xy + vec2(flip > .5 ? 1. - aCorner.x : aCorner.x, aCorner.y) * size;
+  vColor = iColor / 255.;
+  vTraits = iTraits;
+  vShown = clip.y;
+  vDepthAndZ = vec2(depth, iPosition.z * 16. - local.y);
+  vSky = iTraits.w / 255.;
+
+  gl_Position = project(x, screenY, depth);
+}
+`,
+    spriteFragment: `${COMMON}${HOLE}
+in vec2 vAtlasPoint;
+flat in vec4 vColor;
+flat in vec4 vTraits;
+flat in float vShown;
+in vec2 vDepthAndZ;
+flat in float vSky;
+flat in float vLastRow;
+uniform vec2 uCamera, uViewSize;
+uniform sampler2D uAtlas;
+layout(location = 0) out vec4 oColor;
+layout(location = 1) out vec4 oSurface;
+
+void main() {
+  vec4 texel = texelFetch(uAtlas, ivec2(vAtlasPoint), 0);
+  if (texel.a < .4 || uViewSize.y - gl_FragCoord.y + uCamera.y > vLastRow) discard;
+  if (vColor.a < .995) {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    if (
+      (mod(floor(vTraits.y / 64.), 2.) > .5 ? (float((pixel.y * 3) & 7) + .5) / 8. : bayer(pixel))
+        > vColor.a
+    ) {
+      discard;
+    }
+  }
+
+  if (mod(floor(vTraits.y / 8.), 2.) < .5 && isInHole(vDepthAndZ.x, vDepthAndZ.y)) discard;
+  float emission = texel.a > .99 ? 0. : (texel.a > .97 ? 1. : .5);
+  float flash = vTraits.x / 255.;
+  if (mod(floor(vTraits.y / 64.), 2.) < .5) {
+    flash *= smoothstep(.10, .20, max(texel.r, max(texel.g, texel.b)));
+  }
+  vec3 color = texel.rgb * (emission > .2 ? vec3(1.) : vColor.rgb * 2.);
+  if (emission > .2) color *= clamp(vColor.rgb * 2., 0., 1.);
+  color = mix(color, mod(floor(vTraits.y / 64.), 2.) > .5 ? vColor.rgb * 2. : vec3(1., .92, .94), flash);
+  emission = max(emission, flash * (mod(floor(vTraits.y / 64.), 2.) > .5 ? 1. : .75));
+
+  float onFloor = mod(floor(vTraits.y / 2.), 2.);
+  oColor = vec4(color, emission);
+  oSurface = vec4(
+    onFloor > .5 ? 0. : .5,
+    vSky,
+    vShown,
+    mod(floor(vTraits.y / 32.), 2.) > .5 ? .5 : 0.
+  );
+}
+`,
+    // ------------------------------------------------------------------ sun shadow map
+    shadowVertex: `${COMMON}${SUN_PROJECTION}
+layout(location = 0) in vec3 aPosition;
+
+void main() {
+  gl_Position = projectToSunMap(aPosition);
+}
+`,
+    shadowFragment: `${COMMON}
+void main() {}
+`,
+    shadowSpriteVertex: `${COMMON}${SUN_PROJECTION}
+layout(location = 0) in vec2 aCorner;
+layout(location = 1) in vec3 iPosition;
+layout(location = 2) in vec4 iAtlasRect;
+layout(location = 3) in vec2 iOffset;
+layout(location = 4) in vec4 iColor;
+layout(location = 5) in vec4 iTraits;
+layout(location = 6) in vec2 iScale;
+out vec2 vAtlasPoint;
+flat out float vAlpha;
+
+void main() {
+  float flags = floor(iTraits.y);
+  if (mod(floor(flags / 2.), 2.) > .5 || mod(floor(flags / 16.), 2.) > .5) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
+  }
+
+  vec2 local = iOffset + aCorner * iAtlasRect.zw * iScale;
+  vec2 across = normalize(vec2(uSunSlope.y, -uSunSlope.x));
+  vAtlasPoint = iAtlasRect.xy
+    + vec2(mod(flags, 2.) > .5 ? 1. - aCorner.x : aCorner.x, aCorner.y) * iAtlasRect.zw;
+  vAlpha = iColor.a / 255.;
+
+  gl_Position = projectToSunMap(vec3(iPosition.xy + across * local.x / 16., iPosition.z - local.y / 16.));
+}
+`,
+    shadowSpriteFragment: `${COMMON}
+in vec2 vAtlasPoint;
+flat in float vAlpha;
+uniform sampler2D uAtlas;
+
+void main() {
+  if (texelFetch(uAtlas, ivec2(vAtlasPoint), 0).a < .4 || vAlpha < .5) discard;
+}
+`,
+    // ------------------------------------------------------------------ 画面全体を覆う三角形
+    fullScreenVertex: `#version 300 es
+precision highp float;
+
+void main() {
+  vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(corner * 2. - 1., 0., 1.);
+}
+`,
+    // ------------------------------------------------------------------ lighting
+    lightFragment: `${COMMON}
+uniform sampler2D uSurfaceColor, uSurface, uDepth, uSunMap, uCurrentClip;
+uniform vec2 uCamera, uViewSize;
+uniform vec4 uSunMapArea;
+uniform vec2 uSunSlope;
+uniform float uTime, uPlayerZ, uPlayerY, uSunStrength, uIndoorMix, uBelowDim, uDeep;
+uniform vec3 uSunColor, uAmbient, uAmbientLow, uFogColor, uBackdropTop, uBackdropBottom, uVoidColor;
+uniform vec2 uFogRange;
+uniform int uLightCount;
+uniform vec4 uLightPlaces[28];
+uniform vec4 uLightColors[28];
+uniform float uLampShadow, uCloud, uMist;
+uniform vec4 uWave;
+uniform vec2 uIndoors;
+uniform vec2 uGroundTone;
+// the split under the bridge: where it is, how far the mist in it has parted, how full of mist it stands
+uniform vec4 uSplit;
+uniform vec2 uSplitStrength;
+
+// one row of the cloud sea. rise: height above the feet of the row.
+// returns the height of the crest, and where in the puff this is (-1..1)
+vec2 cloudCrest(float row, float x, float rise) {
+  float width = 104.;
+  float drifted = x + hash(vec2(row, 1.7)) * width * 5. + uTime * (1.4 + 2.6 * hash(vec2(row, 2.9)));
+  float top = 5. + 3.4 * sin(drifted * .043 + row * 5.) + 1.7 * sin(drifted * .117 + row * 3.);
+  float side = 0.;
+  for (int neighbor = -1; neighbor <= 1; neighbor++) {
+    float puff = floor(drifted / width) + float(neighbor);
+    float seed = hash(vec2(puff, row * 7.31 + .5));
+    float radius = width * (.30 + .44 * seed);
+    float offset = (drifted - (puff + .5 + (hash(vec2(puff, row + .37)) - .5) * .7) * width) / radius;
+    if (abs(offset) < 1.) {
+      float height = sqrt(1. - offset * offset) * radius * (.16 + .50 * seed * seed);
+      if (height > top) {
+        top = height;
+        side = offset;
+      }
+    }
+  }
+
+  float smallWidth = 27.;
+  float detailTop = top;
+  float gap = top - rise;
+  if (gap > -14. && gap < 17.) {
+    for (int neighbor = -1; neighbor <= 1; neighbor++) {
+      float puff = floor(drifted / smallWidth) + float(neighbor);
+      float seed = hash(vec2(puff, row * 3.77 + .2));
+      float radius = smallWidth * (.40 + .36 * seed);
+      float offset = (drifted - (puff + .5 + (seed - .5) * .5) * smallWidth) / radius;
+      if (abs(offset) < 1.) {
+        float height = top * .80 + sqrt(1. - offset * offset) * radius * min(.62, top * .05);
+        if (height > detailTop) {
+          detailTop = height;
+          side = mix(side, offset, .5 * (1. - smoothstep(5., 17., gap)));
+        }
+      }
+    }
+  }
+  return vec2(detailTop, side);
+}
+
+// a sea of clouds: rows of puffs, every row covers the feet of the one behind it.
+// returns colour, a = how far the nearest crest stands out
+vec4 cloudSea(vec2 point) {
+  float rowHeight = 33.;
+  float firstRow = floor(point.y / rowHeight);
+  float broadShade = valueNoise(point * vec2(.0055, .0085) + uTime * .012);
+  for (int j = 2; j >= -1; j--) {
+    float row = firstRow + float(j);
+    float rise = row * rowHeight - point.y;
+    if (rise > 54.) continue;
+    vec2 crest = cloudCrest(row, point.x, rise);
+    float belowCrest = crest.x - rise;
+    if (belowCrest < 0.) continue;
+    float shade = .98
+      - belowCrest / (rowHeight * 1.55)
+      - crest.y * .22
+      + (valueNoise(point * vec2(.035, .075) + row * 3.) - .5) * .30
+      + (broadShade - .5) * .75;
+    shade = floor(clamp(shade, 0., 1.) * 6.) / 6.;
+    vec3 color = shade > .8
+      ? vec3(1.12, .80, .62)
+      : shade > .62
+      ? vec3(1.02, .66, .53)
+      : shade > .45
+      ? vec3(.88, .52, .50)
+      : shade > .28
+      ? vec3(.70, .42, .51)
+      : shade > .12
+      ? vec3(.56, .35, .52)
+      : vec3(.46, .30, .50);
+    if (belowCrest < 1.5 && crest.x > 10. && shade > .4) color = color * 1.12 + vec3(.10, .10, .06);
+    return vec4(color, crest.x / 40.);
+  }
+  return vec4(.46, .30, .50, 0.);
+}
+
+// the same puffs in evening blue: mist that fills the gorge under the aqueduct
+vec3 mistColor(vec3 cloud) {
+  return mix(
+    vec3(.135, .140, .345),
+    vec3(.43, .36, .60),
+    smoothstep(.40, .88, (cloud.r + cloud.g + cloud.b) * .333)
+  );
+}
+out vec4 oColor;
+
+// 1 in the sun, 0 in the shadow
+float sunlightAt(vec3 pixelPlace) {
+  vec2 shifted = vec2(pixelPlace.x - uSunSlope.x * pixelPlace.z, pixelPlace.y - uSunSlope.y * pixelPlace.z)
+    - uSunMapArea.xy;
+  ivec2 texel = ivec2(floor(shifted));
+  if (texel.x < 0 || texel.y < 0 || texel.x >= int(uSunMapArea.z) || texel.y >= int(uSunMapArea.w)) return 1.;
+  float shadowZ = (1. - texelFetch(uSunMap, texel, 0).r) * 88. - 44.;
+  return shadowZ > pixelPlace.z / 16. + .14 ? 0. : 1.;
+}
+
 // lamp visibility: walk the tile grid from the lit point to the lamp
-float lampVis(vec3 a,vec3 b){ vec2 d=b.xy-a.xy; float L=length(d); if(L<.3) return 1.; vec2 r=d/L; vec2 t=floor(a.xy),s=sign(r),inv=1./max(abs(r),vec2(1e-4)); vec2 m=(s*(t-a.xy)+s*.5+.5)*inv; float cur=0.;
-  for(int i=0;i<16;i++){ if(m.x<m.y){ cur=m.x; m.x+=inv.x; t.x+=s.x; } else { cur=m.y; m.y+=inv.y; t.y+=s.y; } if(cur>=L-.02) break; float top=(texelFetch(uClipA,ivec2(t),0).a*255.-128.)/4.; float z=mix(a.z,b.z,cur/L); if(top>max(z,b.z-.4)+.35) return 0.; } return 1.; }
-vec3 abyss(float X,float S,float by){ vec2 q=vec2(X*.6,S*.6-uCam.y*.25); float g=clamp((gl_FragCoord.y/uView.y),0.,1.); vec3 c=mix(uBg1,uBg0,g);
-  float n=vn(vec2(q.x*.012+uTime*.018,q.y*.05))*.6+vn(vec2(q.x*.03-uTime*.03,q.y*.11))*.4; float b=floor((n+by*.07)*7.)/7.; c=mix(c,uFog,smoothstep(.4,.8,b)*.75); if(uCloud>.01) c=mix(c,sea(vec2(X-uCam.x*.35,S-uCam.y*.35)).rgb,uCloud); if(uMist>.01) c=mix(c,mistC(sea(vec2(X-uCam.x*.25,S-uCam.y*.25)).rgb),uMist); return c; }
-// what lies around a cut-open room: beds of earth with stones in them (uGround.x) or the night air around the tower (uGround.y)
-vec3 voidC(vec2 q){ if(uBgMix<.01) return uVoid; float near=1.-smoothstep(30.,330.,length((q-vec2(uL[0].x,uL[0].y-uL[0].z)*16.)*vec2(1.,.8))); vec3 c=uVoid;
-  if(uGround.x>.01){ float w=vn(q*vec2(.008,.013))*44.+vn(q*vec2(.05,.05)+7.)*4.; float b=(q.y+w)/21., i=floor(b), f=fract(b), h=h21(vec2(i,3.7)); float t=h<.36?.5:h<.7?1.:1.6; if(f<.05) t*=h>.5?1.7:.4;
-    vec2 g=vec2((q.x+h*97.)/38.,b); float s=h21(vec2(floor(g.x),i)+.5), r=.10+.19*fract(s*7.3); vec2 e=vec2(fract(g.x)-.5-(s-.5)*.45,(f-.52)*.56); float d=length(e); if(s>.58&&d<r) t=e.y<-r*.45?3.1:e.x>r*.4?1.5:2.2; else if(s>.58&&d<r+.025) t=.25;
-    c+=vec3(.017,.012,.028)*t*(.35+1.1*near)*uGround.x; }
-  if(uGround.y>.01){ vec2 p=vec2(q.x-uCam.x*.7+uTime*6.,q.y-uCam.y*.7); float n=vn(p*vec2(.011,.030))*.6+vn(p*vec2(.030,.085)+5.)*.4; float k=floor(smoothstep(.36,.74,n)*4.+bayer(ivec2(gl_FragCoord.xy))*.25)/4.; c+=(vec3(.022,.014,.040)+vec3(.060,.026,.050)*k)*uGround.y*(.55+.45*near); }
-  return c; }
-void main(){ ivec2 px=ivec2(gl_FragCoord.xy); float dep=texelFetch(uDepth,px,0).r; float S=uView.y-gl_FragCoord.y+uCam.y, X=gl_FragCoord.x+uCam.x; float by=bayer(px);
-  if(dep>=.99999){ float bw=distance(vec2(X,S)/16.+vec2(0.,uPZ),uWave.xy)<uWave.z+(uBgW.x>uBgW.y?11.:-2.5)?uBgW.x:uBgW.y; /* what stood high above here is already gone when the wave is still some tiles off: no blue sky in its place */ o=vec4(bw>.5?voidC(vec2(X,S)):abyss(X,S,by),1.); return; } // the abyss below the city
-  float D=(1.-dep)*DRANGE+DMIN; vec3 P=vec3(X,(S+D)*.5,(D-S)*.5); vec4 g0=texelFetch(uG0,px,0),g1=texelFetch(uG1,px,0);
-  float face=g1.r; float sky=g1.g, rev=g1.b; vec3 T=P/16.;
-  float below=clamp((uPZ-T.z)/14.,0.,1.); float deep=smoothstep(-13.,-3.,T.z);
-  float sh=uSunI>.01?sunSh(P):0.; if(sh>0.&&uBgMix<.5){ float cs=vn(P.xy*vec2(.0045,.006)+uTime*vec2(.016,.007))*.7+vn(P.xy*vec2(.012,.016)+uTime*vec2(.03,.012)+5.)*.3; sh*=mix(1.,.58,floor(smoothstep(.50,.66,cs+by*.02)*4.+.5)/4.); } float ndl=face>.75?.62:face>.25?.9:1.; float sunk=sh*ndl*uSunI*mix(.38,1.,deep);
-  vec3 L=mix(uAmbLo,uAmb,sky)*(face>.75?.86:1.)+uSunC*sunk;
-  for(int i=0;i<uN;i++){ vec3 d=uL[i].xyz-T; if(face>.25&&face<.75) d.y*=.55; float r=uL[i].w, l=length(d); if(l>=r) continue; float a=1.-l/r; a=a*a*(1.+.6*a); if(face>.25&&face<.75) a=min(a,.62); float nd=face>.75?clamp(d.y/l*.75+.45,0.,1.):face>.25?.95:clamp(d.z/l*.6+.62,0.,1.); a*=nd;
-    if(i==0&&uLampSh>.5&&a>.004){ a*=mix(1.,lampVis(vec3(T.xy+(face>.75?vec2(0.,.06):face>.25?vec2(0.,.3):vec2(0.)),T.z+.05),uL[0].xyz),uLampSh-.5+.5); }
-    a=floor(a*22.+by)/22.; L+=uLC[i].rgb*a; }
-  if(g1.a>.3&&g1.a<.7){ float lm=dot(L,vec3(.32,.42,.26)); L=mix(L,vec3(lm*1.04),.5); float hot=max(L.r,max(L.g,L.b)); L*=1./(1.+.5*max(0.,hot-1.08)); } vec3 c=g0.rgb*L; c=mix(c,g0.rgb*(1.25+.35*L),g0.a);
-  if(g1.a>.9&&face<.25){ c=g0.rgb*mix(.75,1.1,rev); if(g0.b<.2&&uGround.x+uGround.y>.01) c=mix(c,voidC(vec2(X,S))*1.35,.85*uBgMix); } // the cut itself is earth too: on the well lift the beds slide past
-  float mist=vn(vec2(P.x*.018+uTime*.05,P.y*.03-uTime*.02))*.5+vn(vec2(P.x*.05-uTime*.08,P.y*.07))*.25; float f=smoothstep(uFogR.x,uFogR.y,uPZ-T.z+mist*3.-1.), mm=uMist, op=0., pl=0., mc=0.; if(uSplitK.x+uSplitK.y>.01){ vec2 e=smoothstep(uSplit.xy-vec2(.5,.9),uSplit.xy+vec2(.3,-.1),T.xy)*(1.-smoothstep(uSplit.zw-vec2(.2,.4),uSplit.zw+vec2(.6,2.),T.xy)); float b=e.x*e.y, r=length((T.xy-(uSplit.xy+uSplit.zw)*.5)/(uSplit.zw-uSplit.xy))*1.5+mist*.6-.22; op=b*smoothstep(-.14,.14,uSplitK.x*1.9-r); pl=b*smoothstep(-.05,.6,-T.z)*uSplitK.y; f=max(f*(1.-op),pl); mm=max(mm*(1.-op),pl); } f=floor(f*24.+by)/24.; vec3 fc=uFog*(.82+.3*mist); if(uCloud>.01&&f>.01){ vec4 q=sea(vec2(X-uCam.x*.35,S-uCam.y*.35)); fc=mix(fc,q.rgb,uCloud); f=mix(f,smoothstep(.30,.42,f+q.a*.35),uCloud); } if(mm>.01&&f>.55){ vec4 q=sea(vec2(X-uCam.x*.25,S-uCam.y*.25)); float m=smoothstep(.80,.92,f+q.a*.18)*mm; mc=m; fc=mix(fc,mistC(q.rgb),m); f=mix(f,1.,m); } c=mix(c,fc,clamp(f,0.,1.)*mix(.86,1.,max(uCloud,pl*.9))*(1.-g0.a*.5*(1.-max(pl,mc))));
-  c*=1.-uBelow*(1.-op)*smoothstep(.8,6.5,uPZ-T.z)*(1.-g0.a*.6); 
+float lampVisibility(vec3 from, vec3 target) {
+  vec2 offset = target.xy - from.xy;
+  float range = length(offset);
+  if (range < .3) return 1.;
+  vec2 direction = offset / range;
+  vec2 tile = floor(from.xy);
+  vec2 stepSign = sign(direction);
+  vec2 tileLength = 1. / max(abs(direction), vec2(1e-4));
+  vec2 nextBorder = (stepSign * (tile - from.xy) + stepSign * .5 + .5) * tileLength;
+  float travelled = 0.;
+
+  for (int i = 0; i < 16; i++) {
+    if (nextBorder.x < nextBorder.y) {
+      travelled = nextBorder.x;
+      nextBorder.x += tileLength.x;
+      tile.x += stepSign.x;
+    } else {
+      travelled = nextBorder.y;
+      nextBorder.y += tileLength.y;
+      tile.y += stepSign.y;
+    }
+    if (travelled >= range - .02) break;
+    float top = (texelFetch(uCurrentClip, ivec2(tile), 0).a * 255. - 128.) / 4.;
+    float rayZ = mix(from.z, target.z, travelled / range);
+    if (top > max(rayZ, target.z - .4) + .35) return 0.;
+  }
+  return 1.;
+}
+
+// the abyss below the city
+vec3 abyssColor(float x, float screenY, float dither) {
+  vec2 point = vec2(x * .6, screenY * .6 - uCamera.y * .25);
+  float height = clamp(gl_FragCoord.y / uViewSize.y, 0., 1.);
+  vec3 color = mix(uBackdropBottom, uBackdropTop, height);
+
+  float haze = valueNoise(vec2(point.x * .012 + uTime * .018, point.y * .05)) * .6
+    + valueNoise(vec2(point.x * .03 - uTime * .03, point.y * .11)) * .4;
+  float band = floor((haze + dither * .07) * 7.) / 7.;
+  color = mix(color, uFogColor, smoothstep(.4, .8, band) * .75);
+  if (uCloud > .01) {
+    color = mix(color, cloudSea(vec2(x - uCamera.x * .35, screenY - uCamera.y * .35)).rgb, uCloud);
+  }
+  if (uMist > .01) {
+    color = mix(color, mistColor(cloudSea(vec2(x - uCamera.x * .25, screenY - uCamera.y * .25)).rgb), uMist);
+  }
+  return color;
+}
+
+// what lies around a cut-open room:
+// beds of earth with stones in them (uGroundTone.x) or the night air around the tower (uGroundTone.y)
+vec3 voidColor(vec2 point) {
+  if (uIndoorMix < .01) return uVoidColor;
+  float near = 1.
+    - smoothstep(
+      30.,
+      330.,
+      length((point - vec2(uLightPlaces[0].x, uLightPlaces[0].y - uLightPlaces[0].z) * 16.) * vec2(1., .8))
+    );
+  vec3 color = uVoidColor;
+
+  if (uGroundTone.x > .01) {
+    float warp = valueNoise(point * vec2(.008, .013)) * 44. + valueNoise(point * vec2(.05, .05) + 7.) * 4.;
+    float bedPosition = (point.y + warp) / 21.;
+    float bed = floor(bedPosition);
+    float inBed = fract(bedPosition);
+    float bedSeed = hash(vec2(bed, 3.7));
+    float tone = bedSeed < .36 ? .5 : bedSeed < .7 ? 1. : 1.6;
+    if (inBed < .05) tone *= bedSeed > .5 ? 1.7 : .4;
+
+    vec2 stoneGrid = vec2((point.x + bedSeed * 97.) / 38., bedPosition);
+    float stoneSeed = hash(vec2(floor(stoneGrid.x), bed) + .5);
+    float stoneRadius = .10 + .19 * fract(stoneSeed * 7.3);
+    vec2 fromStone = vec2(fract(stoneGrid.x) - .5 - (stoneSeed - .5) * .45, (inBed - .52) * .56);
+    float stoneDistance = length(fromStone);
+    if (stoneSeed > .58 && stoneDistance < stoneRadius) {
+      tone = fromStone.y < -stoneRadius * .45 ? 3.1 : fromStone.x > stoneRadius * .4 ? 1.5 : 2.2;
+    } else if (stoneSeed > .58 && stoneDistance < stoneRadius + .025) tone = .25;
+
+    color += vec3(.017, .012, .028) * tone * (.35 + 1.1 * near) * uGroundTone.x;
+  }
+
+  if (uGroundTone.y > .01) {
+    vec2 drifted = vec2(point.x - uCamera.x * .7 + uTime * 6., point.y - uCamera.y * .7);
+    float haze = valueNoise(drifted * vec2(.011, .030)) * .6
+      + valueNoise(drifted * vec2(.030, .085) + 5.) * .4;
+    float band = floor(smoothstep(.36, .74, haze) * 4. + bayer(ivec2(gl_FragCoord.xy)) * .25) / 4.;
+    color += (vec3(.022, .014, .040) + vec3(.060, .026, .050) * band) * uGroundTone.y * (.55 + .45 * near);
+  }
+
+  return color;
+}
+
+void main() {
+  ivec2 pixel = ivec2(gl_FragCoord.xy);
+  float bufferDepth = texelFetch(uDepth, pixel, 0).r;
+  float screenY = uViewSize.y - gl_FragCoord.y + uCamera.y;
+  float x = gl_FragCoord.x + uCamera.x;
+  float dither = bayer(pixel);
+
+  if (bufferDepth >= .99999) {
+    float indoors = distance(vec2(x, screenY) / 16. + vec2(0., uPlayerZ), uWave.xy)
+      < uWave.z + (uIndoors.x > uIndoors.y ? 11. : -2.5)
+      ? uIndoors.x
+      : uIndoors.y;
+    // what stood high above here is already gone when the wave is still some tiles off: no blue sky in its place
+    oColor = vec4(indoors > .5 ? voidColor(vec2(x, screenY)) : abyssColor(x, screenY, dither), 1.);
+    return;
+  }
+
+  float depth = (1. - bufferDepth) * DEPTH_RANGE + MIN_DEPTH;
+  vec3 pixelPlace = vec3(x, (screenY + depth) * .5, (depth - screenY) * .5);
+  vec4 surfaceColor = texelFetch(uSurfaceColor, pixel, 0);
+  vec4 surface = texelFetch(uSurface, pixel, 0);
+
+  float face = surface.r;
+  float sky = surface.g;
+  float shown = surface.b;
+  vec3 place = pixelPlace / 16.;
+
+  float aboveCanyon = smoothstep(-13., -3., place.z);
+  float sunlight = uSunStrength > .01 ? sunlightAt(pixelPlace) : 0.;
+  if (sunlight > 0. && uIndoorMix < .5) {
+    float cloudShadow = valueNoise(pixelPlace.xy * vec2(.0045, .006) + uTime * vec2(.016, .007)) * .7
+      + valueNoise(pixelPlace.xy * vec2(.012, .016) + uTime * vec2(.03, .012) + 5.) * .3;
+    sunlight *= mix(1., .58, floor(smoothstep(.50, .66, cloudShadow + dither * .02) * 4. + .5) / 4.);
+  }
+  float facingSun = face > .75 ? .62 : face > .25 ? .9 : 1.;
+  float sunAmount = sunlight * facingSun * uSunStrength * mix(.38, 1., aboveCanyon);
+
+  vec3 light = mix(uAmbientLow, uAmbient, sky) * (face > .75 ? .86 : 1.) + uSunColor * sunAmount;
+  for (int i = 0; i < uLightCount; i++) {
+    vec3 toLight = uLightPlaces[i].xyz - place;
+    if (face > .25 && face < .75) toLight.y *= .55;
+    float radius = uLightPlaces[i].w;
+    float lightDistance = length(toLight);
+    if (lightDistance >= radius) continue;
+    float amount = 1. - lightDistance / radius;
+    amount = amount * amount * (1. + .6 * amount);
+    if (face > .25 && face < .75) amount = min(amount, .62);
+    float facingLight = face > .75
+      ? clamp(toLight.y / lightDistance * .75 + .45, 0., 1.)
+      : face > .25
+      ? .95
+      : clamp(toLight.z / lightDistance * .6 + .62, 0., 1.);
+    amount *= facingLight;
+
+    if (i == 0 && uLampShadow > .5 && amount > .004) {
+      amount *= mix(
+        1.,
+        lampVisibility(
+          vec3(place.xy + (face > .75 ? vec2(0., .06) : face > .25 ? vec2(0., .3) : vec2(0.)), place.z + .05),
+          uLightPlaces[0].xyz
+        ),
+        uLampShadow - .5 + .5
+      );
+    }
+
+    amount = floor(amount * 22. + dither) / 22.;
+    light += uLightColors[i].rgb * amount;
+  }
+
+  if (surface.a > .3 && surface.a < .7) {
+    // puppets drawn live: the light around them colours them less
+    float luminance = dot(light, vec3(.32, .42, .26));
+    light = mix(light, vec3(luminance * 1.04), .5);
+    float brightest = max(light.r, max(light.g, light.b));
+    light *= 1. / (1. + .5 * max(0., brightest - 1.08));
+  }
+  vec3 color = surfaceColor.rgb * light;
+  color = mix(color, surfaceColor.rgb * (1.25 + .35 * light), surfaceColor.a);
+
+  if (surface.a > .9 && face < .25) {
+    // the cut itself is earth too: on the well lift the beds slide past
+    color = surfaceColor.rgb * mix(.75, 1.1, shown);
+    if (surfaceColor.b < .2 && uGroundTone.x + uGroundTone.y > .01) {
+      color = mix(color, voidColor(vec2(x, screenY)) * 1.35, .85 * uIndoorMix);
+    }
+  }
+
+  float mist = valueNoise(vec2(pixelPlace.x * .018 + uTime * .05, pixelPlace.y * .03 - uTime * .02)) * .5
+    + valueNoise(vec2(pixelPlace.x * .05 - uTime * .08, pixelPlace.y * .07)) * .25;
+  float fog = smoothstep(uFogRange.x, uFogRange.y, uPlayerZ - place.z + mist * 3. - 1.);
+  float mistAmount = uMist;
+  float opening = 0.;
+  float pool = 0.;
+  float mistCover = 0.;
+  if (uSplitStrength.x + uSplitStrength.y > .01) {
+    vec2 edgeFade = smoothstep(uSplit.xy - vec2(.5, .9), uSplit.xy + vec2(.3, -.1), place.xy)
+      * (1. - smoothstep(uSplit.zw - vec2(.2, .4), uSplit.zw + vec2(.6, 2.), place.xy));
+    float inside = edgeFade.x * edgeFade.y;
+    float fromMiddle = length((place.xy - (uSplit.xy + uSplit.zw) * .5) / (uSplit.zw - uSplit.xy)) * 1.5
+      + mist * .6
+      - .22;
+    opening = inside * smoothstep(-.14, .14, uSplitStrength.x * 1.9 - fromMiddle);
+    pool = inside * smoothstep(-.05, .6, -place.z) * uSplitStrength.y;
+    fog = max(fog * (1. - opening), pool);
+    mistAmount = max(mistAmount * (1. - opening), pool);
+  }
+  fog = floor(fog * 24. + dither) / 24.;
+
+  vec3 fogColor = uFogColor * (.82 + .3 * mist);
+  if (uCloud > .01 && fog > .01) {
+    vec4 cloud = cloudSea(vec2(x - uCamera.x * .35, screenY - uCamera.y * .35));
+    fogColor = mix(fogColor, cloud.rgb, uCloud);
+    fog = mix(fog, smoothstep(.30, .42, fog + cloud.a * .35), uCloud);
+  }
+  if (mistAmount > .01 && fog > .55) {
+    vec4 cloud = cloudSea(vec2(x - uCamera.x * .25, screenY - uCamera.y * .25));
+    float cover = smoothstep(.80, .92, fog + cloud.a * .18) * mistAmount;
+    mistCover = cover;
+    fogColor = mix(fogColor, mistColor(cloud.rgb), cover);
+    fog = mix(fog, 1., cover);
+  }
+  color = mix(
+    color,
+    fogColor,
+    clamp(fog, 0., 1.)
+      * mix(.86, 1., max(uCloud, pool * .9))
+      * (1. - surfaceColor.a * .5 * (1. - max(pool, mistCover)))
+  );
+
+  color *= 1.
+    - uBelowDim * (1. - opening) * smoothstep(.8, 6.5, uPlayerZ - place.z) * (1. - surfaceColor.a * .6);
+
   // below the canyon floor every cliff dissolves into the void
-  if(uBgMix<.5&&T.z<-12.6+uDeep){ float ab=smoothstep(-12.7,-18.5,T.z-uDeep-mist*1.6); ab=floor(ab*10.+by*.95)/10.; c=mix(c,abyss(X,S,by),clamp(ab,0.,1.)); }
-  // what is higher than you is dimmed, and what is higher AND nearer to the viewer is foreground: it goes dark and loses colour, so it cannot be mistaken for ground at your own level
-  float up=smoothstep(2.4,8.,T.z-uPZ), fg=smoothstep(1.7,3.4,T.z-uPZ)*smoothstep(.9,3.2,T.y-uPY)*(1.-smoothstep(12.,18.,T.y-uPY)*.4); float out1=(1.-uBgMix)*(1.-g0.a*.85); c=mix(c,vec3(dot(c,vec3(.3,.45,.25)))*vec3(.86,.84,1.2),fg*.45*out1); c*=mix(vec3(1.),vec3(.62,.58,.76),up*(1.-fg)*out1)*mix(vec3(1.),vec3(.46,.44,.58),fg*out1); float rv=floor(rev*8.+by*.8)/8.; if(rv<.99) c=mix(voidC(vec2(X,S)),c,clamp(rv,0.,1.));
-  o=vec4(c,1.); }`;
-  SH.waterV = COMMON + CLIP + STOREY + PROJ + `
-layout(location=0) in vec2 aPos; layout(location=1) in vec4 aA; layout(location=2) in vec4 aF; uniform float uWZ[8]; uniform float uWOn[8]; uniform float uLow;
-flat out vec4 vF; out vec2 vW; flat out vec4 vA; flat out vec2 vR; void main(){ int i=int(aA.x); float z=uWZ[i]; vec3 c=clipAt(ivec2(int(aA.y),int(aA.z))); if(z<uLow||z>c.x-.05||uWOn[i]<.5||c.y<.05||aA.z-z>lastRow(vec3(aA.yz,z),uWave)||(bitsAt(ivec2(int(aA.y),int(aA.z)))&6)!=0){ gl_Position=vec4(2,2,2,1); return; } vW=aPos; vF=aF; vA=vec4(aA.x,aA.w,z,0.); vR=vec2(c.y*c.y*c.y,0.); gl_Position=proj(aPos.x*16.,(aPos.y-z)*16.,(aPos.y+z)*16.+.2); }`;
-  SH.waterF = COMMON + `
-in vec2 vW; flat in vec4 vF; flat in vec4 vA; flat in vec2 vR; uniform float uTime,uPZ,uSunI; uniform vec3 uWCol[8]; uniform vec3 uAmb,uSunC,uVoid; uniform int uN; uniform vec4 uL[28]; uniform vec4 uLC[28]; uniform sampler2D uShadow; uniform vec4 uSm; uniform vec2 uSunK; uniform vec2 uFogR,uSplitK; uniform float uMist; uniform vec4 uSplit; out vec4 o;
-void main(){ int id=int(vA.x); vec2 p=floor(vW*16.); int e=int(vA.y); ivec2 l=ivec2(p)&15; float z=vA.z; float t=floor(uTime*8.)/8.;
-  vec3 b=uWCol[id]; float n=vn(vec2(p.x*.045+t*.12,p.y*.09)), m=vn(vec2(p.x*.06-t*.16+7.,p.y*.14+t*.05)); float w=abs(n-m); vec3 c=b; float a=.74; if(w<.035){ c=b*1.9+.08; a=.85; } else if(w<.075) c=b*1.35+.02; if(n*m>.42) c=b*.8;
-  float tw=h21(vec2(floor(p.x/2.),floor(p.y))+floor(t*.5)*17.); if(tw>.9965){ c=vec3(.9,1.,1.); a=1.; }
-  bool wetSand=false; if(id<2){ vec2 k=fract((p+.5)/16.); float f=mix(mix(vF.x,vF.y,k.x),mix(vF.w,vF.z,k.x),k.y); f+=(vn(p*.075)-.5)*.2+(vn(p*.21+9.)-.5)*.09; float fl=.5+.012*sin(t*1.8+p.x*.05); if(f<fl-.085+.02*bayer(ivec2(p))) discard; if(f<fl){ wetSand=true; c=vec3(.035,.06,.10); a=.42; } else if(f<fl+.022){ c=vec3(.80,1.,.96); a=.92; } else if(f<fl+.05) c=b*1.6+.05; else if(f<fl+.12) c*=1.12; }
-  float fo=min(min((e&8)!=0?float(l.x):99.,(e&2)!=0?float(15-l.x):99.),min((e&1)!=0?float(l.y):99.,(e&4)!=0?float(15-l.y):99.)); float fw=1.6+1.4*sin(t*1.8+p.x*.21+p.y*.17); if(fo<fw){ c=mix(c,vec3(.75,.95,.95),.75); a=.95; } else if(fo<fw+2.) c=b*1.5+.04;
-  vec3 P=vec3(p,z*16.); vec2 q=vec2(P.x-uSunK.x*P.z,P.y-uSunK.y*P.z)-uSm.xy; ivec2 i2=ivec2(floor(q)); float sh=1.; if(i2.x>=0&&i2.y>=0&&i2.x<int(uSm.z)&&i2.y<int(uSm.w)) sh=(1.-texelFetch(uShadow,i2,0).r)*88.-44.>z+.14?0.:1.;
-  vec3 L=uAmb*1.05+uSunC*sh*uSunI*mix(.4,1.,smoothstep(-13.,-3.,z))*.8; vec3 R=vec3(0.); float br=vn(vec2(p.x*.09+t*.3,p.y*.55-t*.5)), sw=(n-m)*1.1;
-  for(int i=0;i<uN;i++){ vec3 d=uL[i].xyz-vec3(vW,z); float r=uL[i].w,k=length(d); if(k<r){ float q=1.-k/r; L+=uLC[i].rgb*floor(q*q*8.+bayer(ivec2(gl_FragCoord.xy)))/8.; }
-    float h=d.z; if(h>.15&&h<8.){ float dy=(vW.y-uL[i].y-h)/(.9+h*.62), dx=abs(d.x+sw)/(.20+.10*h+.10*max(dy,0.)); if(dx<1.&&abs(dy)<1.){ float s=(1.-dy*dy)*(1.-dx*dx); s=floor(clamp(s*1.25-(br-.42)*1.7,0.,1.)*4.+.4)/4.; R+=uLC[i].rgb*s; } } } // every light stands on its head in the water, broken by the waves
-  if(wetSand){ L=vec3(1.); R=vec3(0.); } o=vec4(mix(uVoid,c*L,vR.x)*a+R*vR.x*vec3(.78,.66,.62),a); if(uMist>.01){ /* the mist lies over the river too */ float ms=vn(vec2(P.x*.018+uTime*.05,P.y*.03-uTime*.02))*.5+vn(vec2(P.x*.05-uTime*.08,P.y*.07))*.25, f=smoothstep(uFogR.x,uFogR.y,uPZ-z+ms*3.-1.); if(uSplitK.x>.01){ vec2 e2=smoothstep(uSplit.xy-1.,uSplit.xy,vW)*(1.-smoothstep(uSplit.zw+vec2(1.5,2.),uSplit.zw+vec2(4.,6.),vW)); f*=1.-uSplitK.x*e2.x*e2.y; } o*=1.-uMist*smoothstep(.5,.86,f); } }`;
-  SH.fxV = COMMON + CLIP + STOREY + PROJ + `
-layout(location=0) in vec2 aQ; layout(location=1) in vec3 iPos; layout(location=2) in vec2 iSz; layout(location=3) in vec4 iCol; layout(location=4) in vec4 iA; layout(location=5) in vec4 iT;
-out vec2 vL; flat out vec4 vCol; flat out vec4 vA; flat out vec4 vT; flat out vec2 vHalf; uniform float uPZ,uCloud;
-uniform float uLow; void main(){ vec3 c=clipAt(ivec2(floor(iPos.xy))); if(iPos.z<uLow||(uCloud>.5&&iPos.z<uPZ-5.5)||iPos.z>c.x+.3||c.y<.05||iPos.y-iPos.z>lastRow(iPos,uWave)){ gl_Position=vec4(2,2,2,1); return; } vec2 l=(aQ*2.-1.)*iSz; vec2 ctr=vec2(floor(iPos.x*16.+.5),floor((iPos.y-iPos.z)*16.+.5)); if(iT.x<.5){ l=aQ*iSz*2.-floor(iSz); }
-  vT=iT; vL=l; if(iT.x>13.5){ vL=l+(iPos.xy-iT.zw)*16.; vT=vec4(iT.x-10.,1.,1.4,.12); } /* one tile of a marked area: zw is the middle of the whole */ vHalf=iSz; vCol=iCol/255.; vCol.a*=smoothstep(.05,.7,c.y); vA=iA; float D=(iPos.y+iPos.z)*16.+(iT.y>.5?l.y:(iT.y<-.5?0.:-l.y))+vT.z; gl_Position=proj(ctr.x+l.x,ctr.y+l.y,D); }`;
-  SH.fxF = COMMON + `
-in vec2 vL; flat in vec4 vCol; flat in vec4 vA; flat in vec4 vT; flat in vec2 vHalf; uniform float uTime; out vec4 o;
-float ad(float a,float b){ float d=mod(a-b+3.14159265,6.2831853)-3.14159265; return d; }
-void main(){ int ty=int(vT.x); vec2 p=floor(vL)+.5; float add=vT.w; vec4 c=vCol; float by=bayer(ivec2(gl_FragCoord.xy));
-  if(ty==0){ }
-  else if(ty==1){ float d=length(p/vHalf); if(d>=1.) discard; float a=(1.-d); a=a*a; a=floor(a*7.+by)/7.; c.a*=a; }
-  else if(ty==2){ // slash: A=(head angle, sweep(signed), life 0..1, inner ratio)
-    float r=length(p), R=vHalf.x; float th=atan(p.y,p.x); float sw=vA.y; float d=ad(vA.x,th)*sign(sw); float k=d/abs(sw); if(k<0.||k>1.||r>R) discard; float wid=(1.-vA.w)*(1.-k*k)*(1.-vA.z*.55); float r1=R*(1.-.05*k), r0=R*(1.-wid); if(r<r0||r>r1) discard; float e=(r-r0)/max(r1-r0,.01); float fade=1.-k*.9-vA.z*1.1, st=h21(vec2(floor(r*.6),floor(R)+3.)); if(fade<st*.8-.06+(by-.5)*.1) discard; float core=step(.40+k*.35,e); c.rgb=mix(c.rgb*(1.05-.55*k),vec3(1.95,2.05,2.05),core*step(k,.86)); if(e<.17) c.rgb=vec3(.07,.06,.20); } // the tail frays into strokes along the cut, not into a screen of dots
-  else if(ty==3){ float r=length(p); float R=vA.x, w=vA.y; if(r>R||r<R-w) discard; if(vA.z>0.){ float th=atan(p.y,p.x); if(fract((th/6.2831853+vA.w)*vA.z)>.5) discard; } else if(vA.z<0.&&abs(ad(atan(p.y,p.x),vA.w))<-vA.z) discard; }
-  else if(ty==4){ // telegraph disc: A=(radius, fill 0..1, -, -)
-    float r=length(p), R=vA.x; if(r>R) discard; float edge=step(R-1.3,r); float fill=step(r,R*vA.y); int hx=int(p.x+p.y+400.+uTime*14.)&7; float a=edge>.5?1.:fill>.5?.62:(hx<2?.55:.42); if(edge<.5&&fill<.5&&hx>1) c.rgb=vec3(.16,.02,.14); c.a*=a; }
-  else if(ty==5){ // cone/arc telegraph: A=(angle, half width, radius, fill)
-    float r=length(p), R=vA.z; float d=abs(ad(atan(p.y,p.x),vA.x)); if(r>R||d>vA.y) discard; float edge=max(step(R-1.4,r),step(vA.y-1.3/max(r,1.),d)); float fill=step(r,R*vA.w); int hx=int(p.x+p.y+400.+uTime*14.)&7; if(edge<.5&&fill<.5&&hx>1) c.rgb=vec3(.16,.02,.14); c.a*=edge>.5?1.:fill>.5?.62:(hx<2?.55:.42); }
-  else if(ty==6){ // box telegraph along a direction: A=(angle, length, half width, fill)
-    float cs=cos(vA.x),sn=sin(vA.x); vec2 q=vec2(p.x*cs+p.y*sn,-p.x*sn+p.y*cs); if(q.x<0.||q.x>vA.y||abs(q.y)>vA.z) discard; float edge=step(vA.z-1.2,abs(q.y)); float fill=step(q.x,vA.y*vA.w); int hx=int(q.x-uTime*30.+4000.)&7; if(edge<.5&&fill<.5&&hx>1) c.rgb=vec3(.16,.02,.14); c.a*=edge>.5?1.:fill>.5?.62:(hx<2?.55:.42); }
-  else if(ty==7){ // light shaft
-    vec2 q=p/vHalf; q.x=(q.x-vA.x*q.y)/(1.-abs(vA.x)); if(abs(q.x)>1.) discard; float a=min(1.,(1.-abs(q.x))*2.4)*(.55-.45*q.y); a*=.8+.2*sin((p.x-vA.x*p.y*vHalf.x/vHalf.y)*.55+uTime*.5); a=floor(a*6.+by)/6.; c.a*=max(a,0.); }
-  else if(ty==8){ // puff
-    vec2 q=p/vHalf; float d=length(q); float n=vn(p*.16+vA.xy); if(d+n*.55>vA.z) discard; c.a*=vA.w; if(d+n*.55>vA.z-.16) c.rgb*=.86; }
-  else if(ty==9){ // falling water: A=(scroll seed)
-    float n=vn(vec2(floor(p.x)*.31+vA.x,p.y*.035-uTime*2.2)); float m=vn(vec2(floor(p.x)*.7+vA.x+9.,p.y*.08-uTime*3.6)); float a=.42+.3*step(.55,n); if(m>.68){ c.rgb=vec3(.86,1.,1.); a=.9; } if(abs(p.x)>vHalf.x-1.5-2.*n) a*=.4; c.a*=a; }
-  else if(ty==10){ // star spark
-    float d=min(abs(p.x)*vA.x+abs(p.y),abs(p.x)+abs(p.y)*vA.x); if(d>vHalf.x) discard; c.rgb=mix(vec3(1.),c.rgb,smoothstep(.0,vHalf.x,d*1.2)); }
-  else if(ty==11){ // fog wall
-    vec2 q=p/vHalf; float sw=sin(uTime*.7+p.y*.09)*1.6; float n=vn(vec2((p.x+sw)*.13,p.y*.045+uTime*.55))*.55+vn(vec2((p.x-sw)*.3+7.,p.y*.09+uTime*1.1))*.45;
-    float side=1.-smoothstep(.45,1.,abs(q.x)+(n-.5)*.35), top=smoothstep(-1.,-.15,q.y+(n-.5)*.7), core=1.-smoothstep(.0,.9,abs(q.x)); float a=side*top*(.45+.75*smoothstep(.3,.8,n)+.25*core); a=floor(clamp(a,0.,1.)*7.+by)/7.;
-    c.rgb=mix(vec3(.86,.50,.62),c.rgb,clamp(core*.7+n*.6,0.,1.)); c.a*=a; }
-  if(c.a<.01) discard; o=vec4(c.rgb*c.a,c.a*(1.-add)); }`;
-  SH.brightF = COMMON + `uniform sampler2D uT,uG0; out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy)*2; vec3 s=vec3(0.); for(int j=0;j<2;j++)for(int i=0;i<2;i++){ ivec2 q=p+ivec2(i,j); vec3 c=texelFetch(uT,q,0).rgb; float e=texelFetch(uG0,q,0).a; float l=max(c.r,max(c.g,c.b)); s+=c*max(smoothstep(1.3,2.2,l),e*.55); } o=vec4(s*.25,1.); }`;
-  SH.blurF = COMMON + `uniform sampler2D uT; uniform vec2 uDir,uTx; uniform vec2 uMax; out vec4 o; void main(){ vec2 u=gl_FragCoord.xy*uTx; vec3 c=vec3(0.); float w[5]=float[5](.227,.194,.121,.054,.016); for(int i=-4;i<=4;i++){ c+=texture(uT,min(u+uDir*float(i),uMax)).rgb*w[abs(i)]; } o=vec4(c,1.); }`;
-  SH.downF = COMMON + `uniform sampler2D uT; uniform vec2 uTx,uMax; out vec4 o; void main(){ o=texture(uT,min(gl_FragCoord.xy*uTx,uMax)); }`;
-  SH.finalF = COMMON + `
-uniform sampler2D uT,uB1,uB2,uB3; uniform vec2 uOut,uView,uFull; uniform float uTime,uBloom,uDesat,uVig,uFade,uAb,uGradK,uWhite,uLum; uniform vec3 uGrad0,uGrad1,uShT,uHiT,uFlash,uFadeC; uniform float uFlashK,uDead; out vec4 o;
-vec3 tx(ivec2 i){ return texelFetch(uT,clamp(i,ivec2(0),ivec2(uView)-1),0).rgb; }
-vec3 smp(vec2 g){ float s=uOut.x/uView.x; vec2 b=floor(g),f=clamp((g-b-.5)*s+.5,0.,1.); vec2 e=g-b; vec2 q=b-.5+.5; ivec2 i=ivec2(b); vec2 k=clamp((e-1.)*s+1.,0.,1.)*.5+clamp(e*s,0.,1.)*.5-.5; vec3 c=tx(i); if(k.x>.001) c=mix(c,tx(i+ivec2(1,0)),k.x); else if(k.x<-.001) c=mix(c,tx(i-ivec2(1,0)),-k.x); vec3 d=c; if(abs(k.y)>.001){ int o=k.y>0.?1:-1; d=tx(i+ivec2(0,o)); if(k.x>.001) d=mix(d,tx(i+ivec2(1,o)),k.x); else if(k.x<-.001) d=mix(d,tx(i+ivec2(-1,o)),-k.x); c=mix(c,d,abs(k.y)); } vec2 u=(vec2(i)+.5)/uFull; c+=(texture(uB1,u).rgb*.55+texture(uB2,u).rgb*.5+texture(uB3,u).rgb*.45)*uBloom; return c; }
-void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>.01){ vec2 d=(n-.5)*uAb*6.; c.r=smp(g+d).r; c.b=smp(g-d).b; }
-  float m=max(c.r,max(c.g,c.b)); c=mix(c,c/m*(1.-exp(-m*1.18)),smoothstep(.55,1.05,m)*step(.001,m)); float l=dot(c,vec3(.3,.55,.15));
-  c+=uShT*(1.-smoothstep(0.,.5,l))*.5; c*=mix(vec3(1.),uHiT,smoothstep(.3,.9,l));
-  vec3 gr=mix(uGrad1,uGrad0,n.y); vec3 ov=mix(2.*c*gr,1.-2.*(1.-c)*(1.-gr),step(.5,c)); c=mix(c,ov,uGradK);
-  float v=length((n-.5)*vec2(1.05,1.))*1.35; c*=max(0.,1.-uVig*smoothstep(.45-.35*uDead,1.05-.25*uDead,v));
-  l=dot(c,vec3(.3,.55,.15)); float q=1.-c.b/max(c.r,.01), amber=uDead*max(smoothstep(.5,.6,c.g/max(c.r,.01))*smoothstep(.36,.5,q)*smoothstep(.2,.35,c.r),smoothstep(.74,.86,c.r)*smoothstep(.06,.16,q)); c=mix(c,vec3(l)*vec3(.9,.88,1.05)*(1.-.30*uDead),uDesat*(1.-amber)); /* when the lamplighter falls only fire keeps its colour */ c=pow(max(c,0.),vec3(1./uLum)); c=mix(c,uFlash,uFlashK); c=mix(c,vec3(1.),uWhite); c=mix(c,uFadeC,uFade); o=vec4(c,1.); }`;
+  if (uIndoorMix < .5 && place.z < -12.6 + uDeep) {
+    float abyssShare = smoothstep(-12.7, -18.5, place.z - uDeep - mist * 1.6);
+    abyssShare = floor(abyssShare * 10. + dither * .95) / 10.;
+    color = mix(color, abyssColor(x, screenY, dither), clamp(abyssShare, 0., 1.));
+  }
+
+  // what is higher than you is dimmed, and what is higher AND nearer to the viewer is foreground:
+  // it goes dark and loses colour, so it cannot be mistaken for ground at your own level
+  float above = smoothstep(2.4, 8., place.z - uPlayerZ);
+  float foreground = smoothstep(1.7, 3.4, place.z - uPlayerZ)
+    * smoothstep(.9, 3.2, place.y - uPlayerY)
+    * (1. - smoothstep(12., 18., place.y - uPlayerY) * .4);
+  float outdoorShare = (1. - uIndoorMix) * (1. - surfaceColor.a * .85);
+  color = mix(
+    color,
+    vec3(dot(color, vec3(.3, .45, .25))) * vec3(.86, .84, 1.2),
+    foreground * .45 * outdoorShare
+  );
+  color *= mix(vec3(1.), vec3(.62, .58, .76), above * (1. - foreground) * outdoorShare)
+    * mix(vec3(1.), vec3(.46, .44, .58), foreground * outdoorShare);
+
+  float shownLevel = floor(shown * 8. + dither * .8) / 8.;
+  if (shownLevel < .99) color = mix(voidColor(vec2(x, screenY)), color, clamp(shownLevel, 0., 1.));
+
+  oColor = vec4(color, 1.);
+}
+`,
+    // ------------------------------------------------------------------ water
+    waterVertex: `${COMMON}${CLIP}${STOREY}${PROJECTION}
+layout(location = 0) in vec2 aPosition;
+// body of water, tile x and y, sides that touch the bank
+layout(location = 1) in vec4 aTile;
+// shape of the shore: a value for each corner of the tile, low is land
+layout(location = 2) in vec4 aShore;
+uniform float uWaterZ[8];
+uniform float uWaterFilled[8];
+uniform float uLowestZ;
+flat out vec4 vShore;
+out vec2 vPlace;
+// body of water, sides that touch the bank, z of the surface, unused
+flat out vec4 vTile;
+flat out float vShown;
+
+void main() {
+  int body = int(aTile.x);
+  float z = uWaterZ[body];
+  vec3 clip = clipAt(ivec2(int(aTile.y), int(aTile.z)));
+  if (
+    z < uLowestZ
+      || z > clip.x - .05
+      || uWaterFilled[body] < .5
+      || clip.y < .05
+      || aTile.z - z > lastRow(vec3(aTile.yz, z), uWave)
+      || (clipBitsAt(ivec2(int(aTile.y), int(aTile.z))) & 6) != 0
+  ) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
+  }
+  vPlace = aPosition;
+  vShore = aShore;
+  vTile = vec4(aTile.x, aTile.w, z, 0.);
+  vShown = clip.y * clip.y * clip.y;
+  gl_Position = project(aPosition.x * 16., (aPosition.y - z) * 16., (aPosition.y + z) * 16. + .2);
+}
+`,
+    waterFragment: `${COMMON}
+in vec2 vPlace;
+flat in vec4 vShore;
+flat in vec4 vTile;
+flat in float vShown;
+uniform float uTime, uPlayerZ, uSunStrength;
+uniform vec3 uWaterColor[8];
+uniform vec3 uAmbient, uSunColor, uVoidColor;
+uniform int uLightCount;
+uniform vec4 uLightPlaces[28];
+uniform vec4 uLightColors[28];
+uniform sampler2D uSunMap;
+uniform vec4 uSunMapArea;
+uniform vec2 uSunSlope;
+uniform vec2 uFogRange, uSplitStrength;
+uniform float uMist;
+uniform vec4 uSplit;
+out vec4 oColor;
+
+void main() {
+  int body = int(vTile.x);
+  vec2 pixel = floor(vPlace * 16.);
+  int edges = int(vTile.y);
+  ivec2 inTile = ivec2(pixel) & 15;
+  float z = vTile.z;
+  float tick = floor(uTime * 8.) / 8.;
+
+  vec3 baseColor = uWaterColor[body];
+  float ripple = valueNoise(vec2(pixel.x * .045 + tick * .12, pixel.y * .09));
+  float crossRipple = valueNoise(vec2(pixel.x * .06 - tick * .16 + 7., pixel.y * .14 + tick * .05));
+  float rippleGap = abs(ripple - crossRipple);
+  vec3 color = baseColor;
+  float alpha = .74;
+  if (rippleGap < .035) {
+    color = baseColor * 1.9 + .08;
+    alpha = .85;
+  } else if (rippleGap < .075) color = baseColor * 1.35 + .02;
+  if (ripple * crossRipple > .42) color = baseColor * .8;
+
+  float twinkle = hash(vec2(floor(pixel.x / 2.), floor(pixel.y)) + floor(tick * .5) * 17.);
+  if (twinkle > .9965) {
+    color = vec3(.9, 1., 1.);
+    alpha = 1.;
+  }
+
+  bool isWetSand = false;
+  if (body < 2) {
+    vec2 tilePart = fract((pixel + .5) / 16.);
+    float shore = mix(mix(vShore.x, vShore.y, tilePart.x), mix(vShore.w, vShore.z, tilePart.x), tilePart.y);
+    shore += (valueNoise(pixel * .075) - .5) * .2 + (valueNoise(pixel * .21 + 9.) - .5) * .09;
+    float shoreline = .5 + .012 * sin(tick * 1.8 + pixel.x * .05);
+    if (shore < shoreline - .085 + .02 * bayer(ivec2(pixel))) discard;
+    if (shore < shoreline) {
+      isWetSand = true;
+      color = vec3(.035, .06, .10);
+      alpha = .42;
+    } else if (shore < shoreline + .022) {
+      color = vec3(.80, 1., .96);
+      alpha = .92;
+    } else if (shore < shoreline + .05) color = baseColor * 1.6 + .05;
+    else if (shore < shoreline + .12) color *= 1.12;
+  }
+
+  float toBank = min(
+    min((edges & 8) != 0 ? float(inTile.x) : 99., (edges & 2) != 0 ? float(15 - inTile.x) : 99.),
+    min((edges & 1) != 0 ? float(inTile.y) : 99., (edges & 4) != 0 ? float(15 - inTile.y) : 99.)
+  );
+  float foamWidth = 1.6 + 1.4 * sin(tick * 1.8 + pixel.x * .21 + pixel.y * .17);
+  if (toBank < foamWidth) {
+    color = mix(color, vec3(.75, .95, .95), .75);
+    alpha = .95;
+  } else if (toBank < foamWidth + 2.) color = baseColor * 1.5 + .04;
+
+  vec3 pixelPlace = vec3(pixel, z * 16.);
+  vec2 shifted = vec2(pixelPlace.x - uSunSlope.x * pixelPlace.z, pixelPlace.y - uSunSlope.y * pixelPlace.z)
+    - uSunMapArea.xy;
+  ivec2 sunTexel = ivec2(floor(shifted));
+  float sunlight = 1.;
+  if (
+    sunTexel.x >= 0 && sunTexel.y >= 0 && sunTexel.x < int(uSunMapArea.z) && sunTexel.y < int(uSunMapArea.w)
+  ) {
+    sunlight = (1. - texelFetch(uSunMap, sunTexel, 0).r) * 88. - 44. > z + .14 ? 0. : 1.;
+  }
+
+  vec3 light = uAmbient * 1.05
+    + uSunColor * sunlight * uSunStrength * mix(.4, 1., smoothstep(-13., -3., z)) * .8;
+  vec3 reflection = vec3(0.);
+  float breakup = valueNoise(vec2(pixel.x * .09 + tick * .3, pixel.y * .55 - tick * .5));
+  float swing = (ripple - crossRipple) * 1.1;
+
+  // every light stands on its head in the water, broken by the waves
+  for (int i = 0; i < uLightCount; i++) {
+    vec3 toLight = uLightPlaces[i].xyz - vec3(vPlace, z);
+    float radius = uLightPlaces[i].w;
+    float lightDistance = length(toLight);
+    if (lightDistance < radius) {
+      float closeness = 1. - lightDistance / radius;
+      light += uLightColors[i].rgb * floor(closeness * closeness * 8. + bayer(ivec2(gl_FragCoord.xy))) / 8.;
+    }
+
+    float lightHeight = toLight.z;
+    if (lightHeight > .15 && lightHeight < 8.) {
+      float offsetY = (vPlace.y - uLightPlaces[i].y - lightHeight) / (.9 + lightHeight * .62);
+      float offsetX = abs(toLight.x + swing) / (.20 + .10 * lightHeight + .10 * max(offsetY, 0.));
+      if (offsetX < 1. && abs(offsetY) < 1.) {
+        float strength = (1. - offsetY * offsetY) * (1. - offsetX * offsetX);
+        strength = floor(clamp(strength * 1.25 - (breakup - .42) * 1.7, 0., 1.) * 4. + .4) / 4.;
+        reflection += uLightColors[i].rgb * strength;
+      }
+    }
+  }
+
+  if (isWetSand) {
+    light = vec3(1.);
+    reflection = vec3(0.);
+  }
+  oColor = vec4(
+    mix(uVoidColor, color * light, vShown) * alpha + reflection * vShown * vec3(.78, .66, .62),
+    alpha
+  );
+  if (uMist > .01) {
+    // the mist lies over the river too
+    float mist = valueNoise(vec2(pixelPlace.x * .018 + uTime * .05, pixelPlace.y * .03 - uTime * .02)) * .5
+      + valueNoise(vec2(pixelPlace.x * .05 - uTime * .08, pixelPlace.y * .07)) * .25;
+    float fog = smoothstep(uFogRange.x, uFogRange.y, uPlayerZ - z + mist * 3. - 1.);
+    if (uSplitStrength.x > .01) {
+      vec2 opening = smoothstep(uSplit.xy - 1., uSplit.xy, vPlace)
+        * (1. - smoothstep(uSplit.zw + vec2(1.5, 2.), uSplit.zw + vec2(4., 6.), vPlace));
+      fog *= 1. - uSplitStrength.x * opening.x * opening.y;
+    }
+    oColor *= 1. - uMist * smoothstep(.5, .86, fog);
+  }
+}
+`,
+    // ------------------------------------------------------------------ procedural effects
+    effectVertex: `${COMMON}${CLIP}${STOREY}${PROJECTION}
+layout(location = 0) in vec2 aCorner;
+layout(location = 1) in vec3 iPosition;
+layout(location = 2) in vec2 iHalfSize;
+layout(location = 3) in vec4 iColor;
+layout(location = 4) in vec4 iParams;
+// shape, plane (0: upright, 1: on the floor, -1: facing the camera), depth bias, how much it adds to what is behind it
+layout(location = 5) in vec4 iShape;
+out vec2 vPoint;
+flat out vec4 vColor;
+flat out vec4 vParams;
+flat out vec4 vShape;
+flat out vec2 vHalfSize;
+uniform float uPlayerZ, uCloud;
+uniform float uLowestZ;
+
+void main() {
+  vec3 clip = clipAt(ivec2(floor(iPosition.xy)));
+  if (
+    iPosition.z < uLowestZ
+      || (uCloud > .5 && iPosition.z < uPlayerZ - 5.5)
+      || iPosition.z > clip.x + .3
+      || clip.y < .05
+      || iPosition.y - iPosition.z > lastRow(iPosition, uWave)
+  ) {
+    gl_Position = vec4(2, 2, 2, 1);
+    return;
+  }
+  vec2 local = (aCorner * 2. - 1.) * iHalfSize;
+  vec2 center = vec2(floor(iPosition.x * 16. + .5), floor((iPosition.y - iPosition.z) * 16. + .5));
+  if (iShape.x < .5) {
+    local = aCorner * iHalfSize * 2. - floor(iHalfSize);
+  }
+
+  vShape = iShape;
+  vPoint = local;
+  if (iShape.x > 13.5) {
+    // one tile of a marked area: zw is the middle of the whole
+    vPoint = local + (iPosition.xy - iShape.zw) * 16.;
+    vShape = vec4(iShape.x - ${AREA_TILE}., 1., 1.4, .12);
+  }
+  vHalfSize = iHalfSize;
+  vColor = iColor / 255.;
+  vColor.a *= smoothstep(.05, .7, clip.y);
+  vParams = iParams;
+  float depth = (iPosition.y + iPosition.z) * 16.
+    + (iShape.y > .5 ? local.y : (iShape.y < -.5 ? 0. : -local.y))
+    + vShape.z;
+  gl_Position = project(center.x + local.x, center.y + local.y, depth);
+}
+`,
+    effectFragment: `${COMMON}
+${SHAPE_CONSTANTS}
+in vec2 vPoint;
+flat in vec4 vColor;
+flat in vec4 vParams;
+flat in vec4 vShape;
+flat in vec2 vHalfSize;
+uniform float uTime;
+out vec4 oColor;
+
+float angleDifference(float angle, float base) {
+  return mod(angle - base + 3.14159265, 6.2831853) - 3.14159265;
+}
+
+void main() {
+  int shape = int(vShape.x);
+  vec2 point = floor(vPoint) + .5;
+  float additive = vShape.w;
+  vec4 color = vColor;
+  float dither = bayer(ivec2(gl_FragCoord.xy));
+
+  if (shape == SHAPE_DOT) {
+    // filled square, the colour as it is
+  } else if (shape == SHAPE_GLOW) {
+    float fromCenter = length(point / vHalfSize);
+    if (fromCenter >= 1.) discard;
+    float strength = (1. - fromCenter);
+    strength = strength * strength;
+    strength = floor(strength * 7. + dither) / 7.;
+    color.a *= strength;
+  } else if (shape == SHAPE_SLASH) {
+    // vParams: head angle, sweep (signed), life 0..1, inner ratio
+    float radius = length(point);
+    float slashRadius = vHalfSize.x;
+    float angle = atan(point.y, point.x);
+    float sweep = vParams.y;
+    float behindHead = angleDifference(vParams.x, angle) * sign(sweep);
+    float tail = behindHead / abs(sweep);
+    if (tail < 0. || tail > 1. || radius > slashRadius) discard;
+    float width = (1. - vParams.w) * (1. - tail * tail) * (1. - vParams.z * .55);
+    float outer = slashRadius * (1. - .05 * tail);
+    float inner = slashRadius * (1. - width);
+    if (radius < inner || radius > outer) discard;
+    float across = (radius - inner) / max(outer - inner, .01);
+    // the tail frays into strokes along the cut, not into a screen of dots
+    float fade = 1. - tail * .9 - vParams.z * 1.1;
+    float stroke = hash(vec2(floor(radius * .6), floor(slashRadius) + 3.));
+    if (fade < stroke * .8 - .06 + (dither - .5) * .1) discard;
+    float core = step(.40 + tail * .35, across);
+    color.rgb = mix(color.rgb * (1.05 - .55 * tail), vec3(1.95, 2.05, 2.05), core * step(tail, .86));
+    if (across < .17) color.rgb = vec3(.07, .06, .20);
+  } else if (shape == SHAPE_RING) {
+    // vParams: radius, thickness, dashes (minus: half width of the gap), angle
+    float radius = length(point);
+    float ringRadius = vParams.x;
+    float thickness = vParams.y;
+    if (radius > ringRadius || radius < ringRadius - thickness) discard;
+    if (vParams.z > 0.) {
+      float angle = atan(point.y, point.x);
+      if (fract((angle / 6.2831853 + vParams.w) * vParams.z) > .5) discard;
+    } else if (vParams.z < 0. && abs(angleDifference(atan(point.y, point.x), vParams.w)) < -vParams.z) discard;
+  } else if (shape == SHAPE_DISC) {
+    // telegraph. vParams: radius, fill 0..1
+    float radius = length(point);
+    float discRadius = vParams.x;
+    if (radius > discRadius) discard;
+    float edge = step(discRadius - 1.3, radius);
+    float fill = step(radius, discRadius * vParams.y);
+    int hatch = int(point.x + point.y + 400. + uTime * 14.) & 7;
+    float strength = edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
+    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
+    color.a *= strength;
+  } else if (shape == SHAPE_CONE) {
+    // telegraph. vParams: angle, half width, radius, fill
+    float radius = length(point);
+    float coneRadius = vParams.z;
+    float offAxis = abs(angleDifference(atan(point.y, point.x), vParams.x));
+    if (radius > coneRadius || offAxis > vParams.y) discard;
+    float edge = max(step(coneRadius - 1.4, radius), step(vParams.y - 1.3 / max(radius, 1.), offAxis));
+    float fill = step(radius, coneRadius * vParams.w);
+    int hatch = int(point.x + point.y + 400. + uTime * 14.) & 7;
+    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
+    color.a *= edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
+  } else if (shape == SHAPE_LINE) {
+    // telegraph along a direction. vParams: angle, length, half width, fill
+    float cosine = cos(vParams.x);
+    float sine = sin(vParams.x);
+    vec2 rotated = vec2(point.x * cosine + point.y * sine, -point.x * sine + point.y * cosine);
+    if (rotated.x < 0. || rotated.x > vParams.y || abs(rotated.y) > vParams.z) discard;
+    float edge = step(vParams.z - 1.2, abs(rotated.y));
+    float fill = step(rotated.x, vParams.y * vParams.w);
+    int hatch = int(rotated.x - uTime * 30. + 4000.) & 7;
+    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
+    color.a *= edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
+  } else if (shape == SHAPE_BEAM) {
+    // light shaft. vParams: slant
+    vec2 unit = point / vHalfSize;
+    unit.x = (unit.x - vParams.x * unit.y) / (1. - abs(vParams.x));
+    if (abs(unit.x) > 1.) discard;
+    float strength = min(1., (1. - abs(unit.x)) * 2.4) * (.55 - .45 * unit.y);
+    strength *= .8 + .2 * sin((point.x - vParams.x * point.y * vHalfSize.x / vHalfSize.y) * .55 + uTime * .5);
+    strength = floor(strength * 6. + dither) / 6.;
+    color.a *= max(strength, 0.);
+  } else if (shape == SHAPE_PUFF) {
+    // vParams: seed x, seed y, size, opacity
+    vec2 unit = point / vHalfSize;
+    float fromCenter = length(unit);
+    float roughness = valueNoise(point * .16 + vParams.xy);
+    if (fromCenter + roughness * .55 > vParams.z) discard;
+    color.a *= vParams.w;
+    if (fromCenter + roughness * .55 > vParams.z - .16) color.rgb *= .86;
+  } else if (shape == SHAPE_WATERFALL) {
+    // vParams: scroll seed
+    float streaks = valueNoise(vec2(floor(point.x) * .31 + vParams.x, point.y * .035 - uTime * 2.2));
+    float foam = valueNoise(vec2(floor(point.x) * .7 + vParams.x + 9., point.y * .08 - uTime * 3.6));
+    float strength = .42 + .3 * step(.55, streaks);
+    if (foam > .68) {
+      color.rgb = vec3(.86, 1., 1.);
+      strength = .9;
+    }
+    if (abs(point.x) > vHalfSize.x - 1.5 - 2. * streaks) strength *= .4;
+    color.a *= strength;
+  } else if (shape == SHAPE_STAR) {
+    // spark. vParams: sharpness
+    float fromCenter = min(abs(point.x) * vParams.x + abs(point.y), abs(point.x) + abs(point.y) * vParams.x);
+    if (fromCenter > vHalfSize.x) discard;
+    color.rgb = mix(vec3(1.), color.rgb, smoothstep(.0, vHalfSize.x, fromCenter * 1.2));
+  } else if (shape == SHAPE_FOG) {
+    // fog wall
+    vec2 unit = point / vHalfSize;
+    float swing = sin(uTime * .7 + point.y * .09) * 1.6;
+    float haze = valueNoise(vec2((point.x + swing) * .13, point.y * .045 + uTime * .55)) * .55
+      + valueNoise(vec2((point.x - swing) * .3 + 7., point.y * .09 + uTime * 1.1)) * .45;
+
+    float side = 1. - smoothstep(.45, 1., abs(unit.x) + (haze - .5) * .35);
+    float top = smoothstep(-1., -.15, unit.y + (haze - .5) * .7);
+    float core = 1. - smoothstep(.0, .9, abs(unit.x));
+    float strength = side * top * (.45 + .75 * smoothstep(.3, .8, haze) + .25 * core);
+    strength = floor(clamp(strength, 0., 1.) * 7. + dither) / 7.;
+
+    color.rgb = mix(vec3(.86, .50, .62), color.rgb, clamp(core * .7 + haze * .6, 0., 1.));
+    color.a *= strength;
+  }
+
+  if (color.a < .01) discard;
+  oColor = vec4(color.rgb * color.a, color.a * (1. - additive));
+}
+`,
+    // ------------------------------------------------------------------ bloom
+    brightFragment: `${COMMON}
+uniform sampler2D uPicture, uSurfaceColor;
+out vec4 oColor;
+
+void main() {
+  ivec2 pixel = ivec2(gl_FragCoord.xy) * 2;
+  vec3 sum = vec3(0.);
+  for (int j = 0; j < 2; j++) {
+    for (int i = 0; i < 2; i++) {
+      ivec2 texel = pixel + ivec2(i, j);
+      vec3 color = texelFetch(uPicture, texel, 0).rgb;
+      float emission = texelFetch(uSurfaceColor, texel, 0).a;
+      float brightest = max(color.r, max(color.g, color.b));
+      sum += color * max(smoothstep(1.3, 2.2, brightest), emission * .55);
+    }
+  }
+  oColor = vec4(sum * .25, 1.);
+}
+`,
+    blurFragment: `${COMMON}
+uniform sampler2D uPicture;
+uniform vec2 uBlurStep, uTexelSize;
+uniform vec2 uMaxPoint;
+out vec4 oColor;
+
+void main() {
+  vec2 point = gl_FragCoord.xy * uTexelSize;
+  vec3 sum = vec3(0.);
+  float weights[5] = float[5](.227, .194, .121, .054, .016);
+  for (int i = -4; i <= 4; i++) {
+    sum += texture(uPicture, min(point + uBlurStep * float(i), uMaxPoint)).rgb * weights[abs(i)];
+  }
+  oColor = vec4(sum, 1.);
+}
+`,
+    shrinkFragment: `${COMMON}
+uniform sampler2D uPicture;
+uniform vec2 uTexelSize, uMaxPoint;
+out vec4 oColor;
+
+void main() {
+  oColor = texture(uPicture, min(gl_FragCoord.xy * uTexelSize, uMaxPoint));
+}
+`,
+    // ------------------------------------------------------------------ final
+    finalFragment: `${COMMON}
+uniform sampler2D uPicture, uBloomHalf, uBloomQuarter, uBloomEighth;
+uniform vec2 uOutputSize, uViewSize, uFullSize;
+uniform float uBloomStrength, uDesaturation, uVignette, uFade, uAberration, uGradeStrength, uWhite, uBrightness;
+uniform vec3 uGradeTop, uGradeBottom, uShadowTint, uHighlightTint, uFlashColor, uFadeColor;
+uniform float uFlashStrength, uDeathFade;
+out vec4 oColor;
+
+vec3 texelAt(ivec2 texel) {
+  return texelFetch(uPicture, clamp(texel, ivec2(0), ivec2(uViewSize) - 1), 0).rgb;
+}
+
+vec3 sampleAt(vec2 point) {
+  float scale = uOutputSize.x / uViewSize.x;
+  vec2 base = floor(point);
+  vec2 part = point - base;
+  ivec2 texel = ivec2(base);
+  vec2 blend = clamp((part - 1.) * scale + 1., 0., 1.) * .5 + clamp(part * scale, 0., 1.) * .5 - .5;
+  vec3 color = texelAt(texel);
+  if (blend.x > .001) color = mix(color, texelAt(texel + ivec2(1, 0)), blend.x);
+  else if (blend.x < -.001) color = mix(color, texelAt(texel - ivec2(1, 0)), -blend.x);
+  vec3 nextRow = color;
+  if (abs(blend.y) > .001) {
+    int rowStep = blend.y > 0. ? 1 : -1;
+    nextRow = texelAt(texel + ivec2(0, rowStep));
+    if (blend.x > .001) nextRow = mix(nextRow, texelAt(texel + ivec2(1, rowStep)), blend.x);
+    else if (blend.x < -.001) nextRow = mix(nextRow, texelAt(texel + ivec2(-1, rowStep)), -blend.x);
+    color = mix(color, nextRow, abs(blend.y));
+  }
+  vec2 bloomPoint = (vec2(texel) + .5) / uFullSize;
+  color += (
+    texture(uBloomHalf, bloomPoint).rgb * .55
+      + texture(uBloomQuarter, bloomPoint).rgb * .5
+      + texture(uBloomEighth, bloomPoint).rgb * .45
+  )
+    * uBloomStrength;
+  return color;
+}
+
+void main() {
+  vec2 screenPoint = gl_FragCoord.xy / uOutputSize;
+  vec2 point = screenPoint * uViewSize;
+  vec3 color = sampleAt(point);
+  if (uAberration > .01) {
+    vec2 shift = (screenPoint - .5) * uAberration * 6.;
+    color.r = sampleAt(point + shift).r;
+    color.b = sampleAt(point - shift).b;
+  }
+
+  float brightest = max(color.r, max(color.g, color.b));
+  color = mix(
+    color,
+    color / brightest * (1. - exp(-brightest * 1.18)),
+    smoothstep(.55, 1.05, brightest) * step(.001, brightest)
+  );
+  float luminance = dot(color, vec3(.3, .55, .15));
+
+  color += uShadowTint * (1. - smoothstep(0., .5, luminance)) * .5;
+  color *= mix(vec3(1.), uHighlightTint, smoothstep(.3, .9, luminance));
+  vec3 grade = mix(uGradeBottom, uGradeTop, screenPoint.y);
+  vec3 overlay = mix(2. * color * grade, 1. - 2. * (1. - color) * (1. - grade), step(.5, color));
+  color = mix(color, overlay, uGradeStrength);
+
+  float fromMiddle = length((screenPoint - .5) * vec2(1.05, 1.)) * 1.35;
+  color *= max(0., 1. - uVignette * smoothstep(.45 - .35 * uDeathFade, 1.05 - .25 * uDeathFade, fromMiddle));
+  luminance = dot(color, vec3(.3, .55, .15));
+  // when the lamplighter falls only fire keeps its colour
+  float saturation = 1. - color.b / max(color.r, .01);
+  float amber = uDeathFade
+    * max(
+      smoothstep(.5, .6, color.g / max(color.r, .01))
+        * smoothstep(.36, .5, saturation)
+        * smoothstep(.2, .35, color.r),
+      smoothstep(.74, .86, color.r) * smoothstep(.06, .16, saturation)
+    );
+  color = mix(
+    color,
+    vec3(luminance) * vec3(.9, .88, 1.05) * (1. - .30 * uDeathFade),
+    uDesaturation * (1. - amber)
+  );
+  color = pow(max(color, 0.), vec3(1. / uBrightness));
+  color = mix(color, uFlashColor, uFlashStrength);
+  color = mix(color, vec3(1.), uWhite);
+  color = mix(color, uFadeColor, uFade);
+  oColor = vec4(color, 1.);
+}
+`
+  };
 
   // src/view/webgl/renderer.ts
   var MAX_SPRITES = 2400;
@@ -16110,17 +17395,17 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       const compile = (name, vertexSource, fragmentSource) => {
         this.programs[name] = this.compileProgram(vertexSource, fragmentSource, name);
       };
-      compile("level", SH.levelV, SH.levelF);
-      compile("sprite", SH.spriteV, SH.spriteF);
-      compile("shadow", SH.shadowV, SH.shadowF);
-      compile("shadowSpr", SH.shadowSprV, SH.shadowSprF);
-      compile("light", SH.quadV, SH.lightF);
-      compile("water", SH.waterV, SH.waterF);
-      compile("fx", SH.fxV, SH.fxF);
-      compile("bright", SH.quadV, SH.brightF);
-      compile("blur", SH.quadV, SH.blurF);
-      compile("down", SH.quadV, SH.downF);
-      compile("final", SH.quadV, SH.finalF);
+      compile("level", SHADERS.levelVertex, SHADERS.levelFragment);
+      compile("sprite", SHADERS.spriteVertex, SHADERS.spriteFragment);
+      compile("shadow", SHADERS.shadowVertex, SHADERS.shadowFragment);
+      compile("shadowSprite", SHADERS.shadowSpriteVertex, SHADERS.shadowSpriteFragment);
+      compile("light", SHADERS.fullScreenVertex, SHADERS.lightFragment);
+      compile("water", SHADERS.waterVertex, SHADERS.waterFragment);
+      compile("effect", SHADERS.effectVertex, SHADERS.effectFragment);
+      compile("bright", SHADERS.fullScreenVertex, SHADERS.brightFragment);
+      compile("blur", SHADERS.fullScreenVertex, SHADERS.blurFragment);
+      compile("shrink", SHADERS.fullScreenVertex, SHADERS.shrinkFragment);
+      compile("final", SHADERS.fullScreenVertex, SHADERS.finalFragment);
       this.emptyVertexArray = gl.createVertexArray();
       this.sprites = this.createBatch(
         48,
@@ -16469,7 +17754,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       batch.float32[floatIndex + 10] = sprite.scaleY ?? 1;
       batch.float32[floatIndex + 11] = 0;
     }
-    // plane: 0 vertical, 1 floor, -1 camera
+    // shape: EFFECT_SHAPES の 1 つ、plane: 0 vertical, 1 floor, -1 camera
     addEffect(shape, x, y, z, halfWidth, halfHeight, red, green, blue, alpha, param1 = 0, param2 = 0, param3 = 0, param4 = 0, plane = -1, bias = 4, additive = 0) {
       const batch = this.effects;
       if (batch.count >= batch.capacity) return;
@@ -16523,7 +17808,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
     drawSunMap(gl, programs, movingVertices, atlasSprites, puppetSprites, area) {
       let program = programs.shadow;
       gl.useProgram(program.program);
-      this.setUniforms(program, { uSm: area, uSunK: this.sun });
+      this.setUniforms(program, { uSunMapArea: area, uSunSlope: this.sun });
       gl.bindVertexArray(this.shadowVertexArray);
       const tileArea = area.map((value) => value / 16);
       let start = 0, count = 0;
@@ -16542,9 +17827,9 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         gl.bindVertexArray(this.movingShadowVertexArray);
         gl.drawElements(gl.TRIANGLES, movingVertices / 4 * 6, gl.UNSIGNED_SHORT, 0);
       }
-      program = programs.shadowSpr;
+      program = programs.shadowSprite;
       gl.useProgram(program.program);
-      this.setUniforms(program, { uSm: area, uSunK: this.sun });
+      this.setUniforms(program, { uSunMapArea: area, uSunSlope: this.sun });
       this.drawSprites(program, atlasSprites, puppetSprites);
     }
     // 明るい所のにじみ
@@ -16563,23 +17848,23 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       discardOld();
       setViewport(2);
       this.bindTextures(program, [
-        ["uT", this.litTexture],
-        ["uG0", this.colorTexture]
+        ["uPicture", this.litTexture],
+        ["uSurfaceColor", this.colorTexture]
       ]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       for (let i = 0; i < 3; i++) {
         const blur = blurs[i], shrink = 2 << i;
         if (i) {
-          program = programs.down;
+          program = programs.shrink;
           gl.useProgram(program.program);
           gl.bindFramebuffer(gl.FRAMEBUFFER, blur.firstTarget);
           discardOld();
           const [width, height] = setViewport(shrink);
           this.setUniforms(program, {
-            uTx: [1 / blur.width * 0.5 * 2, 1 / blur.height * 0.5 * 2],
-            uMax: [(width - 0.5) / blur.width, (height - 0.5) / blur.height]
+            uTexelSize: [1 / blur.width * 0.5 * 2, 1 / blur.height * 0.5 * 2],
+            uMaxPoint: [(width - 0.5) / blur.width, (height - 0.5) / blur.height]
           });
-          this.bindTextures(program, [["uT", blurs[i - 1].first]]);
+          this.bindTextures(program, [["uPicture", blurs[i - 1].first]]);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
         program = programs.blur;
@@ -16589,11 +17874,11 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
           discardOld();
           const [width, height] = setViewport(shrink);
           this.setUniforms(program, {
-            uTx: [1 / blur.width, 1 / blur.height],
-            uDir: direction ? [0, 1 / blur.height] : [1 / blur.width, 0],
-            uMax: [(width - 0.5) / blur.width, (height - 0.5) / blur.height]
+            uTexelSize: [1 / blur.width, 1 / blur.height],
+            uBlurStep: direction ? [0, 1 / blur.height] : [1 / blur.width, 0],
+            uMaxPoint: [(width - 0.5) / blur.width, (height - 0.5) / blur.height]
           });
-          this.bindTextures(program, [["uT", direction ? blur.second : blur.first]]);
+          this.bindTextures(program, [["uPicture", direction ? blur.second : blur.first]]);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
       }
@@ -16634,34 +17919,34 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const sceneUniforms = {
-        uCam: camera,
-        uView: viewSize,
+        uCamera: camera,
+        uViewSize: viewSize,
         uTime: frame.time,
         uWave: frame.wave,
-        uSt: frame.storey,
+        uStorey: frame.storey,
         uHole: frame.hole,
         uHoleZ: frame.holeZ,
         uWind: frame.wind,
-        uLow: frame.lowestZ,
-        uPZ: frame.playerZ,
+        uLowestZ: frame.lowestZ,
+        uPlayerZ: frame.playerZ,
         uCloud: env2.cloud,
-        uCutA: env2.cutFill,
-        uCutB: env2.cutLine
+        uCutFill: env2.cutFill,
+        uCutLine: env2.cutLine
       };
       let program = programs.level;
       gl.useProgram(program.program);
       this.setUniforms(program, sceneUniforms);
       {
         const grass = MATS.grass;
-        gl.uniform4f(program.uniforms.uGrass, grass.u, grass.v, grass.u + 128, grass.v + 128);
+        gl.uniform4f(program.uniforms.uGrassArea, grass.u, grass.v, grass.u + 128, grass.v + 128);
       }
       this.bindTextures(program, [
         ["uAtlas", this.atlasTexture],
-        ["uClipA", this.currentClipTexture],
-        ["uClipB", this.previousClipTexture]
+        ["uCurrentClip", this.currentClipTexture],
+        ["uPreviousClip", this.previousClipTexture]
       ]);
       gl.uniform4fv(
-        program.uniforms.uNat,
+        program.uniforms.uNaturalAreas,
         this.naturalTiles ??= new Float32Array(
           ["grass", "rock", "sand", "cliff"].flatMap((name) => {
             const tile = MATS[name];
@@ -16688,8 +17973,8 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       this.setUniforms(program, sceneUniforms);
       this.bindTextures(program, [
         ["uAtlas", this.atlasTexture],
-        ["uClipA", this.currentClipTexture],
-        ["uClipB", this.previousClipTexture]
+        ["uCurrentClip", this.currentClipTexture],
+        ["uPreviousClip", this.previousClipTexture]
       ]);
       this.drawSprites(program, atlasSprites, puppetSprites);
       gl.disable(gl.DEPTH_TEST);
@@ -16708,46 +17993,46 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         );
       });
       const lightUniforms = {
-        uCam: camera,
-        uView: viewSize,
+        uCamera: camera,
+        uViewSize: viewSize,
         uTime: frame.time,
-        uSm: sunMapArea,
-        uSunK: this.sun,
-        uPZ: frame.playerZ,
-        uPY: frame.playerY,
-        uSunI: env2.sunStrength,
-        uSunC: env2.sunColor,
-        uAmb: env2.ambient,
-        uAmbLo: env2.ambientLow,
-        uFog: env2.fogColor,
-        uFogR: env2.fogRange,
-        uBg0: env2.backdropTop,
-        uBg1: env2.backdropBottom,
-        uVoid: env2.voidColor,
-        uBgMix: frame.indoorMix,
-        uBelow: env2.belowDim,
+        uSunMapArea: sunMapArea,
+        uSunSlope: this.sun,
+        uPlayerZ: frame.playerZ,
+        uPlayerY: frame.playerY,
+        uSunStrength: env2.sunStrength,
+        uSunColor: env2.sunColor,
+        uAmbient: env2.ambient,
+        uAmbientLow: env2.ambientLow,
+        uFogColor: env2.fogColor,
+        uFogRange: env2.fogRange,
+        uBackdropTop: env2.backdropTop,
+        uBackdropBottom: env2.backdropBottom,
+        uVoidColor: env2.voidColor,
+        uIndoorMix: frame.indoorMix,
+        uBelowDim: env2.belowDim,
         uDeep: frame.deep,
-        uL: lightPlaces,
-        uLC: lightColors,
-        uLampSh: frame.lampShadow,
-        uGround: frame.groundTone,
+        uLightPlaces: lightPlaces,
+        uLightColors: lightColors,
+        uLampShadow: frame.lampShadow,
+        uGroundTone: frame.groundTone,
         uSplit: frame.split,
-        uSplitK: frame.splitStrength,
+        uSplitStrength: frame.splitStrength,
         uCloud: env2.cloud,
         uMist: env2.mist,
         uWave: frame.wave,
-        uBgW: frame.indoors
+        uIndoors: frame.indoors
       };
       program = programs.light;
       gl.useProgram(program.program);
       this.setUniforms(program, lightUniforms);
-      if (program.uniforms.uN) gl.uniform1i(program.uniforms.uN, lightCount);
+      if (program.uniforms.uLightCount) gl.uniform1i(program.uniforms.uLightCount, lightCount);
       this.bindTextures(program, [
-        ["uG0", this.colorTexture],
-        ["uG1", this.surfaceTexture],
+        ["uSurfaceColor", this.colorTexture],
+        ["uSurface", this.surfaceTexture],
         ["uDepth", this.depthTexture],
-        ["uShadow", this.sunMapTexture],
-        ["uClipA", this.currentClipTexture]
+        ["uSunMap", this.sunMapTexture],
+        ["uCurrentClip", this.currentClipTexture]
       ]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.effectTarget);
@@ -16757,26 +18042,26 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       if (this.waterVertexCount) {
         program = programs.water;
         gl.useProgram(program.program);
-        this.setUniforms(program, { ...lightUniforms, uSt: frame.storey, uLow: frame.lowestZ });
-        if (program.uniforms.uN) gl.uniform1i(program.uniforms.uN, lightCount);
-        gl.uniform1fv(program.uniforms.uWZ, frame.water.z);
-        gl.uniform1fv(program.uniforms.uWOn, frame.water.filled);
-        gl.uniform3fv(program.uniforms.uWCol, frame.water.color);
+        this.setUniforms(program, { ...lightUniforms, uStorey: frame.storey, uLowestZ: frame.lowestZ });
+        if (program.uniforms.uLightCount) gl.uniform1i(program.uniforms.uLightCount, lightCount);
+        gl.uniform1fv(program.uniforms.uWaterZ, frame.water.z);
+        gl.uniform1fv(program.uniforms.uWaterFilled, frame.water.filled);
+        gl.uniform3fv(program.uniforms.uWaterColor, frame.water.color);
         this.bindTextures(program, [
-          ["uClipA", this.currentClipTexture],
-          ["uClipB", this.previousClipTexture],
-          ["uShadow", this.sunMapTexture]
+          ["uCurrentClip", this.currentClipTexture],
+          ["uPreviousClip", this.previousClipTexture],
+          ["uSunMap", this.sunMapTexture]
         ]);
         gl.bindVertexArray(this.waterVertexArray);
         gl.drawArrays(gl.TRIANGLES, 0, this.waterVertexCount);
       }
       if (this.effects.count) {
-        program = programs.fx;
+        program = programs.effect;
         gl.useProgram(program.program);
         this.setUniforms(program, sceneUniforms);
         this.bindTextures(program, [
-          ["uClipA", this.currentClipTexture],
-          ["uClipB", this.previousClipTexture]
+          ["uCurrentClip", this.currentClipTexture],
+          ["uPreviousClip", this.previousClipTexture]
         ]);
         gl.bindVertexArray(this.effects.vertexArray);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.effects.count);
@@ -16791,32 +18076,31 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       program = programs.final;
       gl.useProgram(program.program);
       this.setUniforms(program, {
-        uOut: [this.canvas.width, this.canvas.height],
-        uView: viewSize,
-        uFull: [this.maxWidth, this.maxHeight],
-        uTime: frame.time,
-        uBloom: env2.bloom,
-        uGrad0: env2.gradeTop,
-        uGrad1: env2.gradeBottom,
-        uGradK: env2.gradeStrength,
-        uShT: env2.shadowTint,
-        uHiT: env2.highlightTint,
-        uVig: env2.vignette + frame.deathFade * 0.62,
-        uDesat: frame.desaturation,
-        uAb: frame.aberration,
-        uFlash: frame.flashColor,
-        uFlashK: frame.flashStrength,
-        uDead: frame.deathFade,
+        uOutputSize: [this.canvas.width, this.canvas.height],
+        uViewSize: viewSize,
+        uFullSize: [this.maxWidth, this.maxHeight],
+        uBloomStrength: env2.bloom,
+        uGradeTop: env2.gradeTop,
+        uGradeBottom: env2.gradeBottom,
+        uGradeStrength: env2.gradeStrength,
+        uShadowTint: env2.shadowTint,
+        uHighlightTint: env2.highlightTint,
+        uVignette: env2.vignette + frame.deathFade * 0.62,
+        uDesaturation: frame.desaturation,
+        uAberration: frame.aberration,
+        uFlashColor: frame.flashColor,
+        uFlashStrength: frame.flashStrength,
+        uDeathFade: frame.deathFade,
         uWhite: frame.white,
-        uLum: frame.brightness || 1,
+        uBrightness: frame.brightness || 1,
         uFade: frame.fade,
-        uFadeC: frame.fadeColor
+        uFadeColor: frame.fadeColor
       });
       this.bindTextures(program, [
-        ["uT", this.litTexture],
-        ["uB1", this.blurs[0].first],
-        ["uB2", this.blurs[1].first],
-        ["uB3", this.blurs[2].first]
+        ["uPicture", this.litTexture],
+        ["uBloomHalf", this.blurs[0].first],
+        ["uBloomQuarter", this.blurs[1].first],
+        ["uBloomEighth", this.blurs[2].first]
       ]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       this.stats = { chunks: drawnChunks, sprites: this.sprites.count, effects: this.effects.count };
@@ -17378,7 +18662,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
   });
   var drawDot = (x, y, z, size, color, opacity = 255, additive = 1, bias = 6) => {
     view.gfx.addEffect(
-      0,
+      EFFECT_SHAPES.dot,
       x,
       y,
       z,
@@ -17419,7 +18703,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       for (let i = Math.floor(x - radius); i <= Math.floor(x + radius); i++) {
         const centerX = i + 0.5, centerY = j + 0.5, offsetX = centerX - x, offsetY = centerY - y;
         if (offsetX * offsetX + offsetY * offsetY > (radius + 0.72) * (radius + 0.72)) continue;
-        if (shape === 6) {
+        if (shape === EFFECT_SHAPES.line) {
           const cos = Math.cos(param1), sin = Math.sin(param1), forward = offsetX * cos + offsetY * sin;
           if (forward < -0.72 || Math.abs(offsetY * cos - offsetX * sin) > param3 / 16 + 0.72) continue;
         }
@@ -17429,7 +18713,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
         if (geometry.isSolid(centerX, centerY, ground + 0.45, ground + 1)) continue;
         view.gfx.addEffect(
-          shape + 10,
+          shape + AREA_TILE,
           centerX,
           centerY,
           ground + 0.03,
@@ -17458,7 +18742,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
   );
   var drawGlow = (x, y, z, radius, color, opacity, plane = -1, bias = 8) => {
     view.gfx.addEffect(
-      1,
+      EFFECT_SHAPES.glow,
       x,
       y,
       z,
@@ -17764,7 +19048,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
       if (particle.kind === "fire") {
         const radius = (2.5 + particle.size * 0.8) * (1 + progress * 2.6);
         gfx.addEffect(
-          8,
+          EFFECT_SHAPES.puff,
           particle.x,
           particle.y,
           particle.z + 0.1,
@@ -17794,7 +19078,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         continue;
       }
       gfx.addEffect(
-        0,
+        EFFECT_SHAPES.dot,
         particle.x,
         particle.y,
         particle.z,
@@ -17831,7 +19115,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         if (!isInView(x, topScreenY + length / 2, 110)) continue;
         const centerX = x + 0.9, centerY = y + 3.2;
         view.gfx.addEffect(
-          7,
+          EFFECT_SHAPES.beam,
           centerX,
           centerY,
           centerY - (topScreenY + bottomScreenY) / 2,
@@ -17850,7 +19134,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
           1
         );
         view.gfx.addEffect(
-          1,
+          EFFECT_SHAPES.glow,
           x + 1.9,
           floor + bottomScreenY,
           floor + 0.04,
@@ -17874,8 +19158,40 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
     if (game.region && game.region.name === "f1" && game.objectById.great.progress > 0.03) {
       view.gateTime = game.objectById.great.progress < 1 ? 0 : view.gateTime + view.dt;
       const strength = Math.min(1, game.objectById.great.progress * 1.15) * lerp(1, 0.55, smoothstep(3, 10, view.gateTime)), width = 74 * Math.min(1, game.objectById.great.progress * 1.15);
-      view.gfx.addEffect(7, ...gate.beams[0], width, -92, 255, 160, 112, 105 * strength, 0.44, 0, 0, 0, 1, 1.3, 1);
-      view.gfx.addEffect(7, ...gate.beams[1], width * 0.5, -112, 255, 206, 160, 62 * strength, 0.5, 0, 0, 0, 1, 1.5, 1);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.beam,
+        ...gate.beams[0],
+        width,
+        -92,
+        255,
+        160,
+        112,
+        105 * strength,
+        0.44,
+        0,
+        0,
+        0,
+        1,
+        1.3,
+        1
+      );
+      view.gfx.addEffect(
+        EFFECT_SHAPES.beam,
+        ...gate.beams[1],
+        width * 0.5,
+        -112,
+        255,
+        206,
+        160,
+        62 * strength,
+        0.5,
+        0,
+        0,
+        0,
+        1,
+        1.5,
+        1
+      );
       addLight(...gate.lights[0], 9, [1, 0.6, 0.4], 0.85 * strength);
       addLight(...gate.lights[1], 7, [1, 0.56, 0.42], 0.7 * strength);
       if (game.frame % 4 === 0) {
@@ -17898,7 +19214,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
     if (game.region && game.region.name === "cave" && game.objectById.welllid.progress > 0.2) {
       const veiled = !game.slice && inBox(game.player, well.behind), strength = game.objectById.welllid.progress * (game.slice ? 0.55 : 1), beamStrength = strength * (view.beam = damp(view.beam, veiled ? 0.22 : 1, 5, view.dt));
       view.gfx.addEffect(
-        7,
+        EFFECT_SHAPES.beam,
         ...well.beam,
         25,
         100,
@@ -17914,8 +19230,24 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         0,
         1
       );
-      view.gfx.addEffect(7, ...well.core, 12, 100, 255, 224, 170, 200 * beamStrength, 0, 0, 0, 0, 0, 0, 1);
-      view.gfx.addEffect(1, ...well.spot, 34, 26, 255, 206, 140, 190 * strength, 0, 0, 0, 0, 1, 1.4, 1);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.beam,
+        ...well.core,
+        12,
+        100,
+        255,
+        224,
+        170,
+        200 * beamStrength,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      );
+      view.gfx.addEffect(EFFECT_SHAPES.glow, ...well.spot, 34, 26, 255, 206, 140, 190 * strength, 0, 0, 0, 0, 1, 1.4, 1);
       addLight(...well.light, 7.5, [1, 0.74, 0.46], 1.5 * strength);
       if (game.frame % 8 === 0)
         addParticle(
@@ -17938,8 +19270,24 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
         [pool.beams[0], 24, 235],
         [pool.beams[1], 11, 200]
       ])
-        view.gfx.addEffect(7, ...beam, width, 62, 255, 196, 124, opacity * strength, 0, 0, 0, 0, 0, 0, 1);
-      view.gfx.addEffect(1, ...pool.spot, 34, 22, 255, 206, 140, 180 * strength, 0, 0, 0, 0, 1, 1.4, 1);
+        view.gfx.addEffect(
+          EFFECT_SHAPES.beam,
+          ...beam,
+          width,
+          62,
+          255,
+          196,
+          124,
+          opacity * strength,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        );
+      view.gfx.addEffect(EFFECT_SHAPES.glow, ...pool.spot, 34, 22, 255, 206, 140, 180 * strength, 0, 0, 0, 0, 1, 1.4, 1);
       addLight(...pool.lights[0], 8, [1, 0.74, 0.46], 1.5 * strength);
       addLight(...pool.lights[1], 6, [1, 0.74, 0.46], 1.2 * strength);
       if (game.frame % 8 === 0)
@@ -18161,16 +19509,52 @@ nNSssssccSSSSzNm
       sky: Math.max(120, skyAt(x, y, z)),
       flags: 0
     });
-    view.gfx.addEffect(1, x, y + 0.06, z + 0.03, 8, 4.4, 8, 3, 20, 150, 0, 0, 0, 0, 1, 1.3, 0);
+    view.gfx.addEffect(EFFECT_SHAPES.glow, x, y + 0.06, z + 0.03, 8, 4.4, 8, 3, 20, 150, 0, 0, 0, 0, 1, 1.3, 0);
     return true;
   };
   var drawItemGlint = (x, y, z, kind, fake) => {
     const phase = game.time * 2.2 + x, bob = Math.sin(phase) * 0.06, isItem = kind !== "spark";
     if (isItem && drawLyingItem(kind, x, y, z, bob)) {
       drawGlow(x, y, z + 0.7, 15, 10483455, 74);
-      view.gfx.addEffect(3, x, y, z + 0.04, 14, 14, 159, 246, 255, 90, 8 + Math.sin(phase) * 1.2, 1.1, 0, 0, 1, 1.3, 0.7);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.ring,
+        x,
+        y,
+        z + 0.04,
+        14,
+        14,
+        159,
+        246,
+        255,
+        90,
+        8 + Math.sin(phase) * 1.2,
+        1.1,
+        0,
+        0,
+        1,
+        1.3,
+        0.7
+      );
       const size2 = 1.6 + Math.max(0, Math.sin(phase * 0.9)) * 3.2;
-      view.gfx.addEffect(10, x + 0.36, y, z + 1.12 + bob, size2, size2, 220, 255, 251, 255, 4.5, 0, 0, 0, -1, 9, 0.8);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.star,
+        x + 0.36,
+        y,
+        z + 1.12 + bob,
+        size2,
+        size2,
+        220,
+        255,
+        251,
+        255,
+        4.5,
+        0,
+        0,
+        0,
+        -1,
+        9,
+        0.8
+      );
       addLight(x, y, z + 0.7, 2.8, CYAN, 0.62);
       return;
     }
@@ -18179,7 +19563,7 @@ nNSssssccSSSSzNm
     const size = 2.4 + Math.abs(Math.sin(phase * 1.3)) * (isItem ? 3.4 : 2.2);
     const channels = rgb(color);
     view.gfx.addEffect(
-      10,
+      EFFECT_SHAPES.star,
       x,
       y,
       z + 0.42 + bob,
@@ -18199,7 +19583,7 @@ nNSssssccSSSSzNm
     );
     if (!fake)
       view.gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         x,
         y,
         z + 0.04,
@@ -18446,7 +19830,25 @@ nNSssssccSSSSzNm
       if (game.seen.catch) {
         const catchX = plank.catchX + 0.02, catchY = plank.catchY;
         drawGlow(catchX, catchY - 0.1, plank.z + 1.35, 9, 7336172, 120 + Math.sin(game.time * 4) * 40);
-        view.gfx.addEffect(10, catchX, catchY, plank.z + 1.35, 4, 4, 111, 240, 236, 255, 4, 0, 0, 0, -1, 9, 0.6);
+        view.gfx.addEffect(
+          EFFECT_SHAPES.star,
+          catchX,
+          catchY,
+          plank.z + 1.35,
+          4,
+          4,
+          111,
+          240,
+          236,
+          255,
+          4,
+          0,
+          0,
+          0,
+          -1,
+          9,
+          0.6
+        );
         addLight(plank.catchX, plank.catchY, plank.z + 1, 2.4, CYAN, 0.5);
       }
       return;
@@ -18491,7 +19893,7 @@ nNSssssccSSSSzNm
   var drawGear = (gear, cells) => {
     const angle = (gear.angle % 1.0472 + 1.0472) % 1.0472, frame = Math.floor(angle / 1.0472 * 8) % 8;
     drawSprite(cells["gear" + frame], gear.x, gear.y, gear.z, { offsetX: -45, offsetY: -45, flags: 2, sky: 90 });
-    view.gfx.addEffect(1, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
+    view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
   };
   var drawWheel = (wheel, cells) => {
     const frame = Math.floor((wheel.angle % 0.3927 + 0.3927) % 0.3927 / 0.3927 * 6) % 6;
@@ -18524,7 +19926,25 @@ nNSssssccSSSSzNm
     drawSprite(isUp ? cells.cat2 : Math.sin(game.time * 2.1) > 0 ? cells.cat0 : cells.cat1, cat.x, cat.y, cat.z, {
       sky: 130
     });
-    view.gfx.addEffect(1, cat.x, cat.y + 0.05, cat.z + 0.03, 11, 5, 8, 3, 20, 130, 0, 0, 0, 0, 1, 1.2, 0);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.glow,
+      cat.x,
+      cat.y + 0.05,
+      cat.z + 0.03,
+      11,
+      5,
+      8,
+      3,
+      20,
+      130,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1.2,
+      0
+    );
     if (isUp && petTime < 2.4 && game.frame % 24 === 0)
       addParticle(cat.x + 0.1, cat.y, cat.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 16752820, { gravity: -0.02, glow: 1, floor: 0 });
   };
@@ -18532,7 +19952,25 @@ nNSssssccSSSSzNm
     if (bell.fallen) {
       const swing2 = Math.sin(game.time * 31) * bell.swing * 1.6;
       drawSprite(cells.bellF, bell.x + swing2 / 16, bell.y + 0.5, bell.z, { sky: 255, flags: 0 });
-      view.gfx.addEffect(1, bell.x, bell.y + 0.3, bell.z + 0.03, 44, 15, 5, 2, 18, 190, 0, 0, 0, 0, 1, 1.2, 0);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.glow,
+        bell.x,
+        bell.y + 0.3,
+        bell.z + 0.03,
+        44,
+        15,
+        5,
+        2,
+        18,
+        190,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1.2,
+        0
+      );
     } else {
       const swing2 = Math.sin(game.time * 5.5) * bell.swing * 5;
       drawSprite(cells.bell, bell.x + swing2 / 16, bell.y, bell.z + 1.35, {
@@ -18542,14 +19980,14 @@ nNSssssccSSSSzNm
       });
       for (let i = 0; i < 2; i++)
         drawSprite(cells.chainv, bell.x + swing2 / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
-      view.gfx.addEffect(1, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
+      view.gfx.addEffect(EFFECT_SHAPES.glow, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
     }
   };
   var drawFog = (fog) => {
     const flags = game.flags;
     if (!flags.bossDead) {
       view.gfx.addEffect(
-        11,
+        EFFECT_SHAPES.fog,
         fog.minX + 1.5,
         fog.y + 0.7,
         fog.z + 1.8,
@@ -18727,7 +20165,7 @@ nNSssssccSSSSzNm
     if (boss.lampStun) {
       const recovered = 1 - clamp01(boss.stateTime / boss.stunLength);
       view.gfx.addEffect(
-        2,
+        EFFECT_SHAPES.slash,
         x,
         y,
         z + 0.05,
@@ -18759,7 +20197,7 @@ nNSssssccSSSSzNm
     const beakPoint = boss.neck[8];
     if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8);
     view.gfx.addEffect(
-      1,
+      EFFECT_SHAPES.glow,
       x,
       y,
       PLACES.greatLamp.z + 0.03,
@@ -18809,7 +20247,7 @@ nNSssssccSSSSzNm
       }
       if (look.occluded) {
         const bias = clamp(1700 - (y + lanternZ) * 16, 0, 640);
-        view.gfx.addEffect(1, x, y, lanternZ, 11, 11, 255, 42, 110, 170, 0, 0, 0, 0, -1, bias, 1);
+        view.gfx.addEffect(EFFECT_SHAPES.glow, x, y, lanternZ, 11, 11, 255, 42, 110, 170, 0, 0, 0, 0, -1, bias, 1);
         drawDot(x - 0.09, y, lanternZ, 2, 16761044, 235, 0.6, bias);
         drawDot(x + 0.11, y, lanternZ, 2, 16761044, 235, 0.6, bias);
       }
@@ -18849,7 +20287,25 @@ nNSssssccSSSSzNm
       return;
     if (foe.state === "bait") {
       drawItemGlint(x + Math.sin(game.time * 1.6 + foe.seed * 9) * 0.12, y, z, "spark", 1);
-      view.gfx.addEffect(8, x, y + 0.05, z + 0.12, 15, 7, 58, 64, 98, 200, foe.seed * 9, 0, 0.85, 0.55, -1, 1, 0);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.puff,
+        x,
+        y + 0.05,
+        z + 0.12,
+        15,
+        7,
+        58,
+        64,
+        98,
+        200,
+        foe.seed * 9,
+        0,
+        0.85,
+        0.55,
+        -1,
+        1,
+        0
+      );
       return;
     }
     const cell = view.puppetSheet.cell(...cellSize);
@@ -18898,7 +20354,7 @@ nNSssssccSSSSzNm
     });
     if (!foe.fly && !foe.air && foe.type !== "boss")
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         x,
         y + 0.06,
         z + 0.03,
@@ -18920,7 +20376,7 @@ nNSssssccSSSSzNm
       const ground = groundAt(x, y, z, 0.2);
       if (ground > -30)
         view.gfx.addEffect(
-          1,
+          EFFECT_SHAPES.glow,
           x,
           y,
           ground + 0.03,
@@ -18947,7 +20403,25 @@ nNSssssccSSSSzNm
     const lanternZ = drawFoeLantern(foe, x, y, z);
     drawFoeBehindWall(foe, x, y, z, lanternZ);
     if (foe.staggerImmunity > 0 && !foe.fly)
-      view.gfx.addEffect(3, x, y, z + 0.04, 18, 18, 255, 90, 150, 120, 11, 1.2, 6, game.time * 0.7, 1, 1.4, 0.4);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.ring,
+        x,
+        y,
+        z + 0.04,
+        18,
+        18,
+        255,
+        90,
+        150,
+        120,
+        11,
+        1.2,
+        6,
+        game.time * 0.7,
+        1,
+        1.4,
+        0.4
+      );
     const [above, width] = FOE_LOOKS[foe.type].bar;
     if (foe.type === "golem") {
       if (foe.alert && foe.state !== "rising") addHealthBar(x, y, z + 3.6, foe.health / foe.maxHealth, 40);
@@ -19101,7 +20575,7 @@ nNSssssccSSSSzNm
       });
       if (!actor.real)
         view.gfx.addEffect(
-          1,
+          EFFECT_SHAPES.glow,
           x,
           y + 0.1,
           z + (isBird ? 0.9 * pose.g : 0.6),
@@ -19166,7 +20640,7 @@ nNSssssccSSSSzNm
       const flicker = Math.sin(game.time * 1.9 + item.x) * 0.06 + (hash(game.frame >> 2, item.x | 0) < 0.05 ? -0.22 : 0);
       drawScene(scene, item, 0, look.strength, 0.5 + 0.22 * nearness + flicker, 1);
       view.gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         item.x,
         item.y + 0.1,
         item.z + 0.04,
@@ -19250,7 +20724,25 @@ nNSssssccSSSSzNm
         flags: 0,
         sky: 255
       });
-      view.gfx.addEffect(1, x, y + 0.05, memory.place.z + 0.03, 9, 4, 8, 3, 20, 110, 0, 0, 0, 0, 1, 1.2, 0);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.glow,
+        x,
+        y + 0.05,
+        memory.place.z + 0.03,
+        9,
+        4,
+        8,
+        3,
+        20,
+        110,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1.2,
+        0
+      );
       if (time > 5.2 && time < 10.4)
         addLight(memory.place.x + 1.4, memory.place.y + 1.2, memory.place.z + 1, 3.4, AMBER, 0.7);
     }
@@ -19345,7 +20837,7 @@ nNSssssccSSSSzNm
         drawGlow(mote.x, y, height, 4, 8361192, 70 * opacity, -1, 30);
       } else if (ownKind === "mist")
         view.gfx.addEffect(
-          1,
+          EFFECT_SHAPES.glow,
           mote.x,
           y,
           height,
@@ -19449,10 +20941,26 @@ nNSssssccSSSSzNm
     const pool = PLACES.pool;
     if (game.gush > 0.02) {
       const flow2 = game.gush;
-      view.gfx.addEffect(9, ...pool.sheet, 24, 17, 120, 205, 215, 235 * flow2, 3, 0, 0, 0, 0, 1, 0.1);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.waterfall,
+        ...pool.sheet,
+        24,
+        17,
+        120,
+        205,
+        215,
+        235 * flow2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.1
+      );
       for (const offsetX of [-1, 0, 1])
         view.gfx.addEffect(
-          8,
+          EFFECT_SHAPES.puff,
           pool.foam[0] + offsetX,
           pool.foam[1],
           pool.foam[2],
@@ -19484,7 +20992,7 @@ nNSssssccSSSSzNm
         continue;
       const height = topZ - fall.bottomZ;
       view.gfx.addEffect(
-        9,
+        EFFECT_SHAPES.waterfall,
         fall.x,
         fallY,
         (topZ + fall.bottomZ) / 2,
@@ -19516,7 +21024,7 @@ nNSssssccSSSSzNm
           { gravity: 0.5, floor: 0 }
         );
       view.gfx.addEffect(
-        8,
+        EFFECT_SHAPES.puff,
         fall.x,
         fallY + 0.4,
         fall.bottomZ + 0.4,
@@ -19666,7 +21174,7 @@ nNSssssccSSSSzNm
       if (ground > -30) {
         const height = z - ground;
         view.gfx.addEffect(
-          1,
+          EFFECT_SHAPES.glow,
           x,
           y + 0.05,
           ground + 0.03,
@@ -19686,7 +21194,7 @@ nNSssssccSSSSzNm
         );
         if (player.air && player.aimed > 0 && player.mushroom)
           view.gfx.addEffect(
-            3,
+            EFFECT_SHAPES.ring,
             player.mushroom.x,
             player.mushroom.y,
             player.mushroom.z + 2,
@@ -19706,7 +21214,7 @@ nNSssssccSSSSzNm
           );
         else if (player.air && height > 1) {
           const loss = fallDamage((player.fallStartZ ?? z) - ground, x, y, ground), color = loss >= player.health ? [255, 50, 100] : loss > 0 ? [255, 190, 90] : [140, 245, 240];
-          view.gfx.addEffect(3, x, y, ground + 0.04, 15, 15, ...color, 170, 11, 1.3, 0, 0, 1, 1.5, 0.5);
+          view.gfx.addEffect(EFFECT_SHAPES.ring, x, y, ground + 0.04, 15, 15, ...color, 170, 11, 1.3, 0, 0, 1, 1.5, 0.5);
         }
       }
     }
@@ -19715,7 +21223,7 @@ nNSssssccSSSSzNm
     if (player.action === "charge") {
       const charge = player.charge, ratio = clamp(player.stamina / player.maxStamina, 0.02, 1), isLow = ratio < 0.34 && game.frame >> 3 & 1;
       view.gfx.addEffect(
-        2,
+        EFFECT_SHAPES.slash,
         x,
         y + 0.04,
         z + 0.05,
@@ -19734,7 +21242,7 @@ nNSssssccSSSSzNm
         0.15
       );
       view.gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         x,
         y + 0.04,
         z + 0.05,
@@ -19757,7 +21265,7 @@ nNSssssccSSSSzNm
     if (!player.dead && player.stamina >= dashCost && player.stamina < dashCost * 2 && !player.calm) {
       const ratio = clamp((player.stamina - dashCost) / dashCost, 0.05, 1);
       view.gfx.addEffect(
-        2,
+        EFFECT_SHAPES.slash,
         x,
         y + 0.04,
         z + 0.05,
@@ -19800,7 +21308,7 @@ nNSssssccSSSSzNm
       if (edge.mushroom && !edge.veil) {
         const phase = game.time * (player.edge ? 7 : 3.2);
         view.gfx.addEffect(
-          3,
+          EFFECT_SHAPES.ring,
           edge.x,
           edge.y,
           edge.z + 0.05,
@@ -19819,7 +21327,7 @@ nNSssssccSSSSzNm
           0.9
         );
         view.gfx.addEffect(
-          3,
+          EFFECT_SHAPES.ring,
           edge.x,
           edge.y,
           edge.z + 0.05,
@@ -19839,7 +21347,7 @@ nNSssssccSSSSzNm
         );
       } else if (edge.z > -25 && !edge.veil) {
         view.gfx.addEffect(
-          3,
+          EFFECT_SHAPES.ring,
           edge.x,
           edge.y,
           edge.z + 0.05,
@@ -19856,7 +21364,7 @@ nNSssssccSSSSzNm
           0.5
         );
         view.gfx.addEffect(
-          1,
+          EFFECT_SHAPES.glow,
           edge.x,
           edge.y,
           edge.z + 0.05,
@@ -19977,8 +21485,8 @@ nNSssssccSSSSzNm
     view.playerSprite = sprite;
     view.puppetSprites.push(sprite);
     if (player.action === "plunge" && player.air && !(player.hang > 0)) {
-      view.gfx.addEffect(7, x, y, z + 3.1, 7, 40, 190, 250, 255, 230, 0, 0, 0, 0, -1, 2, 0.8);
-      view.gfx.addEffect(7, x, y, z + 2.2, 3, 26, 255, 255, 255, 255, 0, 0, 0, 0, -1, 3, 0.8);
+      view.gfx.addEffect(EFFECT_SHAPES.beam, x, y, z + 3.1, 7, 40, 190, 250, 255, 230, 0, 0, 0, 0, -1, 2, 0.8);
+      view.gfx.addEffect(EFFECT_SHAPES.beam, x, y, z + 2.2, 3, 26, 255, 255, 255, 255, 0, 0, 0, 0, -1, 3, 0.8);
     }
     drawShadow(player, x, y, z);
     drawStaminaRing(player, x, y, z);
@@ -19994,7 +21502,7 @@ nNSssssccSSSSzNm
     if (effect.action === "thrust") {
       const length = effect.radius * 16 * (0.7 + 0.5 * easeOut(progress));
       gfx.addEffect(
-        6,
+        EFFECT_SHAPES.line,
         x,
         y,
         z,
@@ -20018,7 +21526,7 @@ nNSssssccSSSSzNm
     const eased = easeOut(clamp01(progress * 1.9));
     const head = lerp(startAngle, endAngle, eased), sweep = side * Math.min(effect.action === "heavy" ? 3.5 : 2.5, Math.abs(head - startAngle) + 0.12);
     gfx.addEffect(
-      2,
+      EFFECT_SHAPES.slash,
       x,
       y,
       z,
@@ -20049,7 +21557,7 @@ nNSssssccSSSSzNm
     if (effect.half < 0.4) {
       const length = effect.radius * 16 * (0.8 + 0.3 * progress);
       gfx.addEffect(
-        6,
+        EFFECT_SHAPES.line,
         source.x,
         source.y,
         source.z + 0.55,
@@ -20069,7 +21577,7 @@ nNSssssccSSSSzNm
       );
     } else
       gfx.addEffect(
-        2,
+        EFFECT_SHAPES.slash,
         source.x,
         source.y,
         source.z + 0.55,
@@ -20091,7 +21599,7 @@ nNSssssccSSSSzNm
   var drawRing = (gfx, effect, progress) => {
     const color = rgb(effect.color), radius = effect.radius * 16 * easeOut(progress);
     gfx.addEffect(
-      3,
+      EFFECT_SHAPES.ring,
       effect.x,
       effect.y,
       effect.z + 0.02,
@@ -20111,7 +21619,7 @@ nNSssssccSSSSzNm
   var drawExplosion = (gfx, effect, progress) => {
     drawGlow(effect.x, effect.y, effect.z, effect.radius * 30 * (0.6 + progress * 0.6), 16757338, 230 * (1 - progress));
     gfx.addEffect(
-      8,
+      EFFECT_SHAPES.puff,
       effect.x,
       effect.y,
       effect.z + progress * 0.5,
@@ -20133,7 +21641,23 @@ nNSssssccSSSSzNm
   };
   var drawStar = (gfx, effect, progress) => {
     const color = rgb(effect.color), radius = effect.radius * (1 - progress * 0.4);
-    gfx.addEffect(10, effect.x, effect.y, effect.z, radius * 1.6, radius * 1.6, ...color, 255, 7.5, 0, 0, 0, -1, 14, 0.3);
+    gfx.addEffect(
+      EFFECT_SHAPES.star,
+      effect.x,
+      effect.y,
+      effect.z,
+      radius * 1.6,
+      radius * 1.6,
+      ...color,
+      255,
+      7.5,
+      0,
+      0,
+      0,
+      -1,
+      14,
+      0.3
+    );
     drawGlow(effect.x, effect.y, effect.z, radius * 1.6, effect.color, 80 * (1 - progress));
   };
   var drawAfterimage = (player, effect, progress) => {
@@ -20165,7 +21689,7 @@ nNSssssccSSSSzNm
     for (let i = -1; i <= 1; i += 0.06) {
       const distance = i * length / 16, size = Math.max(1, width * 2 * (1 - i * i));
       gfx.addEffect(
-        0,
+        EFFECT_SHAPES.dot,
         effect.x + cos * distance,
         effect.y,
         effect.z - sin * distance * 0.8,
@@ -20190,7 +21714,7 @@ nNSssssccSSSSzNm
     for (let i = 0; i < count; i++) {
       const angle = i / count * TAU + effect.x, spread = 0.75 + 0.4 * hash(i, 5), size = (7 + 5 * hash(i, 9)) * (1 - progress * 0.35);
       gfx.addEffect(
-        8,
+        EFFECT_SHAPES.puff,
         effect.x + Math.cos(angle) * radius * spread,
         effect.y + Math.sin(angle) * radius * spread * 0.85,
         effect.z + 0.2 + progress * 0.35,
@@ -20218,7 +21742,7 @@ nNSssssccSSSSzNm
   var drawWarningGlint = (gfx, effect, progress) => {
     const source = effect.source, height = effect.offsetZ || (source.type === "archer" ? 1.3 : source.type === "golem" ? 3 : 1.75), radius = 8 * Math.sin(clamp01(progress) * Math.PI) + 2;
     gfx.addEffect(
-      10,
+      EFFECT_SHAPES.star,
       source.x + Math.cos(source.dir) * 0.2,
       source.y,
       source.z + height,
@@ -20330,7 +21854,7 @@ nNSssssccSSSSzNm
             Math.abs(angleDifference(lampAngle, Math.atan2(lampY + cornerY, lampX + cornerX)))
           );
       gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         wave.x,
         wave.y,
         wave.z + 0.1,
@@ -20349,7 +21873,7 @@ nNSssssccSSSSzNm
         0.45
       );
       gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         wave.x,
         wave.y,
         wave.z + 0.3,
@@ -20393,7 +21917,16 @@ nNSssssccSSSSzNm
     if (game.frame % 2 === 0)
       addParticle(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, pot.mine ? 16761694 : 16738972, { gravity: 0, glow: 1, floor: 0 });
     if (!pot.reflected)
-      drawArea(4, pot.targetX, pot.targetY, pot.targetZ, 1.45, 230, 23, clamp01(pot.age / pot.flightTime));
+      drawArea(
+        EFFECT_SHAPES.disc,
+        pot.targetX,
+        pot.targetY,
+        pot.targetZ,
+        1.45,
+        230,
+        23,
+        clamp01(pot.age / pot.flightTime)
+      );
   };
   var drawArrow = (shot, x, y, z) => {
     const speed = Math.hypot(shot.velocityX, shot.velocityY, shot.velocityZ), directionX = shot.velocityX / speed, directionY = shot.velocityY / speed, directionZ = shot.velocityZ / speed;
@@ -20418,7 +21951,7 @@ nNSssssccSSSSzNm
       const progress = flame.age / flame.life, strength = smoothstep(0, 0.1, progress) * (1 - smoothstep(0.72, 1, progress)), cos = Math.cos(flame.dir), sin = Math.sin(flame.dir);
       for (const side of [-1, 1]) {
         gfx.addEffect(
-          2,
+          EFFECT_SHAPES.slash,
           flame.x - cos * 1.35,
           flame.y - sin * 1.35,
           flame.z + 0.34,
@@ -20437,7 +21970,7 @@ nNSssssccSSSSzNm
           0.4
         );
         gfx.addEffect(
-          2,
+          EFFECT_SHAPES.slash,
           flame.x - cos * 1.3,
           flame.y - sin * 1.3,
           flame.z + 0.42,
@@ -20464,7 +21997,7 @@ nNSssssccSSSSzNm
     for (const fire of game.fires) {
       const strength = smoothstep(0, 0.15, fire.age) * (1 - smoothstep(fire.life - 0.4, fire.life, fire.age));
       gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         fire.x,
         fire.y,
         fire.z + 0.05,
@@ -20510,7 +22043,7 @@ nNSssssccSSSSzNm
       if (telegraph.kind === "laser") drawLaser(telegraph);
       else if (telegraph.kind === "disc")
         drawArea(
-          4,
+          EFFECT_SHAPES.disc,
           telegraph.x,
           telegraph.y,
           telegraph.z,
@@ -20521,7 +22054,7 @@ nNSssssccSSSSzNm
         );
       else if (telegraph.kind === "cone")
         drawArea(
-          5,
+          EFFECT_SHAPES.cone,
           telegraph.x,
           telegraph.y,
           telegraph.z,
@@ -20534,7 +22067,7 @@ nNSssssccSSSSzNm
         );
       else if (telegraph.kind === "line")
         drawArea(
-          6,
+          EFFECT_SHAPES.line,
           telegraph.x,
           telegraph.y,
           telegraph.z,

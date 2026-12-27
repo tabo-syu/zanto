@@ -7,6 +7,7 @@ import { addLight, AMBER, MAGENTA } from './lights';
 import { drawGlow, rgb, drawDot, drawDottedLine, drawSprite, drawArea } from './brushes';
 import { view, lookOf, between } from './view_state';
 import { addParticle, drawParticles } from './particles';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Gfx } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
 import type { EffectOfKind, Telegraph, Pot, Arrow, Bolt } from '../../rules/types';
@@ -23,7 +24,7 @@ const drawSlash = (gfx: Gfx, effect: EffectOfKind<'slash'>, progress: number) =>
   if (effect.action === 'thrust') {
     const length = effect.radius * 16 * (0.7 + 0.5 * easeOut(progress));
     gfx.addEffect(
-      6,
+      EFFECT_SHAPES.line,
       x,
       y,
       z,
@@ -49,7 +50,7 @@ const drawSlash = (gfx: Gfx, effect: EffectOfKind<'slash'>, progress: number) =>
   const head = lerp(startAngle, endAngle, eased),
     sweep = side * Math.min(effect.action === 'heavy' ? 3.5 : 2.5, Math.abs(head - startAngle) + 0.12);
   gfx.addEffect(
-    2,
+    EFFECT_SHAPES.slash,
     x,
     y,
     z,
@@ -85,7 +86,7 @@ const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number
   if (effect.half < 0.4) {
     const length = effect.radius * 16 * (0.8 + 0.3 * progress);
     gfx.addEffect(
-      6,
+      EFFECT_SHAPES.line,
       source.x,
       source.y,
       source.z + 0.55,
@@ -105,7 +106,7 @@ const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number
     );
   } else
     gfx.addEffect(
-      2,
+      EFFECT_SHAPES.slash,
       source.x,
       source.y,
       source.z + 0.55,
@@ -129,7 +130,7 @@ const drawRing = (gfx: Gfx, effect: EffectOfKind<'ring'>, progress: number) => {
   const color = rgb(effect.color),
     radius = effect.radius * 16 * easeOut(progress);
   gfx.addEffect(
-    3,
+    EFFECT_SHAPES.ring,
     effect.x,
     effect.y,
     effect.z + 0.02,
@@ -150,7 +151,7 @@ const drawRing = (gfx: Gfx, effect: EffectOfKind<'ring'>, progress: number) => {
 const drawExplosion = (gfx: Gfx, effect: EffectOfKind<'boom'>, progress: number) => {
   drawGlow(effect.x, effect.y, effect.z, effect.radius * 30 * (0.6 + progress * 0.6), 0xffb25a, 230 * (1 - progress));
   gfx.addEffect(
-    8,
+    EFFECT_SHAPES.puff,
     effect.x,
     effect.y,
     effect.z + progress * 0.5,
@@ -174,7 +175,23 @@ const drawExplosion = (gfx: Gfx, effect: EffectOfKind<'boom'>, progress: number)
 const drawStar = (gfx: Gfx, effect: EffectOfKind<'star'>, progress: number) => {
   const color = rgb(effect.color),
     radius = effect.radius * (1 - progress * 0.4);
-  gfx.addEffect(10, effect.x, effect.y, effect.z, radius * 1.6, radius * 1.6, ...color, 255, 7.5, 0, 0, 0, -1, 14, 0.3);
+  gfx.addEffect(
+    EFFECT_SHAPES.star,
+    effect.x,
+    effect.y,
+    effect.z,
+    radius * 1.6,
+    radius * 1.6,
+    ...color,
+    255,
+    7.5,
+    0,
+    0,
+    0,
+    -1,
+    14,
+    0.3,
+  );
   drawGlow(effect.x, effect.y, effect.z, radius * 1.6, effect.color, 80 * (1 - progress));
 };
 
@@ -212,7 +229,7 @@ const drawCut = (gfx: Gfx, effect: EffectOfKind<'cut'>, progress: number) => {
     const distance = (i * length) / 16,
       size = Math.max(1, width * 2 * (1 - i * i));
     gfx.addEffect(
-      0,
+      EFFECT_SHAPES.dot,
       effect.x + cos * distance,
       effect.y,
       effect.z - sin * distance * 0.8,
@@ -241,7 +258,7 @@ const drawDust = (gfx: Gfx, effect: EffectOfKind<'dust'>, progress: number) => {
       spread = 0.75 + 0.4 * hash(i, 5),
       size = (7 + 5 * hash(i, 9)) * (1 - progress * 0.35);
     gfx.addEffect(
-      8,
+      EFFECT_SHAPES.puff,
       effect.x + Math.cos(angle) * radius * spread,
       effect.y + Math.sin(angle) * radius * spread * 0.85,
       effect.z + 0.2 + progress * 0.35,
@@ -276,7 +293,7 @@ const drawWarningGlint = (gfx: Gfx, effect: EffectOfKind<'glint'>, progress: num
     height = effect.offsetZ || (source.type === 'archer' ? 1.3 : source.type === 'golem' ? 3 : 1.75),
     radius = 8 * Math.sin(clamp01(progress) * Math.PI) + 2;
   gfx.addEffect(
-    10,
+    EFFECT_SHAPES.star,
     source.x + Math.cos(source.dir) * 0.2,
     source.y,
     source.z + height,
@@ -401,7 +418,7 @@ const drawWaves = (gfx: Gfx) => {
           Math.abs(angleDifference(lampAngle, Math.atan2(lampY + cornerY, lampX + cornerX))),
         );
     /* broken in the shadow of the dead lamp: there it does not hurt */ gfx.addEffect(
-      3,
+      EFFECT_SHAPES.ring,
       wave.x,
       wave.y,
       wave.z + 0.1,
@@ -420,7 +437,7 @@ const drawWaves = (gfx: Gfx) => {
       0.45,
     );
     gfx.addEffect(
-      3,
+      EFFECT_SHAPES.ring,
       wave.x,
       wave.y,
       wave.z + 0.3,
@@ -465,7 +482,16 @@ const drawPot = (pot: Pot, x: number, y: number, z: number) => {
   if (game.frame % 2 === 0)
     addParticle(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, pot.mine ? 0xffc35e : 0xff6a9c, { gravity: 0, glow: 1, floor: 0 });
   if (!pot.reflected)
-    drawArea(4, pot.targetX, pot.targetY, pot.targetZ, 1.45, 230, 23, clamp01(pot.age / pot.flightTime));
+    drawArea(
+      EFFECT_SHAPES.disc,
+      pot.targetX,
+      pot.targetY,
+      pot.targetZ,
+      1.45,
+      230,
+      23,
+      clamp01(pot.age / pot.flightTime),
+    );
 };
 
 const drawArrow = (shot: Arrow | Bolt, x: number, y: number, z: number) => {
@@ -498,7 +524,7 @@ const drawFlames = (gfx: Gfx) => {
       sin = Math.sin(flame.dir);
     for (const side of [-1, 1]) {
       gfx.addEffect(
-        2,
+        EFFECT_SHAPES.slash,
         flame.x - cos * 1.35,
         flame.y - sin * 1.35,
         flame.z + 0.34,
@@ -517,7 +543,7 @@ const drawFlames = (gfx: Gfx) => {
         0.4,
       );
       gfx.addEffect(
-        2,
+        EFFECT_SHAPES.slash,
         flame.x - cos * 1.3,
         flame.y - sin * 1.3,
         flame.z + 0.42,
@@ -545,7 +571,7 @@ const drawFires = (gfx: Gfx) => {
   for (const fire of game.fires) {
     const strength = smoothstep(0, 0.15, fire.age) * (1 - smoothstep(fire.life - 0.4, fire.life, fire.age));
     gfx.addEffect(
-      1,
+      EFFECT_SHAPES.glow,
       fire.x,
       fire.y,
       fire.z + 0.05,
@@ -600,7 +626,7 @@ export const drawAttacksAndEffects = (blend: number) => {
     if (telegraph.kind === 'laser') drawLaser(telegraph);
     else if (telegraph.kind === 'disc')
       drawArea(
-        4,
+        EFFECT_SHAPES.disc,
         telegraph.x,
         telegraph.y,
         telegraph.z,
@@ -611,7 +637,7 @@ export const drawAttacksAndEffects = (blend: number) => {
       );
     else if (telegraph.kind === 'cone')
       drawArea(
-        5,
+        EFFECT_SHAPES.cone,
         telegraph.x,
         telegraph.y,
         telegraph.z,
@@ -624,7 +650,7 @@ export const drawAttacksAndEffects = (blend: number) => {
       );
     else if (telegraph.kind === 'line')
       drawArea(
-        6,
+        EFFECT_SHAPES.line,
         telegraph.x,
         telegraph.y,
         telegraph.z,

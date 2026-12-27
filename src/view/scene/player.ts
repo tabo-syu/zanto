@@ -8,6 +8,7 @@ import { view, lookOf } from './view_state';
 import { addParticle } from './particles';
 import { lights, AMBER, MAGENTA } from './lights';
 import { drawGlow, skyAt } from './brushes';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Sprite } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
 import type { Vec3, Vec2 } from '../../math/vector';
@@ -19,7 +20,7 @@ const drawShadow = (player: Player, x: number, y: number, z: number) => {
     if (ground > -30) {
       const height = z - ground;
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         x,
         y + 0.05,
         ground + 0.03,
@@ -39,7 +40,7 @@ const drawShadow = (player: Player, x: number, y: number, z: number) => {
       );
       if (player.air && player.aimed > 0 && player.mushroom)
         view.gfx.addEffect(
-          3,
+          EFFECT_SHAPES.ring,
           player.mushroom.x,
           player.mushroom.y,
           player.mushroom.z + 2,
@@ -60,7 +61,7 @@ const drawShadow = (player: Player, x: number, y: number, z: number) => {
       else if (player.air && height > 1) {
         const loss = fallDamage((player.fallStartZ ?? z) - ground, x, y, ground),
           color: Vec3 = loss >= player.health ? [255, 50, 100] : loss > 0 ? [255, 190, 90] : [140, 245, 240];
-        view.gfx.addEffect(3, x, y, ground + 0.04, 15, 15, ...color, 170, 11, 1.3, 0, 0, 1, 1.5, 0.5);
+        view.gfx.addEffect(EFFECT_SHAPES.ring, x, y, ground + 0.04, 15, 15, ...color, 170, 11, 1.3, 0, 0, 1, 1.5, 0.5);
       }
     }
   }
@@ -73,7 +74,7 @@ const drawStaminaRing = (player: Player, x: number, y: number, z: number) => {
       ratio = clamp(player.stamina / player.maxStamina, 0.02, 1),
       isLow = ratio < 0.34 && (game.frame >> 3) & 1;
     view.gfx.addEffect(
-      2,
+      EFFECT_SHAPES.slash,
       x,
       y + 0.04,
       z + 0.05,
@@ -92,7 +93,7 @@ const drawStaminaRing = (player: Player, x: number, y: number, z: number) => {
       0.15,
     );
     /* the breath that is left runs out round his feet */ view.gfx.addEffect(
-      3,
+      EFFECT_SHAPES.ring,
       x,
       y + 0.04,
       z + 0.05,
@@ -115,7 +116,7 @@ const drawStaminaRing = (player: Player, x: number, y: number, z: number) => {
   if (!player.dead && player.stamina >= dashCost && player.stamina < dashCost * 2 && !player.calm) {
     const ratio = clamp((player.stamina - dashCost) / dashCost, 0.05, 1);
     view.gfx.addEffect(
-      2,
+      EFFECT_SHAPES.slash,
       x,
       y + 0.04,
       z + 0.05,
@@ -168,7 +169,7 @@ const updateEdgeMark = (player: Player) => {
     if (edge.mushroom && !edge.veil) {
       const phase = game.time * (player.edge ? 7 : 3.2);
       view.gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         edge.x,
         edge.y,
         edge.z + 0.05,
@@ -187,7 +188,7 @@ const updateEdgeMark = (player: Player) => {
         0.9,
       );
       view.gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         edge.x,
         edge.y,
         edge.z + 0.05,
@@ -207,7 +208,7 @@ const updateEdgeMark = (player: Player) => {
       );
     } /* on a shining cap a thin ring drowns */ else if (edge.z > -25 && !edge.veil) {
       view.gfx.addEffect(
-        3,
+        EFFECT_SHAPES.ring,
         edge.x,
         edge.y,
         edge.z + 0.05,
@@ -224,7 +225,7 @@ const updateEdgeMark = (player: Player) => {
         0.5,
       );
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         edge.x,
         edge.y,
         edge.z + 0.05,
@@ -387,8 +388,8 @@ export const drawPlayer = (player: Player, x: number, y: number, z: number) => {
   view.playerSprite = sprite;
   view.puppetSprites.push(sprite);
   if (player.action === 'plunge' && player.air && !(player.hang > 0)) {
-    view.gfx.addEffect(7, x, y, z + 3.1, 7, 40, 190, 250, 255, 230, 0, 0, 0, 0, -1, 2, 0.8);
-    view.gfx.addEffect(7, x, y, z + 2.2, 3, 26, 255, 255, 255, 255, 0, 0, 0, 0, -1, 3, 0.8);
+    view.gfx.addEffect(EFFECT_SHAPES.beam, x, y, z + 3.1, 7, 40, 190, 250, 255, 230, 0, 0, 0, 0, -1, 2, 0.8);
+    view.gfx.addEffect(EFFECT_SHAPES.beam, x, y, z + 2.2, 3, 26, 255, 255, 255, 255, 0, 0, 0, 0, -1, 3, 0.8);
   }
   drawShadow(player, x, y, z);
   drawStaminaRing(player, x, y, z);

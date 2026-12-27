@@ -10,6 +10,7 @@ import { isShown } from './cut_away';
 import { isInMist } from './mood';
 import { isFolk } from '../art/folk';
 import { memoryOf, EPILOGUE } from '../../stage/memories';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Point3, Vec4, Vec3 } from '../../math/vector';
 import type { FolkPose } from '../art/folk';
 import type { Keys, Track, Actor, ThingKind, Scene } from '../../stage/memories';
@@ -194,7 +195,7 @@ const drawScene = (
     });
     if (!actor.real)
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         x,
         y + 0.1,
         z + (isBird ? 0.9 * pose.g : 0.6),
@@ -267,7 +268,7 @@ export const drawMemories = (dt: number) => {
     const flicker = Math.sin(game.time * 1.9 + item.x) * 0.06 + (hash(game.frame >> 2, item.x | 0) < 0.05 ? -0.22 : 0);
     drawScene(scene, item, 0, look.strength, 0.5 + 0.22 * nearness + flicker, 1);
     view.gfx.addEffect(
-      3,
+      EFFECT_SHAPES.ring,
       item.x,
       item.y + 0.1,
       item.z + 0.04,
@@ -357,7 +358,25 @@ export const drawMemories = (dt: number) => {
       flags: 0,
       sky: 255,
     });
-    view.gfx.addEffect(1, x, y + 0.05, memory.place.z + 0.03, 9, 4, 8, 3, 20, 110, 0, 0, 0, 0, 1, 1.2, 0);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.glow,
+      x,
+      y + 0.05,
+      memory.place.z + 0.03,
+      9,
+      4,
+      8,
+      3,
+      20,
+      110,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1.2,
+      0,
+    );
     if (time > 5.2 && time < 10.4)
       addLight(memory.place.x + 1.4, memory.place.y + 1.2, memory.place.z + 1, 3.4, AMBER, 0.7);
   }

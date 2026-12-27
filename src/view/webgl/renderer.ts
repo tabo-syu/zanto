@@ -1,5 +1,5 @@
 // WebGL2 renderer. Draws one frame from a plain "scene" object; knows nothing about game rules.
-import { SH } from './shaders';
+import { SHADERS } from './shaders';
 import { clamp } from '../../math/numbers';
 import { Quads, addTopQuad, addFaceQuad } from './mesh';
 import { MATS } from '../art/tiles';
@@ -109,13 +109,13 @@ type ProgramName =
   | 'level'
   | 'sprite'
   | 'shadow'
-  | 'shadowSpr'
+  | 'shadowSprite'
   | 'light'
   | 'water'
-  | 'fx'
+  | 'effect'
   | 'bright'
   | 'blur'
-  | 'down'
+  | 'shrink'
   | 'final';
 type Uniforms = Record<string, number | number[] | Float32Array>;
 /** 頂点の値の並び [場所, 個数, 種類, 位置] */
@@ -213,17 +213,17 @@ export class Gfx {
     const compile = (name: ProgramName, vertexSource: string, fragmentSource: string) => {
       this.programs[name] = this.compileProgram(vertexSource, fragmentSource, name);
     };
-    compile('level', SH.levelV, SH.levelF);
-    compile('sprite', SH.spriteV, SH.spriteF);
-    compile('shadow', SH.shadowV, SH.shadowF);
-    compile('shadowSpr', SH.shadowSprV, SH.shadowSprF);
-    compile('light', SH.quadV, SH.lightF);
-    compile('water', SH.waterV, SH.waterF);
-    compile('fx', SH.fxV, SH.fxF);
-    compile('bright', SH.quadV, SH.brightF);
-    compile('blur', SH.quadV, SH.blurF);
-    compile('down', SH.quadV, SH.downF);
-    compile('final', SH.quadV, SH.finalF);
+    compile('level', SHADERS.levelVertex, SHADERS.levelFragment);
+    compile('sprite', SHADERS.spriteVertex, SHADERS.spriteFragment);
+    compile('shadow', SHADERS.shadowVertex, SHADERS.shadowFragment);
+    compile('shadowSprite', SHADERS.shadowSpriteVertex, SHADERS.shadowSpriteFragment);
+    compile('light', SHADERS.fullScreenVertex, SHADERS.lightFragment);
+    compile('water', SHADERS.waterVertex, SHADERS.waterFragment);
+    compile('effect', SHADERS.effectVertex, SHADERS.effectFragment);
+    compile('bright', SHADERS.fullScreenVertex, SHADERS.brightFragment);
+    compile('blur', SHADERS.fullScreenVertex, SHADERS.blurFragment);
+    compile('shrink', SHADERS.fullScreenVertex, SHADERS.shrinkFragment);
+    compile('final', SHADERS.fullScreenVertex, SHADERS.finalFragment);
     this.emptyVertexArray = gl.createVertexArray();
     this.sprites = this.createBatch(
       48,
@@ -601,7 +601,7 @@ export class Gfx {
     batch.float32[floatIndex + 10] = sprite.scaleY ?? 1;
     batch.float32[floatIndex + 11] = 0;
   }
-  // plane: 0 vertical, 1 floor, -1 camera
+  // shape: EFFECT_SHAPES の 1 つ、plane: 0 vertical, 1 floor, -1 camera
   addEffect(
     shape: number,
     x: number,
@@ -683,7 +683,7 @@ export class Gfx {
   ) {
     let program = programs.shadow;
     gl.useProgram(program.program);
-    this.setUniforms(program, { uSm: area, uSunK: this.sun });
+    this.setUniforms(program, { uSunMapArea: area, uSunSlope: this.sun });
     gl.bindVertexArray(this.shadowVertexArray);
     const tileArea = area.map((value) => value / 16);
     let start = 0,
@@ -708,9 +708,9 @@ export class Gfx {
       gl.bindVertexArray(this.movingShadowVertexArray);
       gl.drawElements(gl.TRIANGLES, (movingVertices / 4) * 6, gl.UNSIGNED_SHORT, 0);
     }
-    program = programs.shadowSpr;
+    program = programs.shadowSprite;
     gl.useProgram(program.program);
-    this.setUniforms(program, { uSm: area, uSunK: this.sun });
+    this.setUniforms(program, { uSunMapArea: area, uSunSlope: this.sun });
     this.drawSprites(program, atlasSprites, puppetSprites);
   }
 
@@ -738,24 +738,24 @@ export class Gfx {
     discardOld();
     setViewport(2);
     this.bindTextures(program, [
-      ['uT', this.litTexture],
-      ['uG0', this.colorTexture],
+      ['uPicture', this.litTexture],
+      ['uSurfaceColor', this.colorTexture],
     ]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     for (let i = 0; i < 3; i++) {
       const blur = blurs[i],
         shrink = 2 << i;
       if (i) {
-        program = programs.down;
+        program = programs.shrink;
         gl.useProgram(program.program);
         gl.bindFramebuffer(gl.FRAMEBUFFER, blur.firstTarget);
         discardOld();
         const [width, height] = setViewport(shrink);
         this.setUniforms(program, {
-          uTx: [(1 / blur.width) * 0.5 * 2, (1 / blur.height) * 0.5 * 2],
-          uMax: [(width - 0.5) / blur.width, (height - 0.5) / blur.height],
+          uTexelSize: [(1 / blur.width) * 0.5 * 2, (1 / blur.height) * 0.5 * 2],
+          uMaxPoint: [(width - 0.5) / blur.width, (height - 0.5) / blur.height],
         });
-        this.bindTextures(program, [['uT', blurs[i - 1].first]]);
+        this.bindTextures(program, [['uPicture', blurs[i - 1].first]]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       program = programs.blur;
@@ -765,11 +765,11 @@ export class Gfx {
         discardOld();
         const [width, height] = setViewport(shrink);
         this.setUniforms(program, {
-          uTx: [1 / blur.width, 1 / blur.height],
-          uDir: direction ? [0, 1 / blur.height] : [1 / blur.width, 0],
-          uMax: [(width - 0.5) / blur.width, (height - 0.5) / blur.height],
+          uTexelSize: [1 / blur.width, 1 / blur.height],
+          uBlurStep: direction ? [0, 1 / blur.height] : [1 / blur.width, 0],
+          uMaxPoint: [(width - 0.5) / blur.width, (height - 0.5) / blur.height],
         });
-        this.bindTextures(program, [['uT', direction ? blur.second : blur.first]]);
+        this.bindTextures(program, [['uPicture', direction ? blur.second : blur.first]]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     }
@@ -817,34 +817,34 @@ export class Gfx {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const sceneUniforms = {
-      uCam: camera,
-      uView: viewSize,
+      uCamera: camera,
+      uViewSize: viewSize,
       uTime: frame.time,
       uWave: frame.wave,
-      uSt: frame.storey,
+      uStorey: frame.storey,
       uHole: frame.hole,
       uHoleZ: frame.holeZ,
       uWind: frame.wind,
-      uLow: frame.lowestZ,
-      uPZ: frame.playerZ,
+      uLowestZ: frame.lowestZ,
+      uPlayerZ: frame.playerZ,
       uCloud: env.cloud,
-      uCutA: env.cutFill,
-      uCutB: env.cutLine,
+      uCutFill: env.cutFill,
+      uCutLine: env.cutLine,
     };
     let program = programs.level;
     gl.useProgram(program.program);
     this.setUniforms(program, sceneUniforms);
     {
       const grass = MATS.grass;
-      gl.uniform4f(program.uniforms.uGrass, grass.u, grass.v, grass.u + 128, grass.v + 128);
+      gl.uniform4f(program.uniforms.uGrassArea, grass.u, grass.v, grass.u + 128, grass.v + 128);
     }
     this.bindTextures(program, [
       ['uAtlas', this.atlasTexture],
-      ['uClipA', this.currentClipTexture],
-      ['uClipB', this.previousClipTexture],
+      ['uCurrentClip', this.currentClipTexture],
+      ['uPreviousClip', this.previousClipTexture],
     ]);
     gl.uniform4fv(
-      program.uniforms.uNat,
+      program.uniforms.uNaturalAreas,
       (this.naturalTiles ??= new Float32Array(
         ['grass', 'rock', 'sand', 'cliff'].flatMap((name) => {
           const tile = MATS[name];
@@ -874,8 +874,8 @@ export class Gfx {
     this.setUniforms(program, sceneUniforms);
     this.bindTextures(program, [
       ['uAtlas', this.atlasTexture],
-      ['uClipA', this.currentClipTexture],
-      ['uClipB', this.previousClipTexture],
+      ['uCurrentClip', this.currentClipTexture],
+      ['uPreviousClip', this.previousClipTexture],
     ]);
     this.drawSprites(program, atlasSprites, puppetSprites);
     // --- light
@@ -897,46 +897,46 @@ export class Gfx {
       );
     });
     const lightUniforms = {
-      uCam: camera,
-      uView: viewSize,
+      uCamera: camera,
+      uViewSize: viewSize,
       uTime: frame.time,
-      uSm: sunMapArea,
-      uSunK: this.sun,
-      uPZ: frame.playerZ,
-      uPY: frame.playerY,
-      uSunI: env.sunStrength,
-      uSunC: env.sunColor,
-      uAmb: env.ambient,
-      uAmbLo: env.ambientLow,
-      uFog: env.fogColor,
-      uFogR: env.fogRange,
-      uBg0: env.backdropTop,
-      uBg1: env.backdropBottom,
-      uVoid: env.voidColor,
-      uBgMix: frame.indoorMix,
-      uBelow: env.belowDim,
+      uSunMapArea: sunMapArea,
+      uSunSlope: this.sun,
+      uPlayerZ: frame.playerZ,
+      uPlayerY: frame.playerY,
+      uSunStrength: env.sunStrength,
+      uSunColor: env.sunColor,
+      uAmbient: env.ambient,
+      uAmbientLow: env.ambientLow,
+      uFogColor: env.fogColor,
+      uFogRange: env.fogRange,
+      uBackdropTop: env.backdropTop,
+      uBackdropBottom: env.backdropBottom,
+      uVoidColor: env.voidColor,
+      uIndoorMix: frame.indoorMix,
+      uBelowDim: env.belowDim,
       uDeep: frame.deep,
-      uL: lightPlaces,
-      uLC: lightColors,
-      uLampSh: frame.lampShadow,
-      uGround: frame.groundTone,
+      uLightPlaces: lightPlaces,
+      uLightColors: lightColors,
+      uLampShadow: frame.lampShadow,
+      uGroundTone: frame.groundTone,
       uSplit: frame.split,
-      uSplitK: frame.splitStrength,
+      uSplitStrength: frame.splitStrength,
       uCloud: env.cloud,
       uMist: env.mist,
       uWave: frame.wave,
-      uBgW: frame.indoors,
+      uIndoors: frame.indoors,
     };
     program = programs.light;
     gl.useProgram(program.program);
     this.setUniforms(program, lightUniforms);
-    if (program.uniforms.uN) gl.uniform1i(program.uniforms.uN, lightCount);
+    if (program.uniforms.uLightCount) gl.uniform1i(program.uniforms.uLightCount, lightCount);
     this.bindTextures(program, [
-      ['uG0', this.colorTexture],
-      ['uG1', this.surfaceTexture],
+      ['uSurfaceColor', this.colorTexture],
+      ['uSurface', this.surfaceTexture],
       ['uDepth', this.depthTexture],
-      ['uShadow', this.sunMapTexture],
-      ['uClipA', this.currentClipTexture],
+      ['uSunMap', this.sunMapTexture],
+      ['uCurrentClip', this.currentClipTexture],
     ]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // --- transparent
@@ -947,26 +947,26 @@ export class Gfx {
     if (this.waterVertexCount) {
       program = programs.water;
       gl.useProgram(program.program);
-      this.setUniforms(program, { ...lightUniforms, uSt: frame.storey, uLow: frame.lowestZ });
-      if (program.uniforms.uN) gl.uniform1i(program.uniforms.uN, lightCount);
-      gl.uniform1fv(program.uniforms.uWZ, frame.water.z);
-      gl.uniform1fv(program.uniforms.uWOn, frame.water.filled);
-      gl.uniform3fv(program.uniforms.uWCol, frame.water.color);
+      this.setUniforms(program, { ...lightUniforms, uStorey: frame.storey, uLowestZ: frame.lowestZ });
+      if (program.uniforms.uLightCount) gl.uniform1i(program.uniforms.uLightCount, lightCount);
+      gl.uniform1fv(program.uniforms.uWaterZ, frame.water.z);
+      gl.uniform1fv(program.uniforms.uWaterFilled, frame.water.filled);
+      gl.uniform3fv(program.uniforms.uWaterColor, frame.water.color);
       this.bindTextures(program, [
-        ['uClipA', this.currentClipTexture],
-        ['uClipB', this.previousClipTexture],
-        ['uShadow', this.sunMapTexture],
+        ['uCurrentClip', this.currentClipTexture],
+        ['uPreviousClip', this.previousClipTexture],
+        ['uSunMap', this.sunMapTexture],
       ]);
       gl.bindVertexArray(this.waterVertexArray);
       gl.drawArrays(gl.TRIANGLES, 0, this.waterVertexCount);
     }
     if (this.effects.count) {
-      program = programs.fx;
+      program = programs.effect;
       gl.useProgram(program.program);
       this.setUniforms(program, sceneUniforms);
       this.bindTextures(program, [
-        ['uClipA', this.currentClipTexture],
-        ['uClipB', this.previousClipTexture],
+        ['uCurrentClip', this.currentClipTexture],
+        ['uPreviousClip', this.previousClipTexture],
       ]);
       gl.bindVertexArray(this.effects.vertexArray);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.effects.count);
@@ -982,32 +982,31 @@ export class Gfx {
     program = programs.final;
     gl.useProgram(program.program);
     this.setUniforms(program, {
-      uOut: [this.canvas.width, this.canvas.height],
-      uView: viewSize,
-      uFull: [this.maxWidth, this.maxHeight],
-      uTime: frame.time,
-      uBloom: env.bloom,
-      uGrad0: env.gradeTop,
-      uGrad1: env.gradeBottom,
-      uGradK: env.gradeStrength,
-      uShT: env.shadowTint,
-      uHiT: env.highlightTint,
-      uVig: env.vignette + frame.deathFade * 0.62,
-      uDesat: frame.desaturation,
-      uAb: frame.aberration,
-      uFlash: frame.flashColor,
-      uFlashK: frame.flashStrength,
-      uDead: frame.deathFade,
+      uOutputSize: [this.canvas.width, this.canvas.height],
+      uViewSize: viewSize,
+      uFullSize: [this.maxWidth, this.maxHeight],
+      uBloomStrength: env.bloom,
+      uGradeTop: env.gradeTop,
+      uGradeBottom: env.gradeBottom,
+      uGradeStrength: env.gradeStrength,
+      uShadowTint: env.shadowTint,
+      uHighlightTint: env.highlightTint,
+      uVignette: env.vignette + frame.deathFade * 0.62,
+      uDesaturation: frame.desaturation,
+      uAberration: frame.aberration,
+      uFlashColor: frame.flashColor,
+      uFlashStrength: frame.flashStrength,
+      uDeathFade: frame.deathFade,
       uWhite: frame.white,
-      uLum: frame.brightness || 1,
+      uBrightness: frame.brightness || 1,
       uFade: frame.fade,
-      uFadeC: frame.fadeColor,
+      uFadeColor: frame.fadeColor,
     });
     this.bindTextures(program, [
-      ['uT', this.litTexture],
-      ['uB1', this.blurs[0].first],
-      ['uB2', this.blurs[1].first],
-      ['uB3', this.blurs[2].first],
+      ['uPicture', this.litTexture],
+      ['uBloomHalf', this.blurs[0].first],
+      ['uBloomQuarter', this.blurs[1].first],
+      ['uBloomEighth', this.blurs[2].first],
     ]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.stats = { chunks: drawnChunks, sprites: this.sprites.count, effects: this.effects.count };

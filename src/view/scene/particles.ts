@@ -4,6 +4,7 @@ import { GRAVITY } from '../../rules/physics';
 import { view } from './view_state';
 import { isInView } from './camera';
 import { rgb, drawGlow } from './brushes';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Gfx } from '../webgl/renderer';
 import type { ParticleOptions } from '../../rules/types';
 
@@ -93,7 +94,7 @@ export const drawParticles = (gfx: Gfx) => {
     if (particle.kind === 'fire') {
       const radius = (2.5 + particle.size * 0.8) * (1 + progress * 2.6);
       gfx.addEffect(
-        8,
+        EFFECT_SHAPES.puff,
         particle.x,
         particle.y,
         particle.z + 0.1,
@@ -123,7 +124,7 @@ export const drawParticles = (gfx: Gfx) => {
       continue;
     }
     /* tongues, not squares */ gfx.addEffect(
-      0,
+      EFFECT_SHAPES.dot,
       particle.x,
       particle.y,
       particle.z,

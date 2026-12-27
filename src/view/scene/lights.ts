@@ -7,6 +7,7 @@ import { view } from './view_state';
 import { isInView } from './camera';
 import { addParticle } from './particles';
 import { drawGlow } from './brushes';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Vec3 } from '../../math/vector';
 import type { SortedLight } from './view_state';
 
@@ -35,7 +36,7 @@ export const drawSunbeams = () => {
       const centerX = x + 0.9,
         centerY = y + 3.2;
       view.gfx.addEffect(
-        7,
+        EFFECT_SHAPES.beam,
         centerX,
         centerY,
         centerY - (topScreenY + bottomScreenY) / 2,
@@ -54,7 +55,7 @@ export const drawSunbeams = () => {
         1,
       );
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         x + 1.9,
         floor + bottomScreenY,
         floor + 0.04,
@@ -81,8 +82,40 @@ export const drawSunbeams = () => {
     const strength =
         Math.min(1, game.objectById.great.progress * 1.15) * lerp(1, 0.55, smoothstep(3, 10, view.gateTime)),
       width = 74 * Math.min(1, game.objectById.great.progress * 1.15);
-    view.gfx.addEffect(7, ...gate.beams[0], width, -92, 255, 160, 112, 105 * strength, 0.44, 0, 0, 0, 1, 1.3, 1);
-    view.gfx.addEffect(7, ...gate.beams[1], width * 0.5, -112, 255, 206, 160, 62 * strength, 0.5, 0, 0, 0, 1, 1.5, 1);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.beam,
+      ...gate.beams[0],
+      width,
+      -92,
+      255,
+      160,
+      112,
+      105 * strength,
+      0.44,
+      0,
+      0,
+      0,
+      1,
+      1.3,
+      1,
+    );
+    view.gfx.addEffect(
+      EFFECT_SHAPES.beam,
+      ...gate.beams[1],
+      width * 0.5,
+      -112,
+      255,
+      206,
+      160,
+      62 * strength,
+      0.5,
+      0,
+      0,
+      0,
+      1,
+      1.5,
+      1,
+    );
     addLight(...gate.lights[0], 9, [1, 0.6, 0.4], 0.85 * strength);
     addLight(...gate.lights[1], 7, [1, 0.56, 0.42], 0.7 * strength);
     if (game.frame % 4 === 0) {
@@ -107,7 +140,7 @@ export const drawSunbeams = () => {
       strength = game.objectById.welllid.progress * (game.slice ? 0.55 : 1),
       beamStrength = strength * (view.beam = damp(view.beam, veiled ? 0.22 : 1, 5, view.dt));
     /* whoever stands behind the shaft of light is still to be seen */ view.gfx.addEffect(
-      7,
+      EFFECT_SHAPES.beam,
       ...well.beam,
       25,
       100,
@@ -123,8 +156,24 @@ export const drawSunbeams = () => {
       0,
       1,
     );
-    view.gfx.addEffect(7, ...well.core, 12, 100, 255, 224, 170, 200 * beamStrength, 0, 0, 0, 0, 0, 0, 1);
-    view.gfx.addEffect(1, ...well.spot, 34, 26, 255, 206, 140, 190 * strength, 0, 0, 0, 0, 1, 1.4, 1);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.beam,
+      ...well.core,
+      12,
+      100,
+      255,
+      224,
+      170,
+      200 * beamStrength,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+    );
+    view.gfx.addEffect(EFFECT_SHAPES.glow, ...well.spot, 34, 26, 255, 206, 140, 190 * strength, 0, 0, 0, 0, 1, 1.4, 1);
     addLight(...well.light, 7.5, [1, 0.74, 0.46], 1.5 * strength);
     if (game.frame % 8 === 0)
       addParticle(
@@ -147,8 +196,24 @@ export const drawSunbeams = () => {
       [pool.beams[0], 24, 235],
       [pool.beams[1], 11, 200],
     ] as const)
-      view.gfx.addEffect(7, ...beam, width, 62, 255, 196, 124, opacity * strength, 0, 0, 0, 0, 0, 0, 1);
-    view.gfx.addEffect(1, ...pool.spot, 34, 22, 255, 206, 140, 180 * strength, 0, 0, 0, 0, 1, 1.4, 1);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.beam,
+        ...beam,
+        width,
+        62,
+        255,
+        196,
+        124,
+        opacity * strength,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+      );
+    view.gfx.addEffect(EFFECT_SHAPES.glow, ...pool.spot, 34, 22, 255, 206, 140, 180 * strength, 0, 0, 0, 0, 1, 1.4, 1);
     addLight(...pool.lights[0], 8, [1, 0.74, 0.46], 1.5 * strength);
     addLight(...pool.lights[1], 6, [1, 0.74, 0.46], 1.2 * strength);
     if (game.frame % 8 === 0)

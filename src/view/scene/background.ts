@@ -10,6 +10,7 @@ import { isShown } from './cut_away';
 import { addLight, AMBER, MAGENTA } from './lights';
 import { drawGlow, drawDot, skyAt, drawSprite } from './brushes';
 import { addParticle } from './particles';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Gfx, Sprite } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
 import type { Mote, PlacedProp } from './view_state';
@@ -99,7 +100,7 @@ const drawMotes = (player: Player, zone: string | null, motes: Mote[], dt: numbe
       drawGlow(mote.x, y, height, 4, 0x7f94e8, 70 * opacity, -1, 30);
     } else if (ownKind === 'mist')
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         mote.x,
         y,
         height,
@@ -217,10 +218,26 @@ export const drawFallingWater = () => {
   const pool = PLACES.pool;
   if (game.gush > 0.02) {
     const flow = game.gush;
-    view.gfx.addEffect(9, ...pool.sheet, 24, 17, 120, 205, 215, 235 * flow, 3, 0, 0, 0, 0, 1, 0.1);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.waterfall,
+      ...pool.sheet,
+      24,
+      17,
+      120,
+      205,
+      215,
+      235 * flow,
+      3,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0.1,
+    );
     for (const offsetX of [-1, 0, 1])
       view.gfx.addEffect(
-        8,
+        EFFECT_SHAPES.puff,
         pool.foam[0] + offsetX,
         pool.foam[1],
         pool.foam[2],
@@ -267,7 +284,7 @@ export const drawFallingWater = () => {
       continue;
     const height = topZ - fall.bottomZ;
     view.gfx.addEffect(
-      9,
+      EFFECT_SHAPES.waterfall,
       fall.x,
       fallY,
       (topZ + fall.bottomZ) / 2,
@@ -299,7 +316,7 @@ export const drawFallingWater = () => {
         { gravity: 0.5, floor: 0 },
       );
     view.gfx.addEffect(
-      8,
+      EFFECT_SHAPES.puff,
       fall.x,
       fallY + 0.4,
       fall.bottomZ + 0.4,
