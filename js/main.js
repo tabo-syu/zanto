@@ -1,7 +1,7 @@
 'use strict';
 // Boot, sizing, the loop, saving, sound placement and the ending.
 (() => {
-  const { G, V, UI, In, clamp, lerp, sat, smooth, easeIO, damp } = Z;
+  const { G, V, UI, In, clamp, lerp, sat, smooth, easeIO } = Z;
   const $ = (i) => document.getElementById(i);
   const KEY = 'zanto.save.v1',
     OPT = 'zanto.opt.v1';
@@ -57,8 +57,8 @@
       port = t && H > W * 1.12;
     document.body.classList.toggle('touch', t);
     document.body.classList.toggle('port', port);
-    let gw = W,
-      gh = H;
+    const gw = W;
+    let gh = H;
     if (port) {
       gh = Math.round(Math.min(H - Math.max(230, H * 0.33), W * 1.5));
     }
@@ -352,11 +352,11 @@
     }
     const X = PX.x0 * 16 + cx * e.iw + e.iw / 2,
       Y = PX.s0 * 16 + cy * e.ih + e.ih / 2;
-    const keep = { vig: V.env.vig, gk: V.env.gradK };
+
     V.override = { x: X / 16, s: Y / 16, zoom: 1 };
     const sh = G.shake;
     G.shake = 0;
-    const en = V.env;
+
     V.flat = 1;
     V.frame(0, 1);
     V.flat = 0;
@@ -373,8 +373,6 @@
       (V.vw - 40) * PX.k,
       (V.vh - 40) * PX.k,
     );
-    void keep;
-    void en;
   };
   const ending = (dt) => {
     const e = G.endS;
@@ -549,7 +547,7 @@
   const frame = (now) => {
     requestAnimationFrame(frame);
     if (!booted) return;
-    let dt = Math.min(0.1, (now - last) / 1000 || 0.016);
+    const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
     last = now;
     In.poll();
     In.aimT -= dt;
@@ -821,5 +819,4 @@
     setTimeout(boot, 30);
   };
   Z.dbg = { store, layout, world, start };
-  void damp;
 })();

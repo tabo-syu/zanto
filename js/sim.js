@@ -1,7 +1,7 @@
 'use strict';
 // World state, physics, particles, damage, the player. No drawing, no DOM: runs headless for the test bots.
 (() => {
-  const { clamp, lerp, damp, sat, angDiff, angLerp, approach, RNG, INF, TAU, hash } = Z;
+  const { clamp, lerp, sat, angDiff, angLerp, approach, RNG, INF, TAU } = Z;
   const DT = 1 / 60,
     GRAV = 30,
     STEP = 0.42;
@@ -1637,7 +1637,7 @@
         let nx = s.x + s.vx * dt,
           ny = s.y + s.vy * dt,
           nz = s.z + s.vz * dt;
-        let dx = nx - p.x,
+        const dx = nx - p.x,
           dy = ny - p.y,
           dz = nz - p.z,
           d = Math.hypot(dx, dy, dz) || 1e-4;
@@ -2045,7 +2045,4 @@
     G.stepObjs(I, dt);
     stepParts(dt);
   };
-  void damp;
-  void hash;
-  void INF;
 })();

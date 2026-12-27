@@ -1,7 +1,7 @@
 'use strict';
 // The husks. One class, one table of attacks; the lantern head is dark while unaware and burns magenta when hostile.
 (() => {
-  const { clamp, lerp, sat, angDiff, angLerp, approach, TAU, rnd, smooth } = Z;
+  const { clamp, lerp, sat, angDiff, rnd, smooth } = Z;
   const G = Z.G;
   const T = (Z.FT = {
     soldier: { hp: 62, r: 0.33, h: 1.55, spd: 3.5, see: 7.6, poise: 1, mass: 1, gain: 42 },
@@ -380,7 +380,6 @@
           life: 1,
           size: 3,
         });
-      void dir;
     }
     kill(dir, o) {
       this.hp = 0;
@@ -563,7 +562,6 @@
         a = Math.atan2(dy, dx),
         dz = p.z - this.z;
       const TT = T[this.type];
-      let mvT = 0;
       if (this.kn > 0) {
         this.kn -= dt;
         const k = Math.exp(-7 * dt);
@@ -825,7 +823,7 @@
           break;
       }
       const sp = Math.hypot(this.vx, this.vy);
-      mvT = this.kn > 0 || this.inAtk ? 0 : sat(sp / 2.2);
+      const mvT = this.kn > 0 || this.inAtk ? 0 : sat(sp / 2.2);
       this.mv = lerp(this.mv, mvT, 1 - Math.exp(-14 * dt));
       this.ph += sp * dt * (this.type === 'golem' ? 1.7 : 2.9);
       if (this.mv > 0.5 && this.alert) {
@@ -1290,8 +1288,6 @@
         push: this.d.big ? 7 : 5,
       });
       G.sfx('arrow', this.x, this.y, this.z);
-      void d;
-      void p;
     }
     lob(k, p) {
       const T0 = 0.8;
@@ -1484,7 +1480,4 @@
     if (F.some((f) => f.dead && f.deadT > 1.2))
       G.foes = F.filter((f) => !(f.dead && f.deadT > 1.2 && f.type !== 'boss'));
   };
-  void approach;
-  void angLerp;
-  void TAU;
 })();

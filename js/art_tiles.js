@@ -1,7 +1,7 @@
 'use strict';
 // Seamless 128x128 material blocks (8x8 tiles) and the shared texture atlas packer.
 (() => {
-  const { Pix, RNG, col, glow, half, mixHex, scaleHex, hash, vnoise, clamp } = Z;
+  const { Pix, RNG, col, mixHex, hash, vnoise } = Z;
   const S = 128;
 
   class Atlas {
@@ -806,8 +806,4 @@
     return MATS;
   };
   Object.assign(Z, { Atlas, TPix, MATS, buildMaterials, voro, crack });
-  void glow;
-  void half;
-  void scaleHex;
-  void clamp;
 })();

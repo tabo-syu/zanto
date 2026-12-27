@@ -12,7 +12,7 @@
 // Z.Audio.sfx(name, o)           o = {vol, pan, lp, mat}, all optional. setVolume(master, music, sfx), suspend(), resume(). A hidden page suspends itself.
 (() => {
   const TAU = Math.PI * 2,
-    { clamp, lerp } = Z;
+    { clamp } = Z;
   const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
   let rs = 0x1f2e3d4c;
   const rn = () => {
@@ -27,8 +27,7 @@
   // ------------------------------------------------------------------ raw material: each buffer is made once, on demand. Tight loops, no calls inside them:
   // this runs cold on a phone, right after the first tap
   const makers = (C) => {
-    const SR = C.sampleRate,
-      W = new Float32Array(32768);
+    const W = new Float32Array(32768);
     {
       let r = 0x2545f491;
       for (let i = 0; i < 32768; i++) {
@@ -2241,11 +2240,7 @@
     const drum = (k, T, t, v, r = 1, o = {}) => {
       const s = SRC(k, r),
         g = G(v, o.pan ? side(T, T.prc, o.pan) : o.to || T.prc);
-      let d = s;
-      if (o.f) {
-        d = BQ(o.ft || 'lowpass', o.f, o.q || 0, g);
-        s.connect(d);
-      } else s.connect(g);
+      s.connect(o.f ? BQ(o.ft || 'lowpass', o.f, o.q || 0, g) : g);
       keep(T, s, t, t + s.buffer.duration / r);
       if (E.log && o.log !== 0) L(k, T, t, 0, 0.1, v);
     };

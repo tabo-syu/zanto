@@ -2,7 +2,7 @@
 // Characters are drawn live, every frame, as small 3-D rigs flattened to pixels: any facing, any pose.
 (() => {
   const { Pix, col, glow, half, clamp, lerp, sat, hash, RAMPS, easeOut, smooth } = Z;
-  const { St, Wd, Bn, Am, Cy, Mg, Mt } = RAMPS;
+  const { St, Wd, Am, Cy, Mg, Mt } = RAMPS;
   const OUT = col(0x120d20);
   const g3 = (a) => a.map(glow),
     c3 = (a) => a.map((h) => col(h));
@@ -307,8 +307,7 @@
       lean = -2;
     }
     const bx = fx * lean * 0.8,
-      by = fy * lean * 0.5,
-      hipY = -6 + low;
+      by = fy * lean * 0.5;
     // legs
     if (act !== 'rest' && act !== 'home' && !(act === 'die' && t > 0.5)) {
       const ph =
@@ -354,7 +353,6 @@
         : [vx * 10 + vx * up * 2, -6.5 + low * 0.6 - up * 14];
     const drawLamp = () => {
       const gl = s.lampOut || s.mask ? c3([0x40344a, 0x5a4a5c, 0x7c6a74]) : g3([Am[1], Am[2], Am[3]]);
-      const q = Math.round(Math.sin((s.ph || 0) * 1) * amp);
       if (held) {
         const ax = vx * 3.4,
           ay = -9.5 + low * 0.6,
@@ -371,7 +369,6 @@
       p.rect(lx - 1 + L0, ly - 1 + bob, 2, 3, gl[2]);
       p.hl(lx - 2 + L0, ly - 3 + bob, 4, OUT);
       p.hl(lx - 2 + L0, ly + 3 + bob, 4, OUT);
-      void q;
     };
     const scarf = () => {
       if (!s.scarf) return;
@@ -582,7 +579,6 @@
     p.rect(lx - 2, ly - 2, 5, 4, glow(Am[1]));
     p.rect(lx - 1, ly - 1, 3, 2, glow(Am[3]));
     p.vl(lx + d * 3, ly - 2, 4, OUT);
-    void H;
   };
   const Mtl = (i) => col(Mt[i]);
 
@@ -640,7 +636,6 @@
     p.set(x + ex - 1 - (Math.abs(fx) < 0.5 ? 1 : 0), y - 2, c);
     if (Math.abs(fx) < 0.75) p.set(x + ex + 2, y - 2, c);
     for (let i = -1; i <= 2; i++) p.set(x + ex + i - (fx > 0.5 ? 1 : 0), y + (i & 1), c);
-    void hot;
   };
   PUP.head = (p, s) => {
     // a lantern that came off: drawn upright or on its side
@@ -853,7 +848,6 @@
   };
   PUP.archer = (p, s) => {
     const R = new Rig(p, s.dir),
-      a = s.dir,
       fx = R.c,
       fy = R.s,
       act = s.phase;
@@ -1234,6 +1228,4 @@
     }
   };
   Object.assign(Z, { Stage, CPix, Rig, PUP, ball, robe, legs, puLantern: lantern, OUTC: OUT, steel });
-  void clamp;
-  void Cy;
 })();

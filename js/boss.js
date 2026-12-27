@@ -1,26 +1,7 @@
 'use strict';
 // 火喰鳥 — the cassowary that swallowed the great lamp. Feet are planted with IK, the neck is a chain that chases a target.
 (() => {
-  const {
-    clamp,
-    lerp,
-    sat,
-    angDiff,
-    approach,
-    TAU,
-    rnd,
-    smooth,
-    easeOut,
-    easeIn,
-    col,
-    glow,
-    half,
-    hash,
-    ball,
-    RAMPS,
-    PUP,
-    Rig,
-  } = Z;
+  const { clamp, lerp, angDiff, TAU, rnd, smooth, easeOut, easeIn, col, glow, half, hash, ball, RAMPS, PUP, Rig } = Z;
   const G = Z.G;
   const CX = 74.5,
     CY = 45.5,
@@ -864,7 +845,7 @@
       v = Math.hypot(f.vx, f.vy);
     f.feet.forEach((q, i) => {
       const sd = i ? 0.62 : -0.62;
-      let hx = f.x - s * sd + f.vx * 0.16,
+      const hx = f.x - s * sd + f.vx * 0.16,
         hy = f.y + c * sd + f.vy * 0.16;
       if (f.jump > 0.3) {
         q.x = f.x - s * sd * 0.7 - c * 0.4;
@@ -1147,7 +1128,7 @@
     // head: casque, beak, eyes
     const e = s.neck[NK - 1],
       pr = s.neck[NK - 2];
-    let ha = s.dir;
+
     const hx = e[0] + c * 4,
       hy = e[1] + sn * 3;
     const down = clamp((e[1] - pr[1]) / 8, -1, 1.4);
@@ -1185,11 +1166,8 @@
             p.rect(e[0] + eo - 1, e[1] - 1, 3, 2, eye);
           }
         }
-        void ha;
       },
     ]);
     R.draw();
   };
-  void approach;
-  void easeIn;
 })();

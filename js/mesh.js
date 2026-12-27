@@ -227,7 +227,7 @@
             const sky = 0.25 + 0.75 * skyAt(x, Math.min(H - 1, y + 1), b - 0.6 > a ? Math.max(a, b - 2) : a);
             if (slant) {
               const L = b;
-              let zb = a;
+              const zb = a;
               const vv = (((-L * 16) % 128) + 128) % 128;
               const v0 = fm.v + Math.min(vv, 128 - Math.min(128, (L - zb) * 16));
               faceQuad(

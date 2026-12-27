@@ -1288,14 +1288,13 @@ WWWnWWWWWOOWWBBW
       for (let y = 0; y < 52; y++)
         for (let x = 0; x < 74; x++) {
           for (let k = 0; k < 1; k++) {
-            let rr = R;
             const v0 = (y - cy) / R;
             if (Math.abs(v0) >= 1) continue;
             const e0 = Math.sqrt(1 - v0 * v0) * 8,
               ax = x - e0;
             if (ax < cx - 8 || x < cx) continue;
             const t = (x - cx) / (L - cx);
-            rr =
+            const rr =
               R *
               (1 - 0.16 * Math.pow(Math.max(0, t), 1.6)) *
               (t > 0.82 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.82) / 0.24, 2))) : 1);
@@ -2152,8 +2151,8 @@ WWWnWWWWWOOWWBBW
       (p) => {
         const r = new RNG(k * 41);
         for (let i = 0; i < 7; i++) {
-          let x = r.i(2, 23),
-            l = r.i(p.h * 0.3, p.h - 1);
+          let x = r.i(2, 23);
+          const l = r.i(p.h * 0.3, p.h - 1);
           for (let y = 0; y < l; y++) {
             if (r.chance(0.25)) x += r.i(-1, 1);
             p.set(x, y, C(y < l * 0.5 ? Tl[1] : Tl[2]));
@@ -2575,7 +2574,4 @@ WWWnWWWWWOOWWBBW
   };
   Z.buildProps = buildProps;
   Z.PROPDEF = DEF;
-  void clamp;
-  void Mg;
-  void mixHex;
 })();

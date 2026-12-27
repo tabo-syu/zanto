@@ -268,8 +268,6 @@
       const { W, H } = this;
       for (const r of this.regions)
         for (const [i, c] of r.cells) {
-          const x = i % W,
-            y = (i / W) | 0;
           let g = -INF,
             b = -INF;
           for (const s of this.cols[i]) {

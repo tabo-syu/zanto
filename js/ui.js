@@ -1,7 +1,7 @@
 'use strict';
 // HUD, menus and lettering on a second low-resolution canvas. All text is thresholded to hard pixels.
 (() => {
-  const { clamp, lerp, sat, smooth, easeOut, damp, hash } = Z;
+  const { clamp, lerp, sat, smooth, easeOut, damp } = Z;
   const G = Z.G;
   const UI = (Z.UI = {
     mode: 'boot',
@@ -20,7 +20,7 @@
   });
   let cv, c;
   const cache = new Map();
-  const hex = (h) => '#' + h.toString(16).padStart(6, '0');
+
   // ---- lettering
   const dotG = new Map(); // DotGothic16: one font dot = one UI pixel. Drawn 4x and read at the dot centres, because kanji sit half a dot off the grid
   const dotOf = (ch) => {
@@ -288,7 +288,7 @@
       rect(ax + i * 5, y + 18, 2, 7, '#33264a');
       if (f > 0) rect(ax + i * 5, y + 18 + 7 * (1 - f), 2, 7 * f, f >= 1 ? '#ffe6a8' : '#8a7a8a');
     }
-    let bx = ax + p.ammoMax * 5 + 5;
+    const bx = ax + p.ammoMax * 5 + 5;
     if (p.has.handle && !G.flags.drain) pic('handle', bx, y + 17, '#e08a76', '#6ff0ec');
     // sparks
     UI.sp =
@@ -425,7 +425,7 @@
       m.cut = 1;
       m.l = m.l.flatMap((q) => {
         if (width(q) <= UI.w * 0.55) return [q];
-        const S = [...q.matchAll(/[ 　]/g)].map((k) => k.index);
+        const S = [...q.matchAll(/[ \u3000]/g)].map((k) => k.index);
         if (!S.length) return [q];
         const i = S.reduce((a, b) => (Math.abs(b - q.length / 2) < Math.abs(a - q.length / 2) ? b : a));
         return [q.slice(0, i), q.slice(i + 1)];
@@ -595,7 +595,6 @@
       text(q, UI.w / 2, y + i * lh, '#ffe6bc', { al: 'c', font: 'min', size, sp: 1 });
     });
     c.globalAlpha = 1;
-    void dt;
   };
   const hints = (dt) => {
     const p = G.player,
@@ -1056,15 +1055,11 @@
     g.addColorStop(1, 'rgba(12,6,20,0)');
     c.fillStyle = g;
     c.fillRect(0, top - 16, W, hh + 32);
-    for (const [q, s] of [
-      [top + 2, -1],
-      [top + hh - 3, 1],
-    ]) {
+    for (const q of [top + 2, top + hh - 3]) {
       const l = W * 0.32 * o;
       c.fillStyle = '#7a5a48';
       c.fillRect(Math.round(cx - l), Math.round(q), Math.round(l * 2), 1);
       rect(cx - 2, q - 1, 4, 3, '#f0b48a');
-      void s;
     }
     const iy = cy - 12,
       R = 17 + 27 * easeOut(sat(t * 2.2));
@@ -1648,7 +1643,4 @@
     else if (m === 'settings') settings();
     else if (m === 'controls') controls();
   };
-  void lerp;
-  void hash;
-  void hex;
 })();

@@ -1,7 +1,7 @@
 'use strict';
 // Turns the world into a frame: camera, light, sprites, effects. Reads G, never changes the rules.
 (() => {
-  const { clamp, lerp, sat, smooth, damp, TAU, hash, easeOut, PUP, Stage, OUTC, MATS } = Z;
+  const { clamp, lerp, sat, smooth, damp, TAU, hash, easeOut, PUP, Stage, OUTC } = Z;
   const G = Z.G;
   const V = (Z.V = {
     t: 0,
@@ -2045,10 +2045,8 @@
         continue;
       }
       const f = sat(a.l) * sat(a.t * 1.5);
-      const Y = a.s + p.z + 1.4,
-        zz = p.z + 1.4 + 4;
+      const zz = p.z + 1.4 + 4;
       const y = a.s + zz;
-      void Y;
       if (c === 'petal') {
         const w = Math.floor(a.t * 5 + a.h * 9) & 3,
           k = a.h < 0.4 ? 0xf6b0ac : a.h < 0.75 ? 0xe07a8a : 0xc4587a;
@@ -2499,7 +2497,7 @@
       lz = lerp(p.pz ?? p.z, p.z, al);
     camera(dt, p, lx, ly, lz);
     const c = V.cam;
-    let vw = Math.min(V.g.maxW, Math.round((V.baseW * c.zoom) / 2) * 2),
+    const vw = Math.min(V.g.maxW, Math.round((V.baseW * c.zoom) / 2) * 2),
       vh = Math.min(V.g.maxH, Math.round((V.baseH * c.zoom) / 2) * 2);
     V.vw = vw;
     V.vh = vh;
@@ -2749,6 +2747,4 @@
     for (const f of G.foes) s(f);
     for (const f of G.shots) s(f);
   };
-  void TAU;
-  void MATS;
 })();

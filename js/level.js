@@ -1,7 +1,7 @@
 'use strict';
 // The stage. Coordinates are tiles: x east, y south (towards the viewer), z up. See DESIGN.md for the intent.
 (() => {
-  const { Geo, RNG, hash, clamp } = Z;
+  const { Geo, RNG, hash } = Z;
 
   Z.makeLevel = () => {
     const W = 140,
@@ -520,5 +520,4 @@
     for (const c of g.regByName.house.cells.values()) c.zf = c.zb = 2; // the hatch counts as floor, or the wall in front of it would be cut away down to the bottom of the shaft
     return L;
   };
-  void clamp;
 })();

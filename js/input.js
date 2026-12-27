@@ -256,7 +256,7 @@
   };
   const gpPrev = {};
   In.poll = () => {
-    let ps = [];
+    let ps;
     try {
       ps = navigator.getGamepads ? navigator.getGamepads() : [];
     } catch (_) {

@@ -2,7 +2,7 @@
 // The people of the town, as embers remember them. Small rigs like all the others, but in one colour of light.
 // Also the bird, from the chick to the size it had when it still let itself be ridden.
 (() => {
-  const { col, glow, half, clamp, lerp, sat, smooth, hash, PUP, Rig, ball, robe, legs } = Z;
+  const { col, glow, lerp, smooth, hash, PUP, Rig, ball, robe, legs } = Z;
   const G5 = (a) => a.map((h) => glow(h)),
     C5 = (a) => a.map((h) => col(h));
   // tones: cloth (deep … light), skin, hair, line of the face, bright things, wood
@@ -90,7 +90,7 @@
     }
     const A = mix(Q.a, P.a, k),
       B = mix(Q.b, P.b, k);
-    let hands = [
+    const hands = [
       [A, 1],
       [B, -1],
     ].map(([q, sd]) => {
@@ -297,8 +297,6 @@
       p.line(b[0], b[1], x, y, C.wd[2], 1);
       p.line(x, y, tx, ty, C.hi, 2);
     }
-    void back;
-    void h;
   };
   // s: {g growth .2 … 1.7, dir, pose: idle walk peck gulp sit flap glide, ph, mv, fire (glow in its belly), time, pk}
   PUP.mbird = (p, s) => {
@@ -432,8 +430,7 @@
   PUP.mthing = (p, s) => {
     const C = s.real ? REAL : EMBER,
       L = s.lamp ?? 1,
-      T = s.time || 0,
-      X = Math.round;
+      T = s.time || 0;
     const flame = (x, y, r) => {
       if (r < 0.4) return;
       for (let j = 0; j < r * 2.6; j++) {
@@ -521,7 +518,4 @@
     } else if (s.k === 'flame') flame(0, 0, 5 * L);
   };
   Z.FOLK = { KIND, POSE, EMBER, REAL };
-  void half;
-  void sat;
-  void clamp;
 })();

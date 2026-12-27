@@ -1,7 +1,7 @@
 'use strict';
 // 町の記憶: fourteen small scenes. Where something happened, its first moment stands still as embers; touch it and it goes on.
 (() => {
-  const { clamp, lerp, sat, smooth, damp, hash, PUP } = Z;
+  const { lerp, sat, smooth, damp, hash, PUP } = Z;
   const G = Z.G,
     V = Z.V,
     PI = Math.PI;
@@ -939,9 +939,8 @@
     // everything a puppet needs, for the moment t
     const w = where(o.p, t),
       mv = o.mvk === 0 ? 0 : sat((w.v - 0.12) * 1.6),
-      [dg, , dt] = step(o.d, t, undefined);
-    let dir = o.face !== undefined ? o.face : mv > 0.2 || dg === undefined ? (w.d ?? PI / 2) : dg;
-    void dt;
+      [dg] = step(o.d, t, undefined);
+    const dir = o.face !== undefined ? o.face : mv > 0.2 || dg === undefined ? (w.d ?? PI / 2) : dg;
     const [a, from, at] = step(o.a, t, o.k === 'bird' ? 'idle' : 'stand'),
       [hold] = step(o.h, t, null);
     return {
@@ -1208,5 +1207,4 @@
       bloom: lerp(E.bloom, 1.0, k),
     };
   };
-  void clamp;
 })();

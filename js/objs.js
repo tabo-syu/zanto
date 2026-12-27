@@ -1,7 +1,7 @@
 'use strict';
 // Mechanisms, items, breakables, the lamp, death and saving.
 (() => {
-  const { clamp, lerp, sat, angDiff, approach, INF, TAU, hash, smooth, rnd } = Z;
+  const { clamp, lerp, sat, angDiff, approach, smooth, rnd } = Z;
   const G = Z.G;
   const ITEM = (Z.ITEM = {
     // the lantern raises numbers (body, breath, blade). What lies in the stage lets you do one new thing, and each has its price
@@ -2111,7 +2111,4 @@
   G.pop = (a, b, kind) => {
     G.pops.push({ a, b, kind, t: 0 });
   };
-  void hash;
-  void INF;
-  void TAU;
 })();
