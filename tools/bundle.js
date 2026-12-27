@@ -32,7 +32,7 @@ const game = () =>
 // dist/zanto.js が src/ と合っているか
 const fresh = () => fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8') === game();
 
-module.exports = { bundle, fresh };
+module.exports = { OUT, bundle, game, fresh };
 
 if (require.main === module) {
   if (process.argv.includes('--check')) {

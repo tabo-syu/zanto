@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Brings every effect of src/audio.ts to the loudness written in its DB table by editing the level in front of each recipe.
-  audio_calib.py [rounds] [name,name…] [port]      needs tools/serve.js running (default port 8177)"""
+  audio_calib.py [rounds] [name,name…] [port]      needs tools/serve.js running (default port 8177), which bundles src/ afresh for every page; npm run build afterwards"""
 import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import audio_an as A
 P = os.path.join(HERE, '..', 'src', 'audio.ts'); src = open(P).read()
@@ -16,4 +16,4 @@ for r in range(rounds):
     for n in names:
         if n == 'ewind': continue  # its eight kinds carry their own levels
         d = T[n] - A.stats(A.load(out, n))['m100']; worst = max(worst, abs(d)); m = re.compile(r"^    " + n + r": \[\s*([\d.]+),", re.M).search(s, s.index("const SFX")); g = '%.3g' % (float(m.group(1)) * 10 ** (d / 20)); s = s[:m.start(1)] + g.lstrip('0') + s[m.end(1):]
-    open(P, 'w').write(s); subprocess.run(['node', os.path.join(HERE, 'bundle.js')], check=True, capture_output=True); print(f'round {r + 1}: worst error {worst:.1f} dB')
+    open(P, 'w').write(s); print(f'round {r + 1}: worst error {worst:.1f} dB')
