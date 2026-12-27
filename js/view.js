@@ -2504,8 +2504,8 @@
     const sk = G.shake * (V.shakeK ?? 1) * (G.shakeT0 ? sat(G.shakeT / G.shakeT0) : 0);
     V.x0 = Math.round(V.fx - vw / 2 + (sk ? (hash(G.frame, 1) - 0.5) * sk * 2 : 0));
     V.y0 = Math.round(V.fy - vh * (V.anchorY || 0.5) + (sk ? (hash(G.frame, 2) - 0.5) * sk * 2 : 0));
-    V.x0 += Math.round(G.kx || 0);
-    V.y0 += Math.round(G.ky || 0);
+    V.x0 += Math.round(G.kx);
+    V.y0 += Math.round(G.ky);
     G.view = [V.x0 / 16 + vw / 32, V.y0 / 16 + vh / 32, vw / 32, vh / 32];
     mixEnv(G.dawn ? 'dawn' : mood(G.zone || 'plaza'), V.first ? 1 - Math.exp(-1.7 * dt) : 1);
     V.first = 1;
@@ -2727,9 +2727,9 @@
       desat: G.dead
         ? smooth(0.3, 1.6, ld) * 0.92
         : Math.max(0.4 * (V.memK || 0), low ? 0.18 + 0.1 * Math.sin(G.time * 5) : 0),
-      ab: (G.hurtFlash || 0) * 0.5 + (V.ab || 0),
+      ab: G.hurtFlash * 0.5 + (V.ab || 0),
       flashC: [1, 0.12, 0.36],
-      flashK: (G.hurtFlash || 0) * 0.26 + (low ? 0.05 + 0.03 * Math.sin(G.time * 5) : 0),
+      flashK: G.hurtFlash * 0.26 + (low ? 0.05 + 0.03 * Math.sin(G.time * 5) : 0),
       fade: V.fade || 0,
       fadeC: V.fadeC || [0.02, 0.012, 0.04],
       white: V.white || 0,

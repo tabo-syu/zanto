@@ -399,11 +399,11 @@
             (f) => f !== this && f.alert && !f.dead && !f.hidden && Math.hypot(f.x - this.x, f.y - this.y) < 10,
           )
         ) {
-          G.slow = Math.max(G.slow || 0, 0.18);
+          G.slow = Math.max(G.slow, 0.18);
           this.last = 1;
         }
       }
-      if (G.slain && this.type !== 'boss') {
+      if (this.type !== 'boss') {
         const k = G.L.enemies.indexOf(this.d);
         if (k >= 0) G.slain[k] = 1;
       }
@@ -484,7 +484,7 @@
       this.set('wind');
       this.wt = Math.max(0.45, a.wind * (this.windK || 1));
       this.windK = 0;
-      if (melee) G.lastStrike = Math.max(G.lastStrike || 0, G.time + this.wt);
+      if (melee) G.lastStrike = Math.max(G.lastStrike, G.time + this.wt);
       this.hitDone = 0;
       this.gl = 0;
       this.lp = null;
