@@ -165,7 +165,7 @@ class Geo {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = this.cols[y * W + x];
       for (const s of c) {
-        if (s.dyn && !s.nav) continue; if (s.ghost || s.nowalk) continue;
+        if (s.dyn && !s.nav) continue; if (s.ghost && !(s.dyn && s.nav) || s.nowalk) continue; /* a bridge that is still up gets its nodes too: they are blocked until it lies */
         const z = this.top(s, .5, .5); let ok = true;
         for (const o of c) if (o !== s && !o.dyn && !o.ghost && o.a < z + clear && this.top(o, .5, .5) > z + .05) { ok = false; break; }
         if (!ok) continue;

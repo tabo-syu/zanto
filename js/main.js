@@ -33,7 +33,7 @@ const PATH = [[74.5, 26], [74.5, 47], [74.5, 63], [57, 60], [33, 57], [37, 80], 
 const titleCam = () => { const n = PATH.length, q = UI.t / 9 + 1.6, i = Math.floor(q), t = q - i, P = k => PATH[((i + k) % n + n) % n]; V.override = { x: cat(P(-1)[0], P(0)[0], P(1)[0], P(2)[0], t), s: cat(P(-1)[1], P(0)[1], P(1)[1], P(2)[1], t), zoom: Math.min(1.25, V.g.maxW / V.baseW) }; };
 
 // ------------------------------------------------------------------ the last picture: the whole stage, and the way you took
-G.ending = () => { G.flags.won = 1; G.save(); G.ended = 1; G.lock = 1; G.endS = { t: 0, n: 0 }; G.player.dir = -Math.PI / 2; G.player.set('idle'); G.sfx('ending'); G.camTo = { x: 74.5, y: 47, z: 20.5, k: 1.35 }; };
+G.ending = () => { G.flags.won = 1; G.save(); G.ended = 1; G.lock = 1; G.endS = { t: 0, n: 0 }; G.player.dir = Math.atan2(45.5 - G.player.y, 74.5 - G.player.x); G.player.set('idle'); G.sfx('ending'); G.camTo = { x: 74.5, y: 47, z: 20.5, k: 1.35 }; };
 const PX = { x0: 5, s0: -7, w: 130, h: 118, k: .5 };
 const capture = e => { // a few tiles per frame, assembled at half size
   if (!e.cv) { e.cv = document.createElement('canvas'); e.cv.width = PX.w * 16 * PX.k; e.cv.height = PX.h * 16 * PX.k; e.cx = e.cv.getContext('2d'); e.cx.imageSmoothingEnabled = true; e.iw = Math.min(V.baseW, V.g.maxW) - 40; e.ih = Math.min(V.baseH, V.g.maxH) - 40; e.nx = Math.ceil(PX.w * 16 / e.iw); e.ny = Math.ceil(PX.h * 16 / e.ih); e.sv = { r: G.region }; }

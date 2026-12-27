@@ -27,17 +27,18 @@ Z.levelContent = (L, k) => {
   // court door, opened from the yard
   obj({ t: 'gate', id: 'court', x0: 34, x1: 35, y: 58, z0: 2, z1: 4.7, kind: 'door', flag: 'court', from: 'n' });
   // the shrine beside the lantern, opened from its cellar; from inside, the open door shows the plaza
-  obj({ t: 'gate', id: 'shrine', x0: 84, x1: 85, y: 78, z0: 0, z1: 2.6, kind: 'door', flag: 'shrine', from: 'n' }); obj({ t: 'ladder', id: 'lG', x: 84, y: 76, z0: -6, z1: 0 });
-  for (const [x0, y0, x1, y1] of [[62, 62, 90, 73], [62, 74, 81, 78], [87, 74, 90, 78], [62, 79, 90, 80]]) g.regByName.shrine.extra.push({ x0, y0, x1, y1, flag: 'shrine', clip: 5.4, reveal: 1, z: 0 });
+  obj({ t: 'gate', id: 'shrine', x0: 84, x1: 85, y: 78, z0: 0, z1: 2.6, kind: 'door', flag: 'shrine', from: 'n' }); obj({ t: 'ladder', id: 'lG', x: 84, y: 76, z0: -6, z1: 0, hole: 2 });
+  for (const [x0, y0, x1, y1] of [[62, 62, 88, 69], [62, 70, 86, 73], [62, 74, 81, 78], [62, 79, 86, 80]]) g.regByName.shrine.extra.push({ x0, y0, x1, y1, flag: 'shrine', clip: 5.4, reveal: 1, z: 0 });
+  g.regByName.fallcave.extra.push({ x0: 86, y0: 81, x1: 102, y1: 92, clip: -3.4, reveal: 1, z: -12 }); // out of the cave behind the water one sees where one can go
   // lobby cell
   obj({ t: 'gate', id: 'cell', x0: 80, x1: 84, y: 50, z0: 0, z1: 5, kind: 'bars', flag: 'cell' });
   obj({ t: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', act: '格子を開ける' });
   obj({ t: 'valve', id: 'valve', x: 95.5, y: 37.4, z: -9, flag: 'drain', needs: 'handle' });
   obj({ t: 'ladder', id: 'lA', x: 113, y: 88, z0: -4, z1: 2 });
   obj({ t: 'ladder', id: 'lB', x: 98, y: 90, z0: -12, z1: -4 }); obj({ t: 'ladder', id: 'lF', x: 93, y: 81, z0: -12, z1: -6 });
-  obj({ t: 'ladder', id: 'lC', x: 38, y: 76, z0: -4, z1: 0 }); obj({ t: 'ladder', id: 'lE', x: 18, y: 78, z0: -6, z1: 0 }); obj({ t: 'ladder', id: 'lD', x: 87, y: 81, z0: -4, z1: 0 }); // both ledges can be left again: going further down is a decision
+  obj({ t: 'ladder', id: 'lC', x: 38, y: 76, z0: -4, z1: 0 }); obj({ t: 'ladder', id: 'lE', x: 18, y: 78, z0: -6, z1: 0 }); // the ledges below the causeway can be left again: going further down is a decision
   obj({ t: 'gear', id: 'g1', x: 73.0, y: 48.8, z: 6, r: 2.7, w: .85 }); obj({ t: 'gear', id: 'g2', x: 76.9, y: 52.7, z: 6, r: 2.7, w: -.85 });
-  obj({ t: 'plank', id: 'plank', x0: 84, x1: 85, y0: 76, y1: 78, z: 8, hx: 86.9, hy: 77.5, flag: 'plank' });
+  obj({ t: 'plank', id: 'plank', x0: 87, x1: 91, y0: 76, y1: 78, z: 8, hx: 92.4, hy: 77.5, flag: 'plank' }); // drawn up from the far side. A shot at its catch lets it down: written where one only gets by going round, so that it is a way for those who have been here before
   obj({ t: 'vine', id: 'v_yard', x0: 40, x1: 41, y: 45, z0: 2, z1: 5.2, flag: 'v_yard' }); obj({ t: 'vine', id: 'v_face', x0: 79, x1: 80, y: 35, z0: -15, z1: -12.4, flag: 'v_face' });
   obj({ t: 'crackwall', id: 'cw1', x0: 93, x1: 93, y: 73, z0: -6, z1: -3.4, flag: 'cw1' });
   obj({ t: 'bell', id: 'bell', x: 74.5, y: 50, z: 12 }); obj({ t: 'bell', id: 'bell0', x: 43.4, y: 41.9, z: 7, fallen: 1 }); // the upper terrace: what a hard blow on a bell does can be learnt here
@@ -47,6 +48,7 @@ Z.levelContent = (L, k) => {
   for (const [x, y] of [[15.8, 42], [17.6, 42.2], [16.7, 40.8]]) obj({ t: 'barrel', x, y, z: 7 });
   obj({ t: 'roller', id: 'roller', x: 16.9, y: 42.4, z: 7, by: 'kicker' }); // endless burning barrels while their thrower lives
 
+  g.regByName.cave.extra.push({ x0: 80, y0: 50, x1: 86, y1: 55, clip: -4.7, reveal: .9, z: -9 });
   // from inside the lobby the plaza stays black until the gate has opened
   g.regByName.f1.extra.push({ x0: 54, y0: 62, x1: 92, y1: 82, flag: 'gateOpen', clip: 5.4, reveal: 1, z: 0 });
   // the end of the great stair: a door in the side wall, and the light of the hall behind it
@@ -66,10 +68,11 @@ Z.levelContent = (L, k) => {
   foe('archer', 36, 40.3, 7, Wd, { range: 12 }); foe('soldier', 44, 45.9, 4.2, N, { climb: [44, 44.4, 7], trig: [42, 37, 47, 45] }); foe('shield', 51.5, 43, 7, Wd, {});
   foe('shield', 40, 52, 2, E, {}); foe('soldier', 46, 47.2, 2, S, { lurk: 1 }); foe('soldier', 40.8, 44.1, 2, S, { camp: 1, trig: [39.6, 45.4, 42.4, 47.4], after: 'v_yard' }); foe('soldier', 44.6, 64.5, 5, S, { roof: 1, trig: [42.4, 65.3, 47, 68.9, 2] }); foe('soldier', 54.5, 51.6, 9, Wd, { roof: 1, trig: [51.1, 48.4, 53.9, 52.8, 6] }); foe('soldier', 60.4, 60.6, 5, S, { still: 1 });
   // aqueduct
-  foe('soldier', 64.5, 77.5, 8, Wd, { patrol: [[64.5, 77.5], [69.5, 77]] }); foe('shield', 75.5, 77.5, 8, Wd, {}); foe('soldier', 82, 77.5, 8, Wd, { still: 1 }); foe('soldier', 90.5, 77, 8, Wd, {}); foe('archer', 106.5, 73.4, 10.5, Wd, { range: 30, big: 1, id: 'sniper' });
+  foe('soldier', 64.5, 77.5, 8, Wd, { patrol: [[64.5, 77.5], [69.5, 77]] }); foe('shield', 75.5, 77.5, 8, Wd, {}); foe('soldier', 84.2, 77.5, 8, Wd, { still: 1 }); foe('soldier', 97.6, 77, 8, Wd, { still: 1 }); foe('archer', 106.5, 73.4, 10.5, Wd, { range: 30, big: 1, id: 'sniper' });
   // sluice tower, scaffold, pump room
-  foe('soldier', 110, 77, 8, N, {}); foe('soldier', 125, 82.6, 5, Wd, { still: 1 }); foe('shield', 112, 84.5, 2, E, {}); foe('thrower', 104.5, 84.5, 2, E, {}); foe('soldier', 119, 85, -4, Wd, {}); foe('thrower', 100, 85, -4, E, {});
-  foe('shield', 111, 77, -4, S, {}); foe('soldier', 118.7, 79.3, -4, E, { camp: 1, trig: [120, 78, 122, 80.4] }); foe('soldier', 104.5, 74, -4, E, {}); foe('thrower', 101.5, 73.4, -4, E, {});
+  // one comes up from below: boards, machine room, boards, ladder, ramp, ramp. The sniper and the man at the bridge have their backs to that way
+  foe('thrower', 103.4, 84.2, -4, Wd, {}); foe('soldier', 104.5, 74.6, -4, Wd, {}); foe('thrower', 101.8, 73.2, -4, S, {}); foe('shield', 111, 77, -4, Wd, {}); foe('soldier', 118.9, 81.7, -4, E, { camp: 1, trig: [119.7, 79.6, 122.4, 82.4] });
+  foe('soldier', 115.6, 85.6, -4, N, { still: 1 }); foe('shield', 112, 84.5, 2, S, {}); foe('thrower', 104.5, 84.5, 2, E, {}); foe('soldier', 125, 82.6, 5, Wd, { still: 1 }); foe('soldier', 115, 82, 8, E, { still: 1 });
   foe('angler', 118.4, 71.5, 6, S, { bait: 1 });
   // canyon
   foe('angler', 86.6, 90.3, -12, S, { bait: 1 }); foe('soldier', 82, 85.5, -12, E, {}); foe('angler', 72.4, 89.8, -12, S, { bait: 1 }); foe('angler', 60, 87, -12, E, {}); foe('archer', 57.4, 82.8, -12, E, { range: 9 });
@@ -83,7 +86,7 @@ Z.levelContent = (L, k) => {
   // great stair
   foe('soldier', 96, 32.4, -15, Wd, {}); foe('shield', 102.2, 28, -7.5, Wd, {}); foe('thrower', 87.4, 25.4, 0, E, { id: 'kicker2', roll: 1, range: 17 }); obj({ t: 'roller', id: 'roller2', x: 88.6, y: 25.5, z: 0, by: 'kicker2', dir: 0 }); foe('soldier', 87, 38.5, 0, N, { still: 1 });
   // lobby, gears, loft
-  foe('watch', 74.5, 52, 0, N, { id: 'watch1', once: 1, elite: 1 }); foe('soldier', 69, 44, 0, E, {}); foe('soldier', 84.3, 43.7, 0, N, { camp: 1, trig: [82.4, 41, 85.2, 43] }); foe('archer', 80.5, 43.5, 0, N, { range: 13 });
+  foe('watch', 74.5, 52, 0, S, { id: 'watch1', once: 1, elite: 1, patrol: [[74.5, 57], [74.5, 46.6]] }); /* he walks between the gate and the far wall: who waits at the door meets the others first and him alone */ foe('soldier', 69, 44, 0, E, {}); foe('soldier', 84.3, 43.7, 0, N, { camp: 1, trig: [82.4, 41, 85.2, 43] }); foe('archer', 80.5, 43.5, 0, N, { range: 13 });
   foe('shield', 68, 50, 6, N, {}); foe('soldier', 67.5, 44, 6, Wd, { camp: 1, trig: [64, 43.4, 67, 45.4] }); foe('thrower', 77, 58, 6, N, { range: 12 }); foe('soldier', 72, 57.6, 6, Wd, {}); foe('archer', 78.4, 42.6, 6, Wd, { range: 13 }); for (const [x, y] of [[73, 50], [76, 48]]) foe('moth', x, y, 7.6, S, {});
   foe('soldier', 83, 41, 12, S, {}); foe('watch', 73, 53, 12, N, { id: 'watch2', once: 1, elite: 1 }); foe('archer', 82.6, 58, 12, Wd, { range: 16 }); foe('soldier', 65, 58, 12, N, { still: 1 });
   foe('boss', 74.5, 41, 18, S, { id: 'boss', once: 1 });
@@ -92,12 +95,12 @@ Z.levelContent = (L, k) => {
   // four things that can do something new, each with a price. Three vessels. The rest is what happened here (memory.js), and sparks
   item('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 });                  // the lamplighter before you: he never used it
   item('flint', 38.5, 47.5, 2, { id: 'i_yard' });                           // dry creepers cover a hole in the wall of the same yard
-  item('mask', 85.2, 77.6, 4, { id: 'i_mask', after: 'rem_m11' });              // left behind where the people of the town put theirs on
-  item('handle', 118.6, 78.2, -4, { id: 'i_handle' });
-  item('drop', 17.6, 82.4, -6, { id: 'i_body' }); item('drop', 82, 58, 0, { id: 'i_cell' }); item('drop', 69.2, 62.5, 6, { id: 'i_sill' });
-  for (const [id, x, y, z, o] of [['m1', 24.4, 55.2, 5], ['m2', 30.4, 50.6, 5], ['m3', 51.3, 77.3, 8], ['m4', 56.7, 50.2, 9], ['m5', 133.6, 80.4, -6], ['m6', 117.2, 96.5, -12], ['m7', 125.6, 69.8, 6], ['m8', 87.6, 82.3, -4], ['m9', 76.5, 80.2, -12], ['m10', 74.4, 55.2, 0, 'dead_watch1'], ['m11', 85.2, 77.2, 4], ['m12', 79.9, 33, -15], ['m13', 67.6, 66.6, -12, 'dead_golem'], ['m14', 74.5, 52.9, 12, 'dead_watch2']]) item('mem', x, y, z, { id, after: o });
+  item('mask', 96, 69.7, 4, { id: 'i_mask', after: 'rem_m11' });              // left behind where the people of the town put theirs on
+  item('handle', 95.7, 77.9, 8, { id: 'i_handle', body: 1 });                // the keeper of the bridge drew it up behind him and stayed there
+  item('drop', 16.3, 88.4, -6, { id: 'i_body' }); item('drop', 82, 58, 0, { id: 'i_cell' }); item('drop', 69.2, 62.5, 6, { id: 'i_sill' });
+  for (const [id, x, y, z, o] of [['m1', 24.4, 55.2, 5], ['m2', 30.4, 50.6, 5], ['m3', 51.3, 77.3, 8], ['m4', 56.7, 50.2, 9], ['m5', 133.6, 80.4, -6], ['m6', 16.5, 85.2, -6], ['m7', 125.6, 69.8, 6], ['m8', 89.7, 79.3, -4], ['m9', 76.5, 80.2, -12], ['m10', 74.4, 55.2, 0, 'dead_watch1'], ['m11', 96, 69.3, 4], ['m12', 79.9, 33, -15], ['m13', 67.6, 66.6, -12, 'dead_golem'], ['m14', 74.5, 52.9, 12, 'dead_watch2']]) item('mem', x, y, z, { id, after: o });
   light(76.5, 83.4, -14.4, 3.6, [.28, .5, .95], .9);
-  for (const [id, x, y, z, n] of [['i_fall', 94.6, 76, -6, 380], ['i_creep', 41, 43.8, 2, 260], ['i_ribs', 78.6, 94, -12, 320], ['i_ledge', 88.2, 66.5, -6, 280], ['i_cave', 58.7, 68.7, -12, 300], ['i_fall2', 93.5, 68.2, -6, 340], ['i_well', 24, 91.5, -12, 360], ['i_cist', 65, 37, -9, 340], ['i_cist2', 95.4, 53, -15, 400], ['i_shaft', 102.6, 30.8, -7.5, 320], ['i_f2', 65, 41, 6, 400], ['i_high', 70.3, 63.2, 12, 460], ['i_grave', 56.3, 71.8, -20, 520]]) item('spark', x, y, z, { id, n });
+  for (const [id, x, y, z, n] of [['i_fall', 94.6, 76, -6, 380], ['i_pump', 118.6, 73.6, -4, 300], ['i_creep', 41, 43.8, 2, 260], ['i_ribs', 78.6, 94, -12, 320], ['i_boat', 117.2, 96.5, -12, 300], ['i_ledge', 88.2, 66.5, -6, 280], ['i_cave', 58.7, 68.7, -12, 300], ['i_fall2', 93.5, 68.2, -6, 340], ['i_well', 24, 91.5, -12, 360], ['i_cist', 65, 37, -9, 340], ['i_cist2', 95.4, 53, -15, 400], ['i_shaft', 102.6, 30.8, -7.5, 320], ['i_f2', 65, 41, 6, 400], ['i_high', 70.3, 63.2, 12, 460], ['i_grave', 56.3, 71.8, -20, 520]]) item('spark', x, y, z, { id, n });
 
   // ================================================================= lights and lamps
   const post = (x, y, z, on = 1) => { prop(on ? 'post_on' : 'post', x, y, z, { r: .18, h: 2 }); if (on) light(x + .4, y + .15, z + 1.9, 5.2, AMB, .75, { fl: 1 }); };
@@ -109,15 +112,15 @@ Z.levelContent = (L, k) => {
   andon(50.6, 62.4 + .7, -12); andon(44.7, 65.2, -12); andon(28.4, 69.3, -1.5); andon(65.4, 61.3, -8); andon(84.5, 61.3, -12); andon(83.7, 55.7, -9.2); andon(64.6, 52.4, -9); andon(94.4, 46.6, -9);
   andon(91.8, 36.5, -15); andon(89.35, 30.5, -15); andon(86.4, 40.35, 0); light(90.8, 36.3, -13.6, 5, AMB, .7, { fl: 1 }); andon(103.4, 24.6, -7.5); andon(86.5, 33.4, 0); andon(67.6, 40.7, 0); andon(83.6, 44.6, 0); andon(71.6, 59.3, 0);
   andon(67.6, 40.7, 6); andon(79.6, 57.5 + 1.2, 6); andon(84.4, 40.6, 12); andon(64.6, 59.2, 12); andon(84.4, 62.4, 18); andon(63, 60.8, 18);
-  for (const [x, y, z, n] of [[87.7, 87, -12, 'bigmush'], [38.3, 83, -12, 'bigmush'], [73.2, 84.2, -12, 'bigmush'], [76.5, 82.5, -12, 'bigmush'], [41.6, 86.4, -12, 'bigmush'], [22.6, 85.4, -12, 'bigmush'], [51.4, 64.6, -12, 'mush2'], [62.8, 60.6, -12, 'mush3'], [78.6, 63.8, -12, 'mush2'], [55.6, 63.5, -12, 'mush1'], [66, 69.6, -12, 'mush1'], [97.6, 95, -12, 'mush2'], [62, 96, -12, 'mush2'], [94.6, 80.5, -6, 'mush3'], [92.4, 80.7, -6, 'mush1'], [85.6, 66.4, -6, 'mush2'], [89.2, 66.6, -6, 'mush1'], [38, 92, -12, 'mush2']]) { prop(n, x, y, z, n === 'bigmush' ? { r: .4, h: 1.4, hi: x === 76.5 ? 13 : 11 } : {}); if (n === 'bigmush') (L.mushes ||= []).push(L.props[L.props.length - 1]); light(x, y, z + 1.2, n === 'bigmush' ? 5.5 : 3.2, BLU, n === 'bigmush' ? .85 : .5); }
+  for (const [x, y, z, n] of [[87.7, 87, -12, 'bigmush'], [38.3, 83, -12, 'bigmush'], [73.2, 84.2, -12, 'bigmush'], [76.5, 82.5, -12, 'bigmush'], [41.6, 86.4, -12, 'bigmush'], [16.7, 93.3, -12, 'bigmush'], [88.2, 75.7, -4, 'bigmush'], [90.5, 76.9, -4, 'bigmush'], [88.4, 77.9, -4, 'bigmush'], [90.6, 72.3, -2.6, 'bigmush'], [87.7, 71.5, -2.6, 'mush2'], [92.3, 74.9, -4, 'mush3'], [92.2, 78.7, -4, 'mush1'], [51.4, 64.6, -12, 'mush2'], [62.8, 60.6, -12, 'mush3'], [78.6, 63.8, -12, 'mush2'], [55.6, 63.5, -12, 'mush1'], [66, 69.6, -12, 'mush1'], [97.6, 95, -12, 'mush2'], [62, 96, -12, 'mush2'], [94.6, 80.5, -6, 'mush3'], [92.4, 80.7, -6, 'mush1'], [85.6, 66.4, -6, 'mush2'], [89.2, 66.6, -6, 'mush1'], [38, 92, -12, 'mush2']]) { prop(n, x, y, z, n === 'bigmush' ? { r: .4, h: 1.4, hi: x === 76.5 || z > -5 ? 13 : 11 } : {}); if (n === 'bigmush') (L.mushes ||= []).push(L.props[L.props.length - 1]); light(x, y, z + 1.2, n === 'bigmush' ? 5.5 : 3.2, BLU, n === 'bigmush' ? .85 : .5); }
 
   // ================================================================= dressing
   const R = new RNG(9001);
   // plaza
   floorD('mural', 74.5 - 7, 66.5 - 4.4, 0); 
   prop('tree1', 63.3, 70.2, 0, { r: .45, h: 3 }); floorD('petals1', 61.6, 69.4, 0); floorD('petals2', 84.6, 70, 0); floorD('petals1', 86, 68.6, 0);
-  prop('statue', 70.3, 63.4, 0, { r: .7, h: 3 }); prop('statue2', 78.6, 63.4, 0, { r: .7, h: 2.2 }); prop('bush', 88, 64.6, 0, { r: .5 }); prop('jar', 79.8, 63.2, 0, { brk: 1 }); prop('jar2', 80.6, 63.7, 0, { brk: 1 }); prop('crate', 87.6, 72.2, 0, { brk: 1 }); prop('crate', 86.8, 72.8, 0, { brk: 1 });
-  for (let x = 61; x < 88; x++) if (!(x >= 67 && x <= 69) && !(x >= 81 && x <= 83) && x < 86 && x !== 76) prop(x % 5 === 2 ? 'railpost' : 'rail', x, 80.8, 0, { rail: 1 });
+  prop('statue', 70.3, 63.4, 0, { r: .7, h: 3 }); prop('statue2', 78.6, 63.4, 0, { r: .7, h: 2.2 }); prop('bush', 88, 64.6, 0, { r: .5 }); prop('jar', 79.8, 63.2, 0, { brk: 1 }); prop('jar2', 80.6, 63.7, 0, { brk: 1 }); prop('crate', 85.2, 72.6, 0, { brk: 1 }); prop('crate', 84.3, 73, 0, { brk: 1 });
+  for (let x = 61; x < 86; x++) if (x !== 76) { prop(x % 5 === 2 ? 'railpost' : 'rail', x, 80.8, 0, { rail: 1 }); L.solids.push({ x: x + .5, y: 80.72, z: 0, r: .36, h: 1 }); } for (const x of [87, 88]) { prop('rail', x, 69.9, 0, { rail: 1 }); L.solids.push({ x: x + .5, y: 69.7, z: 0, r: .36, h: 1 }); }
   prop('rubble2', 68, 80, 0); prop('rubble1', 82.8, 80.2, 0);
   // tower face
   wallD('gateframe', 70.5, 62, 6.5); wallD('relief', 69, 62, 17.6); for (const [z, h] of [[18, 128], [10, 128], [2, 31]]) wallD('liftrail', 65, 62, z, { hpx: h });
@@ -146,11 +149,13 @@ Z.levelContent = (L, k) => {
   prop('bellframe', 43.6, 40, 7, { ghost: 1 }); L.solids.push({ x: 41.4, y: 40, z: 7, r: .32, h: 4 }, { x: 45.7, y: 40, z: 7, r: .32, h: 3 }); prop('rubble2', 47.2, 40.6, 7); prop('rubble1', 40.3, 42.8, 7);
   // causeway, start
   prop('torii', 32, 73.2, 0, { ghost: 1 }); L.solids.push({ x: 30.2, y: 73.2, z: 0, r: .3, h: 4 }, { x: 34, y: 73.2, z: 0, r: .3, h: 4 }); prop('boat', 20.4, 72.4, 0, { r: .8 }); prop('tablet', 24.6, 73, 0, { r: .3 }); L.texts.push({ x: 24.6, y: 73, z: 0, s: '広場の灯籠に火があれば\n倒れても そこへ帰れる' });
-  for (let x = 27; x < 60; x++) if (!(x >= 36 && x <= 38) && x !== 45 && x !== 52 && !(x >= 55 && x <= 57)) prop(x % 5 === 2 ? 'railpost' : 'rail', x, 75.8, 0, { rail: 1 }); prop('rubble2', 35.6, 75.4, 0); prop('rubble1', 39.3, 75.6, 0);
+  for (let x = 27; x < 60; x++) if (!(x >= 36 && x <= 38) && !(x >= 55 && x <= 57)) { prop(x % 5 === 2 ? 'railpost' : 'rail', x, 75.8, 0, { rail: 1 }); block(x + .5, 75.72, 0); } prop('rubble2', 35.6, 75.4, 0); prop('rubble1', 39.3, 75.6, 0);
+  // the old landing stage under the start
+  for (const [x, y] of [[14.9, 83.4], [18.3, 83.5], [15.2, 88.7]]) prop('moor', x, y, -6, { r: .22 }); prop('coil', 18.9, 82.2, -6); prop('crate', 19.3, 80.6, -6, { brk: 1 }); prop('barrel', 14.7, 80.7, -6, { brk: 1 }); prop('jar', 15.5, 80.6, -6, { brk: 1 }); prop('boat', 18.6, 90.6, -12, { r: .8 }); for (let x = 20; x < 27; x++) { wallD('tide', x, 78, -5.7); } for (let x = 14; x < 20; x++) wallD('tide', x, 84, -6.6); for (let x = 27; x < 35; x++) wallD('tide', x, 71, -5.7);
   // aqueduct
-  for (const [x, n] of [[64, 1], [72, 1], [92, .84]]) void [x, n]; for (const x of [64, 72]) wallD('arch', x, 79, 7); wallD('vine2', 60, 80, 7.8); wallD('vine1', 75, 80, 7.8); wallD('vine3', 88, 80, 7.8); wallD('vine1', 54, 80, 7.8);
-  for (const [x, y] of [[60.5, 78.3], [68.3, 76.4], [83, 78.4], [93.4, 76.5]]) prop('rubble2', x, y, 8); prop('grass2', 74.6, 78.5, 8); prop('grass1', 71, 78.6, 8); prop('jar', 97.6, 76.5, 8, { brk: 1 }); prop('jar', 98.4, 78.3, 8, { brk: 1 });
-  prop('tablet', 82.5, 76.4, 8, { r: .25 }); L.texts.push({ x: 82.5, y: 76.4, z: 8, s: '光弾で 遠くの留め具を外せる' });
+  for (const [x, n] of [[64, 1], [72, 1], [92, .84]]) void [x, n]; for (const x of [64, 72]) wallD('arch', x, 79, 7); wallD('vine2', 60, 80, 7.8); wallD('vine1', 75, 80, 7.8); wallD('vine3', 83, 80, 7.8); wallD('vine1', 54, 80, 7.8);
+  for (const [x, y] of [[60.5, 78.3], [68.3, 76.4], [85.4, 78.6], [93.6, 78.6]]) prop('rubble2', x, y, 8); prop('grass2', 74.6, 78.5, 8); prop('grass1', 71, 78.6, 8); prop('jar', 97.6, 76.5, 8, { brk: 1 }); prop('jar', 98.4, 78.3, 8, { brk: 1 });
+  prop('tablet', 94.4, 76.4, 8, { r: .25 }); L.texts.push({ x: 94.4, y: 76.4, z: 8, s: '向こう岸に 取り残された者は\n留め具を 光弾で撃て', know: 'catch' });
   // shrine
   wallD('win_on', 82.6, 79, 3.4); andon(83.4, 75.5, 0); prop('jizo', 83.4, 76.7, 0, { r: .25, h: 1.1 }); light(84.5, 77, -2.6, 5, AMB, .7); light(83, 79.5, 2.6, 3.4, AMB, .5);
   // waterworks
@@ -161,7 +166,7 @@ Z.levelContent = (L, k) => {
   // canyon bones: a headless giant
   for (let i = 0; i < 7; i++) { const x = 66 + i * 3.1; prop('spine', x, 87.4 + Math.sin(i) * .3, -12, { r: .5, h: .8 }); prop('rib', x, 87.7, -12, { sc: 1 }); if (i % 2) prop('rib_r', x + 1.4, 92.6, -12, {}); } prop('skull', 61.4, 90.2, -12, { r: 1.7, h: 2.6 }); prop('bones', 64.6, 91.6, -12); prop('bones', 88, 93, -12); prop('bones', 93, 70, -6);
   for (const [x, y, n] of [[104, 95, 'pillar_m'], [110, 92, 'pillar_s'], [94.4, 90, 'pillar_s'], [58, 91.6, 'pillar_m'], [52, 85.4, 'pillar_s'], [43, 94, 'pillar_m'], [30, 94, 'pillar_s'], [79.6, 96.2, 'pillar_s']]) prop(n, x, y, -12, { r: .5, h: 2 }); for (const [x, y] of [[106, 90.5], [96, 86], [84.6, 83.4], [66.6, 84.6], [54.4, 95], [47.8, 83], [40, 86.4], [33, 85], [85.4, 96]]) prop('rubble3', x, y, -12); prop('boat', 116, 95.5, -12, { r: .8 }); prop('torii', 46.5, 75.6, -12, { ghost: 1 }); L.solids.push({ x: 44.7, y: 75.6, z: -12, r: .3, h: 4 }, { x: 48.3, y: 75.6, z: -12, r: .3, h: 4 }); andon(43.8, 71.7, -12); andon(49.2, 71.7, -12); for (const y of [80.6, 86.2]) for (const x of [44.4, 48.6]) andon(x, y, -12); light(46.5, 69.6, -10.6, 5.5, [1, .5, .28], 1, { fl: 0 });
-  wallD('vine3', 63, 81, -.2); wallD('vine2', 71, 81, -.4); wallD('vine3', 80, 81, -.2); wallD('drip', 67, 81, -3); wallD('pipe', 77, 81, -.4); wallD('niche', 65, 81, -.4); wallD('niche', 84, 81, -.4);
+  andon(96.9, 90.8, -12); wallD('vine3', 63, 81, -.2); wallD('vine2', 71, 81, -.4); wallD('vine3', 80, 81, -.2); wallD('drip', 67, 81, -3); wallD('pipe', 77, 81, -.4); wallD('niche', 65, 81, -.4); wallD('niche', 84, 81, -.4);
   // caves
   for (const [x, y] of [[49.6, 63.4], [53.4, 63.4], [60.6, 69.4], [57, 60.6]]) prop('rubble2', x, y, -12); prop('bones', 62.4, 63.4, -12); prop('bones', 67.4, 70.6, -12); prop('statue', 75.4, 61.6, -12, { r: .6, h: 3 }); prop('statue2', 66, 61.8, -12, { r: .6, h: 2.2 }); prop('pillar_m', 72.8, 70.6, -12, { r: .5, h: 2.6 }); prop('pillar_s', 68.2, 63.6, -12, { r: .5, h: 1.8 });
   for (const [x, y] of [[80.8, 64], [85.4, 70.2]]) prop('barrel', x, y, -12, { brk: 1 }); wallD('chainv', 0, 81, 0, { skip: 1 }); prop('jar', 57.2, 60.3, -12, { brk: 1 });
@@ -177,7 +182,7 @@ Z.levelContent = (L, k) => {
   floorD('arena', 74.5 - 10.5, 45.5 - 9.5, 18); for (const [x, y] of [[63.6, 36], [85.2, 36], [63.6, 55.4], [85.2, 55.4]]) prop('pillar_m', x, y, 18, { r: .5, h: 2.4 });
   // scenery far north: groves
   for (let i = 0; i < 70; i++) { const x = R.r(6, 133), y = R.r(10, 48); const c = g.col(x | 0, y | 0), s = c[c.length - 1]; if (!s || s.m !== 'grass' || s.b < 5.5) continue; prop(R.pick(['tree1', 'tree3', 'tree3', 'tree2', 'bush']), x, y, s.b, { flip: hash(i, 5) < .5 }); }
-  for (const [x, y] of [[92, 66], [96.6, 70], [94, 74], [98, 64], [118, 70], [124, 74], [128, 69], [121, 78], [7, 50], [9.6, 58], [6, 66], [16.4, 66], [58, 40], [56, 44], [90, 48], [97, 55], [101, 40], [92, 58], [110, 56], [122, 60], [130, 54]]) { const c = g.col(x | 0, y | 0), s = c[c.length - 1]; if (s && s.m === 'grass') prop(R.pick(['tree1', 'tree3', 'tree3']), x, y, s.b, { r: .4, h: 3, flip: (x * 7 | 0) & 1 }); }
+  for (const [x, y] of [[92, 66], [98.7, 67.4], [98, 64], [118, 70], [124, 74], [128, 69], [121, 78], [7, 50], [9.6, 58], [6, 66], [16.4, 66], [58, 40], [56, 44], [90, 48], [97, 55], [101, 40], [92, 58], [110, 56], [122, 60], [130, 54]]) { const c = g.col(x | 0, y | 0), s = c[c.length - 1]; if (s && s.m === 'grass') prop(R.pick(['tree1', 'tree3', 'tree3']), x, y, s.b, { r: .4, h: 3, flip: (x * 7 | 0) & 1 }); }
   // grass and moss scatter on suitable tops
   for (let y = 8; y < 99; y++) for (let x = 5; x < 134; x++) for (const s of g.col(x, y)) {
     if (s.gx || s.gy || s.b < -13) continue; const h = hash(x, y, Math.round(s.b) + 50); const z = s.b; let clear = 1; for (const o of g.col(x, y)) if (o !== s && o.a < z + 2 && o.b > z + .1) clear = 0; if (!clear) continue;

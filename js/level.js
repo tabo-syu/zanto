@@ -21,7 +21,7 @@ Z.makeLevel = () => {
   // where the canyon floor breaks off into the void: long soft bays, never single notches (those read as battlements standing in front of you)
   L.river = x => 94.5 + Math.sin(x * .13) * 1.6 + Math.sin(x * .37) * .6; L.brink = x => { x = 14 + Math.floor((x - 14) / 3) * 3 + 1; return Math.max(Math.ceil(L.river(x) + 3.9), Math.round(99.6 + 1.6 * Math.sin(x * .17 + 2) + .8 * Math.sin(x * .41 + .5))); };
   for (let x = 14; x <= 133; x++) g.clear(x, L.brink(x), x, 103);
-  g.solid(12, 71, 19, 97, -6, 'rock', 'cliff'); g.solid(130, 71, 135, 97, -6, 'rock', 'cliff'); g.solid(130, 84, 131, 86, -1, 'rock', 'cliff'); g.solid(130, 87, 132, 88, -3.5, 'rock', 'cliff'); g.solid(128, 95, 129, 97, -9, 'rock', 'cliff');
+  g.solid(12, 71, 19, 83, -6, 'rock', 'cliff'); g.solid(7, 80, 13, 101, 2.5, 'grass', 'cliff'); g.box(15, 84, 17, 88, -6.4, -6, 'planky', 'woodf'); g.box(15, 89, 16, 89, -6.4, -6, 'planky', 'woodf'); g.box(16, 90, 16, 90, -6.4, -6, 'planky', 'woodf'); /* where the boats came in when the river still stood this high */ g.solid(130, 71, 135, 97, -6, 'rock', 'cliff'); g.solid(130, 84, 131, 86, -1, 'rock', 'cliff'); g.solid(130, 87, 132, 88, -3.5, 'rock', 'cliff'); g.solid(128, 95, 129, 97, -9, 'rock', 'cliff');
   g.box(129, 81, 129, 87, 1.4, 2, 'planky', 'woodf'); // the trough that feeds the wheel, and the only way behind it
   g.solid(136, 73, 139, 103, 4, 'grass', 'cliff'); g.solid(135, 30, 139, 65, 9, 'grass', 'cliff'); g.solid(131, 66, 139, 69, 10, 'grass', 'cliff'); g.solid(131, 70, 139, 72, 8, 'grass', 'cliff'); // the world does not end beside the meadow
   // far north, only scenery
@@ -56,32 +56,32 @@ Z.makeLevel = () => {
   g.box(27, 73, 59, 75, -1, 0, 'slab', 'brick'); for (const x of [30, 41, 51]) g.box(x, 74, x + 1, 74, -12, -1, 'slab', 'brick');
   g.solid(17, 71, 26, 77, 0, 'slab', 'cliff'); g.solid(12, 71, 16, 79, 5, 'grass', 'cliff');
   g.solid(35, 76, 39, 79, -4, 'rock', 'cliff'); g.box(37, 75, 39, 75, -12, -1, 'slab', 'brick'); g.solid(32, 80, 36, 82, -8, 'rock', 'cliff');
-  g.solid(82, 74, 86, 78, 4, 'roof', 'plaster'); g.solid(86, 81, 89, 83, -4, 'rock', 'cliff');
+  g.carve(96, 80, 96, 80, 2, 4.3, 'rock', 'cliff'); g.carve(97, 80, 97, 80, 0, 4.3, 'rock', 'cliff'); g.carve(98, 80, 98, 80, -2, 4.3, 'rock', 'cliff'); /* three broken steps from the bank down to the boards */ g.solid(82, 74, 86, 78, 4, 'roof', 'plaster'); g.solid(86, 81, 89, 83, -4, 'grass', 'cliff'); g.carve(87, 74, 92, 80, -4, 4.3, 'grass', 'cliff'); g.carve(87, 70, 92, 73, -2.6, 4.3, 'grass', 'cliff'); g.box(86, 70, 86, 73, 0, .9, 'cope', 'brick'); g.box(86, 79, 86, 80, 0, .9, 'cope', 'brick'); /* the lane ends at a wall */ L.split = { x0: 87, y0: 70, x1: 93, y1: 81 }; L.soft = [{ x0: 87, y0: 74, x1: 93, y1: 81, z: -4 }, { x0: 87, y0: 70, x1: 93, y1: 74, z: -2.6 }, { x0: 86, y0: 81, x1: 90, y1: 84, z: -4 }, { x0: 90, y0: 81, x1: 97, y1: 88, z: -12 } /* the pool under the fall is deep enough to leap into */]; /* the split: overgrown so thick that nobody comes to harm who leaps down from the bridge */ g.solid(93, 69, 93, 75, 6.2, 'grass', 'cliff'); g.solid(93, 79, 93, 80, 6.2, 'grass', 'cliff'); g.carve(93, 80, 94, 80, -6, -2.8, 'rock'); g.solid(89, 69, 92, 69, 6.2, 'grass', 'cliff'); /* a ridge along the bank: who leaps askew does not come down on the meadow, but where everybody else does */
 
   // a niche in the rock below the plaza; the ground in front of it has fallen in
   g.carve(75, 78, 77, 80, -12, -8.2, 'rock', 'cliff'); g.paint(75, 81, 77, 81, -12, 'rock', 'cliff'); g.clear(73, 81, 74, 83); g.clear(78, 81, 79, 83); g.clear(75, 82, 75, 83); g.clear(77, 82, 77, 83); g.clear(76, 83, 76, 83); g.paint(76, 82, 76, 82, -12, 'rock', 'cliff'); /* one stump is left, and what grows on it throws you back up: from the plaza's edge you get in */
 
   // =================================================================== 4. aqueduct (deck y75-79, rails on the outer rows)
   g.box(50, 75, 99, 79, 7, 8, 'slab', 'brick'); g.box(50, 75, 99, 75, 7, 8.55, 'cope', 'brick'); g.box(50, 79, 99, 79, 7, 8.55, 'cope', 'brick');
-  g.carve(55, 75, 57, 75, 8, 9); g.carve(84, 75, 85, 79, 7, 9); for (const [x, y] of [[50, 75], [50, 79], [51, 79], [83, 75], [86, 79], [86, 75]]) g.carve(x, y, x, y, 7, 9);
-  for (const [a, b, y] of [[69, 72, 75], [76, 77, 79], [80, 81, 75], [92, 94, 79], [61, 62, 79]]) g.carve(a, y, b, y, 8, 9); // broken rails
-  for (const x of [50, 62, 70, 78, 90, 97]) g.box(x, 76, x + 1, 78, x < 60 ? -12 : x > 88 ? 4 : 0, 7, 'slab', 'brick');
-  for (const [x, y] of [[66, 78], [73, 76], [80, 78], [88, 76], [95, 78]]) g.box(x, y, x, y, 8, 9.6, 'cope', 'brick'); // cover
+  g.carve(55, 75, 57, 75, 8, 9); g.carve(87, 75, 91, 79, 7, 9); /* five wide: a dash carries three and a half, and he still gets hold of an edge at four */ for (const [x, y] of [[50, 75], [50, 79], [51, 79]]) g.carve(x, y, x, y, 7, 9);
+  for (const [a, b, y] of [[69, 72, 75], [76, 77, 79], [80, 81, 75], [95, 97, 75], [61, 62, 79]]) g.carve(a, y, b, y, 8, 9); // broken rails
+  for (const x of [50, 62, 70, 78, 93, 98]) g.box(x, 76, x + 1, 78, x < 60 ? -12 : x > 88 ? 4 : 0, 7, 'slab', 'brick');
+  for (const [x, y] of [[66, 78], [73, 76], [80, 78], [98, 78]]) g.box(x, y, x, y, 8, 9.6, 'cope', 'brick'); // cover
   // =================================================================== 5. sluice tower and the scaffold cliff
   g.solid(100, 62, 113, 80, 8, 'metal', 'metalf'); g.solid(100, 62, 113, 67, 12, 'metal', 'metalf'); g.solid(106, 68, 111, 73, 10.5, 'metal', 'metalf'); g.ramp(102, 71, 105, 72, 8, 10.5, 'e', 'metal', 'metalf'); g.solid(114, 66, 130, 80, 6, 'grass', 'cliff');
   g.solid(100, 74, 100, 74, 9, 'metal', 'metalf'); g.solid(100, 80, 108, 80, 8.55, 'metal', 'metalf');
   g.box(109, 81, 116, 83, 7.6, 8, 'planky', 'woodf'); g.ramp(117, 81, 122, 82, 5, 8, 'w', 'planky', 'woodf', 0, .5); g.box(123, 81, 127, 84, 4.6, 5, 'planky', 'woodf'); g.ramp(117, 83, 122, 84, 2, 5, 'e', 'planky', 'woodf', 0, .5);
   g.box(103, 81, 116, 87, 1.5, 2, 'planky', 'woodf'); g.carve(107, 85, 109, 87, 1.5, 2); // deck A
-  g.box(110, 81, 123, 89, -4.5, -4, 'planky', 'woodf'); g.box(97, 81, 104, 89, -4.5, -4, 'planky', 'woodf'); g.box(95, 82, 96, 82, -4.5, -4, 'planky', 'woodf'); // deck B east / west, and the stump of a board that went on into the fall
+  g.box(110, 81, 123, 89, -4.5, -4, 'planky', 'woodf'); g.box(97, 81, 104, 89, -4.5, -4, 'planky', 'woodf'); g.box(96, 82, 96, 82, -4.5, -4, 'planky', 'woodf'); // deck B east / west, and the stump of a board that went on into the fall
   g.solid(101, 90, 106, 92, -8, 'rock', 'cliff'); 
-  for (const [x, y, z] of [[103, 87, 1.5], [116, 87, 1.5], [103, 83, 1.5], [110, 89, -4.5], [123, 89, -4.5], [97, 89, -4.5], [104, 89, -4.5], [127, 84, 4.6]]) L.props.push({ name: 'mast', x: x + .5, y: y + .9, z, down: 1 });
+  for (const [x, y, z] of [[103, 87, 1.5], [116, 87, 1.5], [103, 83, 1.5], [110, 89, -4.5], [123, 89, -4.5], [97, 89, -4.5], [104, 89, -4.5], [127, 84, 4.6], [14.6, 84.4, -6.4], [17.3, 84.4, -6.4], [14.6, 87.9, -6.4], [17.3, 87.9, -6.4]]) L.props.push({ name: 'mast', x: x + .5, y: y + .9, z, down: 1 });
   // pump room behind the cliff
   g.region('pump', { solid: 1 }); g.room('pump', 100, 72, 121, 79, -4, -.6, 'metal', 'metalf'); g.box(107, 76, 108, 79, -4, -2.5, 'metal', 'metalf'); g.box(109, 72, 109, 73, -4, -2.5, 'metal', 'metalf'); /* breast-high, so that the way round it is seen from either side */
   for (const [a, b] of [[120, 121], [101, 102]]) { g.carve(a, 80, b, 80, -4, -1.2, 'metal'); g.reg('pump', a, 80, b, 80, -1.2, -4); }
   // cave behind the waterfall, inner room behind a cracked wall
-  g.region('fallcave', { solid: 1 }); g.room('fallcave', 90, 74, 96, 79, -6, -2.6, 'rock', 'cave'); g.carve(92, 80, 94, 80, -6, -2.8, 'rock'); g.reg('fallcave', 92, 80, 94, 80, -2.8, -6); g.room('fallcave', 93, 72, 93, 73, -6, -3.4, 'rock', 'cave'); g.room('fallcave', 90, 66, 96, 71, -6, -2.6, 'intile', 'inwall'); g.room('fallcave', 84, 66, 89, 66, -6, -3.4, 'rock', 'cave'); // the last one is a window in the well shaft
+  g.region('fallcave', { solid: 1 }); g.room('fallcave', 93, 74, 97, 79, -6, -2.6, 'rock', 'cave'); g.carve(93, 80, 94, 80, -6, -2.8, 'rock'); g.reg('fallcave', 93, 80, 94, 80, -2.8, -6); g.room('fallcave', 93, 72, 93, 73, -6, -3.4, 'rock', 'cave'); g.room('fallcave', 90, 66, 96, 71, -6, -3.1, 'intile', 'inwall'); g.room('fallcave', 84, 66, 89, 66, -6, -3.4, 'rock', 'cave'); // the last one is a window in the well shaft
   // the little shrine beside the lantern is hollow: its cellar leads to the cave behind the waterfall
-  g.room('fallcave', 85, 76, 89, 76, -6, -3.4, 'rock', 'cave'); g.region('shrine', { solid: 1 }); g.room('shrine', 83, 75, 85, 77, 0, 3.2, 'planky', 'inwall'); g.carve(84, 78, 85, 78, 0, 2.6, 'slab'); g.reg('shrine', 84, 78, 85, 78, 2.6, 0); g.carve(84, 76, 84, 77, -6, .1, 'rock'); g.reg('fallcave', 84, 76, 84, 77, .6, -6);
+  g.room('fallcave', 85, 76, 92, 76, -6, -4.1, 'rock', 'cave'); /* passes under the split */ g.region('shrine', { solid: 1 }); g.room('shrine', 83, 75, 85, 77, 0, 3.2, 'planky', 'inwall'); g.carve(84, 78, 85, 78, 0, 2.6, 'slab'); g.reg('shrine', 84, 78, 85, 78, 2.6, 0); g.carve(84, 76, 84, 77, -6, .1, 'rock'); g.reg('fallcave', 84, 76, 84, 77, .6, -6);
 
   // =================================================================== 6. under the town: caves
   g.region('cave', { pillars: 1 }); const cv = (x0, y0, x1, y1, a, b, m = 'dirt') => g.room('cave', x0, y0, x1, y1, a, b, m, 'cave');

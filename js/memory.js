@@ -26,10 +26,10 @@ const S = Z.MEMS = [
   { k: 'man', p: [[0, -1.6, 3.2], [2.6, -1.5, .4]], d: [[2.6, -.6]], a: [[2.8, 'low'], [4, 'stand']], h: [[0, 'yoke']] },
   { k: 'woman', p: [[0, 1.75, .5]], d: [[0, 2.9]], a: [[0, 'stand'], [2.6, 'reach'], [4.4, 'stand']], h: [[0, 'lamp']] },
   { k: 'girl', p: [[0, -.4, 1.5], [1.2, -.4, 1.5], [2.7, .75, .75]], d: [[0, -.6]], a: [[0, 'hold'], [3.4, 'up']], h: [[0, 'lamp']], lamp: [[0, 0], [3, 0], [3.4, 1]] }] },
-{ id: 'm6', s: '川が細ると 荷の舟は 来なくなり\n人は 最後の舟で 町を出た', len: 7, act: [
-  { k: 'boat', p: [[0, -1.2, -1]] }, { k: 'woman', out: 2.7, p: [[0, 0, .1], [.5, 0, .1], [2.4, -1.2, -.9]] }, { k: 'man', out: 3.8, p: [[0, 1.1, .3], [1.2, 1.1, .3], [3.6, -1, -.9]], h: [[0, 'bundle']] },
-  { k: 'old', out: 6.3, p: [[0, 2.2, .1], [1.8, 2.2, .1], [2.7, 1.4, 0], [4.3, 1.4, 0], [6.2, -.9, -.9]], d: [[0, PI], [2.8, -2.2]], a: [[0, 'stand'], [3, 'bow'], [4.1, 'stand']], h: [[0, 'bundle']] },
-  { k: 'teen', p: [[0, 3.4, .9]], d: [[0, 2.9]], a: [[0, 'stand'], [1.4, 'wave'], [5.4, 'droop']] }] },
+{ id: 'm6', s: '川が細ると 荷の舟は 来なくなり\n人は 最後の舟で 町を出た', len: 8.4, act: [
+  { k: 'boat', p: [[0, 3.1, .9], [6.2, 3.1, .9], [8.4, 9.2, 3.4]] }, { k: 'woman', out: 2.7, p: [[0, .3, .4], [.5, .3, .4], [2.4, 2.5, .8]] }, { k: 'man', out: 3.8, p: [[0, -.2, 1.5], [1.2, -.2, 1.5], [3.6, 2.5, 1.1]], h: [[0, 'bundle']] },
+  { k: 'old', out: 6.2, p: [[0, -.5, -.5], [1.8, -.5, -.5], [2.9, .4, .1], [4.4, .4, .1], [6.1, 2.4, .8]], d: [[0, 0], [2.9, -PI / 2]], a: [[0, 'stand'], [3.1, 'bow'], [4.2, 'stand']], h: [[0, 'bundle']] },
+  { k: 'teen', p: [[0, .4, 2.6]], d: [[0, 0], [6.6, .5]], a: [[0, 'stand'], [1.4, 'wave'], [7.4, 'droop']] }] },
 { id: 'm7', s: '残りの水を守るため 水門を閉めた\nその日から 水車は 動かない', len: 6.4, act: [
   { k: 'crank', p: [[0, 0, -.9]], a0: [[0, 0], [2.8, 5.4]] },
   { k: 'man', p: [[0, -1.05, -.7], [.7, -.85, -.6], [1.4, -1.05, -.7], [2.1, -.85, -.6], [2.8, -1, -.7]], d: [[0, 0]], a: [[0, 'push'], [3.1, 'droop']], face: 0 }, { k: 'watch', p: [[0, .95, -.6], [.7, 1.15, -.7], [1.4, .95, -.6], [2.1, 1.15, -.7], [2.8, 1.05, -.6]], d: [[0, PI]], a: [[0, 'push'], [3.4, 'sit']], face: PI },
@@ -89,7 +89,7 @@ const scene = (m, O, t, k, br, still) => {
 };
 // the ones still waiting, and the one that is being told
 V.scenes = dt => {
-  const p = G.player; for (const i of G.items) { if (i.kind !== 'mem' || i.got || (i.after && !G.flags[i.after])) continue; const m = Z.memOf(i.id); if (!m || Math.abs(i.x * 16 - V.x0 - V.vw / 2) > V.vw / 2 + 90 || Math.abs((i.y - i.z) * 16 - V.y0 - V.vh / 2) > V.vh / 2 + 90 || !V.drawn(i.x, i.y, i.z)) continue; const d = Math.hypot(i.x - p.x, i.y - p.y), near = sat(1.6 - d / 5); i.k = damp(i.k ?? 0, 1, 2, dt); const n = Math.sin(G.time * 1.9 + i.x) * .06 + (hash(G.frame >> 2, i.x | 0) < .05 ? -.22 : 0);
+  const p = G.player; for (const i of G.items) { if (i.kind !== 'mem' || i.got || (i.after && !G.flags[i.after])) continue; const m = Z.memOf(i.id); if (!m || Math.abs(i.x * 16 - V.x0 - V.vw / 2) > V.vw / 2 + 90 || Math.abs((i.y - i.z) * 16 - V.y0 - V.vh / 2) > V.vh / 2 + 90 || !V.drawn(i.x, i.y, i.z) || V.veil(i.x, i.y, i.z)) continue; const d = Math.hypot(i.x - p.x, i.y - p.y), near = sat(1.6 - d / 5); i.k = damp(i.k ?? 0, 1, 2, dt); const n = Math.sin(G.time * 1.9 + i.x) * .06 + (hash(G.frame >> 2, i.x | 0) < .05 ? -.22 : 0);
     scene(m, i, 0, i.k, .5 + .22 * near + n, 1); V.g.fx(3, i.x, i.y + .1, i.z + .04, 17, 17, 255, 178, 92, 80, 9 + Math.sin(G.time * 1.7) * 1.4, 1.1, 0, 0, 1, 1.3, .7); if (G.frame % 9 === 0) G.part(i.x + (hash(G.frame, 1) - .5) * 1.6, i.y + (hash(G.frame, 2) - .5) * .7, i.z + .1, 0, 0, .9, 1.3, 1, hash(G.frame, 3) < .5 ? 0xffc35e : 0xec8a32, { g: -.02, em: 1, floor: 0, sway: 2 }); }
   const M = G.memo; if (M) { const m = M.m, t = M.t, k = sat(.72 + t) * sat((M.end - t) * 1.4); scene(m, M.o, Math.min(t, m.len), k, lerp(.7, 1, sat(t * 1.4)), 0); if (m.wind && t < m.wind) for (let i = 0; i < 2; i++) G.part(M.o.x - 6 + hash(G.frame, i) * 3, M.o.y - 2.4 + hash(G.frame, i, 2) * 4.4, M.o.z + hash(G.frame, i, 3) * 2.6, 15, .4, .2, .5, 1, 0x9ab0e0, { g: 0, em: 0, drag: .2, floor: 0 });
     if (t > M.end - 1 && G.frame % 2 === 0) for (const o of m.act) { if (kindOf(o) === 'mthing' || o.real || o.out < m.len) continue; const w = where(o.p, m.len); G.part(M.o.x + w.x + (hash(G.frame, 7) - .5) * .7, M.o.y + w.y, M.o.z + w.z + hash(G.frame, 8) * 1.3, 0, 0, 2.2, .9, 1, hash(G.frame, 9) < .5 ? 0xffe0a0 : 0xec8a32, { g: -.05, em: 1, floor: 0, sway: 3 }); } }

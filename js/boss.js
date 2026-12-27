@@ -18,7 +18,8 @@ const arcHit = (f, r, h, dmg, push, edge) => { const p = G.player, d = Math.hypo
 // how far a flame gets in this direction before the dead lamp stops it
 const free = (x, y, a) => { let l = 0; while (l < 7 && !G.geo.solid3(x + Math.cos(a) * l, y + Math.sin(a) * l, FL + .6, FL + 1)) l += .4; return l; };
 // the dead lamp stands between the two: it stops flame, beak, claw and feathers. So he does not run into it either, he comes over it or round it
-const behind = f => { const p = G.player; return !p.dead && Math.hypot(p.x - CX, p.y - CY) < 5.5 && !G.geo.los(f.x, f.y, FL + .8, p.x, p.y, FL + .7); };
+// twice he can be lured into the stone, each time it hurts him less; after that he has learnt, and from afar too he comes over it (f.bump counts; in his rage he forgets half of it)
+const behind = f => { const p = G.player; return !p.dead && (f.bump > 1 || Math.hypot(p.x - CX, p.y - CY) < 5.5) && !G.geo.los(f.x, f.y, FL + .8, p.x, p.y, FL + .7); };
 const pickOver = f => { const o = [['leap', 3], ['spit', 4], ['round', 3]].filter(q => q[0] !== f.last[0]); let r = rnd() * o.reduce((t, q) => t + q[1], 0); for (const q of o) { r -= q[1]; if (r <= 0) { f.last = [q[0], f.last[0]]; return q[0]; } } return 'leap'; };
 const pick = (f, d, back) => {
   const o = []; const add = (n, w) => { if (w > 0 && !(f.last[0] === n && f.last[1] === n)) o.push([n, f.last[0] === n ? w * .35 : w]); };
@@ -28,7 +29,7 @@ const pick = (f, d, back) => {
 const step = function (dt) {
   const p = G.player, f = this, dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || .01, a = Math.atan2(dy, dx), sp = f.ph2 ? 1.22 : 1; f.lean *= Math.exp(-4 * dt); f.belly = lerp(f.belly, f.ph2 ? 1 : .62, 1 - Math.exp(-3 * dt)); f.head = null; let vx = 0, vy = 0; f.beak = Math.max(0, f.beak - dt * 3); f.bhT = 2.25; f.lit = 1;
   const go = (n) => { f.set(n); f.sub = 0; f.hitDone = 0; f.gl = 0; f.wt = 0; f.pk = 0; f.up = 0; f.jump = 0; f.leg = 0; f.wing = 0; f.run = 0; f.rg = 0; f.lampStun = 0; }; const pause = (a, b) => f.ph2 ? .15 + rnd(.25) : a + rnd(b);
-  if (!f.ph2 && f.hp < f.hpMax * .55 && !['perch', 'intro', 'leap', 'stag'].includes(f.st) && !(f.st === 'charge' && f.run)) { f.ph2 = 1; f.next = 'breath'; go('rage'); G.sfx('bossScream', f.x, f.y, f.z); G.quake(8, 1); f.free(); }
+  if (!f.ph2 && f.hp < f.hpMax * .55 && !['perch', 'intro', 'leap', 'stag'].includes(f.st) && !(f.st === 'charge' && f.run)) { f.ph2 = 1; f.bump = Math.min(f.bump || 0, 1); f.next = 'breath'; go('rage'); G.sfx('bossScream', f.x, f.y, f.z); G.quake(8, 1); f.free(); }
   const glint = () => { if (!f.gl) { f.gl = 1; G.sfx('glint', f.x, f.y, f.z); G.addFx({ k: 'glint', src: f, life: .18, up: 3.3 }); } };
   switch (f.st) {
     case 'perch': { // watches from the rim long before you meet
@@ -49,7 +50,7 @@ const step = function (dt) {
   }
   if (f.kn > 0) f.kn -= dt; f.vx = vx; f.vy = vy; f.bh = lerp(f.bh, f.bhT, 1 - Math.exp(-10 * dt)); if (f.st !== 'perch' && f.st !== 'intro' && !(f.st === 'leap' && f.jump > .5)) {
     const e = { x: f.x, y: f.y, z: FL, r: f.r, h: 3, vx, vy, vz: 0, air: 0, guard: 0, float: 1 }; const n = Math.ceil(Math.hypot(vx, vy) * dt / .3) || 1; let wall = 0; for (let i = 0; i < n; i++) { e.x += vx * dt / n; e.y += vy * dt / n; if (G.geo.collide(e)) wall = 1; } const cx = clamp(e.x, 64.2, 84.8), cy = clamp(e.y, 36.2, 55.8); if (cx !== e.x || cy !== e.y) wall = 1; f.x = cx; f.y = cy;
-    if (f.st === 'charge' && f.run && wall) { f.run = 0; const lamp = Math.hypot(f.x - CX, f.y - CY) < 3.6; G.sfx(lamp ? 'bell' : 'slam', f.x, f.y, f.z); G.quake(lamp ? 11 : 6, .6); G.burst(f.x + Math.cos(f.dir) * 1.2, f.y + Math.sin(f.dir) * 1.2, f.z + 1, 30, [0x8c87a4, 0xffffff, 0xffc35e], { sp: 8, up: 5, life: .7, size: 2 }); f.set('stag'); f.stunL = lamp ? 3.4 : .9; f.hitDone = 0; f.lampStun = lamp ? 1 : 0; if (lamp) { f.x -= Math.cos(f.dir) * .8; f.y -= Math.sin(f.dir) * .8; G.freeze(.12); G.stats.bait = (G.stats.bait || 0) + 1; } } }
+    if (f.st === 'charge' && f.run && wall) { f.run = 0; const lamp = Math.hypot(f.x - CX, f.y - CY) < 3.6; G.sfx(lamp ? 'bell' : 'slam', f.x, f.y, f.z); G.quake(lamp ? 11 : 6, .6); G.burst(f.x + Math.cos(f.dir) * 1.2, f.y + Math.sin(f.dir) * 1.2, f.z + 1, 30, [0x8c87a4, 0xffffff, 0xffc35e], { sp: 8, up: 5, life: .7, size: 2 }); f.set('stag'); if (lamp) f.bump = (f.bump || 0) + 1; f.stunL = lamp ? [3.4, 2.7, 1.8][Math.min(2, f.bump - 1)] : .9; f.hitDone = 0; f.lampStun = lamp ? 1 : 0; if (lamp) { f.x -= Math.cos(f.dir) * .8; f.y -= Math.sin(f.dir) * .8; G.freeze(.12); G.stats.bait = (G.stats.bait || 0) + 1; } } }
   if (f.st === 'leap' && f.up) { f.x = clamp(f.x, 64.4, 84.6); f.y = clamp(f.y, 36.4, 55.4); const q = Math.hypot(f.x - CX, f.y - CY); if (q < 2.7) { f.x = CX + (f.x - CX) / (q || 1) * 2.7; f.y = CY + (f.y - CY) / (q || 1) * 2.7; } } else if (f.st !== 'leap') f.jump = 0;
   f.z = FL + f.jump; legs(f, dt); neck(f, dt);
 };
