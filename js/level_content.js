@@ -59,10 +59,10 @@ Z.levelContent = (L, k) => {
   // ================================================================= enemies
   // causeway and town
   foe('soldier', 45, 74.4, 0, E, { still: 1, id: 'first' });
-  foe('soldier', 49.5, 66.8, 2, Wd, { patrol: [[49.5, 66.8], [42, 66.8]] }); foe('soldier', 38, 67.2, 2, N, { still: 1 }); foe('thrower', 39.5, 64.74, 5, S, {});
+  foe('soldier', 49.5, 66.8, 2, Wd, { patrol: [[49.5, 66.8], [42, 66.8]] }); foe('soldier', 38, 67.2, 2, E, { still: 1 }); foe('thrower', 39.5, 64.74, 5, S, {});
   foe('shield', 31, 64.5, 2, E, {}); foe('soldier', 23.5, 60.2, 2, S, { still: 1 });
   foe('soldier', 19.4, 51.9, 4.3, Wd, { lurk: 1 }); foe('thrower', 16.6, 40.6, 7, S, { id: 'kicker', roll: 1, range: 22 });
-  foe('soldier', 28.6, 52.8, 5, E, { still: 1 });
+  foe('soldier', 28.6, 52.8, 5, Wd, { still: 1 });
   foe('archer', 36, 40.3, 7, Wd, { range: 12 }); foe('soldier', 44, 45.9, 4.2, N, { climb: [44, 44.4, 7], trig: [42, 37, 47, 45] }); foe('shield', 51.5, 43, 7, Wd, {});
   foe('shield', 40, 52, 2, E, {}); foe('soldier', 46, 47.2, 2, S, { lurk: 1 }); foe('soldier', 40.8, 44.1, 2, S, { camp: 1, trig: [39.6, 45.4, 42.4, 47.4], after: 'v_yard' }); foe('soldier', 44.6, 64.5, 5, S, { roof: 1, trig: [42.4, 65.3, 47, 68.9, 2] }); foe('soldier', 54.5, 51.6, 9, Wd, { roof: 1, trig: [51.1, 48.4, 53.9, 52.8, 6] }); foe('soldier', 60.4, 60.6, 5, S, { still: 1 });
   // aqueduct
@@ -83,9 +83,9 @@ Z.levelContent = (L, k) => {
   // great stair
   foe('soldier', 96, 32.4, -15, Wd, {}); foe('shield', 102.2, 28, -7.5, Wd, {}); foe('thrower', 87.4, 25.4, 0, E, { id: 'kicker2', roll: 1, range: 17 }); obj({ t: 'roller', id: 'roller2', x: 88.6, y: 25.5, z: 0, by: 'kicker2', dir: 0 }); foe('soldier', 87, 38.5, 0, N, { still: 1 });
   // lobby, gears, loft
-  foe('watch', 74.5, 52, 0, N, { id: 'watch1', once: 1, elite: 1 }); foe('soldier', 69, 44, 0, E, {}); foe('soldier', 84.3, 43.7, 0, N, { camp: 1, trig: [82.4, 41, 85.2, 43] }); foe('archer', 80.5, 43.5, 0, Wd, { range: 13 });
+  foe('watch', 74.5, 52, 0, N, { id: 'watch1', once: 1, elite: 1 }); foe('soldier', 69, 44, 0, E, {}); foe('soldier', 84.3, 43.7, 0, N, { camp: 1, trig: [82.4, 41, 85.2, 43] }); foe('archer', 80.5, 43.5, 0, N, { range: 13 });
   foe('shield', 68, 50, 6, N, {}); foe('soldier', 67.5, 44, 6, Wd, { camp: 1, trig: [64, 43.4, 67, 45.4] }); foe('thrower', 77, 58, 6, N, { range: 12 }); foe('soldier', 72, 57.6, 6, Wd, {}); foe('archer', 78.4, 42.6, 6, Wd, { range: 13 }); for (const [x, y] of [[73, 50], [76, 48]]) foe('moth', x, y, 7.6, S, {});
-  foe('soldier', 83, 41, 12, Wd, {}); foe('watch', 73, 53, 12, N, { id: 'watch2', once: 1, elite: 1 }); foe('archer', 82.6, 58, 12, Wd, { range: 16 }); foe('soldier', 65, 58, 12, N, { still: 1 });
+  foe('soldier', 83, 41, 12, S, {}); foe('watch', 73, 53, 12, N, { id: 'watch2', once: 1, elite: 1 }); foe('archer', 82.6, 58, 12, Wd, { range: 16 }); foe('soldier', 65, 58, 12, N, { still: 1 });
   foe('boss', 74.5, 41, 18, S, { id: 'boss', once: 1 });
 
   // ================================================================= items
