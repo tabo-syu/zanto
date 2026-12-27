@@ -4,7 +4,7 @@
   "private": true,
   "description": "見下ろし視点のソウルライクアクションゲーム「残灯」",
   "scripts": {
-    "build": "python3 tools/build.py",
+    "build": "node tools/bundle.js && python3 tools/build.py",
     "serve": "node tools/serve.js 8123",
     "format": "prettier --write .",
     "lint": "prettier --check . && eslint .",
@@ -16,11 +16,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "espree": "^11.2.0",
     "globals": "^17.15.1",
     "playwright-core": "^1.63.0",
     "prettier": "^3.10.3",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.77.0"
   }
 }

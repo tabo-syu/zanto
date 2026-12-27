@@ -1,4 +1,4 @@
-const Z = require('./load')(['core.js', 'art_tiles.js']);
+const Z = require('./load')(['core', 'art_tiles']);
 const png = require('./png');
 (async () => {
   const t = Date.now();

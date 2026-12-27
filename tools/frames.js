@@ -1,19 +1,6 @@
 // what the hands feel: frame data measured in the running game. node tools/frames.js
 const load = require('./load');
-const Z = load([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = load();
 const G = Z.G,
   DT = Z.DT,
   PC = Z.PC;

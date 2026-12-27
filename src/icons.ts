@@ -1,34 +1,33 @@
-'use strict';
 // Pictures of the finds, 16 x 16, drawn by hand. One letter per colour, '.' is nothing.
-(() => {
-  const PAL = {
-    k: '#160e24',
-    w: '#fff6da',
-    W: '#ffffff',
-    y: '#ffd58a',
-    a: '#f39a45',
-    r: '#b8562c',
-    R: '#e2483c',
-    d: '#8c2438',
-    c: '#6ff0ec',
-    C: '#2b9fb2',
-    b: '#2f6fb4',
-    B: '#1b3466',
-    g: '#7cc79a',
-    G: '#2f7a62',
-    s: '#d3cde4',
-    S: '#8f89aa',
-    z: '#565074',
-    n: '#f0cf94',
-    N: '#b98a56',
-    m: '#6c4630',
-    p: '#ff6a9c',
-    P: '#a81f58',
-    e: '#e08a76',
-    E: '#9c4c4a',
-  };
-  const ICON = (Z.ICON = {
-    ember: `
+
+const PAL = {
+  k: '#160e24',
+  w: '#fff6da',
+  W: '#ffffff',
+  y: '#ffd58a',
+  a: '#f39a45',
+  r: '#b8562c',
+  R: '#e2483c',
+  d: '#8c2438',
+  c: '#6ff0ec',
+  C: '#2b9fb2',
+  b: '#2f6fb4',
+  B: '#1b3466',
+  g: '#7cc79a',
+  G: '#2f7a62',
+  s: '#d3cde4',
+  S: '#8f89aa',
+  z: '#565074',
+  n: '#f0cf94',
+  N: '#b98a56',
+  m: '#6c4630',
+  p: '#ff6a9c',
+  P: '#a81f58',
+  e: '#e08a76',
+  E: '#9c4c4a',
+};
+export const ICON = {
+  ember: `
 ................
 .......y........
 .......yy.......
@@ -45,7 +44,7 @@
 ....nnnnnnNN....
 .....NNNNNN.....
 ................`,
-    mask: `
+  mask: `
 .....kkkkkk.....
 ....kKKKKKKk....
 ...kpppPPPPPk...
@@ -62,7 +61,7 @@
 ....kKKKKKKk....
 .....kkkkkk.....
 ................`,
-    drop: `
+  drop: `
 .......yy.......
 .......wa.......
 ......ywaa......
@@ -79,7 +78,7 @@
 ....NNNNNNNm....
 .....mmmmmm.....
 ................`,
-    flint: `
+  flint: `
 ..........a.....
 .......y..y..y..
 ........a.w.a...
@@ -96,7 +95,7 @@
 ..zSSSzzzz......
 ...zzzzzz.......
 ................`,
-    mirror: `
+  mirror: `
 .....nnnnnn.....
 ...nnNNNNNNnn...
 ..nNNssssssNNm..
@@ -113,7 +112,7 @@ nNSssssccSSSSzNm
 ...mmNNNNNNmm...
 .....mmRRmm.....
 ......RR.RR.....`,
-    handle: `
+  handle: `
 ......eeee......
 ....ee....EE....
 ...e...ee...E...
@@ -130,31 +129,31 @@ nNSssssccSSSSzNm
 ...e...eE...E...
 ....EE.EE.EE....
 ......EEEE......`,
-  });
-  Z.IPAL = PAL;
-  const cache = {};
-  // picture as a canvas; o.dim: only a dark shape
-  Z.iconOf = (n, dim) => {
-    const key = n + (dim ? '-' : '');
-    if (cache[key]) return cache[key];
-    const r = ICON[n].trim().split('\n'),
-      k = document.createElement('canvas');
-    k.width = k.height = 18;
-    const x = k.getContext('2d'),
-      on = (i, j) => {
-        const q = (r[j] || '')[i];
-        return q && q !== '.' && q !== ' ';
-      };
-    for (let j = -1; j < 17; j++)
-      for (let i = -1; i < 17; i++) {
-        if (on(i, j)) {
-          x.fillStyle = dim ? '#3a3056' : PAL[r[j][i]];
-          x.fillRect(i + 1, j + 1, 1, 1);
-        } else if (!dim && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) {
-          x.fillStyle = '#120a1e';
-          x.fillRect(i + 1, j + 1, 1, 1);
-        }
+};
+
+const cache = {};
+// picture as a canvas; o.dim: only a dark shape
+export const iconOf = (n, dim) => {
+  const key = n + (dim ? '-' : '');
+  if (cache[key]) return cache[key];
+  const r = ICON[n].trim().split('\n'),
+    k = document.createElement('canvas');
+  k.width = k.height = 18;
+  const x = k.getContext('2d'),
+    on = (i, j) => {
+      const q = (r[j] || '')[i];
+      return q && q !== '.' && q !== ' ';
+    };
+  for (let j = -1; j < 17; j++)
+    for (let i = -1; i < 17; i++) {
+      if (on(i, j)) {
+        x.fillStyle = dim ? '#3a3056' : PAL[r[j][i]];
+        x.fillRect(i + 1, j + 1, 1, 1);
+      } else if (!dim && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) {
+        x.fillStyle = '#120a1e';
+        x.fillRect(i + 1, j + 1, 1, 1);
       }
-    return (cache[key] = k);
-  };
-})();
+    }
+  return (cache[key] = k);
+};
+export { PAL as IPAL };

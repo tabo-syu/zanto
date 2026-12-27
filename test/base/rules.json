@@ -524,9 +524,14 @@
   ]
  },
  "戦いの決まり": {
-  "ticks": 0,
-  "hash": "811c9dc5",
-  "brief": []
+  "ticks": 2842,
+  "hash": "d0cf18bd5e8d95ddaaca4c50ac2a8354d55780a641ac8547b80de9883bb3c8d59e7386bc2dddf8b9963fa58b3342b5b7edf45ced54182eceebfbbf2ce3f7089b490f3d45896d3c5d14b611418651222cf31f448e3d538eb3621abb1485628d8de4a1ef7641aba4ff49b92d8e8077b494d59dbe4394f6ba64cba71ec06f19e7dcbe9097746d03a19607ae866321918dbfa4df8b832792f1dd91f07c109b330099055815699f4d0bcf7c4329bbec0d3bd1035aba6c01714af6c78313518e8b1f6e",
+  "brief": [
+   "77.6,45.4,18 hurt hp64 st100 sp0 roof kills0 deaths0 rngd75abf8a boss:breath@74.5,42.2:1500",
+   "70,75,0 idle hp100 st100 sp0 plaza kills0 deaths0 rngb11d2d09 soldier:wind@72.2,75:62",
+   "70,75,0 idle hp100 st100 sp0 plaza kills0 deaths0 rng67659ea1 ",
+   "70,75,0 idle hp100 st100 sp0 plaza kills0 deaths0 rng31d94fdc "
+  ]
  },
  "滝から祠まで": {
   "ticks": 1409,

@@ -1,5 +1,5 @@
 // sheet of the people in the memories: node tools/folk.js out.png [scale]
-const Z = require('./load')(['core.js', 'art_tiles.js', 'art_props.js', 'art_chars.js', 'folk.js']);
+const Z = require('./load')(['core', 'art_tiles', 'art_props', 'art_chars', 'folk']);
 const png = require('./png');
 const st = new Z.Stage(760, 900);
 const put = (n, w, h, ax, ay, s) => {

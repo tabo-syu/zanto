@@ -2,20 +2,7 @@
 // node tools/lab.js "case,case" N skill [has=a,b] [lv=hp:st:at] [v]      skill 0..1: reaction .34->.20 s, timing error 90->25 ms, greed
 const path = require('path');
 const load = require('./load');
-const Z = load([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = load();
 const G = Z.G,
   DT = Z.DT,
   PC = Z.PC,

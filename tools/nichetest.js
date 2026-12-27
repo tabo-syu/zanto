@@ -1,20 +1,7 @@
 // the niche below the plaza: in from above over the mushroom on the stump, out again with a dodge
 const path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
-const Z = require(path.join(R, 'tools/load.js'))([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = require(path.join(R, 'tools/load.js'))();
 const G = Z.G;
 G.init(Z.makeLevel());
 G.lampLit = 1;

@@ -1,18 +1,5 @@
 // quick smoke test of the headless simulation
-const Z = require('./load')([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = require('./load')();
 const G = Z.G;
 let t = Date.now();
 const L = Z.makeLevel();

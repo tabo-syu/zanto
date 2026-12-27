@@ -1,20 +1,5 @@
 // the four things, their price, and the rules that came with them. node tools/itemtest.js
-const load = require('./load');
-const FILES = [
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-];
-const Z = load(FILES),
+const Z = require('./load')(),
   G = Z.G,
   DT = Z.DT,
   PC = Z.PC;
@@ -286,7 +271,6 @@ for (const [has, at] of [
   const p = fresh();
   G.flags.dead_watch1 = G.flags.dead_golem = G.flags.dead_watch2 = G.flags.drain = 1;
   G.applyFlags();
-  G.memOf = null;
   const M = G.items.filter((i) => i.kind === 'mem');
   let n = 0;
   const no = [];

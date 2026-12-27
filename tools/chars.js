@@ -1,4 +1,4 @@
-const Z = require('./load')(['core.js', 'art_tiles.js', 'art_props.js', 'art_chars.js']);
+const Z = require('./load')(['core', 'art_tiles', 'art_props', 'art_chars']);
 const png = require('./png');
 const st = new Z.Stage(1024, 1100);
 const put = (n, w, h, ax, ay, s) => {

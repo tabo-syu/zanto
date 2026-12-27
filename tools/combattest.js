@@ -1,39 +1,8 @@
 // rules of the fight, each tried out in the running simulation. node tools/combattest.js [ROOT]
 const fs = require('fs'),
-  vm = require('vm'),
   path = require('path');
 const root = process.argv[2] || path.join(__dirname, '..');
-const ctx = vm.createContext({
-  console,
-  Math,
-  performance,
-  setTimeout,
-  clearTimeout,
-  Uint8Array,
-  Uint32Array,
-  Float32Array,
-  Uint16Array,
-  Int8Array,
-  Int16Array,
-  Map,
-  Set,
-});
-for (const f of [
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-])
-  vm.runInContext(fs.readFileSync(path.join(root, 'js', f), 'utf8'), ctx, { filename: f });
-const Z = vm.runInContext('Z', ctx),
+const Z = require(path.join(root, 'tools/load.js'))(),
   G = Z.G,
   DT = Z.DT;
 const I0 = () => ({ mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 });
@@ -349,6 +318,6 @@ const boss = (st, x, y, dir, o = {}) => {
     'standing still, facing away: ' + r[0] + ' damage to one who is after you, ' + r[1] + ' to one who is not',
   );
 }
-ok('breath', /UI\.br = damp/.test(fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8')), 'drawn by ui.js (see film)');
+ok('breath', /UI\.br = damp/.test(fs.readFileSync(path.join(root, 'src/ui.ts'), 'utf8')), 'drawn by ui.ts (see film)');
 console.log(bad ? bad + ' FAILED' : 'ALL OK');
 process.exit(bad ? 1 : 0);
