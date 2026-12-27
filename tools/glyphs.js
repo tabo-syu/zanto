@@ -14,16 +14,22 @@ let title = '';
 const walk = (node, f) => {
   if (!node || typeof node.type !== 'string') return;
   f(node);
-  for (const v of Object.values(node)) for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c === 'object') walk(c, f);
+  for (const v of Object.values(node))
+    for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c === 'object') walk(c, f);
 };
-const assigned = (n, name) => n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && n.left.object.name === 'Z' && n.left.property.name === name;
+const assigned = (n, name) =>
+  n.type === 'AssignmentExpression' &&
+  n.left.type === 'MemberExpression' &&
+  n.left.object.name === 'Z' &&
+  n.left.property.name === name;
 
 for (const f of files) {
-  walk(espree.parse(fs.readFileSync(path.join(root, 'js', f), 'utf8'), { ecmaVersion: 2024 }), n => {
+  walk(espree.parse(fs.readFileSync(path.join(root, 'js', f), 'utf8'), { ecmaVersion: 2024 }), (n) => {
     if (n.type === 'Literal' && typeof n.value === 'string') text += n.value;
     if (n.type === 'TemplateElement') text += n.value.cooked;
     if (assigned(n, 'ITEM')) for (const p of n.right.properties) title += p.value.elements[0].value;
-    if (assigned(n, 'MEMS')) for (const m of n.right.elements) title += m.properties.find(p => p.key.name === 's').value.value;
+    if (assigned(n, 'MEMS'))
+      for (const m of n.right.elements) title += m.properties.find((p) => p.key.name === 's').value.value;
   });
 }
 
