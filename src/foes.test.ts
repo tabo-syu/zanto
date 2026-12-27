@@ -56,8 +56,8 @@ describe('構え', () => {
 
   test.each([1, 1.65])('構えの長さが %s 倍でも、軽い攻撃で止められるのは、はじめの 0.2 秒まで', (windupScale) => {
     let lastStopped = 0;
+    startGame();
     for (let ticks = 1; ticks < 50; ticks++) {
-      startGame();
       const soldier = placeChasingFoe({ type: 'soldier', x: 72, y: 75, z: 0, dir: WEST });
       soldier.hp = soldier.hpMax = 999;
       soldier.windK = windupScale;
