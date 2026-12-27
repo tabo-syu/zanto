@@ -4,7 +4,7 @@ They grew with the game: each part below overrides the parts before it where the
 
 
 Top-down souls-like action game, one full stage up to and including its boss. Runs in a browser
-(index.html + js/*.js, no libraries). Must play well on an Android
+(index.html + dist/zanto.js, built from src/*.ts, no libraries). Must play well on an Android
 phone (touch, portrait AND landscape), keyboard/mouse and gamepad.
 
 Above all stands the feeling of a shortcut opening ("ここがここにつながるのか!"). The brief, in order of weight:
@@ -138,7 +138,7 @@ Target: first playthrough 30–50 minutes for somebody who knows the genre.
 ## Numbers grow at the lantern, finds change rules
 "レベル上げで意味がない気がする" / "アイテムの取得がレベル上げと重複してる": growth and finds share nothing any more.
 - Lantern: 体力 +12, 持久力 +17, 剣の威力 +8 %. Nothing else in the stage raises these.
-- Finds (js/objs.js ITEM, icons in js/icons.js, listed under 一時停止 → 持ち物, partly worn by the hero). Each lies where its rule can be tried out at once:
+- Finds (src/objs.ts ITEM, icons in src/icons.ts, listed under 一時停止 → 持ち物, partly worn by the hero). Each lies where its rule can be tried out at once:
 
 | find | rule | place, and why there |
 |---|---|---|
@@ -220,7 +220,7 @@ FOUR THINGS, each can do something new and has a price. No find raises a number 
 | 銅の鏡 | the first .075 s of a dodge turn arrows and pots | the graves |
 Three vessels (雫の器) and the sluice handle stay.
 
-MEMORIES (js/folk.js the figures, js/memory.js the scenes). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
+MEMORIES (src/folk.ts the figures, src/memory.ts the scenes). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
 5-8 s, the evening darkens, two lines of text, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
 Order: egg, chick eats the flame, learns to glide, festival, oil, last boat, sluice, lights put out, she feeds the bird, she stands before the watch,
 lanterns put on, names forgotten, the keeper leaves, the bird swallows the last fire to save it. With all fourteen the ending has one more scene.
