@@ -739,7 +739,7 @@ const load = async () => {
       }
     });
     layout();
-    let rt: number | undefined;
+    let rt: ReturnType<typeof setTimeout> | undefined;
     const halt = () => {
       if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) UI.go('pause');
     };
@@ -824,7 +824,7 @@ const load = async () => {
   }
 };
 // ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は sim.ts）。
-// tools/ のページは起動せずに中身だけを使うので、読み込んだだけではつながない（つなぐと、遊んだ記録を書き換えてしまう）
+// 音のテストは起動せずに中身だけを使うので、読み込んだだけではつながない（つなぐと、遊んだ記録を書き換えてしまう）
 const connect = () => {
   G.sfx = placed;
   G.say = UI.say;

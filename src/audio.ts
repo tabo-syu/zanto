@@ -5309,8 +5309,8 @@ const build = <Ctx extends AudioContext | OfflineAudioContext>(
       [0.4, 1.6, 1.6],
     ],
   };
-  // how loud each effect is meant to be: dB below full scale, K-weighted, loudest tenth of a second. The levels above were calibrated to this
-  // (tools/audio_*), and it decides who gives way when too much happens at once
+  // how loud each effect is meant to be: dB below full scale, K-weighted, loudest tenth of a second. The levels above were calibrated to this,
+  // and it decides who gives way when too much happens at once
   const DB: Record<string, number> = {};
   for (const [d, l] of Object.entries({
     9: 'boom',

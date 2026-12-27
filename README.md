@@ -36,7 +36,7 @@ npm install
 
 npm run build   # dist/zanto.js と index.html を作る
 npm run serve   # http://localhost:8123 で開く。src/ の変更は、ページを読み込み直すと反映される
-npm test        # 動作確認（4分ほど）
+npm test        # すべてのテスト（4分ほど）
 npm run check   # 型の検査（tsc）
 npm run lint    # 書式（oxfmt）と、使われていない変数や any などの検査（oxlint）
 npm run format  # 書式を整える
@@ -44,20 +44,17 @@ npm run format  # 書式を整える
 
 `npm run serve` のページは、そのパソコンからだけ開けます。同じネットワークのスマホで試すときは、`HOST=0.0.0.0 npm run serve` で起動します。
 
-`npm test` は、次の4つを順に動かします。1つだけ動かすこともできます。
+テストは [Vitest](https://vitest.dev/) で動かします。一部だけ動かすこともできます。
 
 | コマンド | 確かめること |
 |---|---|
-| `npm run test:rules` | 画面を出さずにゲームを動かし、最初からボスまでの順路、戦い、戻れない場所がないことなど。ゲームの状態の移り変わりも基準と比べる |
-| `npm run test:screens` | 実際のページをキーボード、ゲームパッド、タッチで動かし、描画の内容と画像を基準と比べる |
-| `npm run test:save` | 保存した続き、倒れたあと、二周目など |
-| `npm run test:sound` | 音楽と効果音を基準と比べる |
+| `npm run test:unit` | `src/` の中の `*.test.ts`。敵、主人公、仕掛けを1つずつ動かす |
+| `npm run test:e2e` | `e2e/rules/` は、画面を出さずに、最初からボスまでの順路や戦いを通しで動かす。`e2e/page/` は、実際のページで、画面、保存、音を確かめる |
+| `npm run test:performance` | 起動と1コマの処理にかかる時間を測って、表にする |
 
-基準は `test/base/` にあります。ゲームの動きや見た目をわざと変えたときは、違いを確かめてから `node test/rules.js --update` のように `--update` を付けて作り直します（`screens.js` と `sound.js` も同じ）。画像が違ったときは、`shots/` に違いの画像を書き出します。
+ゲームの状態の移り変わり、描画の内容、画像、音は、`e2e/base/` の基準と比べます。ゲームの動きや見た目をわざと変えたときは、違いを確かめてから `npm run test:e2e -- -u` で基準を作り直します。画像が違ったときは、`shots/` に違いの画像を書き出します。
 
-画面、保存、音のテストにはChromiumが必要です。なければ `npx playwright-core install chromium` で入れます。
-
-撮影用のスクリプトにはGoogle Chromeが必要です。Chromeの場所は、環境変数 `CHROME` で変えられます。
+`e2e/page/` のテストにはChromiumが必要です。なければ `npx playwright-core install chromium` で入れます。別の場所にあるChromeを使うときは、環境変数 `CHROME` に場所を書きます。
 
 ## ファイル
 
@@ -76,8 +73,9 @@ npm run format  # 書式を整える
 | `src/audio.ts` | 音（コードで鳴らす） |
 | `src/ui.ts` `src/input.ts` | 画面の表示、入力 |
 | `dist/zanto.js` | `src/` をまとめたもの（自動で作る） |
-| `test/` | テストと、その基準 |
-| `tools/` | ビルド、撮影、自動プレイ |
+| `src/**/*.test.ts` `src/testing.ts` | 単体テスト。確かめるファイルの隣に置く |
+| `e2e/` | 通しで動かすテストと、その基準 |
+| `tools/` | ビルド、開発用サーバー、oxlintの検査 |
 | `docs/DESIGN.md` | 設計メモ（英語） |
 
 ## フォント

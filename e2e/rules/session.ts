@@ -1,0 +1,48 @@
+// ルールだけを画面なしで動かし、状態の移り変わりを記録する。
+// 記録は、テストのファイルごとに 1 つ。最後に expectSameHistory で、基準（e2e/base/rules/）と比べる
+import { expect } from 'vitest';
+import { DT, G } from '../../src/rules';
+import { tick as stepRules } from '../../src/testing';
+import type { Input } from '../../src/types';
+import { readTextBaseline } from '../baseline';
+import { hashText, HASH_START, listenOutlets, rounded, stateSummary, stateText, toHex } from '../digest';
+
+const SUMMARY_TICKS = Math.round(10 / DT);
+/** 全部の状態を毎 tick 読むと遅いので、6 tick に 1 回だけ読む */
+const STATE_TICKS = 6;
+
+let ticks = 0;
+let hash = HASH_START;
+const history: string[] = [];
+
+/** ルールが画面に出したせりふと説明 */
+export const said: string[] = [];
+G.say = (text) => said.push(text);
+listenOutlets(G, ['say', 'sfx', 'vib'], (text) => {
+  hash = hashText(text, hash);
+});
+
+/** ルールを 1 tick 進めて記録する */
+export const tick = (input: Partial<Input> = {}) => {
+  stepRules(input);
+  ticks++;
+  const { player, rng } = G;
+  hash = hashText(
+    ticks % STATE_TICKS === 0
+      ? stateText(G)
+      : JSON.stringify([player.x, player.y, player.z, player.hp, player.act, rng.s].map(rounded)),
+    hash,
+  );
+  if (ticks % SUMMARY_TICKS === 0) history.push(`${toHex(hash)} ${stateSummary(G)}`);
+};
+export const play = (count: number, input: Partial<Input> = {}) => {
+  for (let i = 0; i < count; i++) tick(input);
+};
+/** 記録を始めてからの秒数 */
+export const seconds = () => ticks * DT;
+
+/** 状態の移り変わりが、基準と同じことを確かめる。1 行が 10 秒 */
+export const expectSameHistory = (name: string) => {
+  const text = [...history, `${toHex(hash)} 全部で ${ticks} tick`, ''].join('\n');
+  expect(text).toBe(readTextBaseline(`rules/${name}.txt`, text));
+};

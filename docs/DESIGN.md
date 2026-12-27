@@ -235,14 +235,14 @@ Creepers (`vine`) close a store in the yard and the mouth of the stone face. The
 - The bird: hiding behind the dead lamp was the best thing one could do (10 crashes in a fight, 95 % of all harm). Now he does not charge while the lamp is between the two: he comes over it (leap),
   spits fire over it (`spit`), or runs round it (`round`). To make him run into it, stand in front of it and dodge at the last moment.
 - The end: the table no longer covers the picture; the way is drawn darker the longer ago it was.
-- tools/play.js never charged a blow (a bug of the tool, not of the game). All numbers of falls measured before 16:30 on 27 Dec are those of somebody who never uses the heavy blow.
+- The autoplay script never charged a blow (a bug of the tool, not of the game). All numbers of falls measured before 16:30 on 27 Dec are those of somebody who never uses the heavy blow.
 
 # v1.2 (27 Dec)
 The idea, in short: the way on is under your feet where the bridge breaks off; from everywhere else the gorge must not look like a place one can get down to; no wider view of the camera there;
 once the bridge is down one cannot descend there any more, but a short cut is open, so nobody is stuck; from the bottom of the gorge two ways part. No signpost there.
 - **The split.** Between plaza and bank the rock is open: x 87-92, y 70-80, floor -2.6 in the north, -4 in the south (`L.split`), overgrown with big mushrooms. The bridge (five wide, 87-91) spans it, drawn up on the far side.
   Whoever stands within 4.5 tiles of the broken end sees the mist in it part (`uSplitK.x`, sound `part`, spores rise). From the plaza and the lane it stands full of mist (`uSplitK.y`).
-  Every fall in there is soft (`L.soft`, also the ledge in front of it and the pool under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (tools/splittest.js).
+  Every fall in there is soft (`L.soft`, also the ledge in front of it and the pool under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
   From the ledge (z -4) one leaps on to a mushroom at the bottom. No ladder down from the lane any more, and the railings along lane and causeway hold.
 - **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogR`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through (`V.veil`), and the mark at the edge is grey
   and says nothing (`G.veiled`) until one has been in the gorge once. The mushrooms below them are still there: a way for those who know.

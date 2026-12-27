@@ -2,20 +2,24 @@
   "name": "zanto",
   "version": "1.2.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24.2.0"
+  },
   "description": "見下ろし視点のソウルライクアクションゲーム「残灯」",
   "scripts": {
-    "build": "node tools/bundle.js && python3 tools/build.py",
-    "serve": "node tools/serve.js 8123",
-    "check": "tsc",
+    "build": "node tools/build/bundle.ts && python3 tools/build/build.py",
+    "serve": "node tools/build/serve.ts",
+    "check": "tsc -b",
     "format": "oxfmt .",
     "lint": "oxfmt --check . && oxlint",
-    "test": "npm run test:rules && npm run test:screens && npm run test:save && npm run test:sound",
-    "test:rules": "node test/rules.js",
-    "test:screens": "node test/screens.js",
-    "test:save": "node test/save.js",
-    "test:sound": "node test/sound.js"
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:e2e": "vitest run --project rules --project page",
+    "test:performance": "vitest run --project performance"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "espree": "^11.2.0",
     "oxfmt": "^0.84.0",
@@ -23,6 +27,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "playwright-core": "^1.63.0",
     "sharp": "^0.35.5",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
