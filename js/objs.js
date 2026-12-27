@@ -1519,20 +1519,18 @@
     G.stats.mem = G.memN()[0];
   };
 
-  G.stepObjs = (I, dt) => {
-    const p = G.player,
-      timers = G.timers;
-    for (let i = timers.length - 1; i >= 0; i--)
-      if ((timers[i].t -= dt) <= 0) {
-        const f = timers[i].f;
-        timers.splice(i, 1);
+  // G.after で予約した処理を、時間が来たら動かす
+  const runTimers = (dt) => {
+    for (let i = G.timers.length - 1; i >= 0; i--)
+      if ((G.timers[i].t -= dt) <= 0) {
+        const f = G.timers[i].f;
+        G.timers.splice(i, 1);
         f();
       }
-    seqRun(dt);
-    if (!G.dead && !G.ended) G.stats.time += dt;
-    if (G.lampLit) G.lampT = G.lampT + dt;
-    if (G.gainT > 0) G.gainT -= dt;
-    // region and zone
+  };
+
+  // 跳ね橋の壊れた端に立つと、下の霧が分かれる
+  const watchBridgeEnd = (p) => {
     {
       const q = G.L.split,
         lip =
@@ -1567,6 +1565,10 @@
         );
       }
     }
+  };
+
+  // いまいる場所を調べ、初めて来た場所の名前を出す
+  const watchZone = (p, dt) => {
     const r = p.dead && p.why === 'fall' ? G.region : G.geo.regionAt(p.x, p.y, p.z + 0.4);
     if (r && !G.seen['r_' + r.name]) G.seen['r_' + r.name] = 1;
     if (r !== G.region) {
@@ -1584,6 +1586,9 @@
       G.sfx('zone', p.x, p.y, p.z);
       if (z === 'plaza' && !G.lampLit) G.hubShot = 2.7;
     }
+  };
+
+  const lookOverHub = (p, dt) => {
     // the first step into the hub: one wide look at everything that will open later
     if (G.hubShot > 0 && !G.seq) {
       G.hubShot -= dt;
@@ -1597,6 +1602,9 @@
       G.camTo = ok ? { x: 73.4, y: cy, z: 0, k: 1.22 } : null;
       if (!ok) G.hubShot = 0;
     }
+  };
+
+  const lookBackAtBoat = (p) => {
     // out of the basin for the first time: one look down at the boat the journey began with
     if (
       G.flags.s5 &&
@@ -1624,6 +1632,9 @@
         { free: 1 },
       );
     }
+  };
+
+  const birdLooksAtYou = (p) => {
     // the first quiet moment on the terrace: somebody up on the tower is looking at you
     if (
       !G.seen.bird &&
@@ -1652,8 +1663,11 @@
         { free: 1 },
       );
     }
+  };
+
+  const rememberSafeSpot = (p, dt) => {
     // a quiet spot to come back to when the page is closed; written out every few seconds
-    G.safeT = G.safeT + dt;
+    G.safeT += dt;
     if (G.safeT > 0.5) {
       G.safeT = 0;
       if (
@@ -1676,14 +1690,17 @@
           G.safe = { x: p.x, y: p.y, z: p.z, dir: +p.dir.toFixed(2) };
       }
       if (p.dead) G.safe = null;
-      G.saveT = G.saveT + 0.5;
+      G.saveT += 0.5;
       if (G.saveT > 5 && !p.dead && !G.bossOn && !G.seq) {
         G.saveT = 0;
         G.save();
       }
     }
+  };
+
+  const recordPath = (p, dt) => {
     // path record for the last picture
-    G.pathT = G.pathT + dt;
+    G.pathT += dt;
     if (G.pathT > 0.6 && !p.dead) {
       G.pathT = 0;
       const q = G.path[G.path.length - 1];
@@ -1692,6 +1709,10 @@
         if (G.path.length > 2600) G.path = G.path.filter((_, i) => i % 2 || i > 1300);
       }
     }
+  };
+
+  // 近くの調べられる物を選び、ボタンが押されていたら使う
+  const updatePrompt = (p, dt) => {
     // prompt
     let b = null,
       bd = 1;
@@ -1714,7 +1735,7 @@
     if (txt && !b) b = { label: '読む', text: txt, x: txt.x, y: txt.y, z: txt.z };
     if (b && !b.text && !['lamp', 'fog', 'greatlamp', 'mimic'].includes(b.o.t)) b.off = chased(p);
     G.prompt = b;
-    G.useT = G.useT - dt;
+    G.useT -= dt;
     if (b && G.useT > -dt && !p.busy) {
       G.useT = -9;
       if (b.text) {
@@ -1723,160 +1744,159 @@
         G.sfx('read', p.x, p.y, p.z);
       } else use(b.o, p);
     }
-    // objects
-    for (const o of G.objs)
-      switch (o.t) {
-        case 'lift': {
-          if (o.id === 's4' && !G.flags.s3 && !G.flags.s4) {
-            const on =
-              !p.air && Math.abs(p.z - o.z) < 0.3 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
-            if (on && !o.was) {
-              G.sfx('chain', o.x0 + 1.5, o.y0, 1);
-              G.quake(1.6, 0.14);
-              for (const x of [o.x0 + 0.3, o.x1 + 0.7])
-                G.burst(x, o.y0 + 0.2, 3.5, 5, [0x8c87a4, 0x6b6686], { sp: 0.6, up: 0.2, life: 0.7 });
-            }
-            o.was = on;
-          } // it gives a little under your feet: something could move this
-          if (o.rise) {
-            o.z = approach(o.z, 18, dt * lerp(2, 5, sat(o.z / 6)));
-            o.sp.a = o.z - 0.3;
-            o.sp.b = o.z;
-            if (o.z >= 18) o.rise = 0;
-          }
-          if (o.mov) {
-            const d = Math.abs(o.to - o.z);
-            const near = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1,
-              vm = near ? (o.id === 'well' ? 3.6 : 4.2) : 8.5;
-            const under =
-              o.to < o.z &&
-              p.x > o.x0 - 0.3 &&
-              p.x < o.x1 + 1.3 &&
-              p.y > o.y0 - 0.3 &&
-              p.y < o.y1 + 1.3 &&
-              p.z < o.z - 0.35 &&
-              p.z > o.z - 2.6;
-            o.v = under ? 0 : Math.min(o.v + dt * (near ? 2.6 : 12), vm, 0.35 + d * 2.2);
-            o.z = approach(o.z, o.to, o.v * dt);
-            o.sp.a = o.z - 0.3;
-            o.sp.b = o.z;
-            o.hum = (o.hum || 0) - dt;
-            if (o.hum < 0) {
-              o.hum = 0.34 / Math.max(0.4, o.v / vm);
-              G.sfx('ratchet', o.x0 + 1.5, o.y0 + 1.5, o.z);
-            }
-            const on = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
-            if (o.id === 'well' && !on && G.slice && !G.sliceUp) G.slice = null;
-            if (o.id === 'well' && on) {
-              G.slice = { z: o.z, up: o.to > o.z };
-              if (!G.flags.s2 && o.z > -1.2) {
-                G.openShortcut('s2');
-              }
-            }
-            if (o.id === 's4' && on && !G.grooves.s4 && o.z < 3) G.openShortcut('s4');
-            if (o.z === o.to) {
-              o.mov = 0;
-              if (near) G.quake(2.6, 0.22);
-              G.sfx('liftStop', o.x0 + 1.5, o.y0 + 1.5, o.z);
-              if (G.slice) {
-                if (o.to < -1) G.slice = null;
-                else G.sliceUp = 1;
-              }
-            }
-          }
-          // the platform comes to meet you: no waiting, no open shaft next to the lamp
-          if (o.active && !o.mov && !p.dead) {
-            const cx = (o.x0 + o.x1 + 1) / 2,
-              cy = (o.y0 + o.y1 + 1) / 2;
-            const st = o.stops.find((s) => Math.abs(p.z - s) < 0.8);
-            if (st !== undefined && Math.abs(st - o.z) > 1 && Math.hypot(p.x - cx, p.y - cy) < 17) {
-              o.callT = (o.callT || 0) + dt;
-              if (o.callT > 0.3) {
-                o.callT = 0;
-                moveLift(o, st);
-              }
-            } else o.callT = 0;
-          }
-          break;
-        }
-        case 'gear':
-          o.a += o.w * dt;
-          break;
-        case 'wheel':
-          o.a = (o.a || 0) + o.w * dt;
-          break;
-        case 'plank':
-          if (o.on && o.k < 1) {
-            o.anim = (o.anim || 0) + dt;
-            o.k = sat(o.anim / 0.55);
-            if (o.k >= 1) {
-              o.sp.ghost = 0;
-              for (const r of o.rail) r.ghost = 0;
-              G.navBlock(o, 0);
-              G.sfx('plank', o.x0, o.y0, o.z);
-              G.quake(3.4, 0.25);
-              G.burst(o.x0 + 0.5, 77.5, 8, 16, [0xba9884, 0x906e68], { sp: 3, up: 2, life: 0.6 });
-              G.save();
-            }
-          }
-          break;
-        case 'bell':
-          o.cd = Math.max(0, o.cd - dt);
-          o.sw *= Math.exp(-1.6 * dt);
-          break;
-        case 'roller': {
-          const by = G.foes.find((f) => f.id === o.by && !f.dead);
-          if (!by || !by.alert) {
-            o.cd = Math.max(o.cd, 0.8);
-            break;
-          }
-          const inr =
-            o.dir === undefined
-              ? p.x > 13 && p.x < 22 && p.y > 43.5 && p.y < 63 && p.z > 1.4 && p.z < 7
-              : p.x > 88 && p.y < 32 && p.z > -14 && p.z < -0.2;
-          if (!inr) break;
-          o.cd -= dt;
-          if (o.cd <= 0) {
-            o.cd = (o.id === 'roller' ? 2.2 : 1.8) + rnd() * 0.4;
-            by.kick = 0.4;
-            const a = o.dir ?? Math.PI / 2;
-            G.barrels.push({
-              x: o.x + (o.dir === undefined ? (rnd() - 0.5) * 2.4 : 0),
-              y: o.y + (o.dir === undefined ? 0 : (rnd() - 0.5) * 1.4),
-              z: o.z,
-              vx: Math.cos(a) * 5,
-              vy: Math.sin(a) * 5,
-              vz: 0,
-              r: 0.4,
-              h: 0.9,
-              burn: 1,
-              a: 0,
-            });
-            G.sfx('barrel', o.x, o.y, o.z);
-          }
-          break;
-        }
-        case 'post':
-          if (o.auto && !o.on && G.grooves[o.auto] > 0.55) {
-            o.on = 1;
-            o.t0 = G.time;
-            G.sfx('kindleS', o.x, o.y, o.z, (G.stats.cuts || 1) - 1);
-            G.burst(o.x, o.y, o.z + 1.1, 14, [0xffc35e, 0xfff2bf], {
-              sp: 2,
-              up: 2,
-              life: 0.8,
-              g: -0.05,
-              em: 1,
-              floor: 0,
-            });
-          }
-          break;
-        case 'crackwall':
-          break;
-        case 'lever':
-          if (o.on) o.sw = sat((o.sw || 0) + dt * 6);
-          break;
+  };
+
+  const liftSags = (p, o) => {
+    if (o.id === 's4' && !G.flags.s3 && !G.flags.s4) {
+      const on = !p.air && Math.abs(p.z - o.z) < 0.3 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
+      if (on && !o.was) {
+        G.sfx('chain', o.x0 + 1.5, o.y0, 1);
+        G.quake(1.6, 0.14);
+        for (const x of [o.x0 + 0.3, o.x1 + 0.7])
+          G.burst(x, o.y0 + 0.2, 3.5, 5, [0x8c87a4, 0x6b6686], { sp: 0.6, up: 0.2, life: 0.7 });
       }
+      o.was = on;
+    } // it gives a little under your feet: something could move this
+  };
+
+  const liftMoves = (p, o, dt) => {
+    if (o.mov) {
+      const d = Math.abs(o.to - o.z);
+      const near = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1,
+        vm = near ? (o.id === 'well' ? 3.6 : 4.2) : 8.5;
+      const under =
+        o.to < o.z &&
+        p.x > o.x0 - 0.3 &&
+        p.x < o.x1 + 1.3 &&
+        p.y > o.y0 - 0.3 &&
+        p.y < o.y1 + 1.3 &&
+        p.z < o.z - 0.35 &&
+        p.z > o.z - 2.6;
+      o.v = under ? 0 : Math.min(o.v + dt * (near ? 2.6 : 12), vm, 0.35 + d * 2.2);
+      o.z = approach(o.z, o.to, o.v * dt);
+      o.sp.a = o.z - 0.3;
+      o.sp.b = o.z;
+      o.hum = (o.hum || 0) - dt;
+      if (o.hum < 0) {
+        o.hum = 0.34 / Math.max(0.4, o.v / vm);
+        G.sfx('ratchet', o.x0 + 1.5, o.y0 + 1.5, o.z);
+      }
+      const on = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
+      if (o.id === 'well' && !on && G.slice && !G.sliceUp) G.slice = null;
+      if (o.id === 'well' && on) {
+        G.slice = { z: o.z, up: o.to > o.z };
+        if (!G.flags.s2 && o.z > -1.2) {
+          G.openShortcut('s2');
+        }
+      }
+      if (o.id === 's4' && on && !G.grooves.s4 && o.z < 3) G.openShortcut('s4');
+      if (o.z === o.to) {
+        o.mov = 0;
+        if (near) G.quake(2.6, 0.22);
+        G.sfx('liftStop', o.x0 + 1.5, o.y0 + 1.5, o.z);
+        if (G.slice) {
+          if (o.to < -1) G.slice = null;
+          else G.sliceUp = 1;
+        }
+      }
+    }
+  };
+
+  const liftComesToYou = (p, o, dt) => {
+    // the platform comes to meet you: no waiting, no open shaft next to the lamp
+    if (o.active && !o.mov && !p.dead) {
+      const cx = (o.x0 + o.x1 + 1) / 2,
+        cy = (o.y0 + o.y1 + 1) / 2;
+      const st = o.stops.find((s) => Math.abs(p.z - s) < 0.8);
+      if (st !== undefined && Math.abs(st - o.z) > 1 && Math.hypot(p.x - cx, p.y - cy) < 17) {
+        o.callT = (o.callT || 0) + dt;
+        if (o.callT > 0.3) {
+          o.callT = 0;
+          moveLift(o, st);
+        }
+      } else o.callT = 0;
+    }
+  };
+
+  const stepLift = (p, o, dt) => {
+    liftSags(p, o);
+    if (o.rise) {
+      o.z = approach(o.z, 18, dt * lerp(2, 5, sat(o.z / 6)));
+      o.sp.a = o.z - 0.3;
+      o.sp.b = o.z;
+      if (o.z >= 18) o.rise = 0;
+    }
+    liftMoves(p, o, dt);
+    liftComesToYou(p, o, dt);
+  };
+
+  const stepPlank = (o, dt) => {
+    if (o.on && o.k < 1) {
+      o.anim = (o.anim || 0) + dt;
+      o.k = sat(o.anim / 0.55);
+      if (o.k >= 1) {
+        o.sp.ghost = 0;
+        for (const r of o.rail) r.ghost = 0;
+        G.navBlock(o, 0);
+        G.sfx('plank', o.x0, o.y0, o.z);
+        G.quake(3.4, 0.25);
+        G.burst(o.x0 + 0.5, 77.5, 8, 16, [0xba9884, 0x906e68], { sp: 3, up: 2, life: 0.6 });
+        G.save();
+      }
+    }
+  };
+
+  // 樽を蹴って転がす敵がいる場所。近づくと樽が転がってくる
+  const stepRoller = (p, o, dt) => {
+    const by = G.foes.find((f) => f.id === o.by && !f.dead);
+    if (!by || !by.alert) {
+      o.cd = Math.max(o.cd, 0.8);
+      return;
+    }
+    const inr =
+      o.dir === undefined
+        ? p.x > 13 && p.x < 22 && p.y > 43.5 && p.y < 63 && p.z > 1.4 && p.z < 7
+        : p.x > 88 && p.y < 32 && p.z > -14 && p.z < -0.2;
+    if (!inr) return;
+    o.cd -= dt;
+    if (o.cd <= 0) {
+      o.cd = (o.id === 'roller' ? 2.2 : 1.8) + rnd() * 0.4;
+      by.kick = 0.4;
+      const a = o.dir ?? Math.PI / 2;
+      G.barrels.push({
+        x: o.x + (o.dir === undefined ? (rnd() - 0.5) * 2.4 : 0),
+        y: o.y + (o.dir === undefined ? 0 : (rnd() - 0.5) * 1.4),
+        z: o.z,
+        vx: Math.cos(a) * 5,
+        vy: Math.sin(a) * 5,
+        vz: 0,
+        r: 0.4,
+        h: 0.9,
+        burn: 1,
+        a: 0,
+      });
+      G.sfx('barrel', o.x, o.y, o.z);
+    }
+  };
+
+  const stepPost = (o) => {
+    if (o.auto && !o.on && G.grooves[o.auto] > 0.55) {
+      o.on = 1;
+      o.t0 = G.time;
+      G.sfx('kindleS', o.x, o.y, o.z, (G.stats.cuts || 1) - 1);
+      G.burst(o.x, o.y, o.z + 1.1, 14, [0xffc35e, 0xfff2bf], {
+        sp: 2,
+        up: 2,
+        life: 0.8,
+        g: -0.05,
+        em: 1,
+        floor: 0,
+      });
+    }
+  };
+
+  // 井戸や長いはしごで、地面の断面を見せる高さ
+  const stepSlice = (p, dt) => {
     // slab hoisted by the gate, slice after the well ride
     // the long ladder: while you climb the rock is cut at your own height, and all that the shaft passes slides by
     if (p.act === 'climb' && p.lad && p.lad.slice && p.z > -16.2 && p.z < 1.42) G.slice = { z: p.z, lad: 1 };
@@ -1892,127 +1912,127 @@
       else G.sliceUp = 1;
     }
     for (const k in G.grooves) if (G.grooves[k] < 1) G.grooves[k] = Math.min(1, G.grooves[k] + dt * 0.55);
-    // barrels
-    for (const b of G.barrels) {
-      if (b.dead) continue;
-      if (b.boom) {
-        b.boom -= dt;
-        if (b.boom <= 0) {
-          b.dead = 1;
-          G.explode(b.x, b.y, b.z, 1.6, 26, { mine: b.mine, all: 1, fire: 1.4 });
-          continue;
-        }
+  };
+
+  const stepBarrel = (p, b, dt) => {
+    if (b.dead) return;
+    if (b.boom) {
+      b.boom -= dt;
+      if (b.boom <= 0) {
+        b.dead = 1;
+        G.explode(b.x, b.y, b.z, 1.6, 26, { mine: b.mine, all: 1, fire: 1.4 });
+        return;
       }
-      if (b.still) {
-        const d = Math.hypot(p.x - b.x, p.y - b.y),
-          m = b.r + p.r;
-        if (d < m && Math.abs(p.z - b.z) < 0.9 && d > 0.01) {
-          p.x += ((p.x - b.x) / d) * (m - d);
-          p.y += ((p.y - b.y) / d) * (m - d);
-        }
-        continue;
+    }
+    if (b.still) {
+      const d = Math.hypot(p.x - b.x, p.y - b.y),
+        m = b.r + p.r;
+      if (d < m && Math.abs(p.z - b.z) < 0.9 && d > 0.01) {
+        p.x += ((p.x - b.x) / d) * (m - d);
+        p.y += ((p.y - b.y) / d) * (m - d);
       }
-      G.geo.ground(b.x, b.y, b.z);
-      const s = G.geo.lastSpan;
-      if (s && !b.air) {
-        b.vx -= s.gx * 16 * dt;
-        b.vy -= s.gy * 16 * dt;
-      }
-      const v0 = Math.hypot(b.vx, b.vy);
-      const k = Math.exp(-0.35 * dt);
-      b.vx *= k;
-      b.vy *= k;
-      const m = G.move(b, dt);
-      b.a += v0 * dt * 2.4;
-      b.life = (b.life || 0) + dt;
-      if (b.burn && G.frame % 3 === 0)
-        G.part(b.x, b.y, b.z + 0.6, 0, 0, 2, 0.4, 2, rnd() < 0.5 ? 0xffc35e : b.mine ? 0xec8a32 : 0xff6a9c, {
-          g: -0.05,
-          em: 1,
-          floor: 0,
-        });
-      if (G.frame % 16 === 0 && v0 > 2) G.sfx('roll', b.x, b.y, b.z);
-      if (m.land > 2) {
-        b.boom = 0.001;
-      }
-      if (m.wall && v0 > 2.6) {
-        b.boom = 0.001;
-        continue;
-      }
+      return;
+    }
+    G.geo.ground(b.x, b.y, b.z);
+    const s = G.geo.lastSpan;
+    if (s && !b.air) {
+      b.vx -= s.gx * 16 * dt;
+      b.vy -= s.gy * 16 * dt;
+    }
+    const v0 = Math.hypot(b.vx, b.vy);
+    const k = Math.exp(-0.35 * dt);
+    b.vx *= k;
+    b.vy *= k;
+    const m = G.move(b, dt);
+    b.a += v0 * dt * 2.4;
+    b.life = (b.life || 0) + dt;
+    if (b.burn && G.frame % 3 === 0)
+      G.part(b.x, b.y, b.z + 0.6, 0, 0, 2, 0.4, 2, rnd() < 0.5 ? 0xffc35e : b.mine ? 0xec8a32 : 0xff6a9c, {
+        g: -0.05,
+        em: 1,
+        floor: 0,
+      });
+    if (G.frame % 16 === 0 && v0 > 2) G.sfx('roll', b.x, b.y, b.z);
+    if (m.land > 2) {
+      b.boom = 0.001;
+    }
+    if (m.wall && v0 > 2.6) {
+      b.boom = 0.001;
+      return;
+    }
+    if (
+      !b.mine &&
+      Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r + 0.05 &&
+      Math.abs(p.z - b.z) < 1 &&
+      p.inv <= 0 &&
+      !p.dead
+    ) {
+      b.boom = 0.001;
+      return;
+    }
+    for (const f of G.foes)
       if (
-        !b.mine &&
-        Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r + 0.05 &&
-        Math.abs(p.z - b.z) < 1 &&
-        p.inv <= 0 &&
-        !p.dead
+        !f.dead &&
+        !f.fly &&
+        f.id !== 'kicker' &&
+        f.id !== 'kicker2' &&
+        (b.mine || b.life > 0.8) &&
+        Math.hypot(f.x - b.x, f.y - b.y) < b.r + f.r &&
+        Math.abs(f.z - b.z) < 1
       ) {
         b.boom = 0.001;
-        continue;
+        b.mine = b.mine || 0;
+        break;
       }
-      for (const f of G.foes)
+    if (v0 < 0.8 && b.life > 1.2 && !b.boom) b.boom = 0.6;
+    if (b.life > 9 || b.z < -30) b.dead = 1;
+  };
+
+  const stepItem = (p, i) => {
+    if (i.got || (i.after && !G.flags[i.after]) || (i.kind === 'mask' && G.memo)) return;
+    if (Math.abs(i.z - p.z) < 0.9 && Math.hypot(i.x - p.x, i.y - p.y) < (i.kind === 'mem' ? 1.95 : 1)) {
+      if (i.kind === 'mem') {
         if (
-          !f.dead &&
-          !f.fly &&
-          f.id !== 'kicker' &&
-          f.id !== 'kicker2' &&
-          (b.mine || b.life > 0.8) &&
-          Math.hypot(f.x - b.x, f.y - b.y) < b.r + f.r &&
-          Math.abs(f.z - b.z) < 1
-        ) {
-          b.boom = 0.001;
-          b.mine = b.mine || 0;
-          break;
-        }
-      if (v0 < 0.8 && b.life > 1.2 && !b.boom) b.boom = 0.6;
-      if (b.life > 9 || b.z < -30) b.dead = 1;
-    }
-    if (G.frame % 120 === 0) G.barrels = G.barrels.filter((b) => b.home || !b.dead);
-    // items
-    if (!p.dead)
-      for (const i of G.items) {
-        if (i.got || (i.after && !G.flags[i.after]) || (i.kind === 'mask' && G.memo)) continue;
-        if (Math.abs(i.z - p.z) < 0.9 && Math.hypot(i.x - p.x, i.y - p.y) < (i.kind === 'mem' ? 1.95 : 1)) {
-          if (i.kind === 'mem') {
-            if (
-              G.seq ||
-              G.memo ||
-              G.lock ||
-              p.air ||
-              !['idle', 'run'].includes(p.act) ||
-              G.foes.some(
-                (f) =>
-                  f.alert && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.y - p.y) < 7 && Math.abs(f.z - p.z) < 2,
-              )
-            )
-              continue;
-            i.got = 1;
-            recall(i, p);
-            continue;
-          }
-          i.got = 1;
-          const d = ITEM[i.kind];
-          if (i.kind === 'spark') {
-            G.gain(i.n, i.x, i.y, i.z + 0.4);
-            G.pop(d[0], '+' + i.n, i.kind);
-          } else {
-            G.own();
-            if (i.kind === 'drop') p.drops++;
-            p.vx = p.vy = 0;
-            if (G.found) G.found(i.kind);
-            else G.pop(d[0], d[1].split('\n')[0], i.kind);
-          }
-          G.sfx(i.kind === 'spark' ? 'item' : 'itemBig', i.x, i.y, i.z);
-          G.burst(i.x, i.y, i.z + 0.4, 18, i.kind === 'spark' ? [0xffc35e, 0xfff2bf] : [0xdcfffb, 0x6ff0ec, 0xffffff], {
-            sp: 2.4,
-            up: 5,
-            life: 0.7,
-            em: 1,
-            g: 0.3,
-          });
-          G.freeze(0.05);
-          G.save();
-        }
+          G.seq ||
+          G.memo ||
+          G.lock ||
+          p.air ||
+          !['idle', 'run'].includes(p.act) ||
+          G.foes.some(
+            (f) => f.alert && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.y - p.y) < 7 && Math.abs(f.z - p.z) < 2,
+          )
+        )
+          return;
+        i.got = 1;
+        recall(i, p);
+        return;
       }
+      i.got = 1;
+      const d = ITEM[i.kind];
+      if (i.kind === 'spark') {
+        G.gain(i.n, i.x, i.y, i.z + 0.4);
+        G.pop(d[0], '+' + i.n, i.kind);
+      } else {
+        G.own();
+        if (i.kind === 'drop') p.drops++;
+        p.vx = p.vy = 0;
+        if (G.found) G.found(i.kind);
+        else G.pop(d[0], d[1].split('\n')[0], i.kind);
+      }
+      G.sfx(i.kind === 'spark' ? 'item' : 'itemBig', i.x, i.y, i.z);
+      G.burst(i.x, i.y, i.z + 0.4, 18, i.kind === 'spark' ? [0xffc35e, 0xfff2bf] : [0xdcfffb, 0x6ff0ec, 0xffffff], {
+        sp: 2.4,
+        up: 5,
+        life: 0.7,
+        em: 1,
+        g: 0.3,
+      });
+      G.freeze(0.05);
+      G.save();
+    }
+  };
+
+  const stepMemo = (I, p, dt) => {
     // what is being remembered goes on by itself. You may walk about in it, or walk away
     if (G.memo) {
       const M = G.memo;
@@ -2048,6 +2068,10 @@
         G.save();
       }
     }
+  };
+
+  // 落とした火の粉に触れると取り戻す
+  const stepLost = (p, dt) => {
     if (G.lost) {
       G.lost.t += dt;
       if (!p.dead && Math.abs(G.lost.z - p.z) < 1.2 && Math.hypot(G.lost.x - p.x, G.lost.y - p.y) < 0.9) {
@@ -2058,6 +2082,68 @@
         G.save();
       }
     }
+  };
+
+  G.stepObjs = (I, dt) => {
+    const p = G.player;
+    runTimers(dt);
+    seqRun(dt);
+    if (!G.dead && !G.ended) G.stats.time += dt;
+    if (G.lampLit) G.lampT += dt;
+    if (G.gainT > 0) G.gainT -= dt;
+    // region and zone
+    watchBridgeEnd(p);
+    watchZone(p, dt);
+    lookOverHub(p, dt);
+    lookBackAtBoat(p);
+    birdLooksAtYou(p);
+    rememberSafeSpot(p, dt);
+    recordPath(p, dt);
+    updatePrompt(p, dt);
+    // objects
+    for (const o of G.objs)
+      switch (o.t) {
+        case 'lift':
+          stepLift(p, o, dt);
+          break;
+        case 'gear':
+          o.a += o.w * dt;
+          break;
+        case 'wheel':
+          o.a = (o.a || 0) + o.w * dt;
+          break;
+        case 'plank':
+          stepPlank(o, dt);
+          break;
+        case 'bell':
+          o.cd = Math.max(0, o.cd - dt);
+          o.sw *= Math.exp(-1.6 * dt);
+          break;
+        case 'roller':
+          stepRoller(p, o, dt);
+          break;
+        case 'post':
+          stepPost(o);
+          break;
+        case 'crackwall':
+          break;
+        case 'lever':
+          if (o.on) o.sw = sat((o.sw || 0) + dt * 6);
+          break;
+      }
+    stepSlice(p, dt);
+    // barrels
+    for (const b of G.barrels) {
+      stepBarrel(p, b, dt);
+    }
+    if (G.frame % 120 === 0) G.barrels = G.barrels.filter((b) => b.home || !b.dead);
+    // items
+    if (!p.dead)
+      for (const i of G.items) {
+        stepItem(p, i);
+      }
+    stepMemo(I, p, dt);
+    stepLost(p, dt);
     if (G.dead) {
       G.dead.t += dt;
     }
