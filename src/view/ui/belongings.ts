@@ -5,7 +5,7 @@ import { input } from '../input';
 import { MEMORIES } from '../../stage/memories';
 import { ITEM, whyCannotGoHome, startGoingHome, wearMask, countMemories } from '../../rules/player/belongings';
 import { isFirstTime, zoneOf, ZONE_NAMES } from '../../rules/exploration';
-import { iconOf } from '../art/icons';
+import { drawIcon } from '../art/icons';
 import { openScreen, addHitArea, rowHeight, drawPanel, drawMenu } from './menu';
 import { ui } from './ui_state';
 import { context, fillRect, drawText } from './canvas';
@@ -75,11 +75,11 @@ export const drawFoundItem = () => {
   const scale = time < 0.12 ? 2 : time < 0.2 ? 4 : 3,
     bob = time > 0.4 ? Math.round(Math.sin(time * 2.4)) : 0;
   if (time > 0.04)
-    context.drawImage(iconOf(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
+    context.drawImage(drawIcon(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
   if (time < 0.26) {
     context.globalAlpha = 1 - time / 0.26;
     context.globalCompositeOperation = 'lighter';
-    context.drawImage(iconOf(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
+    context.drawImage(drawIcon(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
     context.globalCompositeOperation = 'source-over';
   }
   context.globalAlpha = clamp01(time * 5 - 0.7);
@@ -186,7 +186,7 @@ export const drawBag = () => {
       const scale = cellSize >= 40 ? 2 : 1.75;
       context.globalAlpha = kind === 'ember' && !game.ember ? 0.4 : 1;
       context.drawImage(
-        iconOf(kind),
+        drawIcon(kind),
         Math.round(cellX + cellSize / 2 - 9 * scale),
         Math.round(gridY + cellSize / 2 - 9 * scale),
         18 * scale,

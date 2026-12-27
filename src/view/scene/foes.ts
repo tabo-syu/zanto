@@ -1,7 +1,7 @@
 // 敵の絵
 import { clamp01, TAU, clamp } from '../../math/numbers';
-import { half } from '../art/pixels';
-import { PUP, OUTC } from '../art/characters';
+import { halfGlow } from '../art/pixels';
+import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { groundAt } from '../../rules/physics';
 import { PLACES } from '../../stage/places';
@@ -48,7 +48,7 @@ const FOE_LOOKS: Record<FoeType, FoeLook> = {
   boss: foeLook([236, 210, 118, 168]),
 };
 
-const RIM_COLOR = half(0x504a86);
+const RIM_COLOR = halfGlow(0x504a86);
 // 腹の火と、くちばしの火と、大きな影。大灯にぶつかった時は、あとどれだけひるんでいるかも
 const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
   if (boss.lampStun) {
@@ -168,8 +168,8 @@ const poseFoe = (foe: Foe): FoePose => {
   }
   return {
     dir: foe.dir,
-    ph: foe.stridePhase,
-    mv: foe.moveAmount,
+    walkPhase: foe.stridePhase,
+    moving: foe.moveAmount,
     lit: foe.flash > 0.05 && foe.type !== 'golem' ? 2 : foe.lit,
     phase:
       foe.state === 'camp'
@@ -179,8 +179,8 @@ const poseFoe = (foe: Foe): FoePose => {
           : foe.state === 'wind' || foe.state === 'hit' || foe.state === 'rec'
             ? foe.state
             : null,
-    at: progress,
-    k: foe.blow ? foe.blow.index : 0,
+    progress,
+    attack: foe.blow ? foe.blow.index : 0,
     stun: ['stun', 'broken', 'stag'].includes(foe.state) ? 1 : 0,
     time: game.time,
     seed: foe.seed,
@@ -232,16 +232,16 @@ export const drawFoe = (foe: Foe, blend: number) => {
   const cell = view.puppetSheet.cell(...cellSize);
   if (!cell) return;
   const shake = game.stop > 0 && foe.flash > 0 ? (game.frame & 1 ? 1.5 : -1.5) / 16 : 0;
-  if (foe.type === 'boss') PUP.boss(view.puppetSheet.p, foe.pose!());
+  if (foe.type === 'boss') PUPPETS.boss(view.puppetSheet.image, foe.pose!());
   else {
     const pose = poseFoe(foe);
     if (foe.kick > 0) {
       pose.phase = 'hit';
-      pose.at = 1 - foe.kick / 0.4;
+      pose.progress = 1 - foe.kick / 0.4;
     }
-    PUP[foe.type](view.puppetSheet.p, pose);
+    PUPPETS[foe.type](view.puppetSheet.image, pose);
   }
-  view.puppetSheet.outline(OUTC, (look.sky ?? 255) < 110 && foe.type !== 'boss' ? RIM_COLOR : 0);
+  view.puppetSheet.outline(OUTLINE, (look.sky ?? 255) < 110 && foe.type !== 'boss' ? RIM_COLOR : 0);
   let opacity = 255,
     scaleX = 1,
     scaleY = 1;
@@ -263,12 +263,12 @@ export const drawFoe = (foe: Foe, blend: number) => {
     x: x + shake,
     y,
     z,
-    atlasX: cell.u,
-    atlasY: cell.v,
-    width: cell.w,
-    height: cell.h,
-    offsetX: cell.ox * scaleX,
-    offsetY: cell.oy * scaleY,
+    atlasX: cell.atlasX,
+    atlasY: cell.atlasY,
+    width: cell.width,
+    height: cell.height,
+    offsetX: cell.offsetX * scaleX,
+    offsetY: cell.offsetY * scaleY,
     scaleX,
     scaleY,
     alpha: opacity,

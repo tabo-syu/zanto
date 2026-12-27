@@ -1,6 +1,6 @@
 // Turns the column geometry (plus painted decals) into one static vertex buffer, split in chunks for culling.
 import { clamp } from '../../math/numbers';
-import { MATS } from '../art/tiles';
+import { MATERIALS } from '../art/tiles';
 import { FAR_AWAY } from '../../stage/geometry';
 import type { Atlas } from '../art/tiles';
 import type { Geometry } from '../../stage/geometry';
@@ -321,9 +321,9 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
           )
             covered = true;
         if (span.top > -33) {
-          const tile = MATS[span.topTile ?? 'slab'] || MATS.slab,
-            textureX = tile.u + (x & 7) * 16,
-            textureY = tile.v + (y & 7) * 16;
+          const tile = MATERIALS[span.topTile ?? 'slab'] || MATERIALS.slab,
+            textureX = tile.atlasX + (x & 7) * 16,
+            textureY = tile.atlasY + (y & 7) * 16;
           let drops = 0,
             walls = 0;
           const centerZ = geometry.surfaceAt(span, 0.5, 0.5),
@@ -445,7 +445,7 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
           if (roomWalls)
             for (const wall of roomWalls)
               if (wall.bottom < (bottom + top) / 2 && wall.top > (bottom + top) / 2) tileName = wall.sideTile;
-          const tile = MATS[tileName ?? 'brick'] || MATS.brick;
+          const tile = MATERIALS[tileName ?? 'brick'] || MATERIALS.brick;
           let edges = 0;
           const middle = (bottom + top) / 2;
           const hasFaceAt = (tileX: number) => {
@@ -478,7 +478,7 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
             const wallTop = top;
             const wallBottom = bottom;
             const textureOffset = (((-wallTop * 16) % 128) + 128) % 128;
-            const textureY = tile.v + Math.min(textureOffset, 128 - Math.min(128, (wallTop - wallBottom) * 16));
+            const textureY = tile.atlasY + Math.min(textureOffset, 128 - Math.min(128, (wallTop - wallBottom) * 16));
             addFaceQuad(
               quads,
               x,
@@ -487,7 +487,7 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
               leftZ,
               rightZ,
               wallBottom,
-              tile.u + (x & 7) * 16,
+              tile.atlasX + (x & 7) * 16,
               textureY + Math.round((wallTop - leftZ) * 16),
               16,
               Math.round((leftZ - wallBottom) * 16),
@@ -514,8 +514,8 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
                 pieceTop,
                 pieceTop,
                 pieceBottom,
-                tile.u + (x & 7) * 16,
-                tile.v + textureOffset,
+                tile.atlasX + (x & 7) * 16,
+                tile.atlasY + textureOffset,
                 16,
                 Math.round((pieceTop - pieceBottom) * 16),
                 Math.round((pieceTop - pieceBottom) * 16),
@@ -546,24 +546,24 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
     }
   // decals: positions in tiles; tops anchor top-left, faces anchor (x, plane y, top z)
   for (const decal of decals) {
-    const cell = atlas.map[decal.name];
+    const cell = atlas.cells[decal.name];
     if (!cell) throw new Error('decal? ' + decal.name);
-    const heightPixels = decal.heightPixels || cell.h,
+    const heightPixels = decal.heightPixels || cell.height,
       heightTiles = heightPixels / 16,
       givenSky = decal.sky ?? null;
     if (decal.face) {
       let offsetX = 0;
-      while (offsetX < cell.w) {
-        const partX = decal.x + (offsetX - (cell.pad || 0)) / 16,
+      while (offsetX < cell.width) {
+        const partX = decal.x + (offsetX - (cell.padding || 0)) / 16,
           tileX = Math.floor(partX + 1e-4),
-          partWidth = Math.min(cell.w - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
+          partWidth = Math.min(cell.width - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
         const tileY = Math.round(decal.y) - 1;
         const quads = chunkOf(tileX, tileY).decals,
           sky =
             givenSky ??
             0.25 + 0.75 * skyAt(clamp(tileX, 0, width - 1), clamp(tileY + 1, 0, height - 1), decal.z - heightTiles / 2);
         const bottomZ = decal.z - heightTiles;
-        const textureX = decal.flip ? cell.u + cell.w - offsetX : cell.u + offsetX,
+        const textureX = decal.flip ? cell.atlasX + cell.width - offsetX : cell.atlasX + offsetX,
           textureWidth = decal.flip ? -partWidth : partWidth;
         addFaceQuad(
           quads,
@@ -574,7 +574,7 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
           decal.z,
           bottomZ,
           textureX,
-          cell.v,
+          cell.atlasY,
           textureWidth,
           heightPixels,
           heightPixels,
@@ -583,21 +583,21 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
           3,
           sky,
           decal.bottomZ ?? -60,
-          cell.sw || 0,
+          cell.swayWidth || 0,
           decal.z,
           bottomZ,
         );
         offsetX += partWidth;
       }
     } else {
-      for (let offsetY = 0; offsetY < cell.h;) {
+      for (let offsetY = 0; offsetY < cell.height;) {
         const partY = decal.y + offsetY / 16,
           tileY = Math.floor(partY + 1e-4),
-          partHeight = Math.min(cell.h - offsetY, Math.round((tileY + 1 - partY) * 16)) || 16;
-        for (let offsetX = 0; offsetX < cell.w;) {
+          partHeight = Math.min(cell.height - offsetY, Math.round((tileY + 1 - partY) * 16)) || 16;
+        for (let offsetX = 0; offsetX < cell.width;) {
           const partX = decal.x + offsetX / 16,
             tileX = Math.floor(partX + 1e-4),
-            partWidth = Math.min(cell.w - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
+            partWidth = Math.min(cell.width - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
           let support = null;
           for (const span of geometry.columnAt(tileX, tileY))
             if (!span.dynamic && Math.abs(geometry.surfaceAt(span, 0.5, 0.5) - decal.z) < 0.3) support = span;
@@ -619,8 +619,8 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
               partX + partWidth / 16,
               partY + partHeight / 16,
               heights,
-              cell.u + offsetX,
-              cell.v + offsetY,
+              cell.atlasX + offsetX,
+              cell.atlasY + offsetY,
               partWidth,
               partHeight,
               tileX,

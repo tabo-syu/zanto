@@ -1,6 +1,6 @@
 // Pictures of the finds, 16 x 16, drawn by hand. One letter per colour, '.' is nothing.
 
-const PAL: Record<string, string> = {
+export const ICON_COLORS: Record<string, string> = {
   k: '#160e24',
   w: '#fff6da',
   W: '#ffffff',
@@ -26,7 +26,7 @@ const PAL: Record<string, string> = {
   e: '#e08a76',
   E: '#9c4c4a',
 };
-export const ICON: Record<string, string> = {
+export const ICONS: Record<string, string> = {
   ember: `
 ................
 .......y........
@@ -133,27 +133,26 @@ nNSssssccSSSSzNm
 
 const cache: Record<string, HTMLCanvasElement> = {};
 // picture as a canvas; o.dim: only a dark shape
-export const iconOf = (n: string, dim?: number) => {
-  const key = n + (dim ? '-' : '');
+export const drawIcon = (name: string, isDark?: number) => {
+  const key = name + (isDark ? '-' : '');
   if (cache[key]) return cache[key];
-  const r = ICON[n].trim().split('\n'),
-    k = document.createElement('canvas');
-  k.width = k.height = 18;
-  const x = k.getContext('2d')!,
-    on = (i: number, j: number) => {
-      const q = (r[j] || '')[i];
-      return q && q !== '.' && q !== ' ';
+  const rows = ICONS[name].trim().split('\n'),
+    canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 18;
+  const context = canvas.getContext('2d')!,
+    isFilled = (i: number, j: number) => {
+      const letter = (rows[j] || '')[i];
+      return letter && letter !== '.' && letter !== ' ';
     };
   for (let j = -1; j < 17; j++)
     for (let i = -1; i < 17; i++) {
-      if (on(i, j)) {
-        x.fillStyle = dim ? '#3a3056' : PAL[r[j][i]];
-        x.fillRect(i + 1, j + 1, 1, 1);
-      } else if (!dim && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) {
-        x.fillStyle = '#120a1e';
-        x.fillRect(i + 1, j + 1, 1, 1);
+      if (isFilled(i, j)) {
+        context.fillStyle = isDark ? '#3a3056' : ICON_COLORS[rows[j][i]];
+        context.fillRect(i + 1, j + 1, 1, 1);
+      } else if (!isDark && (isFilled(i - 1, j) || isFilled(i + 1, j) || isFilled(i, j - 1) || isFilled(i, j + 1))) {
+        context.fillStyle = '#120a1e';
+        context.fillRect(i + 1, j + 1, 1, 1);
       }
     }
-  return (cache[key] = k);
+  return (cache[key] = canvas);
 };
-export { PAL as IPAL };

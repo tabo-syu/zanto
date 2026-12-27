@@ -1,11 +1,11 @@
 // 仕掛けと、落ちている物の絵
 import { clamp01, smoothstep, easeOut, lerp } from '../../math/numbers';
 import { hash } from '../../math/random';
-import { half } from '../art/pixels';
-import { OUTC } from '../art/characters';
+import { halfGlow } from '../art/pixels';
+import { OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { PLACES } from '../../stage/places';
-import { ICON, IPAL } from '../art/icons';
+import { ICONS, ICON_COLORS } from '../art/icons';
 import { view, lookOf } from './view_state';
 import { skyAt, rgb, drawDot, drawSprite, drawGlow } from './brushes';
 import { addLight, AMBER, CYAN, MAGENTA } from './lights';
@@ -43,28 +43,28 @@ import type { Vec3 } from '../../math/vector';
 // a find lies there as what it is, a little above the ground
 const itemDots: Record<string, Vec3[]> = {};
 const drawLyingItem = (kind: string, x: number, y: number, z: number, bob: number) => {
-  const dots = (itemDots[kind] ??= (ICON[kind] || '')
+  const dots = (itemDots[kind] ??= (ICONS[kind] || '')
       .trim()
       .split('\n')
       .flatMap((row, j) =>
         [...row].flatMap((letter, i): Vec3[] =>
-          IPAL[letter] ? [[i - 8, j - 16, half(parseInt(IPAL[letter].slice(1), 16))]] : [],
+          ICON_COLORS[letter] ? [[i - 8, j - 16, halfGlow(parseInt(ICON_COLORS[letter].slice(1), 16))]] : [],
         ),
       )),
     cell = dots.length ? view.puppetSheet.cell(20, 21, 10, 18) : null;
   if (!cell) return false;
-  for (const [i, j, color] of dots) view.puppetSheet.p.set(i, j, color);
-  view.puppetSheet.outline(OUTC);
+  for (const [i, j, color] of dots) view.puppetSheet.image.set(i, j, color);
+  view.puppetSheet.outline(OUTLINE);
   view.puppetSprites.push({
     x,
     y,
     z: z + 0.26 + bob,
-    atlasX: cell.u,
-    atlasY: cell.v,
-    width: cell.w,
-    height: cell.h,
-    offsetX: cell.ox,
-    offsetY: cell.oy,
+    atlasX: cell.atlasX,
+    atlasY: cell.atlasY,
+    width: cell.width,
+    height: cell.height,
+    offsetX: cell.offsetX,
+    offsetY: cell.offsetY,
     sky: Math.max(120, skyAt(x, y, z)),
     flags: 0,
   });
@@ -713,7 +713,7 @@ const DRAW: { [Kind in ObjectKind]?: (object: ObjectOfKind<Kind>, cells: CellMap
   greatlamp: drawGreatLamp,
 };
 export const drawObjects = (player: Player) => {
-  const cells = view.atlas.map;
+  const cells = view.atlas.cells;
   for (const object of game.objects)
     (DRAW[object.type] as ((object: StageObject, cells: CellMap, player: Player) => void) | undefined)?.(
       object,

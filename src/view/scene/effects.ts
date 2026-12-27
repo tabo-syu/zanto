@@ -476,7 +476,7 @@ const drawPot = (pot: Pot, x: number, y: number, z: number) => {
         i ? 0xec8a32 : 0xffc35e,
         { gravity: -0.05, glow: 1, floor: 0 },
       );
-  } else drawSprite(view.atlas.map.jar, x, y, z - 0.3, { sky: 255, flags: 16 | (Math.floor(pot.age * 14) & 1) });
+  } else drawSprite(view.atlas.cells.jar, x, y, z - 0.3, { sky: 255, flags: 16 | (Math.floor(pot.age * 14) & 1) });
   drawGlow(x, y, z + 0.2, 9, pot.mine ? 0xffa94a : 0xff4a7e, 160);
   addLight(x, y, z, 2.6, pot.mine ? AMBER : MAGENTA, 0.6);
   if (game.frame % 2 === 0)

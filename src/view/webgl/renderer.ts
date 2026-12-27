@@ -2,9 +2,9 @@
 import { SHADERS } from './shaders';
 import { clamp } from '../../math/numbers';
 import { Quads, addTopQuad, addFaceQuad } from './mesh';
-import { MATS } from '../art/tiles';
-import type { CPix } from '../art/characters';
-import type { Pix } from '../art/pixels';
+import { MATERIALS } from '../art/tiles';
+import type { PuppetImage } from '../art/characters';
+import type { PixelImage } from '../art/pixels';
 import type { MeshData } from './mesh';
 import type { Light } from '../../stage/types';
 import type { Vec2, Vec3, Vec4, Point3 } from '../../math/vector';
@@ -418,15 +418,15 @@ export class Gfx {
       ...this.blurs.flatMap((blur) => [blur.firstTarget, blur.secondTarget]),
     ];
   }
-  setAtlas(picture: Pix) {
+  setAtlas(picture: PixelImage) {
     const gl = this.gl;
     this.atlasTexture = this.createTexture(
-      picture.w,
-      picture.h,
+      picture.width,
+      picture.height,
       gl.RGBA8,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
-      new Uint8Array(picture.d.buffer),
+      new Uint8Array(picture.pixels.buffer),
       gl.NEAREST,
     );
   }
@@ -556,7 +556,7 @@ export class Gfx {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.levelWidth, this.levelHeight, gl.RGBA, gl.UNSIGNED_BYTE, clip);
       }
   }
-  uploadPuppets(picture: CPix, rows: number) {
+  uploadPuppets(picture: PuppetImage, rows: number) {
     const gl = this.gl;
     if (rows <= 0) return;
     gl.bindTexture(gl.TEXTURE_2D, this.puppetTexture);
@@ -565,11 +565,11 @@ export class Gfx {
       0,
       0,
       0,
-      picture.w,
-      Math.min(picture.h, rows),
+      picture.width,
+      Math.min(picture.height, rows),
       gl.RGBA,
       gl.UNSIGNED_BYTE,
-      new Uint8Array(picture.d.buffer, 0, picture.w * Math.min(picture.h, rows) * 4),
+      new Uint8Array(picture.pixels.buffer, 0, picture.width * Math.min(picture.height, rows) * 4),
     );
   }
   // ---- per frame instance writers
@@ -835,8 +835,8 @@ export class Gfx {
     gl.useProgram(program.program);
     this.setUniforms(program, sceneUniforms);
     {
-      const grass = MATS.grass;
-      gl.uniform4f(program.uniforms.uGrassArea, grass.u, grass.v, grass.u + 128, grass.v + 128);
+      const grass = MATERIALS.grass;
+      gl.uniform4f(program.uniforms.uGrassArea, grass.atlasX, grass.atlasY, grass.atlasX + 128, grass.atlasY + 128);
     }
     this.bindTextures(program, [
       ['uAtlas', this.atlasTexture],
@@ -847,8 +847,8 @@ export class Gfx {
       program.uniforms.uNaturalAreas,
       (this.naturalTiles ??= new Float32Array(
         ['grass', 'rock', 'sand', 'cliff'].flatMap((name) => {
-          const tile = MATS[name];
-          return [tile.u, tile.v, tile.u + 128, tile.v + 128];
+          const tile = MATERIALS[name];
+          return [tile.atlasX, tile.atlasY, tile.atlasX + 128, tile.atlasY + 128];
         }),
       )),
     );
@@ -1047,8 +1047,8 @@ export class Gfx {
     sky = 1,
     baseZ: number | null = null,
   ) {
-    const topCell = topTile && MATS[topTile],
-      faceCell = MATS[faceTile],
+    const topCell = topTile && MATERIALS[topTile],
+      faceCell = MATERIALS[faceTile],
       quads = this.movingQuads;
     if (topCell)
       for (let y = Math.floor(minY); y < maxY; y++)
@@ -1069,8 +1069,8 @@ export class Gfx {
             right,
             front,
             [topZ, topZ, topZ, topZ],
-            topCell.u + (x & 7) * 16,
-            topCell.v + (y & 7) * 16,
+            topCell.atlasX + (x & 7) * 16,
+            topCell.atlasY + (y & 7) * 16,
             (right - left) * 16,
             (front - back) * 16,
             x,
@@ -1098,8 +1098,8 @@ export class Gfx {
             pieceTop,
             pieceTop,
             pieceBottom,
-            faceCell.u + (x & 7) * 16,
-            faceCell.v + ((((topZ - pieceTop) * 16) | 0) % 2),
+            faceCell.atlasX + (x & 7) * 16,
+            faceCell.atlasY + ((((topZ - pieceTop) * 16) | 0) % 2),
             (right - left) * 16,
             heightPixels,
             heightPixels,
@@ -1125,7 +1125,7 @@ export class Gfx {
     height: number,
     options: { face?: number; sky?: number } = {},
   ) {
-    const cell = this.atlas.map[name],
+    const cell = this.atlas.cells[name],
       quads = this.movingQuads;
     if (options.face)
       addFaceQuad(
@@ -1136,11 +1136,11 @@ export class Gfx {
         z,
         z,
         z - height,
-        cell.u,
-        cell.v,
-        cell.w,
-        cell.h,
-        cell.h,
+        cell.atlasX,
+        cell.atlasY,
+        cell.width,
+        cell.height,
+        cell.height,
         Math.floor(x + width / 2),
         Math.max(0, Math.ceil(y) - 1),
         3,
@@ -1158,10 +1158,10 @@ export class Gfx {
         x + width,
         y + height,
         [z, z, z, z],
-        cell.u,
-        cell.v,
-        cell.w,
-        cell.h,
+        cell.atlasX,
+        cell.atlasY,
+        cell.width,
+        cell.height,
         Math.floor(x + width / 2),
         Math.floor(y + height / 2),
         2,
