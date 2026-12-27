@@ -1,7 +1,7 @@
 // 主人公を、決めた場所まで実際の入力で歩かせる。道を調べる時は、敵と同じ通り道の情報（G.geo.nav）を使う
 import { G } from '../../src/rules';
-import { NORTH } from '../../src/testing';
-import type { Input, NavNode } from '../../src/types';
+import { NORTH } from '../../src/rules/testing';
+import type { Input, NavNode } from '../../src/rules/types';
 import { tick } from './session';
 
 export const position = () => {

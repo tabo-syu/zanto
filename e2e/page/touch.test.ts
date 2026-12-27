@@ -1,7 +1,7 @@
 // タッチの画面のテスト。縦に持った時と横に持った時で、同じ手順を動かす
 import type { CDPSession } from 'playwright-core';
 import { describe } from 'vitest';
-import { NORTH } from '../../src/testing';
+import { NORTH } from '../../src/rules/testing';
 import { type GamePage, test } from './game_page';
 import { ScreenRecorder } from './recorder';
 

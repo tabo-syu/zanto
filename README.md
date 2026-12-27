@@ -60,20 +60,13 @@ npm run format  # 書式を整える
 
 | 場所 | 内容 |
 |---|---|
-| `src/types.ts` | ルールの状態、敵、仕掛けなど、いくつものファイルで使う型 |
-| `src/main.ts` | 起動、毎フレームの進行、保存 |
-| `src/level.ts` `src/level_content.ts` | 地形、敵と物の配置 |
-| `src/places.ts` | ルール・描画・場面が使う、ステージの中の決まった場所 |
-| `src/sim.ts` `src/objs.ts` | 主人公の動き、仕掛け |
-| `src/foes.ts` `src/boss.ts` | 敵、ボス |
-| `src/ending.ts` | 結末の進み方 |
-| `src/memory.ts` `src/folk.ts` | 町の記憶の場面 |
-| `src/gfx.ts` `src/shaders.ts` `src/mesh.ts` `src/view.ts` | 描画 |
-| `src/art_tiles.ts` `src/art_props.ts` `src/art_chars.ts` | ドット絵（コードで描く） |
-| `src/audio.ts` | 音（コードで鳴らす） |
-| `src/ui.ts` `src/input.ts` | 画面の表示、入力 |
+| `src/app/` | 起動、毎フレームの進行、保存、全画面 |
+| `src/view/` | 描画（`scene/`、`webgl/`）、ドット絵（`art/`）、画面の表示（`ui/`）、音（`audio/`）、入力 |
+| `src/rules/` | 主人公、敵、ボス、仕掛け、結末 |
+| `src/stage/` | 地形、敵と物の配置、ステージの中の決まった場所 |
+| `src/math/` | 数、角度、乱数、位置の計算 |
 | `dist/zanto.js` | `src/` をまとめたもの（自動で作る） |
-| `src/**/*.test.ts` `src/testing.ts` | 単体テスト。確かめるファイルの隣に置く |
+| `src/**/*.test.ts` `src/rules/testing.ts` | 単体テスト。確かめるファイルの隣に置く |
 | `e2e/` | 通しで動かすテストと、その基準 |
 | `tools/` | ビルド、開発用サーバー、oxlintの検査 |
 | `docs/DESIGN.md` | 設計メモ（英語） |

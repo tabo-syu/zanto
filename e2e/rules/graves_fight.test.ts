@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { G } from '../../src/rules';
-import { NORTH, SOUTH } from '../../src/testing';
+import { NORTH, SOUTH } from '../../src/rules/testing';
 import { startJourney, travel } from './journey';
 import { expectSameHistory, tick } from './session';
 import { climb, fight, interact, wait, walk, walkTo } from './walker';

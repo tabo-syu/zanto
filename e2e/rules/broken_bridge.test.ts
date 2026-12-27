@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { G } from '../../src/rules';
-import { EAST, NORTH, play, SOUTH, startGame, tick, WEST } from '../../src/testing';
+import { EAST, NORTH, play, SOUTH, startGame, tick, WEST } from '../../src/rules/testing';
 
 const range = (from: number, to: number, step: number) =>
   Array.from({ length: Math.ceil((to - from) / step) }, (_, count) => from + step * count);

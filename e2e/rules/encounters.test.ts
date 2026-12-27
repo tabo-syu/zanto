@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { G, isBoss, makeFoe, makeLevel, RNG } from '../../src/rules';
-import { startGame, WEST } from '../../src/testing';
-import type { FoeType, Growth, ItemKind, Vec3 } from '../../src/types';
+import { startGame, WEST } from '../../src/rules/testing';
+import type { FoeType, Growth, ItemKind, Vec3 } from '../../src/rules/types';
 import { Fighter } from './fighter';
 import { expectSameHistory, tick } from './session';
 

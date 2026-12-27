@@ -1,6 +1,6 @@
 // 敵と戦いながら、広場の灯籠から塔の昇降機が動くまでを遊ぶ。倒れたら、灯籠からやり直す
 import { G, makeLevel, RNG } from '../../src/rules';
-import { EAST, NORTH, SOUTH, WEST } from '../../src/testing';
+import { EAST, NORTH, SOUTH, WEST } from '../../src/rules/testing';
 import { Fighter } from './fighter';
 import { play, tick } from './session';
 import {

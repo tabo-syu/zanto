@@ -40,12 +40,12 @@
     {
       // 1 つの関数に役割を詰め込みすぎないための上限。絵・音・地形は、部品を順に並べるだけの長い関数なので外す
       "files": ["src/**/*.ts"],
-      "excludeFiles": ["src/art_*.ts", "src/audio.ts", "src/folk.ts", "src/level*.ts", "src/mesh.ts"],
+      "excludeFiles": ["src/view/art/**", "src/view/audio/**", "src/view/webgl/mesh.ts", "src/stage/level*.ts"],
       "rules": { "complexity": ["error", 50] }
     },
     {
       // 描画と画面の表示は、ルールの状態 G を読むだけ。描くための値は、view.ts の own() か V / UI に置く
-      "files": ["src/view.ts", "src/memory.ts", "src/ui.ts"],
+      "files": ["src/view/scene/**", "src/view/ui/**"],
       "rules": { "zanto/readonly-state": "error" }
     }
   ]

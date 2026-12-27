@@ -106,7 +106,7 @@ var Z = (() => {
     voro: () => voro
   });
 
-  // src/core.ts
+  // src/math/core.ts
   var TAU = Math.PI * 2;
   var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   var lerp = (a, b, t) => a + (b - a) * t;
@@ -350,7 +350,7 @@ var Z = (() => {
     }
   };
 
-  // src/geom.ts
+  // src/stage/geometry.ts
   var INF = 1e6;
   var Geo = class {
     W;
@@ -817,7 +817,7 @@ var Z = (() => {
     }
   };
 
-  // src/art_tiles.ts
+  // src/view/art/tiles.ts
   var S = 128;
   var Atlas = class {
     pix;
@@ -1424,7 +1424,7 @@ var Z = (() => {
     return MATS;
   };
 
-  // src/art_props.ts
+  // src/view/art/props.ts
   var St = [2762046, 4867428, 7038598, 9209764, 11972806];
   var Wd = [2496554, 4862526, 7163474, 9465448, 12228740];
   var Bn = [3813968, 7300482, 10984366, 14274002, 16183014];
@@ -3818,7 +3818,7 @@ WWWnWWWWWOOWWBBW
     }
   };
 
-  // src/art_chars.ts
+  // src/view/art/characters.ts
   var { St: St2, Wd: Wd2, Am: Am2, Cy: Cy2, Mg: Mg2, Mt: Mt2 } = RAMPS;
   var OUT = col(1183008);
   var g3 = (a) => a.map(glow);
@@ -4739,7 +4739,7 @@ WWWnWWWWWOOWWBBW
     }
   };
 
-  // src/level_content.ts
+  // src/stage/level_content.ts
   var PI = Math.PI;
   var S2 = PI / 2;
   var N = -PI / 2;
@@ -5789,7 +5789,7 @@ WWWnWWWWWOOWWBBW
     L2.smoke = [44.6, 60.6, 5.3];
   };
 
-  // src/level.ts
+  // src/stage/level.ts
   var makeLevel = () => {
     const W = 140, H = 112, g = new Geo(W, H);
     const L2 = {
@@ -6256,7 +6256,7 @@ WWWnWWWWWOOWWBBW
     return L2;
   };
 
-  // src/places.ts
+  // src/stage/places.ts
   var ALL = Infinity;
   var inBox = (p, [x0, x1, y0, y1, z0 = -ALL, z1 = ALL], grow = 0) => p.x > x0 - grow && p.x < x1 + grow && p.y > y0 - grow && p.y < y1 + grow && p.z > z0 && p.z < z1;
   var PLACES = {
@@ -6480,7 +6480,7 @@ WWWnWWWWWOOWWBBW
     // 最後の絵に写す範囲
   };
 
-  // src/sim.ts
+  // src/rules/game.ts
   var DT = 1 / 60;
   var GRAV = 30;
   var STEP2 = 0.42;
@@ -8462,7 +8462,7 @@ WWWnWWWWWOOWWBBW
     stepFx(dt);
   };
 
-  // src/foes.ts
+  // src/rules/foes.ts
   var T = {
     soldier: { hp: 62, r: 0.33, h: 1.55, spd: 3.5, see: 7.6, poise: 1, mass: 1, gain: 42 },
     shield: { hp: 84, r: 0.42, h: 1.6, spd: 2.7, see: 7.2, poise: 2, mass: 1.5, gain: 70 },
@@ -10008,7 +10008,7 @@ WWWnWWWWWOOWWBBW
   };
   var isBoss = (f) => f.type === "boss";
 
-  // src/objs.ts
+  // src/rules/objects/objects.ts
   var ITEM = {
     // the lantern raises numbers (body, breath, blade). What lies in the stage lets you do one new thing, and each has its price
     ember: ["帰りの火種", "広場の灯籠へ 帰る\n火の粉は 減らない　三度まで"],
@@ -11959,7 +11959,7 @@ WWWnWWWWWOOWWBBW
     }
   };
 
-  // src/boss.ts
+  // src/rules/boss.ts
   var AR = PLACES.arena;
   var CX = PLACES.greatLamp.x;
   var CY = PLACES.greatLamp.y;
@@ -13024,7 +13024,7 @@ WWWnWWWWWOOWWBBW
     R.draw();
   };
 
-  // src/shaders.ts
+  // src/view/webgl/shaders.ts
   var COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 #define DMIN -700.
@@ -13233,7 +13233,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
   float v=length((n-.5)*vec2(1.05,1.))*1.35; c*=max(0.,1.-uVig*smoothstep(.45-.35*uDead,1.05-.25*uDead,v));
   l=dot(c,vec3(.3,.55,.15)); float q=1.-c.b/max(c.r,.01), amber=uDead*max(smoothstep(.5,.6,c.g/max(c.r,.01))*smoothstep(.36,.5,q)*smoothstep(.2,.35,c.r),smoothstep(.74,.86,c.r)*smoothstep(.06,.16,q)); c=mix(c,vec3(l)*vec3(.9,.88,1.05)*(1.-.30*uDead),uDesat*(1.-amber)); /* when the lamplighter falls only fire keeps its colour */ c=pow(max(c,0.),vec3(1./uLum)); c=mix(c,uFlash,uFlashK); c=mix(c,vec3(1.),uWhite); c=mix(c,uFadeC,uFade); o=vec4(c,1.); }`;
 
-  // src/mesh.ts
+  // src/view/webgl/mesh.ts
   var CH = 12;
   var Quads = class {
     // growing vertex store, 28 bytes per vertex
@@ -13631,7 +13631,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
     return { verts: out2, idx, list, shadow: sh, slist, nv };
   };
 
-  // src/gfx.ts
+  // src/view/webgl/renderer.ts
   var MAXSPR = 2400;
   var MAXFX = 2600;
   var Gfx = class {
@@ -14440,7 +14440,7 @@ void main(){ vec2 n=gl_FragCoord.xy/uOut; vec2 g=n*uView; vec3 c=smp(g); if(uAb>
     }
   };
 
-  // src/icons.ts
+  // src/view/art/icons.ts
   var PAL = {
     k: "#160e24",
     w: "#fff6da",
@@ -14594,7 +14594,7 @@ nNSssssccSSSSzNm
     return cache[key] = k;
   };
 
-  // src/view.ts
+  // src/view/scene/view.ts
   var V = {
     t: 0,
     cam: { x: 0, y: 0, ox: 0, oy: 0, zoom: 1, to: 0 },
@@ -17207,7 +17207,7 @@ nNSssssccSSSSzNm
     for (const f of G.shots) s(f);
   };
 
-  // src/folk.ts
+  // src/view/art/folk.ts
   var G5 = (a) => a.map((h) => glow(h));
   var C5 = (a) => a.map((h) => col(h));
   var EMBER = {
@@ -17622,7 +17622,7 @@ nNSssssccSSSSzNm
   var FOLK = { KIND: KIND2, POSE, EMBER, REAL };
   var isFolk = (k) => k in KIND2;
 
-  // src/memory.ts
+  // src/view/scene/memories.ts
   var PI2 = Math.PI;
   var TOLD = [
     {
@@ -18788,7 +18788,7 @@ nNSssssccSSSSzNm
     };
   };
 
-  // src/ending.ts
+  // src/rules/ending.ts
   var GL = PLACES.greatLamp;
   G.ending = () => {
     G.flags.won = 1;
@@ -18856,7 +18856,7 @@ nNSssssccSSSSzNm
     for (const o of G.objs) if (o.t === "wheel" || o.t === "gear") o.a = (o.a || 0) + o.w * dt;
   };
 
-  // src/input.ts
+  // src/view/input.ts
   var In = {
     dev: "key",
     touch: false,
@@ -19181,7 +19181,7 @@ nNSssssccSSSSzNm
     return p;
   };
 
-  // src/ui.ts
+  // src/view/ui/ui.ts
   var UI = {
     mode: "boot",
     sel: 0,
@@ -20651,7 +20651,7 @@ nNSssssccSSSSzNm
     else if (m === "controls") controls();
   };
 
-  // src/audio.ts
+  // src/view/audio/audio.ts
   var TAU2 = Math.PI * 2;
   var mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
   var rs = 523124044;
@@ -25692,7 +25692,7 @@ nNSssssccSSSSzNm
     _names: () => build(new OfflineAudioContext(2, 128, 48e3)).names
   };
 
-  // src/main.ts
+  // src/app/main.ts
   var $ = (i) => document.getElementById(i);
   var KEY2 = "zanto.save.v1";
   var OPT = "zanto.opt.v1";

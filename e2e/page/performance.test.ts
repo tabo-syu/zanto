@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, inject, test } from 'vitest';
-import type { Vec3 } from '../../src/types';
+import type { Vec3 } from '../../src/rules/types';
 import { GAME_SCRIPT } from '../../tools/build/bundle';
 import { launchBrowser } from './game_page';
 

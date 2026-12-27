@@ -2,8 +2,8 @@
 // 記録は、テストのファイルごとに 1 つ。最後に expectSameHistory で、基準（e2e/base/rules/）と比べる
 import { expect } from 'vitest';
 import { DT, G } from '../../src/rules';
-import { tick as stepRules } from '../../src/testing';
-import type { Input } from '../../src/types';
+import { tick as stepRules } from '../../src/rules/testing';
+import type { Input } from '../../src/rules/types';
 import { readTextBaseline } from '../baseline';
 import { hashText, HASH_START, listenOutlets, rounded, stateSummary, stateText, toHex } from '../digest';
 

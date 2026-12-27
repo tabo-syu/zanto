@@ -15,5 +15,5 @@
     "tsBuildInfoFile": "node_modules/.cache/tsc/game.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/testing.ts"]
+  "exclude": ["src/**/*.test.ts", "src/rules/testing.ts"]
 }
