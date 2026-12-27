@@ -1,6 +1,6 @@
 // 起動と、毎フレームの進行。ルール、描画、画面の表示、音、入力をつなぐ
 import { game } from '../rules/game_state';
-import { DT, stepGame, setUpGame } from '../rules/game';
+import { TICK_SECONDS, stepGame, setUpGame } from '../rules/game';
 import { drawEnding, discardPicture, isCapturingPicture } from '../view/scene/ending_picture';
 import { view, rememberPositions } from '../view/scene/view_state';
 import { showLevel, setUpViewInSteps, setUpView } from '../view/scene/setup';
@@ -17,7 +17,7 @@ import { openFoundItem } from '../view/ui/belongings';
 import { openRest } from '../view/ui/menus';
 import { In } from '../view/input';
 import { clamp01 } from '../math/numbers';
-import { memOf } from '../stage/memories';
+import { memoryOf } from '../stage/memories';
 import { makeLevel } from '../stage/level';
 import { Audio } from '../view/audio/audio';
 import { playSoundAt, updateMusic } from '../view/audio/game_sound';
@@ -166,10 +166,10 @@ const play = (skip: boolean, dt: number) => {
     skip = drawEnding();
   } else {
     acc = Math.min(acc + dt, 0.09);
-    while (acc >= DT) {
+    while (acc >= TICK_SECONDS) {
       rememberPositions();
-      stepGame({ ...(UI.mode === 'play' ? In.sample() : I0), view: view.view }, DT);
-      acc -= DT;
+      stepGame({ ...(UI.mode === 'play' ? In.sample() : I0), view: view.view }, TICK_SECONDS);
+      acc -= TICK_SECONDS;
     }
   }
   if (warped) {
@@ -278,7 +278,7 @@ const frame = (now: number) => {
   if (UI.mode !== 'title' && !isCapturingPicture()) view.override = null;
   if (!skip)
     try {
-      drawFrame(dt, UI.mode === 'play' ? acc / DT : 1);
+      drawFrame(dt, UI.mode === 'play' ? acc / TICK_SECONDS : 1);
     } catch (err) {
       if (!failed) {
         failed = true;
@@ -451,7 +451,7 @@ const connect = () => {
   game.openRest = openRest;
   game.addParticle = addParticle;
   game.stepParticles = stepParticles;
-  game.memoryOf = memOf;
+  game.memoryOf = memoryOf;
   game.show = (what, o) => {
     if (what === 'warp') warped = 1;
     else showNotice(what, o);

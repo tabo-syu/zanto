@@ -17,7 +17,7 @@ test('少し強くなった主人公が、灯籠の墓地の敵と戦いなが�
     {
       name: '灯籠の墓地を抜ける',
       isDone: () => !!game.flags.house,
-      go: () => {
+      play: () => {
         player.place(46.5, 97.6, -12, SOUTH);
         wait(5);
         walk(SOUTH, 20);

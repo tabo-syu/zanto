@@ -36,15 +36,16 @@ const leapTargets = (node: NavNode) => {
   const { geometry: geo } = game;
   const targets: number[] = [];
   if (node.neighbours.every((neighbour) => neighbour >= 0)) return targets;
-  for (let dy = -5; dy <= 5; dy++)
-    for (let dx = -5; dx <= 5; dx++) {
-      const x = node.x + dx;
-      const y = node.y + dy;
-      if ((!dx && !dy) || x < 0 || y < 0 || x >= geo.width || y >= geo.height) continue;
-      if (Math.hypot(Math.max(0, Math.abs(dx) - 1), Math.max(0, Math.abs(dy) - 1)) > DODGE_GAP) continue;
-      const fromX = node.x + 0.5 + Math.sign(dx) * 0.42;
-      const fromY = node.y + 0.5 + Math.sign(dy) * 0.42;
-      if (isWalled(fromX, fromY, x + 0.5 - Math.sign(dx) * 0.3, y + 0.5 - Math.sign(dy) * 0.3, node.z)) continue;
+  for (let deltaY = -5; deltaY <= 5; deltaY++)
+    for (let deltaX = -5; deltaX <= 5; deltaX++) {
+      const x = node.x + deltaX;
+      const y = node.y + deltaY;
+      if ((!deltaX && !deltaY) || x < 0 || y < 0 || x >= geo.width || y >= geo.height) continue;
+      if (Math.hypot(Math.max(0, Math.abs(deltaX) - 1), Math.max(0, Math.abs(deltaY) - 1)) > DODGE_GAP) continue;
+      const fromX = node.x + 0.5 + Math.sign(deltaX) * 0.42;
+      const fromY = node.y + 0.5 + Math.sign(deltaY) * 0.42;
+      if (isWalled(fromX, fromY, x + 0.5 - Math.sign(deltaX) * 0.3, y + 0.5 - Math.sign(deltaY) * 0.3, node.z))
+        continue;
       const ground = geo.ground(x + 0.5, y + 0.5, node.z, 0.42);
       const height = node.z - ground;
       if (height < -0.45 || height >= DEADLY_HEIGHT) continue;

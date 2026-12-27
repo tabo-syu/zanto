@@ -1,7 +1,7 @@
 // キーとゲームパッドで、メニューの項目を選ぶ
 import { game } from '../../rules/game_state';
 import { In } from '../input';
-import { MEMS } from '../../stage/memories';
+import { MEMORIES } from '../../stage/memories';
 import { GRID } from './belongings';
 import { UI } from './ui_state';
 import { act } from './menu';
@@ -37,7 +37,7 @@ const navBag = (p: Presses, items: MenuItem[]) => {
 };
 
 const navMem = (p: Presses) => {
-  const n = MEMS.length;
+  const n = MEMORIES.length;
   if (p.left || p.up) {
     UI.sel = (UI.sel + n - 1) % n;
     UI.mt = 0;

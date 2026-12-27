@@ -1,4 +1,4 @@
-// World geometry: every tile is a column of solid spans [a,b] (b may slope). All collision, sight,
+// World geometry: every tile is a column of solid spans [bottom, top] (top may slope). All collision, sight,
 // cut-away maps, navigation and the render mesh come from this one structure.
 import { clamp } from '../math/numbers';
 import type { Collider, Column, NavNode, Region, RegionCell, Span } from './types';
@@ -22,274 +22,319 @@ export class Geometry {
   declare directions: number[][];
   /** ground が最後に見つけた区間 */
   declare lastSpan: Span | null;
-  constructor(W: number, H: number) {
-    this.width = W;
-    this.height = H;
-    this.columns = Array.from({ length: W * H }, () => []);
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+    this.columns = Array.from({ length: width * height }, () => []);
     this.regions = [];
     this.regionByName = {};
     this.emptyColumn = [];
-    this.roomWalls = new Map(); // idx → [{a,b,f}] : wall material seen from inside a room
+    this.roomWalls = new Map(); // index → wall material seen from inside a room
   }
   columnAt(x: number, y: number) {
     return x < 0 || y < 0 || x >= this.width || y >= this.height ? this.emptyColumn : this.columns[y * this.width + x];
   }
-  each(x0: number, y0: number, x1: number, y1: number, f: (x: number, y: number, c: Column, i: number) => void) {
-    for (let y = Math.max(0, y0); y <= Math.min(this.height - 1, y1); y++)
-      for (let x = Math.max(0, x0); x <= Math.min(this.width - 1, x1); x++)
-        f(x, y, this.columns[y * this.width + x], y * this.width + x);
+  each(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    visit: (x: number, y: number, column: Column, i: number) => void,
+  ) {
+    for (let y = Math.max(0, minY); y <= Math.min(this.height - 1, maxY); y++)
+      for (let x = Math.max(0, minX); x <= Math.min(this.width - 1, maxX); x++)
+        visit(x, y, this.columns[y * this.width + x], y * this.width + x);
   }
 
   // ---- constructive ops
-  subtract(c: Span[], a: number, b: number, fm?: string, ff?: string) {
-    // remove volume [a,b] from a column
-    for (let i = c.length - 1; i >= 0; i--) {
-      const s = c[i],
-        hi = s.top + Math.max(0, s.slopeX) + Math.max(0, s.slopeY);
-      if (s.bottom >= b - 1e-6 || hi <= a + 1e-6) continue;
-      c.splice(i, 1);
-      if (s.bottom < a - 1e-6)
-        c.push({
-          bottom: s.bottom,
-          top: a,
+  subtract(column: Span[], bottom: number, top: number, floorTile?: string, wallTile?: string) {
+    // remove the volume from bottom to top from a column
+    for (let i = column.length - 1; i >= 0; i--) {
+      const span = column[i],
+        spanTop = span.top + Math.max(0, span.slopeX) + Math.max(0, span.slopeY);
+      if (span.bottom >= top - 1e-6 || spanTop <= bottom + 1e-6) continue;
+      column.splice(i, 1);
+      if (span.bottom < bottom - 1e-6)
+        column.push({
+          bottom: span.bottom,
+          top: bottom,
           slopeX: 0,
           slopeY: 0,
-          topTile: fm ?? s.topTile,
-          sideTile: ff ?? s.sideTile,
+          topTile: floorTile ?? span.topTile,
+          sideTile: wallTile ?? span.sideTile,
         });
-      if (hi > b + 1e-6) c.push({ ...s, bottom: b });
+      if (spanTop > top + 1e-6) column.push({ ...span, bottom: top });
     }
   }
-  sort(c: Span[]) {
-    c.sort((p, q) => p.bottom - q.bottom);
+  sort(column: Span[]) {
+    column.sort((first, second) => first.bottom - second.bottom);
   }
-  box(x0: number, y0: number, x1: number, y1: number, a: number, b: number, m: string, f: string) {
-    this.each(x0, y0, x1, y1, (x, y, c) => {
-      this.subtract(c, a, b);
-      c.push({ bottom: a, top: b, slopeX: 0, slopeY: 0, topTile: m, sideTile: f });
-      this.sort(c);
+  box(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    bottom: number,
+    top: number,
+    topTile: string,
+    sideTile: string,
+  ) {
+    this.each(minX, minY, maxX, maxY, (x, y, column) => {
+      this.subtract(column, bottom, top);
+      column.push({ bottom, top, slopeX: 0, slopeY: 0, topTile, sideTile });
+      this.sort(column);
     });
     return this;
   }
-  solid(x0: number, y0: number, x1: number, y1: number, top: number, m: string, f: string, base = -34) {
-    return this.box(x0, y0, x1, y1, base, top, m, f);
+  solid(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    top: number,
+    topTile: string,
+    sideTile: string,
+    base = -34,
+  ) {
+    return this.box(minX, minY, maxX, maxY, base, top, topTile, sideTile);
   }
-  clear(x0: number, y0: number, x1: number, y1: number) {
-    this.each(x0, y0, x1, y1, (x, y, c) => {
-      c.length = 0;
+  clear(minX: number, minY: number, maxX: number, maxY: number) {
+    this.each(minX, minY, maxX, maxY, (x, y, column) => {
+      column.length = 0;
     });
     return this;
   }
-  carve(x0: number, y0: number, x1: number, y1: number, a: number, b: number, fm?: string, ff?: string) {
-    this.each(x0, y0, x1, y1, (x, y, c) => {
-      this.subtract(c, a, b, fm, ff);
-      this.sort(c);
+  carve(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    bottom: number,
+    top: number,
+    floorTile?: string,
+    wallTile?: string,
+  ) {
+    this.each(minX, minY, maxX, maxY, (x, y, column) => {
+      this.subtract(column, bottom, top, floorTile, wallTile);
+      this.sort(column);
     });
     return this;
   }
-  paint(x0: number, y0: number, x1: number, y1: number, z: number, m: string, f?: string) {
-    this.each(x0, y0, x1, y1, (x, y, c) => {
-      for (const s of c)
-        if (Math.abs(s.top - z) < 0.51) {
-          if (m) s.topTile = m;
-          if (f) s.sideTile = f;
+  paint(minX: number, minY: number, maxX: number, maxY: number, z: number, topTile: string, sideTile?: string) {
+    this.each(minX, minY, maxX, maxY, (x, y, column) => {
+      for (const span of column)
+        if (Math.abs(span.top - z) < 0.51) {
+          if (topTile) span.topTile = topTile;
+          if (sideTile) span.sideTile = sideTile;
         }
     });
     return this;
   }
-  // slope rising towards dir from z0 (near edge) to z1 (far edge)
+  // slope rising towards dir from startZ (near edge) to endZ (far edge)
   ramp(
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-    z0: number,
-    z1: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    startZ: number,
+    endZ: number,
     dir: Side,
-    m: string,
-    f: string,
+    topTile: string,
+    sideTile: string,
     base = -34,
-    thick = 0,
+    thickness = 0,
   ) {
-    if (m === 'slab' || m === 'street') m = dir === 'n' || dir === 's' ? 'steps' : 'stepsx';
-    const L = dir === 'e' || dir === 'w' ? x1 - x0 + 1 : y1 - y0 + 1,
-      g = (z1 - z0) / L;
-    this.each(x0, y0, x1, y1, (x, y, c) => {
-      let b = 0,
-        gx = 0,
-        gy = 0;
+    if (topTile === 'slab' || topTile === 'street') topTile = dir === 'n' || dir === 's' ? 'steps' : 'stepsx';
+    const length = dir === 'e' || dir === 'w' ? maxX - minX + 1 : maxY - minY + 1,
+      slope = (endZ - startZ) / length;
+    this.each(minX, minY, maxX, maxY, (x, y, column) => {
+      let top = 0,
+        slopeX = 0,
+        slopeY = 0;
       if (dir === 'e') {
-        b = z0 + (x - x0) * g;
-        gx = g;
+        top = startZ + (x - minX) * slope;
+        slopeX = slope;
       }
       if (dir === 'w') {
-        b = z1 - (x - x0) * g;
-        gx = -g;
+        top = endZ - (x - minX) * slope;
+        slopeX = -slope;
       }
       if (dir === 's') {
-        b = z0 + (y - y0) * g;
-        gy = g;
+        top = startZ + (y - minY) * slope;
+        slopeY = slope;
       }
       if (dir === 'n') {
-        b = z1 - (y - y0) * g;
-        gy = -g;
+        top = endZ - (y - minY) * slope;
+        slopeY = -slope;
       }
-      const lo = Math.min(b, b + gx, b + gy),
-        hi = Math.max(b, b + gx, b + gy);
-      const a = thick ? lo - thick : base;
-      this.subtract(c, a, hi);
-      c.push({ bottom: a, top: b, slopeX: gx, slopeY: gy, topTile: m, sideTile: f });
-      this.sort(c);
+      const lowest = Math.min(top, top + slopeX, top + slopeY),
+        highest = Math.max(top, top + slopeX, top + slopeY);
+      const bottom = thickness ? lowest - thickness : base;
+      this.subtract(column, bottom, highest);
+      column.push({ bottom, top, slopeX, slopeY, topTile, sideTile });
+      this.sort(column);
     });
     return this;
   }
 
   // ---- interiors (cut-away regions)
-  region(name: string, o: Partial<Region> = {}) {
-    const r = { id: this.regions.length + 1, name, cells: new Map(), extra: [], dark: 1, ...o };
-    this.regions.push(r);
-    this.regionByName[name] = r;
-    return r;
+  region(name: string, options: Partial<Region> = {}) {
+    const region = { id: this.regions.length + 1, name, cells: new Map(), extra: [], dark: 1, ...options };
+    this.regions.push(region);
+    this.regionByName[name] = region;
+    return region;
   }
-  room(name: string, x0: number, y0: number, x1: number, y1: number, zf: number, zc: number, fm: string, ff: string) {
-    this.carve(x0, y0, x1, y1, zf, zc, fm);
-    if (ff)
-      this.each(x0, y0, x1, y1, (x, y, c, i) => {
+  room(
+    name: string,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    floor: number,
+    ceiling: number,
+    floorTile: string,
+    wallTile: string,
+  ) {
+    this.carve(minX, minY, maxX, maxY, floor, ceiling, floorTile);
+    if (wallTile)
+      this.each(minX, minY, maxX, maxY, (x, y, column, i) => {
         if (!this.roomWalls.has(i)) this.roomWalls.set(i, []);
-        this.roomWalls.get(i)!.push({ bottom: zf, top: zc, sideTile: ff });
+        this.roomWalls.get(i)!.push({ bottom: floor, top: ceiling, sideTile: wallTile });
       });
-    this.addCells(name, x0, y0, x1, y1, zc, zf);
+    this.addCells(name, minX, minY, maxX, maxY, ceiling, floor);
     return this;
   }
-  addCells(name: string, x0: number, y0: number, x1: number, y1: number, zc: number, zlo = -FAR_AWAY) {
-    const r = this.regionByName[name];
-    this.each(x0, y0, x1, y1, (x, y, c, i) => r.cells.set(i, { ceiling: zc, bottom: zlo, floor: 0 }));
+  addCells(name: string, minX: number, minY: number, maxX: number, maxY: number, ceiling: number, bottom = -FAR_AWAY) {
+    const region = this.regionByName[name];
+    this.each(minX, minY, maxX, maxY, (x, y, column, i) => region.cells.set(i, { ceiling, bottom, floor: 0 }));
     return this;
   }
 
   // ---- queries (all in tile units, continuous)
-  surfaceAt(s: Span, fx: number, fy: number) {
-    return s.top + s.slopeX * fx + s.slopeY * fy;
+  surfaceAt(span: Span, offsetX: number, offsetY: number) {
+    return span.top + span.slopeX * offsetX + span.slopeY * offsetY;
   }
   ground(x: number, y: number, z: number, step = 0.42) {
     // highest surface not above z+step
-    const tx = Math.floor(x),
-      ty = Math.floor(y),
-      c = this.columnAt(tx, ty),
-      fx = x - tx,
-      fy = y - ty;
+    const tileX = Math.floor(x),
+      tileY = Math.floor(y),
+      column = this.columnAt(tileX, tileY),
+      offsetX = x - tileX,
+      offsetY = y - tileY;
     let best = -FAR_AWAY,
-      sp = null;
-    for (const s of c) {
-      if (s.ghost) continue;
-      const t = s.top + s.slopeX * fx + s.slopeY * fy;
-      if (t <= z + step && t > best) {
-        best = t;
-        sp = s;
+      bestSpan = null;
+    for (const span of column) {
+      if (span.ghost) continue;
+      const surface = span.top + span.slopeX * offsetX + span.slopeY * offsetY;
+      if (surface <= z + step && surface > best) {
+        best = surface;
+        bestSpan = span;
       }
     }
-    this.lastSpan = sp;
+    this.lastSpan = bestSpan;
     return best;
   }
   ceiling(x: number, y: number, z: number) {
     // lowest span bottom above z
-    const c = this.columnAt(Math.floor(x), Math.floor(y));
+    const column = this.columnAt(Math.floor(x), Math.floor(y));
     let best = FAR_AWAY;
-    for (const s of c) if (!s.ghost && s.bottom >= z - 0.05 && s.bottom < best) best = s.bottom;
+    for (const span of column) if (!span.ghost && span.bottom >= z - 0.05 && span.bottom < best) best = span.bottom;
     return best;
   }
-  isSolid(x: number, y: number, lo: number, hi: number) {
-    // is there matter in [lo,hi] at this point
-    const tx = Math.floor(x),
-      ty = Math.floor(y),
-      c = this.columnAt(tx, ty),
-      fx = x - tx,
-      fy = y - ty;
-    for (const s of c) if (!s.ghost && s.bottom < hi && s.top + s.slopeX * fx + s.slopeY * fy > lo) return true;
+  isSolid(x: number, y: number, bottom: number, top: number) {
+    // is there matter between bottom and top at this point
+    const tileX = Math.floor(x),
+      tileY = Math.floor(y),
+      column = this.columnAt(tileX, tileY),
+      offsetX = x - tileX,
+      offsetY = y - tileY;
+    for (const span of column)
+      if (!span.ghost && span.bottom < top && span.top + span.slopeX * offsetX + span.slopeY * offsetY > bottom)
+        return true;
     return false;
   }
-  hasLineOfSight(ax: number, ay: number, az: number, bx: number, by: number, bz: number, stepLen = 0.3) {
-    const d = Math.hypot(bx - ax, by - ay, bz - az),
-      n = Math.ceil(d / stepLen);
-    for (let i = 1; i < n; i++) {
-      const t = i / n;
-      const z = az + (bz - az) * t;
-      if (this.isSolid(ax + (bx - ax) * t, ay + (by - ay) * t, z - 0.02, z + 0.02)) return false;
+  hasLineOfSight(fromX: number, fromY: number, fromZ: number, toX: number, toY: number, toZ: number, stepLength = 0.3) {
+    const distance = Math.hypot(toX - fromX, toY - fromY, toZ - fromZ),
+      steps = Math.ceil(distance / stepLength);
+    for (let i = 1; i < steps; i++) {
+      const ratio = i / steps;
+      const z = fromZ + (toZ - fromZ) * ratio;
+      if (this.isSolid(fromX + (toX - fromX) * ratio, fromY + (toY - fromY) * ratio, z - 0.02, z + 0.02)) return false;
     }
     return true;
   }
   // push a vertical cylinder out of walls. returns true if touched
-  collide(e: Collider, step = 0.42) {
+  collide(body: Collider, step = 0.42) {
     let hit = false;
-    const r = e.radius;
+    const radius = body.radius;
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
-      const x0 = Math.floor(e.x - r),
-        x1 = Math.floor(e.x + r),
-        y0 = Math.floor(e.y - r),
-        y1 = Math.floor(e.y + r);
-      let bd = 0,
-        bx = 0,
-        by = 0;
-      for (let ty = y0; ty <= y1; ty++)
-        for (let tx = x0; tx <= x1; tx++) {
-          const nx = clamp(e.x, tx, tx + 1),
-            ny = clamp(e.y, ty, ty + 1);
-          const dx = e.x - nx,
-            dy = e.y - ny,
-            d2 = dx * dx + dy * dy;
-          if (d2 >= r * r) continue;
-          const c = this.columnAt(tx, ty);
-          let block = false;
-          for (const s of c) {
-            if (s.ghost) continue;
-            const t = s.top + s.slopeX * (nx - tx) + s.slopeY * (ny - ty);
-            if (s.bottom < e.z + e.height && t > e.z + step) {
-              block = true;
+      const minX = Math.floor(body.x - radius),
+        maxX = Math.floor(body.x + radius),
+        minY = Math.floor(body.y - radius),
+        maxY = Math.floor(body.y + radius);
+      let deepest = 0,
+        pushX = 0,
+        pushY = 0;
+      for (let tileY = minY; tileY <= maxY; tileY++)
+        for (let tileX = minX; tileX <= maxX; tileX++) {
+          const nearestX = clamp(body.x, tileX, tileX + 1),
+            nearestY = clamp(body.y, tileY, tileY + 1);
+          const deltaX = body.x - nearestX,
+            deltaY = body.y - nearestY,
+            squaredDistance = deltaX * deltaX + deltaY * deltaY;
+          if (squaredDistance >= radius * radius) continue;
+          const column = this.columnAt(tileX, tileY);
+          let blocked = false;
+          for (const span of column) {
+            if (span.ghost) continue;
+            const surface = span.top + span.slopeX * (nearestX - tileX) + span.slopeY * (nearestY - tileY);
+            if (span.bottom < body.z + body.height && surface > body.z + step) {
+              blocked = true;
               break;
             }
           }
-          if (!block) continue;
-          if (d2 > 1e-9) {
-            const d = Math.sqrt(d2),
-              p = r - d;
-            if (p > bd) {
-              bd = p;
-              bx = (dx / d) * p;
-              by = (dy / d) * p;
+          if (!blocked) continue;
+          if (squaredDistance > 1e-9) {
+            const distance = Math.sqrt(squaredDistance),
+              depth = radius - distance;
+            if (depth > deepest) {
+              deepest = depth;
+              pushX = (deltaX / distance) * depth;
+              pushY = (deltaY / distance) * depth;
             }
           } else {
             // centre inside the tile: leave by the nearest open side
-            const o = [
-              [tx - r - e.x, 0],
-              [tx + 1 + r - e.x, 0],
-              [0, ty - r - e.y],
-              [0, ty + 1 + r - e.y],
+            const exits = [
+              [tileX - radius - body.x, 0],
+              [tileX + 1 + radius - body.x, 0],
+              [0, tileY - radius - body.y],
+              [0, tileY + 1 + radius - body.y],
             ];
-            let m = null,
-              ml = 9;
-            for (const v of o) {
-              const l = Math.abs(v[0] + v[1]);
-              const px = e.x + v[0],
-                py = e.y + v[1];
-              if (l < ml && !this.isSolid(px, py, e.z + step, e.z + e.height)) {
-                ml = l;
-                m = v;
+            let nearestExit = null,
+              nearestDistance = 9;
+            for (const exit of exits) {
+              const exitDistance = Math.abs(exit[0] + exit[1]);
+              const exitX = body.x + exit[0],
+                exitY = body.y + exit[1];
+              if (exitDistance < nearestDistance && !this.isSolid(exitX, exitY, body.z + step, body.z + body.height)) {
+                nearestDistance = exitDistance;
+                nearestExit = exit;
               }
             }
-            if (m) {
-              bd = 9;
-              bx = m[0];
-              by = m[1];
+            if (nearestExit) {
+              deepest = 9;
+              pushX = nearestExit[0];
+              pushY = nearestExit[1];
             }
           }
         }
-      if (bd > 0) {
-        e.x += bx;
-        e.y += by;
+      if (deepest > 0) {
+        body.x += pushX;
+        body.y += pushY;
         moved = hit = true;
-        e.pushX = bx;
-        e.pushY = by;
+        body.pushX = pushX;
+        body.pushY = pushY;
       }
       if (!moved) break;
     }
@@ -298,301 +343,340 @@ export class Geometry {
 
   // ---- finishing: sky exposure, region floors
   finish() {
-    const { width: W, height: H } = this;
-    for (const r of this.regions)
-      for (const [i, c] of r.cells) {
-        let g = -FAR_AWAY,
-          b = -FAR_AWAY;
-        for (const s of this.columns[i]) {
-          const t = this.surfaceAt(s, 0.5, 0.5);
-          if (t < c.ceiling - 0.3 && t > g) g = t;
-          if (t < c.ceiling - 0.3 && t > b && (s.bottom < -30 || s.bottom < b + 1.2)) b = t;
+    const { width, height } = this;
+    for (const region of this.regions)
+      for (const [i, cell] of region.cells) {
+        let floor = -FAR_AWAY,
+          groundFloor = -FAR_AWAY;
+        for (const span of this.columns[i]) {
+          const surface = this.surfaceAt(span, 0.5, 0.5);
+          if (surface < cell.ceiling - 0.3 && surface > floor) floor = surface;
+          if (
+            surface < cell.ceiling - 0.3 &&
+            surface > groundFloor &&
+            (span.bottom < -30 || span.bottom < groundFloor + 1.2)
+          )
+            groundFloor = surface;
         }
-        c.floor = g;
-        c.groundFloor = b > -FAR_AWAY ? b : g;
+        cell.floor = floor;
+        cell.groundFloor = groundFloor > -FAR_AWAY ? groundFloor : floor;
       }
     // open sky per column top: height of the highest thing
-    this.highest = new Float32Array(W * H).fill(-FAR_AWAY);
-    for (let i = 0; i < W * H; i++)
-      for (const s of this.columns[i])
-        if (!s.dynamic)
-          this.highest[i] = Math.max(this.highest[i], s.top + Math.max(0, s.slopeX) + Math.max(0, s.slopeY));
+    this.highest = new Float32Array(width * height).fill(-FAR_AWAY);
+    for (let i = 0; i < width * height; i++)
+      for (const span of this.columns[i])
+        if (!span.dynamic)
+          this.highest[i] = Math.max(this.highest[i], span.top + Math.max(0, span.slopeX) + Math.max(0, span.slopeY));
   }
   sky(x: number, y: number, z: number) {
     // 0..1, how much sky a surface point sees
-    let v = 0,
-      w = 0;
+    let visible = 0,
+      total = 0;
     for (let j = -3; j <= 3; j++)
       for (let i = -3; i <= 3; i++) {
-        const X = x + i,
-          Y = y + j;
-        if (X < 0 || Y < 0 || X >= this.width || Y >= this.height) continue;
-        const k = 1 / (1 + i * i + j * j),
-          d = this.highest[Y * this.width + X] - z;
-        w += k;
-        v += d < 0.6 ? k : k * clamp(1 - (d - 0.6) / (3 + Math.hypot(i, j) * 4), 0, 1) * (i || j ? 0.8 : 0);
+        const tileX = x + i,
+          tileY = y + j;
+        if (tileX < 0 || tileY < 0 || tileX >= this.width || tileY >= this.height) continue;
+        const weight = 1 / (1 + i * i + j * j),
+          wallHeight = this.highest[tileY * this.width + tileX] - z;
+        total += weight;
+        visible +=
+          wallHeight < 0.6
+            ? weight
+            : weight * clamp(1 - (wallHeight - 0.6) / (3 + Math.hypot(i, j) * 4), 0, 1) * (i || j ? 0.8 : 0);
       }
-    return w ? clamp((v / w) * 1.12, 0, 1) : 1;
+    return total ? clamp((visible / total) * 1.12, 0, 1) : 1;
   }
   regionAt(x: number, y: number, z: number) {
     const i = Math.floor(y) * this.width + Math.floor(x);
     let best = null,
-      bz = FAR_AWAY;
-    for (const r of this.regions) {
-      const c = r.cells.get(i);
+      lowestCeiling = FAR_AWAY;
+    for (const region of this.regions) {
+      const cell = region.cells.get(i);
       if (
-        c &&
-        z < c.ceiling + 0.3 &&
-        z > (r.deep ? c.bottom : Math.max(c.bottom, c.floor - 6)) - 1.2 &&
-        c.ceiling < bz
+        cell &&
+        z < cell.ceiling + 0.3 &&
+        z > (region.deep ? cell.bottom : Math.max(cell.bottom, cell.floor - 6)) - 1.2 &&
+        cell.ceiling < lowestCeiling
       ) {
-        bz = c.ceiling;
-        best = r;
+        lowestCeiling = cell.ceiling;
+        best = region;
       }
     }
     return best;
   }
   // 切り口と部屋の床の境目に、ふちの線を引く向き
-  cutEdges(W: number, H: number, out: Uint8Array, vis: Uint8Array, cells: Map<number, RegionCell>) {
+  cutEdges(width: number, height: number, out: Uint8Array, visible: Uint8Array, cells: Map<number, RegionCell>) {
     // edge mask between cut wall and room floor: N,E,S,W
     // (pillars inside a room that go up through its ceiling get the same outline as the walls)
-    const pil = new Uint8Array(W * H);
-    for (const [i, c] of cells)
-      if (this.columns[i].some((s) => !s.dynamic && !s.ghost && s.bottom < c.ceiling - 0.3 && s.top > c.ceiling - 0.05))
-        pil[i] = 1;
-    const on = (k: number) => vis[k] && !pil[k];
-    for (let y = 1; y < H - 1; y++)
-      for (let x = 1; x < W - 1; x++) {
-        const i = y * W + x;
-        if (on(i)) continue;
+    const pillars = new Uint8Array(width * height);
+    for (const [i, cell] of cells)
+      if (
+        this.columns[i].some(
+          (span) => !span.dynamic && !span.ghost && span.bottom < cell.ceiling - 0.3 && span.top > cell.ceiling - 0.05,
+        )
+      )
+        pillars[i] = 1;
+    const isRoom = (index: number) => visible[index] && !pillars[index];
+    for (let y = 1; y < height - 1; y++)
+      for (let x = 1; x < width - 1; x++) {
+        const i = y * width + x;
+        if (isRoom(i)) continue;
         out[i * 4 + 2] =
-          (on(i - W) ? 1 : 0) |
-          (on(i + 1) ? 2 : 0) |
-          (on(i + W) ? 4 : 0) |
-          (on(i - 1) ? 8 : 0) |
-          (on(i - W - 1) ? 16 : 0) |
-          (on(i - W + 1) ? 32 : 0) |
-          (on(i + W + 1) ? 64 : 0) |
-          (on(i + W - 1) ? 128 : 0);
+          (isRoom(i - width) ? 1 : 0) |
+          (isRoom(i + 1) ? 2 : 0) |
+          (isRoom(i + width) ? 4 : 0) |
+          (isRoom(i - 1) ? 8 : 0) |
+          (isRoom(i - width - 1) ? 16 : 0) |
+          (isRoom(i - width + 1) ? 32 : 0) |
+          (isRoom(i + width + 1) ? 64 : 0) |
+          (isRoom(i + width - 1) ? 128 : 0);
       }
   }
 
   // 部屋の外の空き。部屋から空きをたどって 4 マスまで
   openAir(
-    W: number,
-    H: number,
-    vis: Uint8Array,
+    width: number,
+    height: number,
+    visible: Uint8Array,
     seen: Uint8Array,
     cells: Map<number, RegionCell>,
-    airAt: (k: number, z: number) => boolean,
-    topAt: (k: number, z: number) => number,
+    airAt: (index: number, z: number) => boolean,
+    topAt: (index: number, z: number) => number,
   ) {
-    let q = [];
-    for (const [i, c] of cells) if (airAt(i, c.floor + 1)) q.push([i, c.floor + 1]);
-    for (let n = 0; n < 4 && q.length; n++) {
-      const nx = [];
-      for (const [i, z] of q)
-        for (const k of [i - 1, i + 1, i - W, i + W])
-          if (k >= 0 && k < W * H && !vis[k] && !seen[k] && airAt(k, z)) {
-            seen[k] = topAt(k, z) > z - 4.2 ? 2 : 1;
-            nx.push([k, z]);
+    let queue = [];
+    for (const [i, cell] of cells) if (airAt(i, cell.floor + 1)) queue.push([i, cell.floor + 1]);
+    for (let step = 0; step < 4 && queue.length; step++) {
+      const next = [];
+      for (const [i, z] of queue)
+        for (const index of [i - 1, i + 1, i - width, i + width])
+          if (index >= 0 && index < width * height && !visible[index] && !seen[index] && airAt(index, z)) {
+            seen[index] = topAt(index, z) > z - 4.2 ? 2 : 1;
+            next.push([index, z]);
           }
-      q = nx;
+      queue = next;
     }
   }
 
   // clip height + reveal per tile, RGBA8: R = clip z*4+128, G = reveal, B = edge mask of cut surface, A = light blocker height
-  clipMap(r: Region | null, flags: Record<string, number>) {
-    const { width: W, height: H } = this,
-      out = new Uint8Array(W * H * 4);
-    const enc = (z: number) => clamp(Math.floor(z * 4 + 128 + 1e-3), 0, 255);
-    if (!r) {
-      for (let i = 0; i < W * H; i++) {
+  clipMap(region: Region | null, flags: Record<string, number>) {
+    const { width, height } = this,
+      out = new Uint8Array(width * height * 4);
+    const encode = (z: number) => clamp(Math.floor(z * 4 + 128 + 1e-3), 0, 255);
+    if (!region) {
+      for (let i = 0; i < width * height; i++) {
         out[i * 4] = 255;
         out[i * 4 + 1] = 249;
         out[i * 4 + 3] = 255;
       }
       return out;
     }
-    const lim = new Float32Array(W * H).fill(FAR_AWAY),
-      rev = new Float32Array(W * H),
-      base = new Float32Array(W * H).fill(FAR_AWAY);
-    const vis = new Uint8Array(W * H),
-      zr = new Float32Array(W * H),
-      seen = new Uint8Array(W * H),
-      wall = new Uint8Array(W * H);
-    let zmin = FAR_AWAY;
+    const heightLimit = new Float32Array(width * height).fill(FAR_AWAY),
+      reveal = new Float32Array(width * height),
+      ceilingLimit = new Float32Array(width * height).fill(FAR_AWAY);
+    const visible = new Uint8Array(width * height),
+      eyeHeight = new Float32Array(width * height),
+      seen = new Uint8Array(width * height),
+      wall = new Uint8Array(width * height);
+    let lowestFloor = FAR_AWAY;
     // a rock pillar that reaches the ceiling is wall like any other wall: cut at the floor and outlined, so that it cannot be taken for a pit
-    const cells = r.pillars
+    const cells = region.pillars
       ? new Map(
-          [...r.cells].filter(
-            ([i, c]) =>
+          [...region.cells].filter(
+            ([i, cell]) =>
               !this.columns[i].some(
-                (s) => !s.dynamic && !s.ghost && s.bottom < c.floor + 0.5 && s.top > c.ceiling - 0.3,
+                (span) =>
+                  !span.dynamic && !span.ghost && span.bottom < cell.floor + 0.5 && span.top > cell.ceiling - 0.3,
               ),
           ),
         )
-      : r.cells;
-    for (const [i, c] of cells) {
-      vis[i] = 1;
-      zmin = Math.min(zmin, c.floor);
+      : region.cells;
+    for (const [i, cell] of cells) {
+      visible[i] = 1;
+      lowestFloor = Math.min(lowestFloor, cell.floor);
     }
-    for (const [i, c] of cells) {
-      const x = i % W,
-        y = (i / W) | 0;
-      for (let n = 1, N = Math.max(12, Math.ceil(c.ceiling - c.floor) + 1); n <= N && y + n < H; n++) {
-        const k = i + n * W;
-        if (!vis[k]) lim[k] = Math.min(lim[k], Math.max(c.floor, r.floor ?? -99) + n - 1 + 0.3);
+    for (const [i, cell] of cells) {
+      const x = i % width,
+        y = (i / width) | 0;
+      for (
+        let step = 1, stepCount = Math.max(12, Math.ceil(cell.ceiling - cell.floor) + 1);
+        step <= stepCount && y + step < height;
+        step++
+      ) {
+        const index = i + step * width;
+        if (!visible[index])
+          heightLimit[index] = Math.min(heightLimit[index], Math.max(cell.floor, region.floor ?? -99) + step - 1 + 0.3);
       }
-      for (let j = -4; j <= 4; j++)
-        for (let q = -4; q <= 4; q++) {
-          const X = x + q,
-            Y = y + j;
-          if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-          const k = Y * W + X;
-          if (vis[k]) continue;
-          const d = Math.max(Math.abs(q), Math.abs(j));
-          const v = d <= 1 ? 1 : d === 2 ? 0.55 : d === 3 ? 0.22 : 0.06;
-          if (v > rev[k]) {
-            rev[k] = v;
-            zr[k] = c.floor + 1;
+      for (let offsetY = -4; offsetY <= 4; offsetY++)
+        for (let offsetX = -4; offsetX <= 4; offsetX++) {
+          const tileX = x + offsetX,
+            tileY = y + offsetY;
+          if (tileX < 0 || tileY < 0 || tileX >= width || tileY >= height) continue;
+          const index = tileY * width + tileX;
+          if (visible[index]) continue;
+          const distance = Math.max(Math.abs(offsetX), Math.abs(offsetY));
+          const strength = distance <= 1 ? 1 : distance === 2 ? 0.55 : distance === 3 ? 0.22 : 0.06;
+          if (strength > reveal[index]) {
+            reveal[index] = strength;
+            eyeHeight[index] = cell.floor + 1;
           }
-          if (d <= 2 || base[k] === FAR_AWAY) base[k] = Math.min(base[k], c.ceiling);
+          if (distance <= 2 || ceilingLimit[index] === FAR_AWAY)
+            ceilingLimit[index] = Math.min(ceilingLimit[index], cell.ceiling);
         }
     }
     // open air next to a room belongs to the picture only where the room really opens onto it: walk outwards through the air, four tiles at most
-    const airAt = (k: number, z: number) => {
-        for (const s of this.columns[k]) if (!s.ghost && !s.lift && s.bottom < z && s.top > z) return false;
+    const airAt = (index: number, z: number) => {
+        for (const span of this.columns[index])
+          if (!span.ghost && !span.lift && span.bottom < z && span.top > z) return false;
         return true;
       },
-      topAt = (k: number, z: number) => {
-        let t = -99;
-        for (const s of this.columns[k]) if (!s.ghost && !s.lift && s.top <= z + 0.01 && s.top > t) t = s.top;
-        return t;
+      topAt = (index: number, z: number) => {
+        let top = -99;
+        for (const span of this.columns[index])
+          if (!span.ghost && !span.lift && span.top <= z + 0.01 && span.top > top) top = span.top;
+        return top;
       };
     {
-      this.openAir(W, H, vis, seen, cells, airAt, topAt);
+      this.openAir(width, height, visible, seen, cells, airAt, topAt);
     }
-    for (let k = 0; k < W * H; k++)
-      if (!vis[k] && rev[k] > 0 && seen[k] !== 2) {
-        if (airAt(k, zr[k])) rev[k] = 0;
+    for (let index = 0; index < width * height; index++)
+      if (!visible[index] && reveal[index] > 0 && seen[index] !== 2) {
+        if (airAt(index, eyeHeight[index])) reveal[index] = 0;
         else {
-          const t = Math.max(
-            ...this.columns[k].filter((s) => !s.ghost && s.bottom < zr[k] && s.top > zr[k]).map((s) => s.top),
+          const top = Math.max(
+            ...this.columns[index]
+              .filter((span) => !span.ghost && span.bottom < eyeHeight[index] && span.top > eyeHeight[index])
+              .map((span) => span.top),
           );
-          if (t < Math.min(lim[k], base[k]) - 0.3) rev[k] = 0;
-          else wall[k] = 2;
+          if (top < Math.min(heightLimit[index], ceilingLimit[index]) - 0.3) reveal[index] = 0;
+          else wall[index] = 2;
         }
       }
-    for (let i = 0; i < W * H; i++) {
-      let clip, rv;
-      if (vis[i]) {
-        clip = r.cells.get(i)!.ceiling;
-        rv = 1;
+    for (let i = 0; i < width * height; i++) {
+      let clip, revealHere;
+      if (visible[i]) {
+        clip = region.cells.get(i)!.ceiling;
+        revealHere = 1;
       } else {
-        rv = rev[i];
-        clip = Math.min(lim[i], rv > 0 ? base[i] : zmin);
+        revealHere = reveal[i];
+        clip = Math.min(heightLimit[i], revealHere > 0 ? ceilingLimit[i] : lowestFloor);
       }
-      out[i * 4] = enc(clip);
-      out[i * 4 + 1] = Math.round(rv * 255);
+      out[i * 4] = encode(clip);
+      out[i * 4 + 1] = Math.round(revealHere * 255);
       // blocker: top of the span that stands in the room at this tile
-      out[i * 4 + 3] = vis[i]
-        ? enc(r.solid || r.cells.get(i)!.solid ? r.cells.get(i)!.floor : r.cells.get(i)!.groundFloor!)
+      out[i * 4 + 3] = visible[i]
+        ? encode(
+            region.solid || region.cells.get(i)!.solid ? region.cells.get(i)!.floor : region.cells.get(i)!.groundFloor!,
+          )
         : seen[i] === 2
-          ? enc(topAt(i, zr[i] || 0))
+          ? encode(topAt(i, eyeHeight[i] || 0))
           : 255;
     }
-    for (const e of r.extra)
-      if (!e.flag || flags[e.flag])
-        this.each(e.minX, e.minY, e.maxX, e.maxY, (x, y, c, i) => {
-          if (!vis[i]) {
+    for (const area of region.extra)
+      if (!area.flag || flags[area.flag])
+        this.each(area.minX, area.minY, area.maxX, area.maxY, (x, y, cell, i) => {
+          if (!visible[i]) {
             seen[i] = 3;
             wall[i] = 0;
-            out[i * 4] = enc(e.clip ?? 31);
-            out[i * 4 + 1] = Math.round((e.reveal ?? 1) * 255);
-            out[i * 4 + 3] = enc(e.z ?? 0);
+            out[i * 4] = encode(area.clip ?? 31);
+            out[i * 4 + 1] = Math.round((area.reveal ?? 1) * 255);
+            out[i * 4 + 3] = encode(area.z ?? 0);
           }
         });
-    this.cutEdges(W, H, out, vis, cells);
+    this.cutEdges(width, height, out, visible, cells);
     // the two lowest bits of the reveal. 1: the south face of this column may be seen, 2: solid wall at room height, only its cut is drawn and nothing below it, 4: nothing below the floor (channel A) either
-    for (let i = 0; i < W * H; i++) {
-      const f = i + W < W * H && (vis[i + W] || seen[i + W] > 1) ? 1 : 0;
+    for (let i = 0; i < width * height; i++) {
+      const southFace = i + width < width * height && (visible[i + width] || seen[i + width] > 1) ? 1 : 0;
       out[i * 4 + 1] =
         (out[i * 4 + 1] & 248) |
-        f |
+        southFace |
         wall[i] |
-        ((vis[i] && (r.solid || r.cells.get(i)!.solid)) || seen[i] === 2 ? 4 : 0);
+        ((visible[i] && (region.solid || region.cells.get(i)!.solid)) || seen[i] === 2 ? 4 : 0);
     }
     return out;
   }
 
   // ---- navigation: one node per standable surface
   buildNav(clear = 1.7) {
-    const { width: W, height: H } = this;
-    const N: NavNode[] = [];
-    const at: (NavNode[] | null)[] = Array.from({ length: W * H }, () => null);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const c = this.columns[y * W + x];
-        for (const s of c) {
-          if (s.dynamic && !s.navigable) continue;
-          if ((s.ghost && !(s.dynamic && s.navigable)) || s.noWalk)
+    const { width, height } = this;
+    const nodes: NavNode[] = [];
+    const nodesAt: (NavNode[] | null)[] = Array.from({ length: width * height }, () => null);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const column = this.columns[y * width + x];
+        for (const span of column) {
+          if (span.dynamic && !span.navigable) continue;
+          if ((span.ghost && !(span.dynamic && span.navigable)) || span.noWalk)
             continue; /* a bridge that is still up gets its nodes too: they are blocked until it lies */
-          const z = this.surfaceAt(s, 0.5, 0.5);
-          let ok = true;
-          for (const o of c)
-            if (o !== s && !o.dynamic && !o.ghost && o.bottom < z + clear && this.surfaceAt(o, 0.5, 0.5) > z + 0.05) {
-              ok = false;
+          const z = this.surfaceAt(span, 0.5, 0.5);
+          let isClear = true;
+          for (const other of column)
+            if (
+              other !== span &&
+              !other.dynamic &&
+              !other.ghost &&
+              other.bottom < z + clear &&
+              this.surfaceAt(other, 0.5, 0.5) > z + 0.05
+            ) {
+              isClear = false;
               break;
             }
-          if (!ok) continue;
-          const n = { id: N.length, x, y, z, span: s, neighbours: [-1, -1, -1, -1], blocked: 0 };
-          N.push(n);
-          (at[y * W + x] ??= []).push(n);
+          if (!isClear) continue;
+          const node = { id: nodes.length, x, y, z, span, neighbours: [-1, -1, -1, -1], blocked: 0 };
+          nodes.push(node);
+          (nodesAt[y * width + x] ??= []).push(node);
         }
       }
-    const D = [
+    const directions = [
       [1, 0],
       [0, 1],
       [-1, 0],
       [0, -1],
     ];
-    for (const n of N)
-      for (let d = 0; d < 4; d++) {
-        const x = n.x + D[d][0],
-          y = n.y + D[d][1];
-        if (x < 0 || y < 0 || x >= W || y >= H) continue;
-        const l = at[y * W + x];
-        if (!l) continue;
-        const za = this.surfaceAt(n.span, 0.5 + D[d][0] * 0.5, 0.5 + D[d][1] * 0.5);
-        for (const m of l) {
-          const zb = this.surfaceAt(m.span, 0.5 - D[d][0] * 0.5, 0.5 - D[d][1] * 0.5);
-          if (Math.abs(za - zb) <= 0.42) {
-            n.neighbours[d] = m.id;
+    for (const node of nodes)
+      for (let direction = 0; direction < 4; direction++) {
+        const x = node.x + directions[direction][0],
+          y = node.y + directions[direction][1];
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        const candidates = nodesAt[y * width + x];
+        if (!candidates) continue;
+        const heightHere = this.surfaceAt(
+          node.span,
+          0.5 + directions[direction][0] * 0.5,
+          0.5 + directions[direction][1] * 0.5,
+        );
+        for (const neighbour of candidates) {
+          const heightThere = this.surfaceAt(
+            neighbour.span,
+            0.5 - directions[direction][0] * 0.5,
+            0.5 - directions[direction][1] * 0.5,
+          );
+          if (Math.abs(heightHere - heightThere) <= 0.42) {
+            node.neighbours[direction] = neighbour.id;
             break;
           }
         }
       }
-    this.navNodes = N;
-    this.navNodesAt = at;
-    this.directions = D;
-    return N;
+    this.navNodes = nodes;
+    this.navNodesAt = nodesAt;
+    this.directions = directions;
+    return nodes;
   }
-  nodeAt(x: number, y: number, z: number, tol = 1.2) {
-    const tx = Math.floor(x),
-      ty = Math.floor(y);
-    if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) return null;
-    const l = this.navNodesAt[ty * this.width + tx];
-    if (!l) return null;
-    let b = null,
-      bd = tol;
-    for (const n of l) {
-      const d = Math.abs(this.surfaceAt(n.span, x - tx, y - ty) - z);
-      if (d < bd) {
-        bd = d;
-        b = n;
+  nodeAt(x: number, y: number, z: number, tolerance = 1.2) {
+    const tileX = Math.floor(x),
+      tileY = Math.floor(y);
+    if (tileX < 0 || tileY < 0 || tileX >= this.width || tileY >= this.height) return null;
+    const nodes = this.navNodesAt[tileY * this.width + tileX];
+    if (!nodes) return null;
+    let best = null,
+      bestDistance = tolerance;
+    for (const node of nodes) {
+      const distance = Math.abs(this.surfaceAt(node.span, x - tileX, y - tileY) - z);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = node;
       }
     }
-    return b;
+    return best;
   }
 }

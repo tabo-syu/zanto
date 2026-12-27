@@ -7,54 +7,54 @@ export const burstParticles = (
   x: number,
   y: number,
   z: number,
-  n: number,
-  c: number | number[],
-  o: BurstOptions = {},
+  count: number,
+  color: number | number[],
+  options: BurstOptions = {},
 ) => {
-  const sp = o.speed ?? 5,
-    up = o.upSpeed ?? 3;
-  for (let i = 0; i < n; i++) {
-    const a = o.dir === undefined ? random(TAU) : o.dir + (random() - 0.5) * (o.spread ?? 1.6),
-      s = sp * (0.35 + random() * 0.9);
-    const cc = Array.isArray(c) ? c[(random() * c.length) | 0] : c;
+  const speed = options.speed ?? 5,
+    upSpeed = options.upSpeed ?? 3;
+  for (let i = 0; i < count; i++) {
+    const angle = options.dir === undefined ? random(TAU) : options.dir + (random() - 0.5) * (options.spread ?? 1.6),
+      ownSpeed = speed * (0.35 + random() * 0.9);
+    const ownColor = Array.isArray(color) ? color[(random() * color.length) | 0] : color;
     game.addParticle(
       x + (random() - 0.5) * 0.3,
       y + (random() - 0.5) * 0.3,
       z + random() * 0.4,
-      Math.cos(a) * s,
-      Math.sin(a) * s,
-      up * (0.3 + random() * 0.9),
-      (o.life ?? 0.5) * (0.6 + random() * 0.8),
-      o.size ?? (random() < 0.4 ? 2 : 1),
-      cc,
-      o,
+      Math.cos(angle) * ownSpeed,
+      Math.sin(angle) * ownSpeed,
+      upSpeed * (0.3 + random() * 0.9),
+      (options.life ?? 0.5) * (0.6 + random() * 0.8),
+      options.size ?? (random() < 0.4 ? 2 : 1),
+      ownColor,
+      options,
     );
   }
 };
-export const addEffect = (f: EffectDefinition) => {
-  game.effects.push({ age: 0, ...f });
+export const addEffect = (effect: EffectDefinition) => {
+  game.effects.push({ age: 0, ...effect });
 };
-export const addRing = (x: number, y: number, z: number, r: number, c: number, life = 0.3, w = 3) =>
-  addEffect({ kind: 'ring', x, y, z, radius: r, color: c, life, width: w });
-export const shakeScreen = (m: number, t = 0.25) => {
-  game.shake = Math.max(game.shake, m);
-  game.shakeTime = Math.max(game.shakeTime, t);
+export const addRing = (x: number, y: number, z: number, radius: number, color: number, life = 0.3, width = 3) =>
+  addEffect({ kind: 'ring', x, y, z, radius, color, life, width });
+export const shakeScreen = (strength: number, duration = 0.25) => {
+  game.shake = Math.max(game.shake, strength);
+  game.shakeTime = Math.max(game.shakeTime, duration);
   game.shakeStart = game.shake;
   game.shakeDuration = game.shakeTime;
 };
-export const freezeTime = (t: number) => {
-  game.stop = Math.max(game.stop, t);
+export const freezeTime = (duration: number) => {
+  game.stop = Math.max(game.stop, duration);
 };
-export const pushCamera = (a: number, px: number) => {
-  game.kickX = game.kickX + Math.cos(a) * px;
-  game.kickY = game.kickY + Math.sin(a) * px;
+export const pushCamera = (angle: number, distance: number) => {
+  game.kickX = game.kickX + Math.cos(angle) * distance;
+  game.kickY = game.kickY + Math.sin(angle) * distance;
 }; // the camera is pushed along a blow
-export const stepFx = (dt: number) => {
+export const stepEffects = (dt: number) => {
   game.stepParticles(dt);
-  let j = 0;
-  for (const f of game.effects) {
-    f.age += dt;
-    if (f.age < f.life) game.effects[j++] = f;
+  let kept = 0;
+  for (const effect of game.effects) {
+    effect.age += dt;
+    if (effect.age < effect.life) game.effects[kept++] = effect;
   }
-  game.effects.length = j;
+  game.effects.length = kept;
 };

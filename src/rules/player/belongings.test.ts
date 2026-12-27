@@ -7,7 +7,7 @@ import { nextLoopSave } from '../save';
 
 describe('敵の灯籠', () => {
   const walkPastSoldier = (worn: boolean) => {
-    const player = startGame({ at: [36, 66.8, 2], items: { mask: 1 } });
+    const player = startGame({ position: [36, 66.8, 2], items: { mask: 1 } });
     const soldier = placeFoe({ type: 'soldier', x: 43, y: 66.6, z: 2, dir: WEST, still: 1 });
     if (worn) wearMask(1);
     play(300, () => ({ tilt: 1, angle: player.x > 42 && player.x < 44 ? 0.12 : 0 }));
@@ -27,7 +27,7 @@ describe('敵の灯籠', () => {
   });
 
   test('かぶっていても、見張りには気づかれる', () => {
-    const player = startGame({ at: [50, 66.8, 2], items: { mask: 1 } });
+    const player = startGame({ position: [50, 66.8, 2], items: { mask: 1 } });
     wearMask(1);
     const watch = placeFoe({ type: 'watch', x: player.x + 4, y: player.y, z: 2, dir: WEST });
     play(60);
@@ -55,7 +55,7 @@ describe('敵の灯籠', () => {
 
 describe('帰りの火種', () => {
   const start = () => {
-    const player = startGame({ at: [46.5, 98, -12], items: { ember: 1 } });
+    const player = startGame({ position: [46.5, 98, -12], items: { ember: 1 } });
     player.sparks = 777;
     player.health = 33;
     return player;

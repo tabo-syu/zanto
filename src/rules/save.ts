@@ -3,26 +3,26 @@ import { game } from './game_state';
 import type { Save } from './types';
 
 export const saveGame = (): Save => {
-  const p = game.player,
+  const player = game.player,
     { lost } = game;
-  const s = {
+  const save = {
     v: 3,
     ember: game.ember,
     at:
-      game.safe && !p.dead
+      game.safe && !player.dead
         ? {
             ...game.safe,
-            hp: Math.max(1, Math.round(p.health)),
-            drops: p.drops,
-            ammo: Math.floor(p.ammo),
+            hp: Math.max(1, Math.round(player.health)),
+            drops: player.drops,
+            ammo: Math.floor(player.ammo),
             slain: Object.keys(game.slain),
           }
         : null,
     flags: game.flags,
-    got: game.items.filter((i) => i.got).map((i) => i.id),
-    lv: { hp: p.upgrades.health, st: p.upgrades.stamina, at: p.upgrades.attack },
+    got: game.items.filter((item) => item.got).map((item) => item.id),
+    lv: { hp: player.upgrades.health, st: player.upgrades.stamina, at: player.upgrades.attack },
     loop: game.loop || 0,
-    sparks: p.sparks,
+    sparks: player.sparks,
     lost: lost && { x: lost.x, y: lost.y, z: lost.z, n: lost.amount, t: lost.age },
     lit: game.lampLit,
     stats: game.stats,
@@ -30,22 +30,24 @@ export const saveGame = (): Save => {
     deaths: game.deaths.slice(-60),
     seen: game.seen,
   };
-  game.onSave?.(s);
-  return s;
+  game.onSave?.(save);
+  return save;
 };
 // once more from the start, with everything you have become: finds and growth stay, the stage closes again and its people hit harder
-export const nextLoopSave = (s: Save): Save => {
-  const keep = new Set(game.level.items.filter((i) => i.kind !== 'spark' && i.kind !== 'handle').map((i) => i.id));
+export const nextLoopSave = (save: Save): Save => {
+  const keep = new Set(
+    game.level.items.filter((item) => item.kind !== 'spark' && item.kind !== 'handle').map((item) => item.id),
+  );
   return {
     v: 3,
-    loop: (s.loop || 0) + 1,
-    lv: s.lv,
-    got: (s.got || []).filter((i) => keep.has(i)),
-    sparks: s.sparks || 0,
+    loop: (save.loop || 0) + 1,
+    lv: save.lv,
+    got: (save.got || []).filter((id) => keep.has(id)),
+    sparks: save.sparks || 0,
     lost: null,
     lit: 0,
     flags: {},
     stats: {},
-    seen: { ...s.seen, boat: 0, plaza: 0 },
+    seen: { ...save.seen, boat: 0, plaza: 0 },
   };
 };

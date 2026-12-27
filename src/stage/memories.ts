@@ -2,14 +2,14 @@
 
 const PI = Math.PI;
 /** [時刻, 値] の並び。その時刻から、次の値になる */
-export type Keys<T> = [number, T][];
+export type Keys<Value> = [number, Value][];
 /** ずっと同じ数か、[時刻, 数] の並び。間は滑らかにつなぐ */
 export type Track = number | Keys<number>;
 /** 場面に出る人・鳥・物。場所は、場面の起きた所からのタイル数 */
 export interface Actor {
   kind: FolkKind | ThingKind | 'bird';
   /** 道のり [時刻, x, y, z?] */
-  path: [t: number, x: number, y: number, z?: number][];
+  path: [time: number, x: number, y: number, z?: number][];
   /** 立っている間の向き */
   facing?: Keys<number>;
   /** 向きを変えない */
@@ -868,7 +868,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
     ],
   },
 ];
-export const MEMS: Scene[] = TOLD.map((m, i) => ({ ...m, order: i }));
+export const MEMORIES: Scene[] = TOLD.map((scene, i) => ({ ...scene, order: i }));
 // for whoever has found them all: at dawn somebody comes up the stairs. She has kept the fire in the house, as her mother wrote
 export const EPILOGUE: Scene = {
   id: 'epilogue',
@@ -946,7 +946,7 @@ export const EPILOGUE: Scene = {
     },
   ],
 };
-export const memOf = (id: string) => MEMS.find((m) => m.id === id);
+export const memoryOf = (id: string) => MEMORIES.find((scene) => scene.id === id);
 
 export type FolkKind = 'man' | 'woman' | 'girl' | 'teen' | 'keeper' | 'old' | 'watch';
 export type ThingKind = 'nest' | 'egg' | 'shell' | 'floorlamp' | 'post' | 'bowl' | 'crank' | 'vat' | 'boat' | 'flame';

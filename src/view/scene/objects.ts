@@ -291,7 +291,7 @@ const drawPlank = (o: Plank, at: CellMap) => {
   const X = o.maxX + 1,
     n = X - o.minX + 0.1;
   if (!o.activated) {
-    spr(at.footbridge, X, PL.drawbridge.y1, o.z, { sky: 255 });
+    spr(at.footbridge, X, PL.drawbridge.maxY, o.z, { sky: 255 });
     /* the catch is only a peg in the post; whoever has read about it sees it glimmer */ if (game.seen.catch) {
       const gx = o.catchX + 0.02,
         gy = o.catchY;
@@ -305,11 +305,11 @@ const drawPlank = (o: Plank, at: CellMap) => {
     a = (k * Math.PI) / 2,
     w = Math.sin(a) * n + 0.22,
     h = Math.cos(a) * n + 0.22;
-  g.box(X - w, PL.drawbridge.y0, X, PL.drawbridge.y1, o.z - 0.22, o.z - 0.22 + h, 'planky', 'woodf', 1);
+  g.box(X - w, PL.drawbridge.minY, X, PL.drawbridge.maxY, o.z - 0.22, o.z - 0.22 + h, 'planky', 'woodf', 1);
   if (o.progress > 0.98)
     for (let x = o.minX; x < X; x++) {
-      spr(at.wrail, x, PL.drawbridge.y0 + 0.02, o.z, { sky: 255 });
-      spr(at.wrail, x, PL.drawbridge.y1 + 0.02, o.z, { sky: 255 });
+      spr(at.wrail, x, PL.drawbridge.minY + 0.02, o.z, { sky: 255 });
+      spr(at.wrail, x, PL.drawbridge.maxY + 0.02, o.z, { sky: 255 });
     }
 };
 

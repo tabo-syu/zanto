@@ -10,7 +10,7 @@ describe('井戸', () => {
     playWhile(() => !!well().moving);
   };
   const standOnLift = () => {
-    const player = startGame({ at: [82.5, 66.5, 0], flags: ['s1', 's2', 's2lid'] });
+    const player = startGame({ position: [82.5, 66.5, 0], flags: ['s1', 's2', 's2lid'] });
     play(5);
     return player;
   };

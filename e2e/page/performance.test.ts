@@ -21,7 +21,7 @@ const PLACES: Vec3[] = [
 
 /** ページの中で動く。各場所を歩き回り、1 コマあたりの平均の時間（ミリ秒）を返す */
 const measureFrames = (places: Vec3[]) => {
-  const { view, DT, UI } = Z,
+  const { view, TICK_SECONDS, UI } = Z,
     state = Z.game;
   const WARM_UP = 60;
   const FRAMES = 240;
@@ -47,7 +47,9 @@ const measureFrames = (places: Vec3[]) => {
     painter.render = () => {};
     for (let frame = -WARM_UP; frame < FRAMES; frame++) {
       Z.rememberPositions();
-      timed(frame < 0 ? 'warmUp' : 'rules', () => Z.stepGame({ ...noInput, tilt: 0.4, angle: frame * 0.1 }, DT));
+      timed(frame < 0 ? 'warmUp' : 'rules', () =>
+        Z.stepGame({ ...noInput, tilt: 0.4, angle: frame * 0.1 }, TICK_SECONDS),
+      );
       timed(frame < 0 ? 'warmUp' : 'arrange', drawFrame);
     }
     painter.render = render;

@@ -2,7 +2,7 @@
 import { easeOut, clamp01 } from '../../math/numbers';
 import { game } from '../../rules/game_state';
 import { In } from '../input';
-import { MEMS } from '../../stage/memories';
+import { MEMORIES } from '../../stage/memories';
 import { ITEM, whyCannotGoHome, startGoingHome, wearMask, countMemories } from '../../rules/player/belongings';
 import { isFirstTime, zoneOf, ZONE_NAMES } from '../../rules/exploration';
 import { iconOf } from '../art/icons';
@@ -142,7 +142,7 @@ export const bag = () => {
           'mem',
           Math.max(
             0,
-            MEMS.findIndex((m) => m.id === UI.mlast),
+            MEMORIES.findIndex((m) => m.id === UI.mlast),
           ),
         );
       },

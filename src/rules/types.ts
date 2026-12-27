@@ -344,7 +344,7 @@ export interface Timer {
 export interface Sequence {
   time: number;
   length: number;
-  update: (t: number, dt: number) => void;
+  update: (time: number, dt: number) => void;
   end?: () => void;
   free?: number;
   keepLock?: number;
@@ -458,27 +458,27 @@ export interface ZoneNotice {
 }
 /** 場面を外へ伝える口。src/app/main.ts が、音・描画・画面の表示につなぐ */
 export interface Outlets {
-  sfx: (n: string, x?: number, y?: number, z?: number, mat?: string | number) => void;
-  vib: (ms: number) => void;
-  say: (s: string, t?: number, at?: number[] | null) => void;
-  pop: (a: string, b: string, kind: ItemKind) => void;
-  show: (what: Notice, o?: ZoneNotice) => void;
+  sfx: (name: string, x?: number, y?: number, z?: number, material?: string | number) => void;
+  vib: (milliseconds: number) => void;
+  say: (text: string, duration?: number, place?: number[] | null) => void;
+  pop: (title: string, text: string, kind: ItemKind) => void;
+  show: (what: Notice, zone?: ZoneNotice) => void;
   addParticle: (
     x: number,
     y: number,
     z: number,
-    vx: number,
-    vy: number,
-    vz: number,
+    velocityX: number,
+    velocityY: number,
+    velocityZ: number,
     life: number,
     size: number,
-    c: number,
-    o?: ParticleOptions,
+    color: number,
+    options?: ParticleOptions,
   ) => void;
   stepParticles: (dt: number) => void;
   openRest: () => void;
-  found: ((k: ItemKind) => void) | null;
-  onSave: ((s: Save) => void) | null;
+  found: ((kind: ItemKind) => void) | null;
+  onSave: ((save: Save) => void) | null;
   memoryOf: (id: string) => Scene | undefined;
 }
 

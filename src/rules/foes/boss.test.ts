@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DT, game, isBoss, PLAYER_CONFIG } from '..';
+import { TICK_SECONDS, game, isBoss, PLAYER_CONFIG } from '..';
 import { NORTH, placeFoe, play, startGame, tick } from '../testing';
 import type { Boss, BossState } from '../types';
 import type { Vec3 } from '../../math/vector';
@@ -24,14 +24,14 @@ describe('頭', () => {
   };
 
   test('ついばんで地面に下りた頭を斬ると、傷が 1.25 倍になる', () => {
-    const player = startGame({ at: [78.9, 40.6, 18], facing: NORTH });
+    const player = startGame({ position: [78.9, 40.6, 18], facing: NORTH });
     const boss = placeBoss('peck', 74.5, 39, 0, { strikeCount: 2, stateTime: 0.5, hitDone: 1 });
     player.invincible = 9;
     expect(swingAt(boss, NORTH, 30, 14)).toBe(PLAYER_CONFIG.light[0].damage * PLAYER_CONFIG.soft);
   });
 
   test('上がっている頭には、剣が届かない', () => {
-    startGame({ at: [78.4, 43.2, 18], facing: NORTH });
+    startGame({ position: [78.4, 43.2, 18], facing: NORTH });
     const boss = placeBoss('stalk', 74.5, 40, 1.2, { cooldown: 9 });
     expect(swingAt(boss, 2.6, 10, 2)).toBe(0);
   });
@@ -40,7 +40,7 @@ describe('頭', () => {
 describe('消えた大灯のうしろに隠れる', () => {
   test('地面を広がる輪は、大灯のうしろまで届かない', () => {
     const hpAfterWave = ([x, y, z]: Vec3) => {
-      const player = startGame({ at: [x, y, z] });
+      const player = startGame({ position: [x, y, z] });
       placeBoss('stalk', 74.5, 40.6, 1.57, { cooldown: 9 });
       game.waves.push({ x: 74.5, y: 40.6, z: 18, radius: 1.2, speed: 7.2, maxRadius: 9.5, damage: 20 });
       play(90, () => {
@@ -55,7 +55,7 @@ describe('消えた大灯のうしろに隠れる', () => {
 
   test('炎の息は、大灯のうしろまで届かない', () => {
     const hpAfterBreath = ([x, y, z]: Vec3) => {
-      const player = startGame({ at: [x, y, z] });
+      const player = startGame({ position: [x, y, z] });
       const boss = placeBoss('breath', 74.5, 42.2, 1.2, { secondPhase: 1, side: 1, cooldown: 9 });
       play(150, () => {
         Object.assign(player, { x, y });
@@ -70,7 +70,7 @@ describe('消えた大灯のうしろに隠れる', () => {
 });
 
 test('体力が半分になって叫ぶ時、持久力が空でも、輪が届く前に回避できるようになる', () => {
-  const player = startGame({ at: [74.5, 43, 18] });
+  const player = startGame({ position: [74.5, 43, 18] });
   const boss = placeBoss('stalk', 74.5, 40.2, 1.57, { cooldown: 9 });
   boss.health = boss.maxHealth * 0.5;
   player.stamina = -15;
@@ -79,8 +79,8 @@ test('体力が半分になって叫ぶ時、持久力が空でも、輪が届�
   let hitAt = Infinity;
   for (let ticks = 0; ticks < 120; ticks++) {
     tick();
-    if (player.stamina > 0) canDodgeAt = Math.min(canDodgeAt, ticks * DT);
-    if (player.health < 100) hitAt = Math.min(hitAt, ticks * DT);
+    if (player.stamina > 0) canDodgeAt = Math.min(canDodgeAt, ticks * TICK_SECONDS);
+    if (player.health < 100) hitAt = Math.min(hitAt, ticks * TICK_SECONDS);
   }
   expect(hitAt).toBeLessThan(2);
   expect(canDodgeAt).toBeLessThan(hitAt - 0.25);

@@ -1,7 +1,7 @@
 // 町の記憶の画面
 import { clamp01, clamp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
-import { MEMS } from '../../stage/memories';
+import { MEMORIES } from '../../stage/memories';
 import { memPose, memCell, memKind } from '../scene/memories';
 import { countMemories } from '../../rules/player/belongings';
 import { Stage, PUP } from '../art/characters';
@@ -67,7 +67,7 @@ const show = (m: Scene, t: number) => {
   return MS.k;
 };
 export const memPage = (dt: number) => {
-  const L = MEMS,
+  const L = MEMORIES,
     n = L.length,
     w = Math.min(316, UI.w - 8),
     sc = Math.max(1, Math.floor((w - 12) / 150)),

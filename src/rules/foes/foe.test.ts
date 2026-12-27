@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DT, FOE_ATTACKS, game } from '..';
+import { TICK_SECONDS, FOE_ATTACKS, game } from '..';
 import { NORTH, placeChasingFoe, play, startGame, tick, WEST } from '../testing';
 
 describe('構え', () => {
@@ -62,9 +62,9 @@ describe('構え', () => {
       soldier.health = soldier.maxHealth = 999;
       soldier.windupScale = windupScale;
       soldier.begin(FOE_ATTACKS.soldier[0]);
-      soldier.stateTime = ticks * DT;
+      soldier.stateTime = ticks * TICK_SECONDS;
       soldier.hurt(20, 0, { kind: 'attack', push: 6 });
-      if (soldier.state === 'stun') lastStopped = ticks * DT;
+      if (soldier.state === 'stun') lastStopped = ticks * TICK_SECONDS;
     }
     expect(lastStopped).toBeGreaterThan(0.15);
     expect(lastStopped).toBeLessThanOrEqual(0.21);
@@ -73,7 +73,7 @@ describe('構え', () => {
 
 describe('灯籠に化けた石の敵', () => {
   const start = (y: number, facing: number) => {
-    const player = startGame({ at: [70.5, y, -12], facing, keepFoes: true });
+    const player = startGame({ position: [70.5, y, -12], facing, keepFoes: true });
     game.foes = game.foes.filter((foe) => foe.id === 'golem');
     return { player, golem: game.foes[0] };
   };
