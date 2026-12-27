@@ -1,172 +1,186 @@
 // 文字とメニューを描く、解像度の低い 2 枚目のキャンバス。文字は、にじまないドットの形にする
-import { UI } from './ui_state';
+import { ui } from './ui_state';
 import type { Vec2 } from '../../math/vector';
-import type { Font, TextOpt } from './ui_state';
+import type { Font, TextOptions } from './ui_state';
 
 /** setUpUi が入れる */
 export let context: CanvasRenderingContext2D;
 /** 描いておいた字 */
 export interface Glyph {
-  k: HTMLCanvasElement;
-  w: number;
-  h: number;
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
 }
 const cache = new Map<string, Glyph>();
 
-const dotG = new Map<string, { w: number; bits: Vec2[] }>(); // DotGothic16: one font dot = one UI pixel. Drawn 4x and read at the dot centres, because kanji sit half a dot off the grid
-const dotOf = (ch: string) => {
-  let g = dotG.get(ch);
-  if (g) return g;
-  const Q = 4,
-    k = document.createElement('canvas');
-  k.width = 20 * Q;
-  k.height = 21 * Q;
-  const x = k.getContext('2d', { willReadFrequently: true })!;
-  x.font = 16 * Q + "px 'ZantoDot',monospace";
-  const w = Math.max(1, Math.round(x.measureText(ch).width / Q));
-  x.textBaseline = 'alphabetic';
-  x.fillStyle = '#fff';
-  x.fillText(ch, Q, 16 * Q);
-  const p = x.getImageData(0, 0, k.width, k.height).data,
-    A = (X: number, Y: number) => (X < 0 || Y < 0 || X >= k.width || Y >= k.height ? 0 : p[(Y * k.width + X) * 4 + 3]);
+const dotGlyphs = new Map<string, { width: number; dots: Vec2[] }>(); // DotGothic16: one font dot = one UI pixel. Drawn 4x and read at the dot centres, because kanji sit half a dot off the grid
+const dotGlyphOf = (letter: string) => {
+  let glyph = dotGlyphs.get(letter);
+  if (glyph) return glyph;
+  const SCALE = 4,
+    canvas = document.createElement('canvas');
+  canvas.width = 20 * SCALE;
+  canvas.height = 21 * SCALE;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.font = 16 * SCALE + "px 'ZantoDot',monospace";
+  const width = Math.max(1, Math.round(context.measureText(letter).width / SCALE));
+  context.textBaseline = 'alphabetic';
+  context.fillStyle = '#fff';
+  context.fillText(letter, SCALE, 16 * SCALE);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data,
+    alphaAt = (pixelX: number, pixelY: number) =>
+      pixelX < 0 || pixelY < 0 || pixelX >= canvas.width || pixelY >= canvas.height
+        ? 0
+        : pixels[(pixelY * canvas.width + pixelX) * 4 + 3];
   let best: Vec2[] = [],
-    bs = 1e9;
-  for (const oy of [0, 2])
-    for (const ox of [0, 2]) {
-      let e = 0;
-      const bits: Vec2[] = [];
+    bestError = 1e9;
+  for (const offsetY of [0, 2])
+    for (const offsetX of [0, 2]) {
+      let error = 0;
+      const dots: Vec2[] = [];
       for (let j = 0; j < 20; j++)
         for (let i = 0; i < 19; i++) {
-          let n = 0;
-          for (let v = 0; v < Q; v++) for (let u = 0; u < Q; u++) n += A(i * Q + u + ox, j * Q + v + oy) > 127 ? 1 : 0;
-          e += Math.min(n, 16 - n);
-          if (n > 8) bits.push([i, j]);
+          let count = 0;
+          for (let innerY = 0; innerY < SCALE; innerY++)
+            for (let innerX = 0; innerX < SCALE; innerX++)
+              count += alphaAt(i * SCALE + innerX + offsetX, j * SCALE + innerY + offsetY) > 127 ? 1 : 0;
+          error += Math.min(count, 16 - count);
+          if (count > 8) dots.push([i, j]);
         }
-      if (e < bs) {
-        bs = e;
-        best = bits;
+      if (error < bestError) {
+        bestError = error;
+        best = dots;
       }
     }
-  g = { w, bits: best };
-  dotG.set(ch, g);
-  return g;
+  glyph = { width, dots: best };
+  dotGlyphs.set(letter, glyph);
+  return glyph;
 };
-export const glyphs = (s: string, col: string, size: number, font: Font): Glyph => {
-  const key = s + col + size + font;
-  let g = cache.get(key);
-  if (g) return g;
+export const glyphOf = (letters: string, color: string, size: number, font: Font): Glyph => {
+  const key = letters + color + size + font;
+  let glyph = cache.get(key);
+  if (glyph) return glyph;
   if (cache.size > 500) cache.clear();
-  const k = document.createElement('canvas'),
-    x = k.getContext('2d', { willReadFrequently: true })!;
-  if (font !== 'min' && size === 16) {
-    const L = [...s].map(dotOf),
-      w = L.reduce((a, q) => a + q.w, 0) + 2;
-    k.width = w;
-    k.height = 21;
-    x.fillStyle = col;
-    let X = 0;
-    for (const q of L) {
-      for (const [i, j] of q.bits) x.fillRect(X + i, j, 1, 1);
-      X += q.w;
+  const canvas = document.createElement('canvas'),
+    context = canvas.getContext('2d', { willReadFrequently: true })!;
+  if (font !== 'mincho' && size === 16) {
+    const dotLetters = [...letters].map(dotGlyphOf),
+      width = dotLetters.reduce((sum, letter) => sum + letter.width, 0) + 2;
+    canvas.width = width;
+    canvas.height = 21;
+    context.fillStyle = color;
+    let left = 0;
+    for (const letter of dotLetters) {
+      for (const [i, j] of letter.dots) context.fillRect(left + i, j, 1, 1);
+      left += letter.width;
     }
-    g = { k, w, h: 21 };
-    cache.set(key, g);
-    return g;
+    glyph = { canvas, width, height: 21 };
+    cache.set(key, glyph);
+    return glyph;
   }
-  const f = `${size}px ${font === 'min' ? "'ZantoMin'" : "'ZantoDot'"},monospace`;
-  x.font = f;
-  const w = Math.max(1, Math.ceil(x.measureText(s).width) + 2),
-    h = Math.ceil(size * 1.3);
-  k.width = w;
-  k.height = h;
-  x.font = f;
-  x.textBaseline = 'alphabetic';
-  x.fillStyle = '#fff';
-  x.fillText(s, 1, Math.round(size * 0.98));
-  const d = x.getImageData(0, 0, w, h),
-    p = d.data,
-    r = parseInt(col.slice(1, 3), 16),
-    gg = parseInt(col.slice(3, 5), 16),
-    b = parseInt(col.slice(5, 7), 16);
-  const th = font === 'min' ? 104 : 96;
-  for (let i = 0; i < p.length; i += 4) {
-    const a = p[i + 3] > th;
-    p[i] = r;
-    p[i + 1] = gg;
-    p[i + 2] = b;
-    p[i + 3] = a ? 255 : 0;
+  const fontStyle = `${size}px ${font === 'mincho' ? "'ZantoMin'" : "'ZantoDot'"},monospace`;
+  context.font = fontStyle;
+  const width = Math.max(1, Math.ceil(context.measureText(letters).width) + 2),
+    height = Math.ceil(size * 1.3);
+  canvas.width = width;
+  canvas.height = height;
+  context.font = fontStyle;
+  context.textBaseline = 'alphabetic';
+  context.fillStyle = '#fff';
+  context.fillText(letters, 1, Math.round(size * 0.98));
+  const image = context.getImageData(0, 0, width, height),
+    pixels = image.data,
+    red = parseInt(color.slice(1, 3), 16),
+    green = parseInt(color.slice(3, 5), 16),
+    blue = parseInt(color.slice(5, 7), 16);
+  const threshold = font === 'mincho' ? 104 : 96;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const isInk = pixels[i + 3] > threshold;
+    pixels[i] = red;
+    pixels[i + 1] = green;
+    pixels[i + 2] = blue;
+    pixels[i + 3] = isInk ? 255 : 0;
   }
-  x.putImageData(d, 0, 0);
-  g = { k, w, h };
-  cache.set(key, g);
-  return g;
+  context.putImageData(image, 0, 0);
+  glyph = { canvas, width, height };
+  cache.set(key, glyph);
+  return glyph;
 };
-export const text = (s: string, x: number, y: number, col = '#fff4e0', o: TextOpt = {}): number => {
-  const size = o.size || 16,
-    sp = o.sp || 0,
-    font = o.font || 'dot';
-  let w = 0;
-  const parts = sp ? [...s].map((ch) => glyphs(ch, col, size, font)) : [glyphs(s, col, size, font)];
-  for (const p of parts) w += p.w + sp - (sp ? 2 : 0);
-  let X = Math.round(o.al === 'c' ? x - w / 2 : o.al === 'r' ? x - w : x);
+export const drawText = (
+  letters: string,
+  x: number,
+  y: number,
+  color = '#fff4e0',
+  options: TextOptions = {},
+): number => {
+  const size = options.size || 16,
+    spacing = options.spacing || 0,
+    font = options.font || 'dot';
+  let width = 0;
+  const glyphs = spacing
+    ? [...letters].map((letter) => glyphOf(letter, color, size, font))
+    : [glyphOf(letters, color, size, font)];
+  for (const glyph of glyphs) width += glyph.width + spacing - (spacing ? 2 : 0);
+  let left = Math.round(options.align === 'center' ? x - width / 2 : options.align === 'right' ? x - width : x);
   y = Math.round(y);
-  const a = context.globalAlpha;
-  const sh = o.sh === undefined ? '#120d20' : o.sh;
-  if (sh) {
-    let q = X;
-    for (const [i, ch] of (sp ? [...s] : [s]).entries()) {
-      const g = glyphs(ch, sh, size, font);
-      context.drawImage(g.k, q + 1, y + 1);
-      context.drawImage(g.k, q, y + 1);
-      q += parts[i].w + sp - (sp ? 2 : 0);
+  const opacity = context.globalAlpha;
+  const shadow = options.shadow === undefined ? '#120d20' : options.shadow;
+  if (shadow) {
+    let shadowX = left;
+    for (const [i, letter] of (spacing ? [...letters] : [letters]).entries()) {
+      const glyph = glyphOf(letter, shadow, size, font);
+      context.drawImage(glyph.canvas, shadowX + 1, y + 1);
+      context.drawImage(glyph.canvas, shadowX, y + 1);
+      shadowX += glyphs[i].width + spacing - (spacing ? 2 : 0);
     }
   }
-  context.globalAlpha = a;
-  for (const p of parts) {
-    context.drawImage(p.k, X, y);
-    X += p.w + sp - (sp ? 2 : 0);
+  context.globalAlpha = opacity;
+  for (const glyph of glyphs) {
+    context.drawImage(glyph.canvas, left, y);
+    left += glyph.width + spacing - (spacing ? 2 : 0);
   }
-  return w;
+  return width;
 };
-export const width = (s: string, size = 16, font: Font = 'dot') => glyphs(s, '#ffffff', size, font).w;
-export const rect = (x: number, y: number, w: number, h: number, col: string) => {
-  context.fillStyle = col;
-  context.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+export const textWidth = (letters: string, size = 16, font: Font = 'dot') =>
+  glyphOf(letters, '#ffffff', size, font).width;
+export const fillRect = (x: number, y: number, width: number, height: number, color: string) => {
+  context.fillStyle = color;
+  context.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
 };
-export const box = (x: number, y: number, w: number, h: number, a = 0.82) => {
-  const q = context.globalAlpha;
-  context.globalAlpha = q * a;
-  rect(x + 1, y, w - 2, h, '#120d20');
-  rect(x, y + 1, w, h - 2, '#120d20');
-  context.globalAlpha = q;
-  rect(x + 2, y + 1, w - 4, 1, '#4a4170');
-  rect(x + 2, y + h - 2, w - 4, 1, '#4a4170');
-  rect(x + 1, y + 2, 1, h - 4, '#4a4170');
-  rect(x + w - 2, y + 2, 1, h - 4, '#4a4170');
+export const drawBox = (x: number, y: number, width: number, height: number, opacity = 0.82) => {
+  const baseOpacity = context.globalAlpha;
+  context.globalAlpha = baseOpacity * opacity;
+  fillRect(x + 1, y, width - 2, height, '#120d20');
+  fillRect(x, y + 1, width, height - 2, '#120d20');
+  context.globalAlpha = baseOpacity;
+  fillRect(x + 2, y + 1, width - 4, 1, '#4a4170');
+  fillRect(x + 2, y + height - 2, width - 4, 1, '#4a4170');
+  fillRect(x + 1, y + 2, 1, height - 4, '#4a4170');
+  fillRect(x + width - 2, y + 2, 1, height - 4, '#4a4170');
 };
-const icon: Record<string, string[]> = {
+const PICTURES: Record<string, string[]> = {
   // tiny pictures: '#' main '+' light '-' dark
   drop: ['...#...', '...#...', '..#+#..', '..#+#..', '.#++##.', '.#+###.', '.#####.', '..###..'],
   spark: ['...+...', '...+...', '..+#+..', '+++#+++', '..+#+..', '...+...', '...+...'],
   handle: ['..###..', '.#...#.', '#..+..#', '#.+++.#', '#..+..#', '.#...#.', '..###..'],
 };
-export const pic = (n: string, x: number, y: number, m: string, l = '#fff2bf', d = '#5a3a30') => {
-  const r = icon[n];
-  for (let j = 0; j < r.length; j++)
-    for (let i = 0; i < r[j].length; i++) {
-      const q = r[j][i];
-      if (q !== '.') rect(x + i, y + j, 1, 1, q === '#' ? m : q === '+' ? l : d);
+export const drawPicture = (name: string, x: number, y: number, main: string, light = '#fff2bf', dark = '#5a3a30') => {
+  const rows = PICTURES[name];
+  for (let j = 0; j < rows.length; j++)
+    for (let i = 0; i < rows[j].length; i++) {
+      const letter = rows[j][i];
+      if (letter !== '.') fillRect(x + i, y + j, 1, 1, letter === '#' ? main : letter === '+' ? light : dark);
     }
 };
 
 export const setUpUi = (canvas: HTMLCanvasElement) => {
   context = canvas.getContext('2d')!;
 };
-export const resizeUi = (w: number, h: number, s: number) => {
-  UI.w = w;
-  UI.h = h;
-  UI.s = s;
-  context.canvas.width = w;
-  context.canvas.height = h;
+export const resizeUi = (width: number, height: number, dotSize: number) => {
+  ui.width = width;
+  ui.height = height;
+  ui.dotSize = dotSize;
+  context.canvas.width = width;
+  context.canvas.height = height;
   context.imageSmoothingEnabled = false;
 };

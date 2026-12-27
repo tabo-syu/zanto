@@ -2,150 +2,163 @@
 import { clamp01, clamp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
 import { MEMORIES } from '../../stage/memories';
-import { memPose, memCell, memKind } from '../scene/memories';
+import { poseActor, cellSizeOf, puppetOf } from '../scene/memories';
 import { countMemories } from '../../rules/player/belongings';
 import { Stage, PUP } from '../art/characters';
-import { UI } from './ui_state';
-import { rowH, panel, hit, openScreen } from './menu';
-import { text, rect, context } from './canvas';
-import { placeOf, GRID } from './belongings';
+import { ui } from './ui_state';
+import { rowHeight, drawPanel, addHitArea, openScreen } from './menu';
+import { drawText, fillRect, context } from './canvas';
+import { placeOf, BAG_CELLS } from './belongings';
 import type { Scene } from '../../stage/memories';
 
 // the memories in the order in which they happened. A small stage plays the one you look at
-let MS: { k: HTMLCanvasElement; x: CanvasRenderingContext2D; st: Stage; im: ImageData } | null = null;
-const show = (m: Scene, t: number) => {
-  const W = 150,
-    H = 58;
-  if (!MS) {
-    const k = document.createElement('canvas');
-    k.width = W;
-    k.height = H;
-    const x = k.getContext('2d')!;
-    MS = { k, x, st: new Stage(256, 160), im: x.createImageData(W, H) };
+let memoryStage: {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  puppetSheet: Stage;
+  image: ImageData;
+} | null = null;
+const drawActors = (scene: Scene, time: number) => {
+  const WIDTH = 150,
+    HEIGHT = 58;
+  if (!memoryStage) {
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const context = canvas.getContext('2d')!;
+    memoryStage = { canvas, context, puppetSheet: new Stage(256, 160), image: context.createImageData(WIDTH, HEIGHT) };
   }
-  const d = new Uint32Array(MS.im.data.buffer),
-    st = MS.st;
-  d.fill(0);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const g = y > H - 22 ? 1 - Math.hypot((x - W / 2) / 78, (y - H + 13) / 15) : 0;
-      if (g > 0 && ((x * 7 + y * 13) % 11) / 11 < g * 0.8) d[y * W + x] = 0xff2a1c3a;
+  const pixels = new Uint32Array(memoryStage.image.data.buffer),
+    puppetSheet = memoryStage.puppetSheet;
+  pixels.fill(0);
+  for (let y = 0; y < HEIGHT; y++)
+    for (let x = 0; x < WIDTH; x++) {
+      const glow = y > HEIGHT - 22 ? 1 - Math.hypot((x - WIDTH / 2) / 78, (y - HEIGHT + 13) / 15) : 0;
+      if (glow > 0 && ((x * 7 + y * 13) % 11) / 11 < glow * 0.8) pixels[y * WIDTH + x] = 0xff2a1c3a;
     }
-  const end = m.length + 0.6,
-    k = clamp01(t * 2.2) * clamp01((end - t) * 1.6);
-  m.actors
-    .map((o, i) => {
-      const q = memPose(o, clamp(t, 0, m.length), UI.t, i * 0.37),
-        f =
-          (o.appearAt === undefined ? 1 : clamp01((t - o.appearAt) * 3.2)) *
-          (o.leaveAt === undefined ? 1 : clamp01((o.leaveAt - t) * 3.2)) *
-          k;
-      return { o, q, f };
+  const endTime = scene.length + 0.6,
+    sceneOpacity = clamp01(time * 2.2) * clamp01((endTime - time) * 1.6);
+  scene.actors
+    .map((actor, i) => {
+      const posed = poseActor(actor, clamp(time, 0, scene.length), ui.time, i * 0.37),
+        opacity =
+          (actor.appearAt === undefined ? 1 : clamp01((time - actor.appearAt) * 3.2)) *
+          (actor.leaveAt === undefined ? 1 : clamp01((actor.leaveAt - time) * 3.2)) *
+          sceneOpacity;
+      return { actor, posed, opacity };
     })
-    .sort((a, b) => a.q.y + a.q.z * 0.5 - b.q.y - b.q.z * 0.5)
-    .forEach(({ o, q, f }) => {
-      if (f < 0.05) return;
-      st.reset();
-      const e = st.cell(...memCell(o));
-      if (!e) return;
-      PUP[memKind(o)](st.p, q.s);
-      const X = Math.round(W / 2 + q.x * 16 + e.ox),
-        Y = Math.round(H - 14 + (q.y - q.z) * 16 + e.oy),
-        P = st.p;
-      for (let j = 0; j < e.h; j++) {
-        const yy = Y + j;
-        if (yy < 0 || yy >= H) continue;
-        for (let i = 0; i < e.w; i++) {
-          const xx = X + i;
-          if (xx < 0 || xx >= W) continue;
-          const v = P.d[(e.v + j) * P.w + e.u + i];
-          if (v && (f > 0.98 || ((i * 5 + j * 3) & 7) / 8 < f)) d[yy * W + xx] = v | 0xff000000;
+    .sort((first, second) => first.posed.y + first.posed.z * 0.5 - second.posed.y - second.posed.z * 0.5)
+    .forEach(({ actor, posed, opacity }) => {
+      if (opacity < 0.05) return;
+      puppetSheet.reset();
+      const cell = puppetSheet.cell(...cellSizeOf(actor));
+      if (!cell) return;
+      PUP[puppetOf(actor)](puppetSheet.p, posed.pose);
+      const left = Math.round(WIDTH / 2 + posed.x * 16 + cell.ox),
+        top = Math.round(HEIGHT - 14 + (posed.y - posed.z) * 16 + cell.oy),
+        puppet = puppetSheet.p;
+      for (let j = 0; j < cell.h; j++) {
+        const pixelY = top + j;
+        if (pixelY < 0 || pixelY >= HEIGHT) continue;
+        for (let i = 0; i < cell.w; i++) {
+          const pixelX = left + i;
+          if (pixelX < 0 || pixelX >= WIDTH) continue;
+          const color = puppet.d[(cell.v + j) * puppet.w + cell.u + i];
+          if (color && (opacity > 0.98 || ((i * 5 + j * 3) & 7) / 8 < opacity))
+            pixels[pixelY * WIDTH + pixelX] = color | 0xff000000;
         }
       }
     });
-  MS.x.putImageData(MS.im, 0, 0);
-  return MS.k;
+  memoryStage.context.putImageData(memoryStage.image, 0, 0);
+  return memoryStage.canvas;
 };
-export const memPage = (dt: number) => {
-  const L = MEMORIES,
-    n = L.length,
-    w = Math.min(316, UI.w - 8),
-    sc = Math.max(1, Math.floor((w - 12) / 150)),
-    big = UI.h < 250 ? 1.5 : sc,
-    vw = Math.round(150 * big),
-    vh = Math.round(58 * big),
-    lh = rowH(8.4, 24),
-    h = 46 + vh + 8 + 24 + 50 + lh,
-    [x, y] = panel(w, h, '町の記憶'),
-    [a, all] = countMemories();
-  text(a + ' / ' + all, x + w - 12, y + 12, '#a89cc0', { al: 'r' });
-  const S = UI.sel % n,
-    m = L[S],
-    got = (i: number) => {
-      const q = game.items.find((q) => q.id === L[i].id);
-      return q && q.got;
+export const drawMemoryPage = (dt: number) => {
+  const memories = MEMORIES,
+    count = memories.length,
+    width = Math.min(316, ui.width - 8),
+    scale = Math.max(1, Math.floor((width - 12) / 150)),
+    pictureScale = ui.height < 250 ? 1.5 : scale,
+    pictureWidth = Math.round(150 * pictureScale),
+    pictureHeight = Math.round(58 * pictureScale),
+    lineHeight = rowHeight(8.4, 24),
+    height = 46 + pictureHeight + 8 + 24 + 50 + lineHeight,
+    [x, y] = drawPanel(width, height, '町の記憶'),
+    [foundCount, allCount] = countMemories();
+  drawText(foundCount + ' / ' + allCount, x + width - 12, y + 12, '#a89cc0', { align: 'right' });
+  const selected = ui.selected % count,
+    scene = memories[selected],
+    isFound = (i: number) => {
+      const item = game.items.find((item) => item.id === memories[i].id);
+      return item && item.got;
     };
-  UI.mlast = m.id;
-  UI.mt += dt;
-  if (UI.mt > m.length + 1.2) UI.mt = 0;
-  const X = Math.round(UI.w / 2 - vw / 2),
-    Y = y + 43;
-  rect(X, Y, vw, vh, '#0e0a1e');
-  if (got(S)) context.drawImage(show(m, UI.mt), X, Y, vw, vh);
+  ui.lastMemory = scene.id;
+  ui.memoryTime += dt;
+  if (ui.memoryTime > scene.length + 1.2) ui.memoryTime = 0;
+  const left = Math.round(ui.width / 2 - pictureWidth / 2),
+    top = y + 43;
+  fillRect(left, top, pictureWidth, pictureHeight, '#0e0a1e');
+  if (isFound(selected)) context.drawImage(drawActors(scene, ui.memoryTime), left, top, pictureWidth, pictureHeight);
   else {
-    text('まだ 見つけていない', UI.w / 2, Y + vh / 2 - 20, '#6a608c', { al: 'c' });
-    const z = placeOf(game.level.items.find((i) => i.id === m.id));
-    if (z) text(z + 'の どこかにある', UI.w / 2, Y + vh / 2, '#6a608c', { al: 'c' });
+    drawText('まだ 見つけていない', ui.width / 2, top + pictureHeight / 2 - 20, '#6a608c', { align: 'center' });
+    const place = placeOf(game.level.items.find((item) => item.id === scene.id));
+    if (place)
+      drawText(place + 'の どこかにある', ui.width / 2, top + pictureHeight / 2, '#6a608c', { align: 'center' });
   }
-  rect(X, Y, vw, 1, '#4a4170');
-  rect(X, Y + vh - 1, vw, 1, '#4a4170');
-  const cw = Math.floor((w - 16) / n),
-    cx = Math.round(UI.w / 2 - (cw * n) / 2),
-    cy = Y + vh + 5;
-  L.forEach((q, i) => {
-    const on = i === S,
-      u = cx + i * cw + (cw >> 1);
-    if (on) rect(u - (cw >> 1), cy - 1, cw, 21, 'rgba(243,154,69,.26)');
-    if (got(i)) {
-      const b = on && (UI.t * 6) & 1;
-      rect(u - 1, cy + 3 - (b ? 1 : 0), 2, 3, '#ffd58a');
-      rect(u - 2, cy + 6, 4, 6, '#f39a45');
-      rect(u - 1, cy + 8, 2, 4, '#fff6da');
-      rect(u - 3, cy + 13, 6, 2, '#6c4630');
-    } else rect(u - 1, cy + 9, 2, 2, '#5c5078');
-    hit(cx + i * cw, cy - 6, cw, 32, () => {
-      UI.sel = i;
-      UI.mt = 0;
+  fillRect(left, top, pictureWidth, 1, '#4a4170');
+  fillRect(left, top + pictureHeight - 1, pictureWidth, 1, '#4a4170');
+  const cellWidth = Math.floor((width - 16) / count),
+    cellsX = Math.round(ui.width / 2 - (cellWidth * count) / 2),
+    cellsY = top + pictureHeight + 5;
+  memories.forEach((memory, i) => {
+    const isSelected = i === selected,
+      centerX = cellsX + i * cellWidth + (cellWidth >> 1);
+    if (isSelected) fillRect(centerX - (cellWidth >> 1), cellsY - 1, cellWidth, 21, 'rgba(243,154,69,.26)');
+    if (isFound(i)) {
+      const isFlickering = isSelected && (ui.time * 6) & 1;
+      fillRect(centerX - 1, cellsY + 3 - (isFlickering ? 1 : 0), 2, 3, '#ffd58a');
+      fillRect(centerX - 2, cellsY + 6, 4, 6, '#f39a45');
+      fillRect(centerX - 1, cellsY + 8, 2, 4, '#fff6da');
+      fillRect(centerX - 3, cellsY + 13, 6, 2, '#6c4630');
+    } else fillRect(centerX - 1, cellsY + 9, 2, 2, '#5c5078');
+    addHitArea(cellsX + i * cellWidth, cellsY - 6, cellWidth, 32, () => {
+      ui.selected = i;
+      ui.memoryTime = 0;
       game.sfx('uiMove');
     });
   });
-  if (got(S))
-    m.text
-      .split('\n')
-      .forEach((q, i) =>
-        text(q, UI.w / 2, cy + 24 + i * 22, '#ffe6bc', { al: 'c', font: 'min', size: w < 290 ? 14 : 16 }),
-      );
-  hit(X, Y, vw / 2, vh, () => {
-    UI.sel = (S + n - 1) % n;
-    UI.mt = 0;
+  if (isFound(selected))
+    scene.text.split('\n').forEach((line, i) =>
+      drawText(line, ui.width / 2, cellsY + 24 + i * 22, '#ffe6bc', {
+        align: 'center',
+        font: 'mincho',
+        size: width < 290 ? 14 : 16,
+      }),
+    );
+  addHitArea(left, top, pictureWidth / 2, pictureHeight, () => {
+    ui.selected = (selected + count - 1) % count;
+    ui.memoryTime = 0;
     game.sfx('uiMove');
   });
-  hit(X + vw / 2, Y, vw / 2, vh, () => {
-    UI.sel = (S + 1) % n;
-    UI.mt = 0;
+  addHitArea(left + pictureWidth / 2, top, pictureWidth / 2, pictureHeight, () => {
+    ui.selected = (selected + 1) % count;
+    ui.memoryTime = 0;
     game.sfx('uiMove');
   });
-  const by = y + h - lh - 4;
-  rect(x + 8, by, w - 16, lh - 2, 'rgba(243,154,69,.12)');
-  text('戻る', x + 20, by + 1 + (lh - 22) / 2, '#fff2d8');
-  UI.back = () => {
-    const q = UI.cell;
-    openScreen('bag', GRID.length + ((GRID[q] === 'ember' || GRID[q] === 'mask') && game.player.has[GRID[q]] ? 1 : 0));
-    UI.cell = q;
+  const buttonY = y + height - lineHeight - 4;
+  fillRect(x + 8, buttonY, width - 16, lineHeight - 2, 'rgba(243,154,69,.12)');
+  drawText('戻る', x + 20, buttonY + 1 + (lineHeight - 22) / 2, '#fff2d8');
+  ui.back = () => {
+    const cell = ui.bagCell;
+    openScreen(
+      'bag',
+      BAG_CELLS.length +
+        ((BAG_CELLS[cell] === 'ember' || BAG_CELLS[cell] === 'mask') && game.player.has[BAG_CELLS[cell]] ? 1 : 0),
+    );
+    ui.bagCell = cell;
   };
-  hit(x, by, w, lh, () => {
+  addHitArea(x, buttonY, width, lineHeight, () => {
     game.sfx('uiOk');
-    UI.back();
+    ui.back();
   });
-  UI.items = L.map((q) => ({ s: q.text }));
+  ui.items = memories.map((memory) => ({ label: memory.text }));
 };

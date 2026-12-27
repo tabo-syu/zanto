@@ -1,9 +1,9 @@
 // 結末の絵。ステージの全体を 1 枚に写し取り、歩いた道を重ねて見せる
 import { game } from '../../rules/game_state';
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { easeInOut, lerp, clamp01, smoothstep } from '../../math/numbers';
 import { element } from '../page';
-import { UI } from '../ui/ui_state';
+import { ui } from '../ui/ui_state';
 import { view } from './view_state';
 import { drawFrame } from './frame';
 import { finishEndingPicture } from '../../rules/ending';
@@ -11,232 +11,247 @@ import type { Vec3, Vec4 } from '../../math/vector';
 
 /** 写し取っている途中の絵 */
 interface Panorama {
-  cv: HTMLCanvasElement;
-  cx: CanvasRenderingContext2D;
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
   /** 写し終えた枚数と、横・縦の枚数、1 枚の大きさ */
-  n: number;
-  nx: number;
-  ny: number;
-  iw: number;
-  ih: number;
+  captured: number;
+  columns: number;
+  rows: number;
+  tileWidth: number;
+  tileHeight: number;
   done: boolean;
 }
-let shot: Panorama | null = null;
+let panorama: Panorama | null = null;
 export const discardPicture = () => {
-  shot = null;
+  panorama = null;
   view.override = null;
 };
 export const cancelUnfinishedPicture = () => {
-  if (shot && !shot.done) discardPicture();
+  if (panorama && !panorama.done) discardPicture();
 };
 /** ステージの全体を少しずつ写し取っている。その間、カメラはこの処理が動かす */
-export const isCapturingPicture = () => !!game.ending && game.ending.time > 4.4 && !shot?.done;
+export const isCapturingPicture = () => !!game.ending && game.ending.time > 4.4 && !panorama?.done;
 
-/** 今の画面を写し取る時に使う、ステージの範囲。k: 絵の大きさの倍率 */
-const PX = { ...PL.picture, k: 0.5 };
-const capture = (e: Panorama) => {
+/** 今の画面を写し取る時に使う、ステージの範囲。scale: 絵の大きさの倍率 */
+const PICTURE = { ...PLACES.picture, scale: 0.5 };
+const captureTile = (picture: Panorama) => {
   // a few tiles per frame
-  const i = e.n++,
-    cx = i % e.nx,
-    cy = (i / e.nx) | 0;
-  if (cy >= e.ny) {
+  const index = picture.captured++,
+    column = index % picture.columns,
+    row = (index / picture.columns) | 0;
+  if (row >= picture.rows) {
     view.override = null;
-    e.done = true;
+    picture.done = true;
     return;
   }
-  const X = PX.left * 16 + cx * e.iw + e.iw / 2,
-    Y = PX.top * 16 + cy * e.ih + e.ih / 2;
+  const centerX = PICTURE.left * 16 + column * picture.tileWidth + picture.tileWidth / 2,
+    centerY = PICTURE.top * 16 + row * picture.tileHeight + picture.tileHeight / 2;
 
-  view.override = { x: X / 16, s: Y / 16, zoom: 1 };
+  view.override = { x: centerX / 16, screenY: centerY / 16, zoom: 1 };
   view.still = view.flat = 1;
   drawFrame(0, 1);
   view.still = view.flat = 0;
-  const k = view.canvas.width / view.vw;
-  e.cx.drawImage(
+  const canvasScale = view.canvas.width / view.viewWidth;
+  picture.context.drawImage(
     view.canvas,
-    20 * k,
-    20 * k,
-    (view.vw - 40) * k,
-    (view.vh - 40) * k,
-    cx * e.iw * PX.k,
-    cy * e.ih * PX.k,
-    (view.vw - 40) * PX.k,
-    (view.vh - 40) * PX.k,
+    20 * canvasScale,
+    20 * canvasScale,
+    (view.viewWidth - 40) * canvasScale,
+    (view.viewHeight - 40) * canvasScale,
+    column * picture.tileWidth * PICTURE.scale,
+    row * picture.tileHeight * PICTURE.scale,
+    (view.viewWidth - 40) * PICTURE.scale,
+    (view.viewHeight - 40) * PICTURE.scale,
   );
 };
 // できた絵のふちをぼかす
-const fadeEdges = (e: Panorama) => {
+const fadeEdges = (picture: Panorama) => {
   finishEndingPicture();
-  const q = e.cx,
-    W0 = e.cv.width,
-    H0 = e.cv.height,
-    F = 84;
-  q.globalCompositeOperation = 'destination-out';
-  for (const [x0, y0, x1, y1] of [
-    [0, 0, F, 0],
-    [W0, 0, W0 - F, 0],
-    [0, 0, 0, F],
-    [0, H0, 0, H0 - F],
+  const context = picture.context,
+    width = picture.canvas.width,
+    height = picture.canvas.height,
+    fadeWidth = 84;
+  context.globalCompositeOperation = 'destination-out';
+  for (const [fromX, fromY, toX, toY] of [
+    [0, 0, fadeWidth, 0],
+    [width, 0, width - fadeWidth, 0],
+    [0, 0, 0, fadeWidth],
+    [0, height, 0, height - fadeWidth],
   ]) {
-    const g = q.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    q.fillStyle = g;
-    q.fillRect(0, 0, W0, H0);
+    const gradient = context.createLinearGradient(fromX, fromY, toX, toY);
+    gradient.addColorStop(0, 'rgba(0,0,0,1)');
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, width, height);
   }
-  q.globalCompositeOperation = 'source-over';
+  context.globalCompositeOperation = 'source-over';
 };
 
 // 歩いてきた道
 const drawWay = (
-  x: CanvasRenderingContext2D,
-  P: Vec3[],
-  n: number,
-  tx: (q: Vec3) => number,
-  ty: (q: Vec3) => number,
+  context: CanvasRenderingContext2D,
+  path: Vec3[],
+  count: number,
+  screenXOf: (point: Vec3) => number,
+  screenYOf: (point: Vec3) => number,
 ) => {
-  if (n > 1) {
-    x.lineJoin = x.lineCap = 'round';
-    const way = (a: number, b: number) => {
-      x.beginPath();
-      let pr: Vec4 | null = null;
-      for (let i = a; i < b; i++) {
-        const q = P[i],
-          X = tx(q),
-          Y = ty(q);
-        if (!pr || Math.hypot(q[0] - pr[2], q[1] - pr[3]) > 9) x.moveTo(X, Y);
-        else x.quadraticCurveTo(pr[0], pr[1], (pr[0] + X) / 2, (pr[1] + Y) / 2);
-        pr = [X, Y, q[0], q[1]];
+  if (count > 1) {
+    context.lineJoin = context.lineCap = 'round';
+    const drawPart = (start: number, end: number) => {
+      context.beginPath();
+      let previous: Vec4 | null = null;
+      for (let i = start; i < end; i++) {
+        const point = path[i],
+          pointX = screenXOf(point),
+          pointY = screenYOf(point);
+        if (!previous || Math.hypot(point[0] - previous[2], point[1] - previous[3]) > 9) context.moveTo(pointX, pointY);
+        else context.quadraticCurveTo(previous[0], previous[1], (previous[0] + pointX) / 2, (previous[1] + pointY) / 2);
+        previous = [pointX, pointY, point[0], point[1]];
       }
-      if (pr) x.lineTo(pr[0], pr[1]);
-      x.stroke();
+      if (previous) context.lineTo(previous[0], previous[1]);
+      context.stroke();
     }; // the way you came, darker the longer ago it was
-    x.lineWidth = 4.2 * view.dpr;
-    x.strokeStyle = 'rgba(255,150,60,.15)';
-    way(0, n);
-    x.lineWidth = 1.2 * view.dpr;
-    const C = ['200,92,58', '222,120,64', '240,150,76', '252,182,98', '255,210,132', '255,234,184'],
-      K = C.length;
-    for (let i = 0; i < K; i++) {
-      const a = Math.floor((P.length * i) / K),
-        b = Math.min(n, Math.floor((P.length * (i + 1)) / K) + 2);
-      if (b - a > 1) {
-        x.strokeStyle = 'rgba(' + C[i] + ',.9)';
-        way(a, b);
+    context.lineWidth = 4.2 * view.pixelRatio;
+    context.strokeStyle = 'rgba(255,150,60,.15)';
+    drawPart(0, count);
+    context.lineWidth = 1.2 * view.pixelRatio;
+    const colors = ['200,92,58', '222,120,64', '240,150,76', '252,182,98', '255,210,132', '255,234,184'],
+      parts = colors.length;
+    for (let i = 0; i < parts; i++) {
+      const start = Math.floor((path.length * i) / parts),
+        end = Math.min(count, Math.floor((path.length * (i + 1)) / parts) + 2);
+      if (end - start > 1) {
+        context.strokeStyle = 'rgba(' + colors[i] + ',.9)';
+        drawPart(start, end);
       }
     }
-    const q = P[n - 1];
-    x.fillStyle = '#fff2cc';
-    x.beginPath();
-    x.arc(tx(q), ty(q), 3.4 * view.dpr * 0.7, 0, 7);
-    x.fill();
+    const point = path[count - 1];
+    context.fillStyle = '#fff2cc';
+    context.beginPath();
+    context.arc(screenXOf(point), screenYOf(point), 3.4 * view.pixelRatio * 0.7, 0, 7);
+    context.fill();
   }
 };
 
-const drawDeaths = (t: number, x: CanvasRenderingContext2D, tx: (q: Vec3) => number, ty: (q: Vec3) => number) => {
-  if (t > 10)
-    for (const d of game.deaths) {
-      x.strokeStyle = 'rgba(255,60,110,.9)';
-      x.lineWidth = 1.6 * view.dpr * 0.7;
-      const r = 3.2 * view.dpr * 0.7,
-        a = tx(d),
-        b = ty(d);
-      x.beginPath();
-      x.moveTo(a - r, b - r);
-      x.lineTo(a + r, b + r);
-      x.moveTo(a + r, b - r);
-      x.lineTo(a - r, b + r);
-      x.stroke();
+const drawDeaths = (
+  time: number,
+  context: CanvasRenderingContext2D,
+  screenXOf: (point: Vec3) => number,
+  screenYOf: (point: Vec3) => number,
+) => {
+  if (time > 10)
+    for (const place of game.deaths) {
+      context.strokeStyle = 'rgba(255,60,110,.9)';
+      context.lineWidth = 1.6 * view.pixelRatio * 0.7;
+      const size = 3.2 * view.pixelRatio * 0.7,
+        centerX = screenXOf(place),
+        centerY = screenYOf(place);
+      context.beginPath();
+      context.moveTo(centerX - size, centerY - size);
+      context.lineTo(centerX + size, centerY + size);
+      context.moveTo(centerX + size, centerY - size);
+      context.lineTo(centerX - size, centerY + size);
+      context.stroke();
     }
 };
 
-const showPicture = (e: Panorama, t: number) => {
-  const c = element('pic'),
-    x = c.getContext('2d')!,
-    u = easeInOut(clamp01((t - 5.6) / 3.8));
-  const W = c.width,
-    H = c.height;
-  const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
-    z0 = W / (view.baseW * PX.k) / Math.max(1, view.cam.zoom),
-    z = Math.exp(lerp(Math.log(z0), Math.log(fit), u));
-  const lx = (PL.greatLamp.look.x - PX.left) * 16 * PX.k,
-    ly = (PL.greatLamp.look.y - PL.greatLamp.look.z - PX.top) * 16 * PX.k;
-  const off = W > H * 1.2 ? Math.min(W * 0.15, (W - e.cv.width * fit) / 2 - 8) : 0,
-    fx = lerp(lx, e.cv.width / 2, u) + (off * u) / z,
-    fy = lerp(
-      ly,
-      e.cv.height / 2 + (W < H ? Math.max(0, Math.min((H - e.cv.height * fit) / 2 - 6, (53 * W) / UI.w)) / z : 0),
-      u,
+const showPicture = (picture: Panorama, time: number) => {
+  const canvas = element('picture'),
+    context = canvas.getContext('2d')!,
+    progress = easeInOut(clamp01((time - 5.6) / 3.8));
+  const width = canvas.width,
+    height = canvas.height;
+  const fitScale = Math.min(width / picture.canvas.width, height / picture.canvas.height) * 0.97,
+    startScale = width / (view.baseWidth * PICTURE.scale) / Math.max(1, view.camera.zoom),
+    scale = Math.exp(lerp(Math.log(startScale), Math.log(fitScale), progress));
+  const lampX = (PLACES.greatLamp.look.x - PICTURE.left) * 16 * PICTURE.scale,
+    lampY = (PLACES.greatLamp.look.y - PLACES.greatLamp.look.z - PICTURE.top) * 16 * PICTURE.scale;
+  const shift = width > height * 1.2 ? Math.min(width * 0.15, (width - picture.canvas.width * fitScale) / 2 - 8) : 0,
+    focusX = lerp(lampX, picture.canvas.width / 2, progress) + (shift * progress) / scale,
+    focusY = lerp(
+      lampY,
+      picture.canvas.height / 2 +
+        (width < height
+          ? Math.max(0, Math.min((height - picture.canvas.height * fitScale) / 2 - 6, (53 * width) / ui.width)) / scale
+          : 0),
+      progress,
     );
-  const sk = x.createLinearGradient(0, 0, 0, H);
-  sk.addColorStop(0, '#c98f86');
-  sk.addColorStop(0.45, '#6d4f74');
-  sk.addColorStop(1, '#241a3e');
-  x.fillStyle = sk;
-  x.fillRect(0, 0, W, H);
-  x.imageSmoothingEnabled = z < 3;
-  x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
-  const P = game.path,
-    n = Math.floor(P.length * smoothstep(9.2, 18, t));
-  const tx = (q: Vec3) => W / 2 + ((q[0] - PX.left) * 16 * PX.k - fx) * z,
-    ty = (q: Vec3) => H / 2 + ((q[1] - q[2] - PX.top) * 16 * PX.k - fy) * z;
-  drawWay(x, P, n, tx, ty);
-  drawDeaths(t, x, tx, ty);
-  const g = x.createRadialGradient(
-    W / 2 + (lx - fx) * z,
-    H / 2 + (ly - 10 - fy) * z,
-    0,
-    W / 2 + (lx - fx) * z,
-    H / 2 + (ly - 10 - fy) * z,
-    170 * z * 0.6,
+  const background = context.createLinearGradient(0, 0, 0, height);
+  background.addColorStop(0, '#c98f86');
+  background.addColorStop(0.45, '#6d4f74');
+  background.addColorStop(1, '#241a3e');
+  context.fillStyle = background;
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingEnabled = scale < 3;
+  context.drawImage(
+    picture.canvas,
+    width / 2 - focusX * scale,
+    height / 2 - focusY * scale,
+    picture.canvas.width * scale,
+    picture.canvas.height * scale,
   );
-  g.addColorStop(0, 'rgba(255,214,140,.5)');
-  g.addColorStop(1, 'rgba(255,190,110,0)');
-  x.globalCompositeOperation = 'lighter';
-  x.fillStyle = g;
-  x.fillRect(0, 0, W, H);
-  x.globalCompositeOperation = 'source-over';
+  const path = game.path,
+    count = Math.floor(path.length * smoothstep(9.2, 18, time));
+  const screenXOf = (point: Vec3) => width / 2 + ((point[0] - PICTURE.left) * 16 * PICTURE.scale - focusX) * scale,
+    screenYOf = (point: Vec3) =>
+      height / 2 + ((point[1] - point[2] - PICTURE.top) * 16 * PICTURE.scale - focusY) * scale;
+  drawWay(context, path, count, screenXOf, screenYOf);
+  drawDeaths(time, context, screenXOf, screenYOf);
+  const glow = context.createRadialGradient(
+    width / 2 + (lampX - focusX) * scale,
+    height / 2 + (lampY - 10 - focusY) * scale,
+    0,
+    width / 2 + (lampX - focusX) * scale,
+    height / 2 + (lampY - 10 - focusY) * scale,
+    170 * scale * 0.6,
+  );
+  glow.addColorStop(0, 'rgba(255,214,140,.5)');
+  glow.addColorStop(1, 'rgba(255,190,110,0)');
+  context.globalCompositeOperation = 'lighter';
+  context.fillStyle = glow;
+  context.fillRect(0, 0, width, height);
+  context.globalCompositeOperation = 'source-over';
 };
 
 /** 終わりの場面を描く。世界を描かなくてよければ真を返す */
 export const drawEnding = () => {
-  const end = game.ending;
-  if (!end) return false;
-  const t = end.time;
-  view.white = t > 3.4 ? 0 : 0.85 * smoothstep(0.7, 1.1, t) * (1 - smoothstep(1.1, 2.6, t));
+  const ending = game.ending;
+  if (!ending) return false;
+  const time = ending.time;
+  view.white = time > 3.4 ? 0 : 0.85 * smoothstep(0.7, 1.1, time) * (1 - smoothstep(1.1, 2.6, time));
   if (isCapturingPicture()) {
-    if (!shot) {
-      const q = element('pic'),
-        qx = q.getContext('2d')!;
+    if (!panorama) {
+      const canvas = element('picture'),
+        canvasContext = canvas.getContext('2d')!;
       drawFrame(0, 1);
-      qx.imageSmoothingEnabled = false;
-      qx.drawImage(view.canvas, 0, 0, q.width, q.height);
-      q.style.opacity = '1';
-      q.style.display = 'block';
+      canvasContext.imageSmoothingEnabled = false;
+      canvasContext.drawImage(view.canvas, 0, 0, canvas.width, canvas.height);
+      canvas.style.opacity = '1';
+      canvas.style.display = 'block';
       // assembled at half size
-      const cv = document.createElement('canvas');
-      cv.width = PX.width * 16 * PX.k;
-      cv.height = PX.height * 16 * PX.k;
-      const cx = cv.getContext('2d')!,
-        iw = Math.min(view.baseW, view.g.maxW) - 40,
-        ih = Math.min(view.baseH, view.g.maxH) - 40;
-      cx.imageSmoothingEnabled = true;
-      shot = {
-        cv,
-        cx,
-        n: 0,
-        nx: Math.ceil((PX.width * 16) / iw),
-        ny: Math.ceil((PX.height * 16) / ih),
-        iw,
-        ih,
+      const pictureCanvas = document.createElement('canvas');
+      pictureCanvas.width = PICTURE.width * 16 * PICTURE.scale;
+      pictureCanvas.height = PICTURE.height * 16 * PICTURE.scale;
+      const pictureContext = pictureCanvas.getContext('2d')!,
+        tileWidth = Math.min(view.baseWidth, view.gfx.maxWidth) - 40,
+        tileHeight = Math.min(view.baseHeight, view.gfx.maxHeight) - 40;
+      pictureContext.imageSmoothingEnabled = true;
+      panorama = {
+        canvas: pictureCanvas,
+        context: pictureContext,
+        captured: 0,
+        columns: Math.ceil((PICTURE.width * 16) / tileWidth),
+        rows: Math.ceil((PICTURE.height * 16) / tileHeight),
+        tileWidth,
+        tileHeight,
         done: false,
       };
     }
-    for (let i = 0; i < 2 && !shot.done; i++) capture(shot);
+    for (let i = 0; i < 2 && !panorama.done; i++) captureTile(panorama);
     return true;
   }
-  if (!shot) return false;
-  if (!end.pictureDone) fadeEdges(shot);
-  showPicture(shot, end.time);
+  if (!panorama) return false;
+  if (!ending.pictureDone) fadeEdges(panorama);
+  showPicture(panorama, ending.time);
   return true;
 };

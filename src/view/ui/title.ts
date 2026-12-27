@@ -1,191 +1,203 @@
 // 題名の画面
 import { lerp, clamp01, easeOut } from '../../math/numbers';
-import { In } from '../input';
-import { glyphs, context, text, rect, box } from './canvas';
-import { UI } from './ui_state';
-import { openScreen, rowH, menu } from './menu';
+import { input } from '../input';
+import { glyphOf, context, drawText, fillRect, drawBox } from './canvas';
+import { ui } from './ui_state';
+import { openScreen, rowHeight, drawMenu } from './menu';
 import type { Glyph } from './canvas';
 import type { MenuItem } from './ui_state';
 
-// 題名の字。a: 残、b: 灯、sh: 影
-let LG: { sz: number; a: Glyph; b: HTMLCanvasElement; sh: Glyph[] } | null = null;
-const logo = (cx: number, y: number, sz: number) => {
+// 題名の字。left: 残、right: 灯、shadows: 影
+let logoParts: { size: number; left: Glyph; right: HTMLCanvasElement; shadows: Glyph[] } | null = null;
+const drawLogo = (centerX: number, y: number, size: number) => {
   // 残 in paper white, 火 burning, 丁 in paper white
-  if (!LG || LG.sz !== sz) {
-    const a = glyphs('残', '#fff0d8', sz, 'min'),
-      b = glyphs('灯', '#fff0d8', sz, 'min'),
-      sh = ['残', '灯'].map((ch) => glyphs(ch, '#3a1430', sz, 'min'));
-    const k = document.createElement('canvas');
-    k.width = b.w;
-    k.height = b.h;
-    const q = k.getContext('2d')!;
-    q.drawImage(b.k, 0, 0);
-    const im = q.getImageData(0, 0, b.w, b.h),
-      d = im.data,
-      seen = new Uint8Array(b.w * b.h);
+  if (!logoParts || logoParts.size !== size) {
+    const left = glyphOf('残', '#fff0d8', size, 'mincho'),
+      right = glyphOf('灯', '#fff0d8', size, 'mincho'),
+      shadows = ['残', '灯'].map((letter) => glyphOf(letter, '#3a1430', size, 'mincho'));
+    const canvas = document.createElement('canvas');
+    canvas.width = right.width;
+    canvas.height = right.height;
+    const canvasContext = canvas.getContext('2d')!;
+    canvasContext.drawImage(right.canvas, 0, 0);
+    const image = canvasContext.getImageData(0, 0, right.width, right.height),
+      pixels = image.data,
+      seen = new Uint8Array(right.width * right.height);
     for (let i = 0; i < seen.length; i++) {
-      if (seen[i] || !d[i * 4 + 3]) continue;
-      const st = [i],
+      if (seen[i] || !pixels[i * 4 + 3]) continue;
+      const stack = [i],
         cells: number[] = [];
       seen[i] = 1;
-      let mx = 0;
-      while (st.length) {
-        const c0 = st.pop()!;
-        cells.push(c0);
-        const X = c0 % b.w,
-          Y = (c0 / b.w) | 0;
-        mx = Math.max(mx, X);
-        for (let v = -1; v < 2; v++)
-          for (let u = -1; u < 2; u++) {
-            const XX = X + u,
-              YY = Y + v,
-              n = YY * b.w + XX;
-            if (XX >= 0 && YY >= 0 && XX < b.w && YY < b.h && !seen[n] && d[n * 4 + 3]) {
-              seen[n] = 1;
-              st.push(n);
+      let maxX = 0;
+      while (stack.length) {
+        const pixel = stack.pop()!;
+        cells.push(pixel);
+        const pixelX = pixel % right.width,
+          pixelY = (pixel / right.width) | 0;
+        maxX = Math.max(maxX, pixelX);
+        for (let offsetY = -1; offsetY < 2; offsetY++)
+          for (let offsetX = -1; offsetX < 2; offsetX++) {
+            const nextX = pixelX + offsetX,
+              nextY = pixelY + offsetY,
+              next = nextY * right.width + nextX;
+            if (
+              nextX >= 0 &&
+              nextY >= 0 &&
+              nextX < right.width &&
+              nextY < right.height &&
+              !seen[next] &&
+              pixels[next * 4 + 3]
+            ) {
+              seen[next] = 1;
+              stack.push(next);
             }
           }
       }
-      if (mx < b.w * 0.72)
-        for (const c0 of cells) {
-          const t = ((c0 / b.w) | 0) / b.h;
-          d[c0 * 4] = 255;
-          d[c0 * 4 + 1] = Math.round(lerp(214, 122, t));
-          d[c0 * 4 + 2] = Math.round(lerp(120, 44, t));
+      if (maxX < right.width * 0.72)
+        for (const pixel of cells) {
+          const ratio = ((pixel / right.width) | 0) / right.height;
+          pixels[pixel * 4] = 255;
+          pixels[pixel * 4 + 1] = Math.round(lerp(214, 122, ratio));
+          pixels[pixel * 4 + 2] = Math.round(lerp(120, 44, ratio));
         }
     }
-    q.putImageData(im, 0, 0);
-    LG = { sz, a, b: k, sh };
+    canvasContext.putImageData(image, 0, 0);
+    logoParts = { size, left, right: canvas, shadows };
   }
   const gap = 12,
-    X = Math.round(cx - (LG.a.w + gap + LG.b.width) / 2),
-    x2 = X + LG.a.w + gap;
-  const g = context.createRadialGradient(
-      x2 + LG.b.width * 0.34,
-      y + sz * 0.62,
+    leftX = Math.round(centerX - (logoParts.left.width + gap + logoParts.right.width) / 2),
+    rightX = leftX + logoParts.left.width + gap;
+  const glow = context.createRadialGradient(
+      rightX + logoParts.right.width * 0.34,
+      y + size * 0.62,
       2,
-      x2 + LG.b.width * 0.34,
-      y + sz * 0.62,
-      sz * 0.9,
+      rightX + logoParts.right.width * 0.34,
+      y + size * 0.62,
+      size * 0.9,
     ),
-    al = context.globalAlpha;
-  g.addColorStop(0, 'rgba(255,150,60,.34)');
-  g.addColorStop(1, 'rgba(255,120,40,0)');
-  context.globalAlpha = al * (0.86 + 0.14 * Math.sin(UI.t * 7) * Math.sin(UI.t * 2.3));
-  context.fillStyle = g;
-  context.fillRect(x2 - sz, y - sz * 0.4, sz * 2.6, sz * 2);
-  context.globalAlpha = al;
-  for (const [k, xx] of [
-    [LG.sh[0].k, X],
-    [LG.sh[1].k, x2],
+    opacity = context.globalAlpha;
+  glow.addColorStop(0, 'rgba(255,150,60,.34)');
+  glow.addColorStop(1, 'rgba(255,120,40,0)');
+  context.globalAlpha = opacity * (0.86 + 0.14 * Math.sin(ui.time * 7) * Math.sin(ui.time * 2.3));
+  context.fillStyle = glow;
+  context.fillRect(rightX - size, y - size * 0.4, size * 2.6, size * 2);
+  context.globalAlpha = opacity;
+  for (const [shadow, shadowX] of [
+    [logoParts.shadows[0].canvas, leftX],
+    [logoParts.shadows[1].canvas, rightX],
   ] as const) {
-    context.drawImage(k, xx + 1, y + 2);
-    context.drawImage(k, xx + 2, y + 2);
+    context.drawImage(shadow, shadowX + 1, y + 2);
+    context.drawImage(shadow, shadowX + 2, y + 2);
   }
-  context.drawImage(LG.a.k, X, y);
-  context.drawImage(LG.b, x2, y);
+  context.drawImage(logoParts.left.canvas, leftX, y);
+  context.drawImage(logoParts.right, rightX, y);
 };
-export const title = () => {
-  const t = UI.t - UI.t0,
-    W = UI.w,
-    H = UI.h;
-  const g = context.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(12,8,26,.45)');
-  g.addColorStop(0.45, 'rgba(12,8,26,.12)');
-  g.addColorStop(1, 'rgba(12,8,26,.72)');
-  context.fillStyle = g;
-  context.fillRect(0, 0, W, H);
-  const port = H > W;
-  const sz = Math.min(port ? 84 : 78, (H * 0.3) | 0),
-    y = Math.round(H * (port ? 0.16 : 0.13));
-  context.globalAlpha = clamp01(t * 0.8);
-  const lx = W / 2;
-  logo(lx, y, sz);
-  context.globalAlpha = clamp01(t * 0.8 - 0.4);
-  text(
-    UI.confirm === 2 ? '持ち物と成長は そのまま　敵は 強くなる' : UI.confirm ? '今の記録は消えます' : 'Z A N T O',
-    lx,
-    y + sz * 1.22,
+export const drawTitle = () => {
+  const time = ui.time - ui.openedAt,
+    screenWidth = ui.width,
+    screenHeight = ui.height;
+  const gradient = context.createLinearGradient(0, 0, 0, screenHeight);
+  gradient.addColorStop(0, 'rgba(12,8,26,.45)');
+  gradient.addColorStop(0.45, 'rgba(12,8,26,.12)');
+  gradient.addColorStop(1, 'rgba(12,8,26,.72)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, screenWidth, screenHeight);
+  const isPortrait = screenHeight > screenWidth;
+  const size = Math.min(isPortrait ? 84 : 78, (screenHeight * 0.3) | 0),
+    y = Math.round(screenHeight * (isPortrait ? 0.16 : 0.13));
+  context.globalAlpha = clamp01(time * 0.8);
+  const centerX = screenWidth / 2;
+  drawLogo(centerX, y, size);
+  context.globalAlpha = clamp01(time * 0.8 - 0.4);
+  drawText(
+    ui.confirm === 2 ? '持ち物と成長は そのまま　敵は 強くなる' : ui.confirm ? '今の記録は消えます' : 'Z A N T O',
+    centerX,
+    y + size * 1.22,
     '#f0a878',
-    { al: 'c' },
+    { align: 'center' },
   );
-  const l = 62 * easeOut(clamp01(t * 0.7 - 0.3));
-  rect(lx - l, y + sz * 1.22 + 22, l * 2, 1, '#f0a878');
-  context.globalAlpha = clamp01((t - (UI.seen0 ? 0 : 0.5)) * 2);
-  if (t > 1.2) UI.seen0 = 1;
+  const halfLine = 62 * easeOut(clamp01(time * 0.7 - 0.3));
+  fillRect(centerX - halfLine, y + size * 1.22 + 22, halfLine * 2, 1, '#f0a878');
+  context.globalAlpha = clamp01((time - (ui.hasShownTitle ? 0 : 0.5)) * 2);
+  if (time > 1.2) ui.hasShownTitle = 1;
   if (context.globalAlpha > 0) {
-    const nth = '二三四五六七八九'[(UI.won || 1) - 1] || '次の',
+    const loopName = '二三四五六七八九'[(ui.wins || 1) - 1] || '次の',
       items: MenuItem[] =
-        UI.confirm === 2
+        ui.confirm === 2
           ? [
               {
-                s: nth + '周目を 始める',
-                f: () => {
-                  UI.confirm = 0;
-                  UI.loop();
+                label: loopName + '周目を 始める',
+                choose: () => {
+                  ui.confirm = 0;
+                  ui.startNextLoop();
                 },
               },
               {
-                s: 'やめる',
-                f: () => {
-                  UI.confirm = 0;
-                  UI.sel = 0;
+                label: 'やめる',
+                choose: () => {
+                  ui.confirm = 0;
+                  ui.selected = 0;
                 },
               },
             ]
-          : UI.confirm
+          : ui.confirm
             ? [
                 {
-                  s: 'はじめからやり直す',
-                  f: () => {
-                    UI.confirm = 0;
-                    UI.newGame();
+                  label: 'はじめからやり直す',
+                  choose: () => {
+                    ui.confirm = 0;
+                    ui.newGame();
                   },
                 },
                 {
-                  s: 'やめる',
-                  f: () => {
-                    UI.confirm = 0;
-                    UI.sel = 0;
+                  label: 'やめる',
+                  choose: () => {
+                    ui.confirm = 0;
+                    ui.selected = 0;
                   },
                 },
               ]
             : [
-                ...(UI.hasSave ? [{ s: 'つづきから', f: () => UI.cont() }] : []),
-                ...(UI.hasSave && UI.won
+                ...(ui.hasSave ? [{ label: 'つづきから', choose: () => ui.continueGame() }] : []),
+                ...(ui.hasSave && ui.wins
                   ? [
                       {
-                        s: nth + '周目へ',
-                        f: () => {
-                          UI.confirm = 2;
-                          UI.sel = 0;
+                        label: loopName + '周目へ',
+                        choose: () => {
+                          ui.confirm = 2;
+                          ui.selected = 0;
                         },
                       },
                     ]
                   : []),
                 {
-                  s: 'はじめから',
-                  f: () => {
-                    if (UI.hasSave) {
-                      UI.confirm = 1;
-                      UI.sel = 1;
-                    } else UI.newGame();
+                  label: 'はじめから',
+                  choose: () => {
+                    if (ui.hasSave) {
+                      ui.confirm = 1;
+                      ui.selected = 1;
+                    } else ui.newGame();
                   },
                 },
-                { s: '設定', f: () => openScreen('settings') },
+                { label: '設定', choose: () => openScreen('settings') },
               ];
-    const w = UI.confirm ? 230 : 150,
-      lh = rowH(items.length + (port ? 3 : 4), 22),
-      my = Math.round(Math.min(Math.max(H * (port ? 0.56 : 0.6), y + sz * 1.22 + 30), H - lh * items.length - 6)),
-      mx = Math.round((W - w) / 2);
-    box(mx - 6, my - 4, w + 12, lh * items.length + 6, 0.62);
-    menu(items, mx, my, w, { lh });
-    if (UI.noSave) text('閉じると 記録は消えます', W / 2, 4, '#c8bcdc', { al: 'c' });
+    const width = ui.confirm ? 230 : 150,
+      lineHeight = rowHeight(items.length + (isPortrait ? 3 : 4), 22),
+      menuY = Math.round(
+        Math.min(
+          Math.max(screenHeight * (isPortrait ? 0.56 : 0.6), y + size * 1.22 + 30),
+          screenHeight - lineHeight * items.length - 6,
+        ),
+      ),
+      menuX = Math.round((screenWidth - width) / 2);
+    drawBox(menuX - 6, menuY - 4, width + 12, lineHeight * items.length + 6, 0.62);
+    drawMenu(items, menuX, menuY, width, { lineHeight });
+    if (ui.cannotSave) drawText('閉じると 記録は消えます', screenWidth / 2, 4, '#c8bcdc', { align: 'center' });
   }
   context.globalAlpha = 1;
-  if (In.dev === 'key' && !document.hasFocus())
-    text('クリックすると 操作できます', W / 2, H - 22, '#fff0d8', { al: 'c' });
-  UI.back = () => {
-    UI.confirm = 0;
+  if (input.device === 'key' && !document.hasFocus())
+    drawText('クリックすると 操作できます', screenWidth / 2, screenHeight - 22, '#fff0d8', { align: 'center' });
+  ui.back = () => {
+    ui.confirm = 0;
   };
 };

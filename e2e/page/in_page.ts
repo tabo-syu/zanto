@@ -35,7 +35,7 @@ export const advance = (frames: number, milliseconds = 1000 / 60) => {
     frameCallbacks = [];
     for (const callback of callbacks) callback(now);
     checkReadOnly();
-    if (recording) hashes.state = hashText(stateText(Z.game), hashes.state);
+    if (recording) hashes.state = hashText(stateText(zanto.game), hashes.state);
   }
 };
 
@@ -49,7 +49,7 @@ const describeArgument = (value: unknown) => {
 const getContext = HTMLCanvasElement.prototype.getContext as (type: string, options?: unknown) => RenderingContext;
 HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: unknown) {
   const context = getContext.call(this, type, options);
-  if (this.id !== 'u' || type !== '2d') return context;
+  if (this.id !== 'overlay' || type !== '2d') return context;
   const record = (text: string) => {
     if (recording) hashes.ui = hashText(text, hashes.ui);
   };
@@ -75,13 +75,13 @@ HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type
 /** ルールの状態を、項目ごとに 1 つの値にする。game.geometry は除く（地面の高さを調べる計算が、直前の答えを覚えておく場所だから） */
 const stateByName = () => {
   const values: Record<string, number> = {};
-  for (const [name, item] of Object.entries(Z.game)) {
+  for (const [name, item] of Object.entries(zanto.game)) {
     if (name === 'geometry') continue;
     const seen = new Map<object, number>();
     const describe = (value: unknown): string => {
       if (typeof value === 'function') return '';
       if (typeof value !== 'object' || !value) return String(value);
-      if (value === Z.game.geometry) return '';
+      if (value === zanto.game.geometry) return '';
       if (ArrayBuffer.isView(value)) return value.byteLength < 20_000 ? (value as Uint8Array).join() : '';
       const index = seen.get(value);
       if (index !== undefined) return `#${index}`;
@@ -98,8 +98,8 @@ const stateByName = () => {
 let stateBeforeDrawing: Record<string, number> | null = null;
 const watchDrawingStart = () => {
   // 描画は、最初に経った時間を view.dt へ入れる。その時を描き始めとみなす
-  let deltaTime = Z.view.dt;
-  Object.defineProperty(Z.view, 'dt', {
+  let deltaTime = zanto.view.dt;
+  Object.defineProperty(zanto.view, 'dt', {
     get: () => deltaTime,
     set: (value: number) => {
       deltaTime = value;
@@ -118,11 +118,11 @@ const checkReadOnly = () => {
 
 /** 起動が終わったあとに呼ぶ。ここから、1 コマごとに記録する */
 export const startRecording = () => {
-  Z.view.noAuto = 1;
-  listenOutlets(Z.game, ['sfx', 'vib', 'say', 'pop', 'onSave'], (text) => {
+  zanto.view.noAuto = 1;
+  listenOutlets(zanto.game, ['sfx', 'vib', 'say', 'pop', 'onSave'], (text) => {
     hashes.event = hashText(text, hashes.event);
   });
-  const { g: painter } = Z.view;
+  const { gfx: painter } = zanto.view;
   const render = painter.render.bind(painter);
   painter.render = (frame) => {
     // 項目の名前は記録しない。名前を変えただけの時に、基準と違うことにならないように
@@ -131,15 +131,16 @@ export const startRecording = () => {
       return typeof value === 'object' && value ? Object.values(value) : rounded(value);
     });
     hashes.draw = hashText(text, hashes.draw);
-    for (const { buf, n, stride } of [painter.spr, painter.fxb]) hashes.draw = hashBytes(buf, n * stride, hashes.draw);
-    hashes.draw = hashBytes(painter.dq.buf, Math.min(painter.dq.n, 2048) * 28, hashes.draw);
+    for (const { buffer, count, stride } of [painter.sprites, painter.effects])
+      hashes.draw = hashBytes(buffer, count * stride, hashes.draw);
+    hashes.draw = hashBytes(painter.movingQuads.buffer, Math.min(painter.movingQuads.count, 2048) * 28, hashes.draw);
     // 結末は画面を写し取るので、いつも塗る
-    if (painting || Z.game.ended) render(frame);
+    if (painting || zanto.game.ended) render(frame);
   };
-  const uploadDyn = painter.uploadDyn.bind(painter);
-  painter.uploadDyn = (pixels, rows) => {
+  const uploadPuppets = painter.uploadPuppets.bind(painter);
+  painter.uploadPuppets = (pixels, rows) => {
     if (rows > 0) hashes.draw = hashBytes(pixels.d.buffer, pixels.w * Math.min(pixels.h, rows) * 4, hashes.draw);
-    uploadDyn(pixels, rows);
+    uploadPuppets(pixels, rows);
   };
   watchDrawingStart();
   recording = true;
@@ -148,7 +149,7 @@ export const startRecording = () => {
 /** これまでの記録を取り出して、最初からやり直す */
 export const takeRecord = () => {
   const record = {
-    mode: Z.UI.mode,
+    mode: zanto.ui.mode,
     state: toHex(hashes.state),
     draw: toHex(hashes.draw),
     ui: toHex(hashes.ui),
@@ -163,7 +164,9 @@ export const takePicture = () => {
   painting = true;
   advance(1);
   painting = false;
-  const [stage, ending, letters] = ['c', 'pic', 'u'].map((id) => document.getElementById(id) as HTMLCanvasElement);
+  const [stage, ending, letters] = ['world', 'picture', 'overlay'].map(
+    (id) => document.getElementById(id) as HTMLCanvasElement,
+  );
   const picture = document.createElement('canvas');
   picture.width = stage.width;
   picture.height = stage.height;

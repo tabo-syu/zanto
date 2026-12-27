@@ -2,115 +2,127 @@
 import { clamp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
 import { PLAYER_CONFIG } from '../../rules/player/player_config';
-import { In } from '../input';
+import { input } from '../input';
 import { levelUpCost, levelUp, countStaminaActions } from '../../rules/player/level_up';
 import { saveGame } from '../../rules/save';
-import { UI } from './ui_state';
-import { openScreen, rowH, panel, menu } from './menu';
-import { text, width } from './canvas';
+import { ui } from './ui_state';
+import { openScreen, rowHeight, drawPanel, drawMenu } from './menu';
+import { drawText, textWidth } from './canvas';
 import type { Growth } from '../../rules/types';
 import type { MenuItem } from './ui_state';
 
-const pct = (v: number) => '-  ' + Math.round(v * 10) * 10 + '%  +';
-const step = (k: 'vol' | 'mus' | 'shake', d: number) => {
-  UI.opt[k] = clamp(Math.round((UI.opt[k] + d * 0.1) * 10) / 10, 0, 1);
-  UI.saveOpt();
+const percentText = (value: number) => '-  ' + Math.round(value * 10) * 10 + '%  +';
+const stepOption = (name: 'volume' | 'music' | 'shake', direction: number) => {
+  ui.options[name] = clamp(Math.round((ui.options[name] + direction * 0.1) * 10) / 10, 0, 1);
+  ui.saveOptions();
 };
 const settingItems = (): MenuItem[] => [
-  { s: '全体の音量', v: pct(UI.opt.vol), adj: (d: number) => step('vol', d) },
-  { s: '音楽', v: pct(UI.opt.mus), adj: (d: number) => step('mus', d) },
   {
-    s: '明るさ',
-    v: '-  ' + UI.opt.lum + '  +',
-    adj: (d: number) => {
-      UI.opt.lum = clamp(UI.opt.lum + d, -2, 4);
-      UI.saveOpt();
-    },
-  },
-  { s: '画面の揺れ', v: pct(UI.opt.shake), adj: (d: number) => step('shake', d) },
-  {
-    s: '振動',
-    v: UI.opt.hap ? 'あり' : 'なし',
-    adj: () => {
-      UI.opt.hap = UI.opt.hap ? 0 : 1;
-      UI.saveOpt();
-    },
+    label: '全体の音量',
+    value: percentText(ui.options.volume),
+    adjust: (direction: number) => stepOption('volume', direction),
   },
   {
-    s: '画質',
-    v: '-  ' + ['低', '中', '高', '自動'][UI.opt.q < 0 ? 3 : UI.opt.q] + '  +',
-    adj: (d: number) => {
-      UI.opt.q = ((UI.opt.q < 0 ? 3 : UI.opt.q) + d + 4) % 4;
-      if (UI.opt.q === 3) UI.opt.q = -1;
-      UI.saveOpt();
-      UI.setQ?.();
+    label: '音楽',
+    value: percentText(ui.options.music),
+    adjust: (direction: number) => stepOption('music', direction),
+  },
+  {
+    label: '明るさ',
+    value: '-  ' + ui.options.brightness + '  +',
+    adjust: (direction: number) => {
+      ui.options.brightness = clamp(ui.options.brightness + direction, -2, 4);
+      ui.saveOptions();
+    },
+  },
+  {
+    label: '画面の揺れ',
+    value: percentText(ui.options.shake),
+    adjust: (direction: number) => stepOption('shake', direction),
+  },
+  {
+    label: '振動',
+    value: ui.options.vibration ? 'あり' : 'なし',
+    adjust: () => {
+      ui.options.vibration = ui.options.vibration ? 0 : 1;
+      ui.saveOptions();
+    },
+  },
+  {
+    label: '画質',
+    value: '-  ' + ['低', '中', '高', '自動'][ui.options.quality < 0 ? 3 : ui.options.quality] + '  +',
+    adjust: (direction: number) => {
+      ui.options.quality = ((ui.options.quality < 0 ? 3 : ui.options.quality) + direction + 4) % 4;
+      if (ui.options.quality === 3) ui.options.quality = -1;
+      ui.saveOptions();
+      ui.applyQuality?.();
     },
   },
   // 切り替えは src/app/screen.ts の fitScreen が、指を離した時に行う
-  ...(In.dev === 'touch' && document.fullscreenEnabled
+  ...(input.device === 'touch' && document.fullscreenEnabled
     ? [
         {
-          s: '横持ちで全画面',
-          v: UI.opt.full ? 'あり' : 'なし',
-          adj: () => {
-            UI.opt.full = UI.opt.full ? 0 : 1;
-            UI.saveOpt();
+          label: '横持ちで全画面',
+          value: ui.options.fullscreen ? 'あり' : 'なし',
+          adjust: () => {
+            ui.options.fullscreen = ui.options.fullscreen ? 0 : 1;
+            ui.saveOptions();
           },
         },
       ]
     : []),
   {
-    s: '戻る',
-    f: () => {
-      openScreen(UI.from || 'pause');
+    label: '戻る',
+    choose: () => {
+      openScreen(ui.openedFrom || 'pause');
     },
   },
 ];
-export const rest = () => {
-  const p = game.player,
-    l = p.upgrades,
-    co = levelUpCost(),
-    can = p.sparks >= co;
-  const w = Math.min(268, UI.w - 16),
-    lh = rowH(4.8, 25),
-    [x, y] = panel(w, 72 + lh * 4, '灯籠');
-  const mk = (s: string, k: Growth, v: string): MenuItem => ({
-    s,
-    v,
-    vc: can ? undefined : '#8a7fa8',
-    off: !can || l[k] >= 12,
-    f: () => {
-      levelUp(k);
+export const drawRest = () => {
+  const player = game.player,
+    upgrades = player.upgrades,
+    cost = levelUpCost(),
+    canAfford = player.sparks >= cost;
+  const width = Math.min(268, ui.width - 16),
+    lineHeight = rowHeight(4.8, 25),
+    [x, y] = drawPanel(width, 72 + lineHeight * 4, '灯籠');
+  const growthItem = (label: string, growth: Growth, value: string): MenuItem => ({
+    label,
+    value,
+    valueColor: canAfford ? undefined : '#8a7fa8',
+    disabled: !canAfford || upgrades[growth] >= 12,
+    choose: () => {
+      levelUp(growth);
     },
   });
-  const [cuts, dodges] = countStaminaActions(p.maxStamina),
-    [moreCuts, moreDodges] = countStaminaActions(p.maxStamina + PLAYER_CONFIG.stamina.perUpgrade),
-    change = (from: number, to: number) => (from === to ? String(from) : from + '→' + to);
-  text('火の粉', x + 14, y + 42, '#a89cc0');
-  text(String(p.sparks), x + 22 + width('火の粉'), y + 42, '#ffd58a');
-  text(String(co), x + w - 14, y + 42, can ? '#ffd58a' : '#ff9ab8', { al: 'r' });
-  text('必要', x + w - 22 - width(String(co)), y + 42, '#a89cc0', { al: 'r' });
-  menu(
+  const [cuts, dodges] = countStaminaActions(player.maxStamina),
+    [moreCuts, moreDodges] = countStaminaActions(player.maxStamina + PLAYER_CONFIG.stamina.perUpgrade),
+    change = (current: number, next: number) => (current === next ? String(current) : current + '→' + next);
+  drawText('火の粉', x + 14, y + 42, '#a89cc0');
+  drawText(String(player.sparks), x + 22 + textWidth('火の粉'), y + 42, '#ffd58a');
+  drawText(String(cost), x + width - 14, y + 42, canAfford ? '#ffd58a' : '#ff9ab8', { align: 'right' });
+  drawText('必要', x + width - 22 - textWidth(String(cost)), y + 42, '#a89cc0', { align: 'right' });
+  drawMenu(
     [
-      mk('体力', 'health', p.maxHealth + ' → ' + (p.maxHealth + 12)),
+      growthItem('体力', 'health', player.maxHealth + ' → ' + (player.maxHealth + 12)),
       // what an upgrade is worth: cuts in a row and dodges out of a full bar
-      mk('持久力', 'stamina', '剣 ' + change(cuts, moreCuts) + '　回避 ' + change(dodges, moreDodges)),
-      mk(
+      growthItem('持久力', 'stamina', '剣 ' + change(cuts, moreCuts) + '　回避 ' + change(dodges, moreDodges)),
+      growthItem(
         '剣の威力',
         'attack',
-        Math.round(p.attackPower * 100) +
+        Math.round(player.attackPower * 100) +
           '% → ' +
-          Math.round((p.attackPower / (1 + l.attack * 0.08)) * (1 + (l.attack + 1) * 0.08) * 100) +
+          Math.round((player.attackPower / (1 + upgrades.attack * 0.08)) * (1 + (upgrades.attack + 1) * 0.08) * 100) +
           '%',
       ),
-      { s: '立ち上がる', f: leaveRest },
+      { label: '立ち上がる', choose: leaveRest },
     ],
     x + 8,
     y + 64,
-    w - 16,
-    { lh, once: 0 },
+    width - 16,
+    { lineHeight, once: 0 },
   );
-  UI.back = leaveRest;
+  ui.back = leaveRest;
 };
 export const leaveRest = () => {
   game.player.set('idle');
@@ -150,50 +162,50 @@ const CONTROLS = {
     ['Start', '一時停止'],
   ],
 };
-export const pause = () => {
-  const w = Math.min(260, UI.w - 16),
-    lh = rowH(5),
-    [x, y] = panel(w, 54 + lh * 5, '一時停止');
-  menu(
+export const drawPause = () => {
+  const width = Math.min(260, ui.width - 16),
+    lineHeight = rowHeight(5),
+    [x, y] = drawPanel(width, 54 + lineHeight * 5, '一時停止');
+  drawMenu(
     [
-      { s: 'つづける', f: () => openScreen('play') },
-      { s: '持ち物', f: () => openScreen('bag') },
-      { s: '操作', f: () => openScreen('controls') },
-      { s: '設定', f: () => openScreen('settings') },
+      { label: 'つづける', choose: () => openScreen('play') },
+      { label: '持ち物', choose: () => openScreen('bag') },
+      { label: '操作', choose: () => openScreen('controls') },
+      { label: '設定', choose: () => openScreen('settings') },
       {
-        s: 'タイトルへ',
-        f: () => {
+        label: 'タイトルへ',
+        choose: () => {
           saveGame();
-          UI.toTitle();
+          ui.toTitle();
         },
       },
     ],
     x + 8,
     y + 46,
-    w - 16,
-    { lh },
+    width - 16,
+    { lineHeight },
   );
-  UI.back = () => openScreen('play');
+  ui.back = () => openScreen('play');
 };
-export const controls = () => {
-  const L = CONTROLS[In.dev],
-    lp = UI.h < 214 ? 16 : 18,
-    lh = rowH(6, 22),
-    w = Math.min(346, UI.w - 12),
-    h = 48 + L.length * lp + lh,
-    [x, y] = panel(w, h, '操作');
-  L.forEach(([k, v], i) => {
-    text(k, x + 14, y + 40 + i * lp, '#ffd58a');
-    text(v, x + w - 14, y + 40 + i * lp, '#e0d6ee', { al: 'r' });
+export const drawControls = () => {
+  const lines = CONTROLS[input.device],
+    linePitch = ui.height < 214 ? 16 : 18,
+    lineHeight = rowHeight(6, 22),
+    width = Math.min(346, ui.width - 12),
+    height = 48 + lines.length * linePitch + lineHeight,
+    [x, y] = drawPanel(width, height, '操作');
+  lines.forEach(([control, effect], i) => {
+    drawText(control, x + 14, y + 40 + i * linePitch, '#ffd58a');
+    drawText(effect, x + width - 14, y + 40 + i * linePitch, '#e0d6ee', { align: 'right' });
   });
-  UI.back = () => openScreen('pause', 2);
-  menu([{ s: '戻る', f: UI.back }], x + 8, y + h - lh - 4, w - 16, { lh });
+  ui.back = () => openScreen('pause', 2);
+  drawMenu([{ label: '戻る', choose: ui.back }], x + 8, y + height - lineHeight - 4, width - 16, { lineHeight });
 };
-export const settings = () => {
-  const L = settingItems(),
-    w = Math.min(280, UI.w - 16),
-    lh = rowH(L.length, L.length > 7 ? 20 : 22),
-    [x, y] = panel(w, 54 + lh * L.length, '設定');
-  menu(L, x + 8, y + 46, w - 16, { lh });
-  UI.back = () => openScreen(UI.from || 'pause');
+export const drawSettings = () => {
+  const items = settingItems(),
+    width = Math.min(280, ui.width - 16),
+    lineHeight = rowHeight(items.length, items.length > 7 ? 20 : 22),
+    [x, y] = drawPanel(width, 54 + lineHeight * items.length, '設定');
+  drawMenu(items, x + 8, y + 46, width - 16, { lineHeight });
+  ui.back = () => openScreen(ui.openedFrom || 'pause');
 };

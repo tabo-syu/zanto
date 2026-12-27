@@ -123,7 +123,7 @@ export class GamePage {
   }
 
   mode() {
-    return this.evaluate(() => Z.UI.mode);
+    return this.evaluate(() => zanto.ui.mode);
   }
   /** 題名の画面から、「はじめから」で遊び始める */
   async startPlaying() {
@@ -134,7 +134,7 @@ export class GamePage {
   /** 最初の灯籠がともった後にする。塔を見上げる場面は飛ばす */
   async lightLantern() {
     await this.evaluate(() => {
-      const state = Z.game;
+      const state = zanto.game;
       state.lampLit = 1;
       state.panTower = 0;
       state.lock = 0;
@@ -144,17 +144,17 @@ export class GamePage {
   /** 進み具合の印を立てて、ステージに反映する */
   async setFlags(names: string[]) {
     await this.evaluate((flags) => {
-      for (const flag of flags) Z.game.flags[flag] = 1;
-      Z.applyFlags();
+      for (const flag of flags) zanto.game.flags[flag] = 1;
+      zanto.applyFlags();
     }, names);
   }
   /** 立つ場所を変えて、カメラをすぐそこへ移す */
   async place(x: number, y: number, z: number, direction = Math.PI / 2) {
     await this.evaluate(
-      ([atX, atY, atZ, to]) => {
-        const { view } = Z,
-          state = Z.game;
-        state.player.place(atX, atY, atZ, to);
+      ([atX, atY, atZ, direction]) => {
+        const { view } = zanto,
+          state = zanto.game;
+        state.player.place(atX, atY, atZ, direction);
         state.region = state.geometry.regionAt(atX, atY, atZ + 0.4);
         view.snap = 1;
         view.jump = 1;

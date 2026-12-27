@@ -21,8 +21,8 @@ const PLACES: Vec3[] = [
 
 /** ページの中で動く。各場所を歩き回り、1 コマあたりの平均の時間（ミリ秒）を返す */
 const measureFrames = (places: Vec3[]) => {
-  const { view, TICK_SECONDS, UI } = Z,
-    state = Z.game;
+  const { view, TICK_SECONDS, ui } = zanto,
+    state = zanto.game;
   const WARM_UP = 60;
   const FRAMES = 240;
   const PAINTED_FRAMES = 5;
@@ -33,10 +33,10 @@ const measureFrames = (places: Vec3[]) => {
     run();
     total[kind] += performance.now() - start;
   };
-  const painter = view.g;
+  const painter = view.gfx;
   const render = painter.render.bind(painter);
-  const drawFrame = () => Z.drawFrame(1 / 60, 1);
-  UI.newGame();
+  const drawFrame = () => zanto.drawFrame(1 / 60, 1);
+  ui.newGame();
   view.noAuto = 1;
   state.god = 1;
   for (const [x, y, z] of places) {
@@ -46,9 +46,9 @@ const measureFrames = (places: Vec3[]) => {
     view.first = 0;
     painter.render = () => {};
     for (let frame = -WARM_UP; frame < FRAMES; frame++) {
-      Z.rememberPositions();
+      zanto.rememberPositions();
       timed(frame < 0 ? 'warmUp' : 'rules', () =>
-        Z.stepGame({ ...noInput, tilt: 0.4, angle: frame * 0.1 }, TICK_SECONDS),
+        zanto.stepGame({ ...noInput, tilt: 0.4, angle: frame * 0.1 }, TICK_SECONDS),
       );
       timed(frame < 0 ? 'warmUp' : 'arrange', drawFrame);
     }

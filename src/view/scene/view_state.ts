@@ -7,135 +7,139 @@ import type { Atlas, Cell } from '../art/tiles';
 import type { Prop, Light, Region, CameraTarget } from '../../stage/types';
 import type { Point3, Vec3, Vec4, Vec2 } from '../../math/vector';
 
-/** 置物を描くための値。p は game の物、ほかは描くための値（a: 絵、sk: 空の明るさ、mk と on: 記憶の灯籠のともり具合） */
-export interface Deco {
-  p: Prop;
-  a: Cell;
-  sk: number;
-  mk: number;
-  on: number;
+/** 置物を描くための値 */
+export interface PlacedProp {
+  /** game にある物 */
+  prop: Prop;
+  /** 絵 */
+  cell: Cell;
+  /** 空の明るさ */
+  sky: number;
+  /** 記憶の灯籠のともり具合 */
+  glow: number;
+  lit: number;
 }
 /** 空気に漂う物 */
 export interface Mote {
   x: number;
   /** 画面の縦の位置（y - z） */
-  s: number;
-  t: number;
-  k: 'petal' | 'spore' | 'mist' | 'ember' | 'dust';
+  screenY: number;
+  age: number;
+  kind: 'petal' | 'spore' | 'mist' | 'ember' | 'dust';
   /** 残りの時間 */
-  l: number;
-  h: number;
+  timeLeft: number;
+  seed: number;
 }
 /** 近づくと飛び立つ小鳥 */
 interface Bird extends Point3 {
   /** とまる場所 */
-  hx: number;
-  hy: number;
-  hz: number;
-  i: number;
+  homeX: number;
+  homeY: number;
+  homeZ: number;
+  index: number;
   /** 飛び立ってからの時間 */
   fly: number;
   dir: number;
   away?: number;
 }
 interface Particle extends Point3 {
-  vx: number;
-  vy: number;
-  vz: number;
+  velocityX: number;
+  velocityY: number;
+  velocityZ: number;
   life: number;
-  t: number;
+  age: number;
   size: number;
-  c: number;
-  g: number;
+  color: number;
+  gravity: number;
   drag: number;
-  em: number;
+  glow: number;
   floor: number;
   sway: number;
   fade: number;
   kind?: 'fire';
 }
-/** 光。d: 画面の中心からの遠さ */
-export type SortedLight = Light & { d?: number };
+/** 光。distance: 画面の中心からの遠さ */
+export type SortedLight = Light & { distance?: number };
 /** 広場の頭上の橋と階段。部屋の天井と同じように消す */
-export interface Over {
+export interface Overhead {
   name: 'over';
 }
 /** 切り口の形を持つ場所。'slice' は、地面の断面を見せている間 */
-type Cut = Region | Over | 'slice' | null;
-/** 描くためだけの値。物ごとに own() で引く */
+type Cut = Region | Overhead | 'slice' | null;
+/** 描くためだけの値。物ごとに lookOf() で引く */
 interface Look {
   /** 前の tick の位置 */
-  px?: number;
-  py?: number;
-  pz?: number;
+  previousX?: number;
+  previousY?: number;
+  previousZ?: number;
   /** 壁に隠れているかと、次に調べるまでの時間 */
-  occ?: boolean;
-  occT?: number;
+  occluded?: boolean;
+  occlusionTime?: number;
   /** 空の明るさと、測ったコマ */
-  sk?: number;
-  skT?: number;
+  sky?: number;
+  skyFrame?: number;
   /** 泥に沈んだ深さ */
   sink?: number;
   /** 経った時間 */
-  t?: number;
+  time?: number;
   /** 見えている割合 0..1 */
-  v?: number;
-  k?: number;
+  visibility?: number;
+  strength?: number;
   /** 旗の揺れの進み */
-  a?: number;
+  phase?: number;
 }
 /** 縁に立った時の、落ちた先の知らせ。src/view/ui/play_display.ts が描く */
 export interface EdgeMark extends Point3 {
-  k: number;
-  c: Vec3;
+  progress: number;
+  color: Vec3;
   dead: boolean;
   look: boolean;
   loss: number;
 }
 /** 描く側の、ただ一つの状態。ルールはこれを読まない */
 export interface View {
-  t: number;
+  time: number;
   dt: number;
   canvas: HTMLCanvasElement;
-  g: Gfx;
-  at: Atlas;
-  stage: Stage;
+  gfx: Gfx;
+  atlas: Atlas;
+  puppetSheet: Stage;
   /** 0: 軽い、1、2: きれい */
   quality: number;
   /** 画質を自動で下げない */
   noAuto?: number;
   env: Env;
   /** 画面の明るさ（設定） */
-  lum: number;
+  brightness: number;
   /** 揺れの大きさ（設定） */
-  shakeK: number;
-  dpr: number;
+  shakeScale: number;
+  pixelRatio: number;
 
   // ---- カメラ
-  cam: { x: number; y: number; ox: number; oy: number; zoom: number; to: number };
-  baseW: number;
-  baseH: number;
+  camera: { offsetX: number; offsetY: number; zoom: number; targetBlend: number };
+  baseWidth: number;
+  baseHeight: number;
   /** 引いて見せる倍率の上限 */
-  big: number;
+  maxZoomOut: number;
   /** 横に見せるタイルの数の下限 */
   minTiles: number;
   /** 写す範囲の左上と大きさ（ドット） */
-  x0: number;
-  y0: number;
-  vw: number;
-  vh: number;
+  left: number;
+  top: number;
+  viewWidth: number;
+  viewHeight: number;
   /** 見ている所 */
-  fx: number;
-  fy: number;
+  focusX: number;
+  focusY: number;
   /** ルールに渡す、写っている範囲 */
-  view: Vec4 | null;
+  visibleArea: Vec4 | null;
   /** カメラを決まった所に置く */
-  override: { x: number; s: number; zoom: number } | null;
-  lastTo: CameraTarget | null;
+  override: { x: number; screenY: number; zoom: number } | null;
+  lastTarget: CameraTarget | null;
   /** 1: 次のコマは、滑らかに動かさず切り替える */
   snap: number;
   jump: number;
-  /** 1 の間は、動きをすべて終わった形にする（道具とテスト） */
+  /** 1 の間は、動きをすべて終わった形にする（テスト用） */
   jumped?: number;
   first: number;
   /** 1 の間は、画面を揺らさない。1 の間は、縁を暗くしない（写真） */
@@ -143,135 +147,139 @@ export interface View {
   flat: number;
   /** 縁からのぞき込む向きと度合い */
   peek: Vec2;
-  peekT: number;
+  peekAmount: number;
   /** 部屋の広い方への寄せ方と、次に測るまでのコマ数 */
-  rc: Vec2;
-  rcT: number;
-  rcR: Region | null;
+  roomLean: Vec2;
+  roomLeanFrames: number;
+  roomLeanRegion: Region | null;
 
   // ---- ステージ
   built: number;
-  blocks: Deco[][];
-  mems: Deco[];
-  memN: number;
-  ambient: (Point3 & { i: number })[];
+  blocks: PlacedProp[][];
+  memoryLanterns: PlacedProp[];
+  memoryCount: number;
+  moths: (Point3 & { index: number })[];
   birds: Bird[];
-  amb: Mote[];
-  parts: Particle[];
+  motes: Mote[];
+  particles: Particle[];
 
   // ---- 切り口
   region: Cut | undefined;
-  clip0: Uint8Array;
-  curClip: Uint8Array;
-  oldClip: Uint8Array;
-  overClip: Uint8Array | null;
+  outdoorClip: Uint8Array;
+  currentClip: Uint8Array;
+  previousClip: Uint8Array;
+  overheadClip: Uint8Array | null;
   sliceClip: Uint8Array | null;
   clips: Record<string, Uint8Array>;
-  clipK: string | null;
-  clipN: number;
+  clipKey: string | null;
+  clipVersion: number;
   clipped: boolean;
   /** これから作っておく部屋の切り口 */
-  warm: Region[];
+  waitingRegions: Region[];
   tick: number;
   quick: number;
   revealed: Vec2 | null;
   /** 切り口が切り替わる波 [x, y, 半径, …] と、経った時間 */
   wave: Vec4;
-  waveT: number;
-  st0: Vec2;
-  st1: Vec2;
-  bg0: boolean;
-  bg1: boolean;
+  waveTime: number;
+  storey: Vec2;
+  previousStorey: Vec2;
+  isIndoors: boolean;
+  wasIndoors: boolean;
 
   // ---- 1 コマの間に集めるもの
-  dyn: Sprite[];
-  bars: (Point3 & { k: number; w: number })[];
+  puppetSprites: Sprite[];
+  healthBars: (Point3 & { ratio: number; width: number })[];
   /** 主人公の絵。残像に使う */
-  pcell: Sprite | null;
-  edgeUI: EdgeMark | null;
+  playerSprite: Sprite | null;
+  edgeMark: EdgeMark | null;
 
   // ---- 少しずつ変わる値
   fade: number;
   white: number;
   /** 記憶を見ている度合い */
-  memK: number;
-  near: number;
+  memoryStrength: number;
+  nearBank: number;
   lampDark?: number;
-  overBird: boolean;
+  isBehindBird: boolean;
   hole: number;
-  splitO: number;
-  splitP: number;
-  ovK: number;
+  splitOpening: number;
+  splitMist: number;
+  overheadFade: number;
   deep: number;
-  bgm: number;
-  gnd: Vec2;
-  gateT: number;
+  indoorMix: number;
+  groundTone: Vec2;
+  gateTime: number;
   beam: number;
 }
 // setup.ts の setUpView と showLevel が、ほかの値を足す
 export const view = {
-  t: 0,
-  cam: { x: 0, y: 0, ox: 0, oy: 0, zoom: 1, to: 0 },
-  baseW: 480,
-  baseH: 270,
-  big: 2.02,
-  amb: [],
+  time: 0,
+  camera: { offsetX: 0, offsetY: 0, zoom: 1, targetBlend: 0 },
+  baseWidth: 480,
+  baseHeight: 270,
+  maxZoomOut: 2.02,
+  motes: [],
   quality: 2,
-  shakeK: 1,
-  lum: 1,
+  shakeScale: 1,
+  brightness: 1,
   override: null,
-  lastTo: null,
+  lastTarget: null,
   snap: 0,
   jump: 0,
   first: 0,
   still: 0,
   flat: 0,
   peek: [0, 0],
-  peekT: 0,
-  rcT: 0,
+  peekAmount: 0,
+  roomLeanFrames: 0,
   built: 0,
-  overClip: null,
+  overheadClip: null,
   sliceClip: null,
   clips: {},
-  warm: [],
+  waitingRegions: [],
   tick: 0,
   quick: 0,
-  edgeUI: null,
-  pcell: null,
+  edgeMark: null,
+  playerSprite: null,
   fade: 0,
   white: 0,
-  memK: 0,
-  near: 0,
+  memoryStrength: 0,
+  nearBank: 0,
   hole: 0,
-  splitO: 0,
-  splitP: 0,
-  ovK: 0,
+  splitOpening: 0,
+  splitMist: 0,
+  overheadFade: 0,
   deep: 0,
-  bgm: 0,
-  gnd: [0, 0],
-  gateT: 99,
+  indoorMix: 0,
+  groundTone: [0, 0],
+  gateTime: 99,
   beam: 1,
 } as Partial<View> as View;
 // 描くためだけの値（前のコマの位置、灯のにじみ、隠れているかなど）は、game の物に書かず、物ごとにここへ置く
 const looks = new WeakMap<object, Look>();
-export const own = (o: object) => {
-  let v = looks.get(o);
-  if (!v) looks.set(o, (v = {}));
-  return v;
+export const lookOf = (object: object) => {
+  let look = looks.get(object);
+  if (!look) looks.set(object, (look = {}));
+  return look;
 };
 // 前の tick の位置と今の位置の間を取る
-export const between = (e: Point3, al: number): Vec3 => {
-  const q = own(e);
-  return [lerp(q.px ?? e.x, e.x, al), lerp(q.py ?? e.y, e.y, al), lerp(q.pz ?? e.z, e.z, al)];
+export const between = (point: Point3, blend: number): Vec3 => {
+  const look = lookOf(point);
+  return [
+    lerp(look.previousX ?? point.x, point.x, blend),
+    lerp(look.previousY ?? point.y, point.y, blend),
+    lerp(look.previousZ ?? point.z, point.z, blend),
+  ];
 };
 export const rememberPositions = () => {
-  const s = (e: Point3) => {
-    const o = own(e);
-    o.px = e.x;
-    o.py = e.y;
-    o.pz = e.z;
+  const remember = (point: Point3) => {
+    const look = lookOf(point);
+    look.previousX = point.x;
+    look.previousY = point.y;
+    look.previousZ = point.z;
   };
-  s(game.player);
-  for (const f of game.foes) s(f);
-  for (const f of game.shots) s(f);
+  remember(game.player);
+  for (const foe of game.foes) remember(foe);
+  for (const shot of game.shots) remember(shot);
 };

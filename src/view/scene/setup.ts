@@ -9,68 +9,76 @@ import { view } from './view_state';
 import { skyAt } from './brushes';
 
 // ------------------------------------------------------------------ set-up
-const boot = (canvas: HTMLCanvasElement) => {
+const setUpSteps = (canvas: HTMLCanvasElement) => {
   view.canvas = canvas;
-  view.g = new Gfx(canvas);
-  const at = (view.at = view.g.parts = new Atlas(2048, 2048));
+  view.gfx = new Gfx(canvas);
+  const atlas = (view.atlas = view.gfx.atlas = new Atlas(2048, 2048));
   return [
-    () => buildMaterials(at),
-    () => buildProps(at),
+    () => buildMaterials(atlas),
+    () => buildProps(atlas),
     () => {
-      view.g.ready();
-      view.g.setAtlas(at.pix);
-      view.stage = new Stage(1024, 512);
-      at.pix.d = new Uint32Array(0);
+      view.gfx.ready();
+      view.gfx.setAtlas(atlas.pix);
+      view.puppetSheet = new Stage(1024, 512);
+      atlas.pix.d = new Uint32Array(0);
     },
   ];
 };
 export const setUpView = (canvas: HTMLCanvasElement) => {
-  for (const f of boot(canvas)) f();
+  for (const run of setUpSteps(canvas)) run();
 };
 export const setUpViewInSteps = async (canvas: HTMLCanvasElement, breathe: () => Promise<void>): Promise<void> => {
-  for (const f of boot(canvas)) {
+  for (const run of setUpSteps(canvas)) {
     await breathe();
-    f();
+    run();
   }
 };
 export const showLevel = () => {
-  const L = game.level;
-  view.clipK = null;
-  view.warm = [];
+  const level = game.level;
+  view.clipKey = null;
+  view.waitingRegions = [];
   if (!view.built) {
-    view.g.setLevel(buildMesh(L.geometry, L.decals, view.at), L.width, L.height, L.waters);
+    view.gfx.setLevel(buildMesh(level.geometry, level.decals, view.atlas), level.width, level.height, level.waters);
     view.built = 1;
   }
-  view.amb = [];
-  view.parts = [];
-  view.view = null;
-  view.clipN = 0;
+  view.motes = [];
+  view.particles = [];
+  view.visibleArea = null;
+  view.clipVersion = 0;
   view.revealed = null;
-  view.clip0 = L.geometry.clipMap(null, {});
-  view.curClip = view.oldClip = view.clip0;
-  view.st0 = view.st1 = [0, 0];
-  view.bg0 = view.bg1 = false;
+  view.outdoorClip = level.geometry.clipMap(null, {});
+  view.currentClip = view.previousClip = view.outdoorClip;
+  view.storey = view.previousStorey = [0, 0];
+  view.isIndoors = view.wasIndoors = false;
   view.wave = [0, 0, 9999, 0];
-  view.g.setClip(view.clip0, view.clip0);
+  view.gfx.setClip(view.outdoorClip, view.outdoorClip);
   view.region = null;
   view.snap = 1;
-  view.ambient = L.moths.map((m, i) => ({ ...m, i }));
-  view.birds = L.birds.map((b, i) => ({ ...b, hx: b.x, hy: b.y, hz: b.z, i, fly: 0, dir: i }));
+  view.moths = level.moths.map((moth, index) => ({ ...moth, index }));
+  view.birds = level.birds.map((bird, index) => ({
+    ...bird,
+    homeX: bird.x,
+    homeY: bird.y,
+    homeZ: bird.z,
+    index,
+    fly: 0,
+    dir: index,
+  }));
   const items = game.props
-    .filter((p) => view.at.map[p.name])
-    .map((p) => ({ p, a: view.at.map[p.name], sk: skyAt(p.x, p.y, p.z), mk: 0, on: 0 }));
-  view.mems = items.filter((e) => e.p.oldLantern);
-  view.memN = 0;
+    .filter((prop) => view.atlas.map[prop.name])
+    .map((prop) => ({ prop, cell: view.atlas.map[prop.name], sky: skyAt(prop.x, prop.y, prop.z), glow: 0, lit: 0 }));
+  view.memoryLanterns = items.filter((placed) => placed.prop.oldLantern);
+  view.memoryCount = 0;
   view.blocks = [];
-  for (const e of items) {
-    const i = (e.p.x >> 3) + 32 * ((e.p.y - e.p.z + 32) >> 3);
-    (view.blocks[i] ||= []).push(e);
+  for (const placed of items) {
+    const index = (placed.prop.x >> 3) + 32 * ((placed.prop.y - placed.prop.z + 32) >> 3);
+    (view.blocks[index] ||= []).push(placed);
   }
 };
-export const resizeView = (dw: number, dh: number, bw: number, bh: number) => {
-  view.canvas.width = dw;
-  view.canvas.height = dh;
-  view.baseW = bw;
-  view.baseH = bh;
-  view.g.resize(bw, bh, view.big);
+export const resizeView = (canvasWidth: number, canvasHeight: number, baseWidth: number, baseHeight: number) => {
+  view.canvas.width = canvasWidth;
+  view.canvas.height = canvasHeight;
+  view.baseWidth = baseWidth;
+  view.baseHeight = baseHeight;
+  view.gfx.resize(baseWidth, baseHeight, view.maxZoomOut);
 };

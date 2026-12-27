@@ -58,10 +58,10 @@ class Finger {
   /** メニューの index 番目の項目に触れる */
   async pressMenuItem(index: number) {
     const center = await this.game.evaluate((item) => {
-      const { UI } = Z;
-      const { x, y, w, h } = UI.hits[item];
-      const { left, top } = document.getElementById('u')!.getBoundingClientRect();
-      return { x: left + (x + w / 2) * UI.k, y: top + (y + h / 2) * UI.k };
+      const { ui } = zanto;
+      const { x, y, width, height } = ui.hitAreas[item];
+      const { left, top } = document.getElementById('overlay')!.getBoundingClientRect();
+      return { x: left + (x + width / 2) * ui.cssScale, y: top + (y + height / 2) * ui.cssScale };
     }, index);
     await this.send('touchStart', [center]);
     await this.game.step(2);
@@ -111,22 +111,22 @@ describe.concurrent('タッチの画面', () => {
     await game.lightLantern();
     await game.place(74.5, 67.9, 0, NORTH);
     await game.evaluate(() => {
-      Z.game.player.sparks = 900;
+      zanto.game.player.sparks = 900;
     });
     await game.step(30);
     await finger.press('#use', 60);
     await screen.recordWithPicture('休む');
-    await game.evaluate(() => Z.leaveRest());
+    await game.evaluate(() => zanto.leaveRest());
     await game.step(10);
     await finger.press('#pause', 20);
     await screen.recordWithPicture('一時停止');
     await finger.pressMenuItem(1);
     await screen.recordWithPicture('持ち物');
-    await game.evaluate(() => Z.UI.back());
+    await game.evaluate(() => zanto.ui.back());
     await game.step(5);
     await finger.pressMenuItem(2);
     await screen.record('操作の説明');
-    await game.evaluate(() => Z.UI.back());
+    await game.evaluate(() => zanto.ui.back());
     await game.step(5);
     await finger.pressMenuItem(3);
     await screen.recordWithPicture('設定');

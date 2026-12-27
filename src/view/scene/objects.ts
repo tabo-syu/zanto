@@ -4,13 +4,13 @@ import { hash } from '../../math/random';
 import { half } from '../art/pixels';
 import { OUTC } from '../art/characters';
 import { game } from '../../rules/game_state';
-import { PLACES as PL } from '../../stage/places';
+import { PLACES } from '../../stage/places';
 import { ICON, IPAL } from '../art/icons';
-import { view, own } from './view_state';
-import { skyAt, rgb, px, spr, glowAt } from './brushes';
-import { light, AMB, CYA, MAG } from './lights';
+import { view, lookOf } from './view_state';
+import { skyAt, rgb, drawDot, drawSprite, drawGlow } from './brushes';
+import { addLight, AMBER, CYAN, MAGENTA } from './lights';
 import { addParticle } from './particles';
-import { inView } from './camera';
+import { isInView } from './camera';
 import { isInMist } from './mood';
 import type { CellMap } from '../art/tiles';
 import type { Player } from '../../rules/player/player';
@@ -40,54 +40,93 @@ import type {
 import type { Vec3 } from '../../math/vector';
 
 // a find lies there as what it is, a little above the ground
-const ART: Record<string, Vec3[]> = {};
-const lying = (k: string, x: number, y: number, z: number, b: number) => {
-  const A = (ART[k] ??= (ICON[k] || '')
+const itemDots: Record<string, Vec3[]> = {};
+const drawLyingItem = (kind: string, x: number, y: number, z: number, bob: number) => {
+  const dots = (itemDots[kind] ??= (ICON[kind] || '')
       .trim()
       .split('\n')
-      .flatMap((r, j) =>
-        [...r].flatMap((q, i): Vec3[] => (IPAL[q] ? [[i - 8, j - 16, half(parseInt(IPAL[q].slice(1), 16))]] : [])),
+      .flatMap((row, j) =>
+        [...row].flatMap((letter, i): Vec3[] =>
+          IPAL[letter] ? [[i - 8, j - 16, half(parseInt(IPAL[letter].slice(1), 16))]] : [],
+        ),
       )),
-    c = A.length ? view.stage.cell(20, 21, 10, 18) : null;
-  if (!c) return false;
-  for (const [i, j, q] of A) view.stage.p.set(i, j, q);
-  view.stage.outline(OUTC);
-  view.dyn.push({
+    cell = dots.length ? view.puppetSheet.cell(20, 21, 10, 18) : null;
+  if (!cell) return false;
+  for (const [i, j, color] of dots) view.puppetSheet.p.set(i, j, color);
+  view.puppetSheet.outline(OUTC);
+  view.puppetSprites.push({
     x,
     y,
-    z: z + 0.26 + b,
-    u: c.u,
-    v: c.v,
-    w: c.w,
-    h: c.h,
-    ox: c.ox,
-    oy: c.oy,
+    z: z + 0.26 + bob,
+    atlasX: cell.u,
+    atlasY: cell.v,
+    width: cell.w,
+    height: cell.h,
+    offsetX: cell.ox,
+    offsetY: cell.oy,
     sky: Math.max(120, skyAt(x, y, z)),
     flags: 0,
   });
-  view.g.fx(1, x, y + 0.06, z + 0.03, 8, 4.4, 8, 3, 20, 150, 0, 0, 0, 0, 1, 1.3, 0);
+  view.gfx.addEffect(1, x, y + 0.06, z + 0.03, 8, 4.4, 8, 3, 20, 150, 0, 0, 0, 0, 1, 1.3, 0);
   return true;
 };
-export const glint = (x: number, y: number, z: number, kind: string, fake?: number) => {
-  const t = game.time * 2.2 + x,
-    b = Math.sin(t) * 0.06,
-    big = kind !== 'spark';
-  if (big && lying(kind, x, y, z, b)) {
-    glowAt(x, y, z + 0.7, 15, 0x9ff6ff, 74);
-    view.g.fx(3, x, y, z + 0.04, 14, 14, 159, 246, 255, 90, 8 + Math.sin(t) * 1.2, 1.1, 0, 0, 1, 1.3, 0.7);
-    const s = 1.6 + Math.max(0, Math.sin(t * 0.9)) * 3.2;
-    view.g.fx(10, x + 0.36, y, z + 1.12 + b, s, s, 220, 255, 251, 255, 4.5, 0, 0, 0, -1, 9, 0.8);
-    light(x, y, z + 0.7, 2.8, CYA, 0.62);
+export const drawItemGlint = (x: number, y: number, z: number, kind: string, fake?: number) => {
+  const phase = game.time * 2.2 + x,
+    bob = Math.sin(phase) * 0.06,
+    isItem = kind !== 'spark';
+  if (isItem && drawLyingItem(kind, x, y, z, bob)) {
+    drawGlow(x, y, z + 0.7, 15, 0x9ff6ff, 74);
+    view.gfx.addEffect(3, x, y, z + 0.04, 14, 14, 159, 246, 255, 90, 8 + Math.sin(phase) * 1.2, 1.1, 0, 0, 1, 1.3, 0.7);
+    const size = 1.6 + Math.max(0, Math.sin(phase * 0.9)) * 3.2;
+    view.gfx.addEffect(10, x + 0.36, y, z + 1.12 + bob, size, size, 220, 255, 251, 255, 4.5, 0, 0, 0, -1, 9, 0.8);
+    addLight(x, y, z + 0.7, 2.8, CYAN, 0.62);
     return;
   }
-  const c = big ? 0x9ff6ff : 0xffc35e;
-  glowAt(x, y, z + 0.42 + b, big ? 13 : 9, c, big ? 110 : 90);
-  const s = 2.4 + Math.abs(Math.sin(t * 1.3)) * (big ? 3.4 : 2.2);
-  const k = rgb(c);
-  view.g.fx(10, x, y, z + 0.42 + b, s, s, k[0], k[1], k[2], 255, 4.5, 0, 0, 0, -1, 7, 0.8);
-  if (!fake) view.g.fx(3, x, y, z + 0.04, 14, 14, k[0], k[1], k[2], 70, 7 + Math.sin(t) * 1.2, 1.1, 0, 0, 1, 1.3, 0.7);
-  light(x, y, z + 0.6, big ? 2.6 : 1.7, big ? CYA : AMB, big ? 0.5 : 0.36);
-  if (big && game.frame % 14 === 0)
+  const color = isItem ? 0x9ff6ff : 0xffc35e;
+  drawGlow(x, y, z + 0.42 + bob, isItem ? 13 : 9, color, isItem ? 110 : 90);
+  const size = 2.4 + Math.abs(Math.sin(phase * 1.3)) * (isItem ? 3.4 : 2.2);
+  const channels = rgb(color);
+  view.gfx.addEffect(
+    10,
+    x,
+    y,
+    z + 0.42 + bob,
+    size,
+    size,
+    channels[0],
+    channels[1],
+    channels[2],
+    255,
+    4.5,
+    0,
+    0,
+    0,
+    -1,
+    7,
+    0.8,
+  );
+  if (!fake)
+    view.gfx.addEffect(
+      3,
+      x,
+      y,
+      z + 0.04,
+      14,
+      14,
+      channels[0],
+      channels[1],
+      channels[2],
+      70,
+      7 + Math.sin(phase) * 1.2,
+      1.1,
+      0,
+      0,
+      1,
+      1.3,
+      0.7,
+    );
+  addLight(x, y, z + 0.6, isItem ? 2.6 : 1.7, isItem ? CYAN : AMBER, isItem ? 0.5 : 0.36);
+  if (isItem && game.frame % 14 === 0)
     addParticle(
       x + hash(game.frame, 1) * 0.6 - 0.3,
       y + hash(game.frame, 2) * 0.4 - 0.2,
@@ -97,7 +136,7 @@ export const glint = (x: number, y: number, z: number, kind: string, fake?: numb
       0.8,
       0.9,
       1,
-      c,
+      color,
       {
         gravity: 0,
         glow: 1,
@@ -107,32 +146,32 @@ export const glint = (x: number, y: number, z: number, kind: string, fake?: numb
 };
 
 // the giant's skull is a lantern too: fire in both eyes
-const skullFire = (o: Post, T: number, k: number) => {
-  for (const e of [-0.86, 0.8]) {
-    const x = o.x + e,
-      y = o.y - 1.38,
-      z = o.z + 1.62,
-      n = game.time * 9 + e * 7;
-    if (!o.activated) {
-      const q = 0.5 + 0.5 * Math.sin(game.time * 2.1 + e * 3);
-      px(x, y, z - 0.12, 2, 0xec8a32, 110 + 90 * q, 0.9, 14);
-      glowAt(x, y, z, 8, 0xec7a32, 36 + 34 * q, -1, 14);
+const drawSkullFire = (post: Post, litTime: number, strength: number) => {
+  for (const eyeX of [-0.86, 0.8]) {
+    const x = post.x + eyeX,
+      y = post.y - 1.38,
+      z = post.z + 1.62,
+      phase = game.time * 9 + eyeX * 7;
+    if (!post.activated) {
+      const pulse = 0.5 + 0.5 * Math.sin(game.time * 2.1 + eyeX * 3);
+      drawDot(x, y, z - 0.12, 2, 0xec8a32, 110 + 90 * pulse, 0.9, 14);
+      drawGlow(x, y, z, 8, 0xec7a32, 36 + 34 * pulse, -1, 14);
       continue;
     }
-    glowAt(x, y, z, 17, 0xffb050, 150 * k, -1, 14);
-    glowAt(x, y, z, 8, 0xfff0c0, 200 * k, -1, 15);
+    drawGlow(x, y, z, 17, 0xffb050, 150 * strength, -1, 14);
+    drawGlow(x, y, z, 8, 0xfff0c0, 200 * strength, -1, 15);
     for (let i = 0; i < 5; i++)
-      px(
-        x + (Math.sin(n + i * 1.7) * 0.1 * (5 - i)) / 5,
+      drawDot(
+        x + (Math.sin(phase + i * 1.7) * 0.1 * (5 - i)) / 5,
         y,
         z - 0.2 + i * 0.1,
         i < 3 ? 3 : 2,
         i < 2 ? 0xfff2bf : i < 4 ? 0xffc35e : 0xec8a32,
-        255 * k,
+        255 * strength,
         0.8,
         16,
       );
-    if ((game.frame + (e > 0 ? 7 : 0)) % 11 === 0)
+    if ((game.frame + (eyeX > 0 ? 7 : 0)) % 11 === 0)
       addParticle(x, y + 0.1, z + 0.2, (hash(game.frame, 1) - 0.5) * 0.4, 0, 1.3, 1.3, 1, 0xffc35e, {
         gravity: -0.03,
         glow: 1,
@@ -140,26 +179,33 @@ const skullFire = (o: Post, T: number, k: number) => {
         sway: 2,
       });
   }
-  if (o.activated) {
-    const q = 1 + Math.sin(game.time * 7.3) * 0.05 + Math.sin(game.time * 12.9) * 0.03;
-    light(o.x, o.y + 0.5, o.z + 1.5, 8.5 * k + 0.1, AMB, (1.15 + 0.8 * (1 - clamp01(T / 1.6))) * q);
+  if (post.activated) {
+    const flicker = 1 + Math.sin(game.time * 7.3) * 0.05 + Math.sin(game.time * 12.9) * 0.03;
+    addLight(
+      post.x,
+      post.y + 0.5,
+      post.z + 1.5,
+      8.5 * strength + 0.1,
+      AMBER,
+      (1.15 + 0.8 * (1 - clamp01(litTime / 1.6))) * flicker,
+    );
   }
 };
 
-const drawLamp = (o: Lamp, at: CellMap) => {
-  const on = game.lampLit;
-  spr(at[on ? 'lantern_on' : 'lantern'], o.x, o.y, o.z, { sky: 255 });
-  if (on) {
-    const q = 1 + Math.sin(game.time * 6.1) * 0.04 + Math.sin(game.time * 13.7) * 0.03,
-      k = smoothstep(0, 1.2, game.lampTime);
-    light(o.x, o.y + 0.3, o.z + 1.9, 10 * k + 0.1, AMB, 1.25 * q);
-    glowAt(o.x, o.y, o.z + 1.9, 36, 0xec8a32, 88 * q);
-    glowAt(o.x, o.y + 0.1, o.z + 1.9, 15, 0xffe2a0, 90);
+const drawLamp = (lamp: Lamp, cells: CellMap) => {
+  const isLit = game.lampLit;
+  drawSprite(cells[isLit ? 'lantern_on' : 'lantern'], lamp.x, lamp.y, lamp.z, { sky: 255 });
+  if (isLit) {
+    const flicker = 1 + Math.sin(game.time * 6.1) * 0.04 + Math.sin(game.time * 13.7) * 0.03,
+      strength = smoothstep(0, 1.2, game.lampTime);
+    addLight(lamp.x, lamp.y + 0.3, lamp.z + 1.9, 10 * strength + 0.1, AMBER, 1.25 * flicker);
+    drawGlow(lamp.x, lamp.y, lamp.z + 1.9, 36, 0xec8a32, 88 * flicker);
+    drawGlow(lamp.x, lamp.y + 0.1, lamp.z + 1.9, 15, 0xffe2a0, 90);
     if (game.frame % 9 === 0)
       addParticle(
-        o.x + hash(game.frame, 1) - 0.5,
-        o.y + 0.2,
-        o.z + 2,
+        lamp.x + hash(game.frame, 1) - 0.5,
+        lamp.y + 0.2,
+        lamp.z + 2,
         (hash(game.frame, 2) - 0.5) * 0.5,
         0,
         1.2 + hash(game.frame, 3),
@@ -171,244 +217,320 @@ const drawLamp = (o: Lamp, at: CellMap) => {
   }
 };
 
-const drawPost = (o: Post, at: CellMap) => {
-  if (!inView(o.x, o.y - o.z, 110)) return;
-  const T = o.activated ? game.time - (o.litAt ?? -99) : 0,
-    k = o.activated ? smoothstep(0, 0.5, T) : 0;
-  if (o.skull) {
-    skullFire(o, T, k);
+const drawPost = (post: Post, cells: CellMap) => {
+  if (!isInView(post.x, post.y - post.z, 110)) return;
+  const litTime = post.activated ? game.time - (post.litAt ?? -99) : 0,
+    strength = post.activated ? smoothstep(0, 0.5, litTime) : 0;
+  if (post.skull) {
+    drawSkullFire(post, litTime, strength);
     return;
   }
-  const sky = (own(o).sk ??= skyAt(o.x, o.y, o.z));
-  if (o.auto) {
-    spr(at[o.activated ? 'toro_on' : 'toro'], o.x, o.y, o.z, { sky });
-    if (o.activated) {
-      const q = 1 + Math.sin(game.time * 7.3 + o.x) * 0.04 + Math.sin(game.time * 12.9 + o.y) * 0.03,
-        e = 1 - clamp01(T / 1.6);
-      light(o.x, o.y + 0.2, o.z + 1.1, 4.8 * k + 3 * e * k + 0.1, AMB, 0.8 * q + 0.8 * e);
-      glowAt(o.x, o.y, o.z + 1.05, 12, 0xffb050, 80 * k * q);
+  const sky = (lookOf(post).sky ??= skyAt(post.x, post.y, post.z));
+  if (post.auto) {
+    drawSprite(cells[post.activated ? 'toro_on' : 'toro'], post.x, post.y, post.z, { sky });
+    if (post.activated) {
+      const flicker = 1 + Math.sin(game.time * 7.3 + post.x) * 0.04 + Math.sin(game.time * 12.9 + post.y) * 0.03,
+        flare = 1 - clamp01(litTime / 1.6);
+      addLight(
+        post.x,
+        post.y + 0.2,
+        post.z + 1.1,
+        4.8 * strength + 3 * flare * strength + 0.1,
+        AMBER,
+        0.8 * flicker + 0.8 * flare,
+      );
+      drawGlow(post.x, post.y, post.z + 1.05, 12, 0xffb050, 80 * strength * flicker);
     }
     return;
   }
-  spr(at[o.activated ? 'post_on' : 'post'], o.x, o.y, o.z, { sky });
-  if (o.activated) {
-    const q = 1 + Math.sin(game.time * 7.3 + o.x) * 0.04 + Math.sin(game.time * 12.9 + o.y) * 0.03;
-    light(
-      o.x + 0.4,
-      o.y + 0.15,
-      o.z + 1.9,
-      5.4 * k + 3 * (1 - clamp01(T / 1.6)) * k + 0.1,
-      AMB,
-      0.8 * q + 0.8 * (1 - clamp01(T / 1.6)),
+  drawSprite(cells[post.activated ? 'post_on' : 'post'], post.x, post.y, post.z, { sky });
+  if (post.activated) {
+    const flicker = 1 + Math.sin(game.time * 7.3 + post.x) * 0.04 + Math.sin(game.time * 12.9 + post.y) * 0.03;
+    addLight(
+      post.x + 0.4,
+      post.y + 0.15,
+      post.z + 1.9,
+      5.4 * strength + 3 * (1 - clamp01(litTime / 1.6)) * strength + 0.1,
+      AMBER,
+      0.8 * flicker + 0.8 * (1 - clamp01(litTime / 1.6)),
     );
-    glowAt(o.x + 0.42, o.y, o.z + 1.75, 13, 0xffb050, 70 * k * q);
-  } else if (o.flag) {
-    const q = 0.5 + 0.5 * Math.sin(game.time * 2.1 + o.x);
-    px(o.x + 0.42, o.y + 0.05, o.z + 1.62, 2, 0xec8a32, 120 + 90 * q, 0.9, 4);
-    glowAt(o.x + 0.42, o.y, o.z + 1.65, 7, 0xec7a32, 40 + 40 * q);
+    drawGlow(post.x + 0.42, post.y, post.z + 1.75, 13, 0xffb050, 70 * strength * flicker);
+  } else if (post.flag) {
+    const pulse = 0.5 + 0.5 * Math.sin(game.time * 2.1 + post.x);
+    drawDot(post.x + 0.42, post.y + 0.05, post.z + 1.62, 2, 0xec8a32, 120 + 90 * pulse, 0.9, 4);
+    drawGlow(post.x + 0.42, post.y, post.z + 1.65, 7, 0xec7a32, 40 + 40 * pulse);
   }
 };
 
-const drawLadder = (o: Ladder) => {
-  const g = view.g;
-  const h = o.topZ - o.bottomZ,
-    n = Math.max(o.rolled ? 2 : 0, Math.ceil(h * (o.rolled ? o.progress : 1)));
-  if (o.y - o.topZ > (view.y0 + view.vh) / 16 + 2 || o.y - o.bottomZ < view.y0 / 16 - 2) return;
-  for (let i = 0; i < n; i++) g.quad('ladder', o.x, o.y + 0.06, o.topZ - i, 1, 1, { face: 1, sky: 0.9 });
-  if (o.rolled) {
-    g.quad('ladder_roll', o.x, o.y + 0.1, o.topZ + 0.1, 1, 1.25, { face: 1, sky: 1 });
-    const q = 0.5 + 0.5 * Math.sin(game.time * 2.4);
-    glowAt(o.x + 0.5, o.y + 0.1, o.topZ - 0.35, 9, 0x27b0c0, 70 + 60 * q);
-    px(o.x + 0.5, o.y + 0.12, o.topZ - 0.3, 1, 0xdcfffb, 150 + 100 * q);
+const drawLadder = (ladder: Ladder) => {
+  const gfx = view.gfx;
+  const height = ladder.topZ - ladder.bottomZ,
+    rungs = Math.max(ladder.rolled ? 2 : 0, Math.ceil(height * (ladder.rolled ? ladder.progress : 1)));
+  if (ladder.y - ladder.topZ > (view.top + view.viewHeight) / 16 + 2 || ladder.y - ladder.bottomZ < view.top / 16 - 2)
+    return;
+  for (let i = 0; i < rungs; i++)
+    gfx.addQuad('ladder', ladder.x, ladder.y + 0.06, ladder.topZ - i, 1, 1, { face: 1, sky: 0.9 });
+  if (ladder.rolled) {
+    gfx.addQuad('ladder_roll', ladder.x, ladder.y + 0.1, ladder.topZ + 0.1, 1, 1.25, { face: 1, sky: 1 });
+    const pulse = 0.5 + 0.5 * Math.sin(game.time * 2.4);
+    drawGlow(ladder.x + 0.5, ladder.y + 0.1, ladder.topZ - 0.35, 9, 0x27b0c0, 70 + 60 * pulse);
+    drawDot(ladder.x + 0.5, ladder.y + 0.12, ladder.topZ - 0.3, 1, 0xdcfffb, 150 + 100 * pulse);
   }
 };
 
-const drawGate = (o: Gate, at: CellMap, p: Player) => {
-  const g = view.g;
-  if (o.kind === 'great') {
-    const w = o.progress * 2.55;
-    if (o.progress < 1) {
-      g.quad('gateL', o.minX - w, o.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
-      g.quad('gateR', o.minX + 2.5 + w, o.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
+const drawGate = (gate: Gate, cells: CellMap, player: Player) => {
+  const gfx = view.gfx;
+  if (gate.kind === 'great') {
+    const opening = gate.progress * 2.55;
+    if (gate.progress < 1) {
+      gfx.addQuad('gateL', gate.minX - opening, gate.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
+      gfx.addQuad('gateR', gate.minX + 2.5 + opening, gate.y + 0.5, 5, 2.5, 5, { face: 1, sky: 0.8 });
     }
-  } else if (o.kind === 'door') {
-    const w = 2 * (1 - o.progress);
-    if (w > 0.06)
-      g.quad(p.y < o.y + 0.5 ? 'door_bar' : 'door', o.minX, o.y + 1.02, o.topZ, w, o.topZ - o.bottomZ, {
-        face: 1,
-        sky: 0.9,
-      });
-  } else if (o.progress < 1) g.quad('bars', o.minX, o.y + 0.6, o.topZ + o.progress * 4.7, 5, 5, { face: 1, sky: 0.5 });
+  } else if (gate.kind === 'door') {
+    const width = 2 * (1 - gate.progress);
+    if (width > 0.06)
+      gfx.addQuad(
+        player.y < gate.y + 0.5 ? 'door_bar' : 'door',
+        gate.minX,
+        gate.y + 1.02,
+        gate.topZ,
+        width,
+        gate.topZ - gate.bottomZ,
+        {
+          face: 1,
+          sky: 0.9,
+        },
+      );
+  } else if (gate.progress < 1)
+    gfx.addQuad('bars', gate.minX, gate.y + 0.6, gate.topZ + gate.progress * 4.7, 5, 5, { face: 1, sky: 0.5 });
 };
 
-const drawLid = (o: Lid) => {
-  const g = view.g;
-  if (o.progress >= 1 && o.kind !== 'wood') return;
-  if (o.kind === 'wood') {
-    const s = o.progress * 3.4;
-    g.box(o.minX + s, o.minY + 0.02, o.maxX + 1 + s, o.maxY + 0.98, o.z, o.z + 0.22, 'planky', 'woodf', 0.95);
+const drawLid = (lid: Lid) => {
+  const gfx = view.gfx;
+  if (lid.progress >= 1 && lid.kind !== 'wood') return;
+  if (lid.kind === 'wood') {
+    const shift = lid.progress * 3.4;
+    gfx.addBox(
+      lid.minX + shift,
+      lid.minY + 0.02,
+      lid.maxX + 1 + shift,
+      lid.maxY + 0.98,
+      lid.z,
+      lid.z + 0.22,
+      'planky',
+      'woodf',
+      0.95,
+    );
   } else
-    g.box(
-      o.minX,
-      o.minY - o.progress * 6,
-      o.maxX + 1,
-      o.maxY + 1 - o.progress * 6,
-      o.z - 0.3 - o.progress * 0.7,
-      o.z - o.progress * 0.7,
+    gfx.addBox(
+      lid.minX,
+      lid.minY - lid.progress * 6,
+      lid.maxX + 1,
+      lid.maxY + 1 - lid.progress * 6,
+      lid.z - 0.3 - lid.progress * 0.7,
+      lid.z - lid.progress * 0.7,
       'slab',
       'brick',
       0.9,
     );
 };
 
-const drawLift = (o: Lift, at: CellMap) => {
-  const g = view.g;
-  const F = game.flags;
-  const vis = o.id === 'well' ? F.s2lid || game.region?.name === 'cave' : 1;
-  if (!vis || !inView(o.minX + 1.5, o.minY + 1.5 - o.z, 120)) return;
-  g.box(
-    o.minX + 0.03,
-    o.minY + 0.03,
-    o.maxX + 0.97,
-    o.maxY + 0.97,
-    o.z - 0.3,
-    o.z,
-    o.id === 'well' ? 'planky' : 'slab',
-    o.id === 'well' ? 'woodf' : 'metalf',
-    o.id === 'well' ? 0.5 : 1,
+const drawLift = (lift: Lift, cells: CellMap) => {
+  const gfx = view.gfx;
+  const flags = game.flags;
+  const isVisible = lift.id === 'well' ? flags.s2lid || game.region?.name === 'cave' : 1;
+  if (!isVisible || !isInView(lift.minX + 1.5, lift.minY + 1.5 - lift.z, 120)) return;
+  gfx.addBox(
+    lift.minX + 0.03,
+    lift.minY + 0.03,
+    lift.maxX + 0.97,
+    lift.maxY + 0.97,
+    lift.z - 0.3,
+    lift.z,
+    lift.id === 'well' ? 'planky' : 'slab',
+    lift.id === 'well' ? 'woodf' : 'metalf',
+    lift.id === 'well' ? 0.5 : 1,
   );
-  if (o.id === 's4') g.quad('liftmark', o.minX, o.minY, o.z + 0.01, 3, 3, { sky: 1 });
-  const top = o.id === 'well' ? Math.min(1.5, o.z + 9) : PL.towerLift.chainTop,
-    a = at.chainv;
-  const n = Math.min(12, Math.ceil((top - o.z) / 2));
-  for (const cx of o.id === 'well' ? [o.minX + 0.35, o.maxX + 0.65] : [o.minX + 0.3, o.maxX + 0.7])
-    for (let i = 0; i < n; i++)
-      spr(a, cx, o.id === 'well' ? o.minY + 0.15 : PL.towerLift.chainY, o.z + i * 2, { sky: 210, flags: 16 });
+  if (lift.id === 's4') gfx.addQuad('liftmark', lift.minX, lift.minY, lift.z + 0.01, 3, 3, { sky: 1 });
+  const chainTop = lift.id === 'well' ? Math.min(1.5, lift.z + 9) : PLACES.towerLift.chainTop,
+    chain = cells.chainv;
+  const links = Math.min(12, Math.ceil((chainTop - lift.z) / 2));
+  for (const chainX of lift.id === 'well' ? [lift.minX + 0.35, lift.maxX + 0.65] : [lift.minX + 0.3, lift.maxX + 0.7])
+    for (let i = 0; i < links; i++)
+      drawSprite(chain, chainX, lift.id === 'well' ? lift.minY + 0.15 : PLACES.towerLift.chainY, lift.z + i * 2, {
+        sky: 210,
+        flags: 16,
+      });
 };
 
-const drawPlank = (o: Plank, at: CellMap) => {
-  const g = view.g;
-  const X = o.maxX + 1,
-    n = X - o.minX + 0.1;
-  if (!o.activated) {
-    spr(at.footbridge, X, PL.drawbridge.maxY, o.z, { sky: 255 });
+const drawPlank = (plank: Plank, cells: CellMap) => {
+  const gfx = view.gfx;
+  const right = plank.maxX + 1,
+    length = right - plank.minX + 0.1;
+  if (!plank.activated) {
+    drawSprite(cells.footbridge, right, PLACES.drawbridge.maxY, plank.z, { sky: 255 });
     /* the catch is only a peg in the post; whoever has read about it sees it glimmer */ if (game.seen.catch) {
-      const gx = o.catchX + 0.02,
-        gy = o.catchY;
-      glowAt(gx, gy - 0.1, o.z + 1.35, 9, 0x6ff0ec, 120 + Math.sin(game.time * 4) * 40);
-      view.g.fx(10, gx, gy, o.z + 1.35, 4, 4, 111, 240, 236, 255, 4, 0, 0, 0, -1, 9, 0.6);
-      light(o.catchX, o.catchY, o.z + 1, 2.4, CYA, 0.5);
+      const catchX = plank.catchX + 0.02,
+        catchY = plank.catchY;
+      drawGlow(catchX, catchY - 0.1, plank.z + 1.35, 9, 0x6ff0ec, 120 + Math.sin(game.time * 4) * 40);
+      view.gfx.addEffect(10, catchX, catchY, plank.z + 1.35, 4, 4, 111, 240, 236, 255, 4, 0, 0, 0, -1, 9, 0.6);
+      addLight(plank.catchX, plank.catchY, plank.z + 1, 2.4, CYAN, 0.5);
     }
     return;
   }
-  const k = easeOut(o.progress),
-    a = (k * Math.PI) / 2,
-    w = Math.sin(a) * n + 0.22,
-    h = Math.cos(a) * n + 0.22;
-  g.box(X - w, PL.drawbridge.minY, X, PL.drawbridge.maxY, o.z - 0.22, o.z - 0.22 + h, 'planky', 'woodf', 1);
-  if (o.progress > 0.98)
-    for (let x = o.minX; x < X; x++) {
-      spr(at.wrail, x, PL.drawbridge.minY + 0.02, o.z, { sky: 255 });
-      spr(at.wrail, x, PL.drawbridge.maxY + 0.02, o.z, { sky: 255 });
+  const eased = easeOut(plank.progress),
+    angle = (eased * Math.PI) / 2,
+    width = Math.sin(angle) * length + 0.22,
+    height = Math.cos(angle) * length + 0.22;
+  gfx.addBox(
+    right - width,
+    PLACES.drawbridge.minY,
+    right,
+    PLACES.drawbridge.maxY,
+    plank.z - 0.22,
+    plank.z - 0.22 + height,
+    'planky',
+    'woodf',
+    1,
+  );
+  if (plank.progress > 0.98)
+    for (let x = plank.minX; x < right; x++) {
+      drawSprite(cells.wrail, x, PLACES.drawbridge.minY + 0.02, plank.z, { sky: 255 });
+      drawSprite(cells.wrail, x, PLACES.drawbridge.maxY + 0.02, plank.z, { sky: 255 });
     }
 };
 
-const drawVine = (o: Vine) => {
-  const g = view.g;
-  const t = game.time - (o.burnedAt ?? -9);
-  if (o.activated && t > 0.8) return;
-  const u = o.activated ? clamp01(t / 0.8) : 0,
-    n = o.maxX - o.minX + 1,
-    h = (o.topZ - o.bottomZ) * (1 - u);
-  g.quad('creeper', o.minX - 0.15, o.y + 1.03, o.bottomZ + h + 0.1, n + 0.3, h + 0.1, { face: 1, sky: 0.55 });
-  if (o.activated) light(o.minX + n / 2, o.y + 1.4, o.bottomZ + h * 0.6, 6, AMB, 1.8 * (1 - u));
-};
-
-const drawCrackwall = (o: Crackwall) => {
-  const g = view.g;
-  if (!o.activated) {
-    g.box(o.minX, o.y, o.maxX + 1, o.y + 1, o.bottomZ, o.topZ, null, 'inwall', 0.3);
-    g.quad('crack1', o.minX - 0.4, o.y + 1.02, o.topZ - 0.3, 1.8, 1.6, { face: 1, sky: 0.4 });
-  }
-};
-
-const drawGear = (o: Gear, at: CellMap) => {
-  const a = ((o.angle % 1.0472) + 1.0472) % 1.0472,
-    i = Math.floor((a / 1.0472) * 8) % 8;
-  spr(at['gear' + i], o.x, o.y, o.z, { ox: -45, oy: -45, flags: 2, sky: 90 });
-  view.g.fx(1, o.x, o.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
-};
-
-const drawWheel = (o: Wheel, at: CellMap) => {
-  const i = Math.floor(((((o.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
-  if (inView(o.x, o.y - o.z, 120)) spr(at['wheel' + i], o.x, o.y, o.z, { ox: -98, oy: -98, sky: 220 });
-};
-
-const drawLever = (o: Lever, at: CellMap) => {
-  spr(at[o.activated && (o.swing || 0) > 0.5 ? 'lever_dn' : 'lever'], o.x, o.y, o.z, { sky: 200 });
-  if (!o.activated) {
-    glowAt(o.x - 0.3, o.y, o.z + 0.9, 9, 0x27b0c0, 90 + Math.sin(game.time * 4) * 30);
-    light(o.x, o.y + 0.3, o.z + 0.9, 2.6, CYA, 0.5);
-  }
-};
-
-const drawValve = (o: Valve, at: CellMap, p: Player) => {
-  const has = p.has.handle || o.activated;
-  spr(o.activated ? at.valve : at.valve0, o.x, o.y, o.z, {
-    sky: 160,
-    flags: o.activated ? Math.floor((o.turn || 0) * 1.5) & 1 : 0,
+const drawVine = (vine: Vine) => {
+  const gfx = view.gfx;
+  const burnTime = game.time - (vine.burnedAt ?? -9);
+  if (vine.activated && burnTime > 0.8) return;
+  const burned = vine.activated ? clamp01(burnTime / 0.8) : 0,
+    width = vine.maxX - vine.minX + 1,
+    height = (vine.topZ - vine.bottomZ) * (1 - burned);
+  gfx.addQuad('creeper', vine.minX - 0.15, vine.y + 1.03, vine.bottomZ + height + 0.1, width + 0.3, height + 0.1, {
+    face: 1,
+    sky: 0.55,
   });
-  if (!o.activated) {
-    glowAt(o.x, o.y, o.z + 1.1, 9, 0x27b0c0, has ? 110 : 40);
-    light(o.x, o.y + 0.3, o.z + 1, 2.6, CYA, 0.5);
+  if (vine.activated)
+    addLight(vine.minX + width / 2, vine.y + 1.4, vine.bottomZ + height * 0.6, 6, AMBER, 1.8 * (1 - burned));
+};
+
+const drawCrackwall = (wall: Crackwall) => {
+  const gfx = view.gfx;
+  if (!wall.activated) {
+    gfx.addBox(wall.minX, wall.y, wall.maxX + 1, wall.y + 1, wall.bottomZ, wall.topZ, null, 'inwall', 0.3);
+    gfx.addQuad('crack1', wall.minX - 0.4, wall.y + 1.02, wall.topZ - 0.3, 1.8, 1.6, { face: 1, sky: 0.4 });
   }
 };
 
-const drawCat = (o: Cat, at: CellMap) => {
-  if (!inView(o.x, o.y - o.z, 30)) return;
-  const T = game.time - (o.pet ?? -99),
-    up = T > 0.25 && T < 4.6;
-  spr(up ? at.cat2 : Math.sin(game.time * 2.1) > 0 ? at.cat0 : at.cat1, o.x, o.y, o.z, { sky: 130 });
-  view.g.fx(1, o.x, o.y + 0.05, o.z + 0.03, 11, 5, 8, 3, 20, 130, 0, 0, 0, 0, 1, 1.2, 0);
-  if (up && T < 2.4 && game.frame % 24 === 0)
-    addParticle(o.x + 0.1, o.y, o.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 0xffa0b4, { gravity: -0.02, glow: 1, floor: 0 });
+const drawGear = (gear: Gear, cells: CellMap) => {
+  const angle = ((gear.angle % 1.0472) + 1.0472) % 1.0472,
+    frame = Math.floor((angle / 1.0472) * 8) % 8;
+  drawSprite(cells['gear' + frame], gear.x, gear.y, gear.z, { offsetX: -45, offsetY: -45, flags: 2, sky: 90 });
+  view.gfx.addEffect(1, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
-const drawBell = (o: Bell, at: CellMap, p: Player) => {
-  if (o.fallen) {
-    const s = Math.sin(game.time * 31) * o.swing * 1.6;
-    spr(at.bellF, o.x + s / 16, o.y + 0.5, o.z, { sky: 255, flags: 0 });
-    view.g.fx(1, o.x, o.y + 0.3, o.z + 0.03, 44, 15, 5, 2, 18, 190, 0, 0, 0, 0, 1, 1.2, 0);
+const drawWheel = (wheel: Wheel, cells: CellMap) => {
+  const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
+  if (isInView(wheel.x, wheel.y - wheel.z, 120))
+    drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });
+};
+
+const drawLever = (lever: Lever, cells: CellMap) => {
+  drawSprite(cells[lever.activated && (lever.swing || 0) > 0.5 ? 'lever_dn' : 'lever'], lever.x, lever.y, lever.z, {
+    sky: 200,
+  });
+  if (!lever.activated) {
+    drawGlow(lever.x - 0.3, lever.y, lever.z + 0.9, 9, 0x27b0c0, 90 + Math.sin(game.time * 4) * 30);
+    addLight(lever.x, lever.y + 0.3, lever.z + 0.9, 2.6, CYAN, 0.5);
+  }
+};
+
+const drawValve = (valve: Valve, cells: CellMap, player: Player) => {
+  const has = player.has.handle || valve.activated;
+  drawSprite(valve.activated ? cells.valve : cells.valve0, valve.x, valve.y, valve.z, {
+    sky: 160,
+    flags: valve.activated ? Math.floor((valve.turn || 0) * 1.5) & 1 : 0,
+  });
+  if (!valve.activated) {
+    drawGlow(valve.x, valve.y, valve.z + 1.1, 9, 0x27b0c0, has ? 110 : 40);
+    addLight(valve.x, valve.y + 0.3, valve.z + 1, 2.6, CYAN, 0.5);
+  }
+};
+
+const drawCat = (cat: Cat, cells: CellMap) => {
+  if (!isInView(cat.x, cat.y - cat.z, 30)) return;
+  const petTime = game.time - (cat.pet ?? -99),
+    isUp = petTime > 0.25 && petTime < 4.6;
+  drawSprite(isUp ? cells.cat2 : Math.sin(game.time * 2.1) > 0 ? cells.cat0 : cells.cat1, cat.x, cat.y, cat.z, {
+    sky: 130,
+  });
+  view.gfx.addEffect(1, cat.x, cat.y + 0.05, cat.z + 0.03, 11, 5, 8, 3, 20, 130, 0, 0, 0, 0, 1, 1.2, 0);
+  if (isUp && petTime < 2.4 && game.frame % 24 === 0)
+    addParticle(cat.x + 0.1, cat.y, cat.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 0xffa0b4, { gravity: -0.02, glow: 1, floor: 0 });
+};
+
+const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
+  if (bell.fallen) {
+    const swing = Math.sin(game.time * 31) * bell.swing * 1.6;
+    drawSprite(cells.bellF, bell.x + swing / 16, bell.y + 0.5, bell.z, { sky: 255, flags: 0 });
+    view.gfx.addEffect(1, bell.x, bell.y + 0.3, bell.z + 0.03, 44, 15, 5, 2, 18, 190, 0, 0, 0, 0, 1, 1.2, 0);
   } else {
-    const s = Math.sin(game.time * 5.5) * o.swing * 5;
-    spr(at.bell, o.x + s / 16, o.y, o.z + 1.35, {
+    const swing = Math.sin(game.time * 5.5) * bell.swing * 5;
+    drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.35, {
       sky: 120,
       flags: 0,
-      a: p.z > o.z - 1 && p.z < o.z + 1 && Math.abs(p.x - o.x) < 1.5 && p.y < o.y + 0.2 && p.y > o.y - 3.6 ? 96 : 255,
+      alpha:
+        player.z > bell.z - 1 &&
+        player.z < bell.z + 1 &&
+        Math.abs(player.x - bell.x) < 1.5 &&
+        player.y < bell.y + 0.2 &&
+        player.y > bell.y - 3.6
+          ? 96
+          : 255,
     });
-    for (let i = 0; i < 2; i++) spr(at.chainv, o.x + s / 32, o.y - 0.05, o.z + 4.3 + i * 2, { sky: 90, flags: 16 });
-    view.g.fx(1, o.x, o.y, o.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
+    for (let i = 0; i < 2; i++)
+      drawSprite(cells.chainv, bell.x + swing / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
+    view.gfx.addEffect(1, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
   }
 };
 
-const drawFog = (o: Fog) => {
-  const F = game.flags;
-  if (!F.bossDead) {
-    view.g.fx(11, o.minX + 1.5, o.y + 0.7, o.z + 1.8, 33, 31, 255, 214, 170, 235, 0, 0, 0, 0, 0, 4, 0.35);
-    glowAt(o.minX + 1.5, o.y + 0.8, o.z + 1.2, 34, 0xffb08a, 90);
-    light(o.minX + 1.5, o.y + 1, o.z + 1, 5.5, [1, 0.7, 0.5], 0.8);
+const drawFog = (fog: Fog) => {
+  const flags = game.flags;
+  if (!flags.bossDead) {
+    view.gfx.addEffect(
+      11,
+      fog.minX + 1.5,
+      fog.y + 0.7,
+      fog.z + 1.8,
+      33,
+      31,
+      255,
+      214,
+      170,
+      235,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      0.35,
+    );
+    drawGlow(fog.minX + 1.5, fog.y + 0.8, fog.z + 1.2, 34, 0xffb08a, 90);
+    addLight(fog.minX + 1.5, fog.y + 1, fog.z + 1, 5.5, [1, 0.7, 0.5], 0.8);
   }
 };
 
-const drawGreatlamp = (o: GreatLamp, at: CellMap) => {
-  const [x, y, z] = PL.greatLamp.fire;
-  const lit = o.lit || 0,
-    q = 1 - 0.72 * (o.calm || 0);
-  spr(at.brazier, ...PL.greatLamp.brazier, { sky: 255 });
+const drawGreatLamp = (lamp: GreatLamp, cells: CellMap) => {
+  const [x, y, z] = PLACES.greatLamp.fire;
+  const lit = lamp.lit || 0,
+    dimming = 1 - 0.72 * (lamp.calm || 0);
+  drawSprite(cells.brazier, ...PLACES.greatLamp.brazier, { sky: 255 });
   if (lit > 0) {
-    light(x, y, z + 1, 26 * lit, AMB, 1.8 * lit * q);
-    glowAt(x, y, z + 0.4, 90 * lit, 0xffa94a, 150 * lit * q);
-    glowAt(x, y, z + 0.2, 40 * lit, 0xfff2bf, 200 * lit * lerp(1, q, 0.5));
+    addLight(x, y, z + 1, 26 * lit, AMBER, 1.8 * lit * dimming);
+    drawGlow(x, y, z + 0.4, 90 * lit, 0xffa94a, 150 * lit * dimming);
+    drawGlow(x, y, z + 0.2, 40 * lit, 0xfff2bf, 200 * lit * lerp(1, dimming, 0.5));
     for (let i = 0; i < 3 * lit; i++)
       addParticle(
         x + (hash(game.frame, i) - 0.5) * 2.6,
@@ -425,46 +547,52 @@ const drawGreatlamp = (o: GreatLamp, at: CellMap) => {
   }
 };
 
-const drawBarrels = (at: CellMap) => {
-  for (const b of game.barrels)
-    if (!b.dead && inView(b.x, b.y - b.z, 30)) {
-      spr(at.barrel, b.x, b.y, b.z + (b.still ? 0 : Math.abs(Math.sin(b.angle)) * 0.08), {
-        sky: skyAt(b.x, b.y, b.z),
-        flags: Math.floor(b.angle * 0.8) & 1,
-        flash: b.fuse ? 160 : 0,
-      });
-      if (b.burn) {
-        light(b.x, b.y, b.z + 0.8, 3.4, b.mine ? AMB : MAG, 0.8);
-        glowAt(b.x, b.y, b.z + 0.7, 15, b.mine ? 0xec8a32 : 0xff4a7e, 100);
+const drawBarrels = (cells: CellMap) => {
+  for (const barrel of game.barrels)
+    if (!barrel.dead && isInView(barrel.x, barrel.y - barrel.z, 30)) {
+      drawSprite(
+        cells.barrel,
+        barrel.x,
+        barrel.y,
+        barrel.z + (barrel.still ? 0 : Math.abs(Math.sin(barrel.angle)) * 0.08),
+        {
+          sky: skyAt(barrel.x, barrel.y, barrel.z),
+          flags: Math.floor(barrel.angle * 0.8) & 1,
+          flash: barrel.fuse ? 160 : 0,
+        },
+      );
+      if (barrel.burn) {
+        addLight(barrel.x, barrel.y, barrel.z + 0.8, 3.4, barrel.mine ? AMBER : MAGENTA, 0.8);
+        drawGlow(barrel.x, barrel.y, barrel.z + 0.7, 15, barrel.mine ? 0xec8a32 : 0xff4a7e, 100);
       }
     }
 };
 
-const drawItems = (at: CellMap) => {
-  for (const i of game.items)
+const drawItems = (cells: CellMap) => {
+  for (const item of game.items)
     if (
-      !i.got &&
-      !isInMist(i.x, i.y, i.z) &&
-      i.kind !== 'mem' &&
-      !(i.after && !game.flags[i.after]) &&
-      !(i.kind === 'mask' && game.memory) &&
-      inView(i.x, i.y - i.z, 40)
+      !item.got &&
+      !isInMist(item.x, item.y, item.z) &&
+      item.kind !== 'mem' &&
+      !(item.after && !game.flags[item.after]) &&
+      !(item.kind === 'mask' && game.memory) &&
+      isInView(item.x, item.y - item.z, 40)
     ) {
-      if (i.body) spr(at.corpse, i.x - 0.5, i.y + 0.1, i.z, { sky: 200 });
-      glint(i.x, i.y, i.z, i.kind);
+      if (item.body) drawSprite(cells.corpse, item.x - 0.5, item.y + 0.1, item.z, { sky: 200 });
+      drawItemGlint(item.x, item.y, item.z, item.kind);
     }
 };
 
 // 倒れた所に残した火種
 const drawLost = () => {
-  if (game.lost && inView(game.lost.x, game.lost.y - game.lost.z, 60)) {
-    const l = game.lost,
-      b = Math.sin(game.time * 3) * 0.1;
-    glowAt(l.x, l.y, l.z + 0.7 + b, 20, 0xffa94a, 130);
-    glowAt(l.x, l.y, l.z + 0.7 + b, 8, 0xfff2bf, 220);
-    light(l.x, l.y, l.z + 0.8, 4, AMB, 0.9);
+  if (game.lost && isInView(game.lost.x, game.lost.y - game.lost.z, 60)) {
+    const lost = game.lost,
+      bob = Math.sin(game.time * 3) * 0.1;
+    drawGlow(lost.x, lost.y, lost.z + 0.7 + bob, 20, 0xffa94a, 130);
+    drawGlow(lost.x, lost.y, lost.z + 0.7 + bob, 8, 0xfff2bf, 220);
+    addLight(lost.x, lost.y, lost.z + 0.8, 4, AMBER, 0.9);
     if (game.frame % 5 === 0)
-      addParticle(l.x + hash(game.frame, 4) - 0.5, l.y, l.z + 0.2, 0, 0, 1.6, 1, 1, 0xffc35e, {
+      addParticle(lost.x + hash(game.frame, 4) - 0.5, lost.y, lost.z + 0.2, 0, 0, 1.6, 1, 1, 0xffc35e, {
         gravity: 0,
         glow: 1,
         floor: 0,
@@ -474,7 +602,7 @@ const drawLost = () => {
 };
 
 // 仕掛けの種類（src/rules/objects/object_kinds.ts の KINDS）ごとの絵
-const DRAW: { [K in ObjectKind]?: (o: ObjectOfKind<K>, at: CellMap, p: Player) => void } = {
+const DRAW: { [Kind in ObjectKind]?: (object: ObjectOfKind<Kind>, cells: CellMap, player: Player) => void } = {
   lamp: drawLamp,
   post: drawPost,
   ladder: drawLadder,
@@ -491,43 +619,57 @@ const DRAW: { [K in ObjectKind]?: (o: ObjectOfKind<K>, at: CellMap, p: Player) =
   cat: drawCat,
   bell: drawBell,
   fog: drawFog,
-  greatlamp: drawGreatlamp,
+  greatlamp: drawGreatLamp,
 };
-export const drawObjs = (p: Player) => {
-  const at = view.at.map;
-  for (const o of game.objects)
-    (DRAW[o.type] as ((o: StageObject, at: CellMap, p: Player) => void) | undefined)?.(o, at, p);
-  drawBarrels(at);
-  drawItems(at);
+export const drawObjects = (player: Player) => {
+  const cells = view.atlas.map;
+  for (const object of game.objects)
+    (DRAW[object.type] as ((object: StageObject, cells: CellMap, player: Player) => void) | undefined)?.(
+      object,
+      cells,
+      player,
+    );
+  drawBarrels(cells);
+  drawItems(cells);
   drawLost();
 };
 // amber light running along the plaza floor from every opened way to the lamp
 export const drawGrooves = () => {
-  if (!inView(...PL.groovesMid, 160)) return;
-  for (const k of Object.keys(game.grooves) as Shortcut[]) {
-    const u = game.grooves[k] ?? 0;
-    if (u <= 0) continue;
-    const P = PL.grooves[k];
-    let tot = 0;
-    for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-    let left = tot * smoothstep(0, 1, u),
-      acc = 0;
-    for (let i = 1; i < P.length && left > 0; i++) {
-      const [ax, ay] = P[i - 1],
-        [bx, by] = P[i],
-        l = Math.hypot(bx - ax, by - ay),
-        m = Math.min(l, left),
-        ux = (bx - ax) / l,
-        uy = (by - ay) / l;
-      for (let t = 0; t < m; t += 0.125) {
-        const w = 0.62 + 0.38 * Math.sin(game.time * 3 - (acc + t) * 1.4);
-        px(ax + ux * t, ay + uy * t, 0.02, 2, w > 0.9 ? 0xffe0a0 : 0xec8a32, 120 + 110 * w, 0.35, 0.8);
+  if (!isInView(...PLACES.groovesMid, 160)) return;
+  for (const shortcut of Object.keys(game.grooves) as Shortcut[]) {
+    const progress = game.grooves[shortcut] ?? 0;
+    if (progress <= 0) continue;
+    const points = PLACES.grooves[shortcut];
+    let total = 0;
+    for (let i = 1; i < points.length; i++)
+      total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    let remaining = total * smoothstep(0, 1, progress),
+      walked = 0;
+    for (let i = 1; i < points.length && remaining > 0; i++) {
+      const [fromX, fromY] = points[i - 1],
+        [toX, toY] = points[i],
+        length = Math.hypot(toX - fromX, toY - fromY),
+        reached = Math.min(length, remaining),
+        directionX = (toX - fromX) / length,
+        directionY = (toY - fromY) / length;
+      for (let distance = 0; distance < reached; distance += 0.125) {
+        const pulse = 0.62 + 0.38 * Math.sin(game.time * 3 - (walked + distance) * 1.4);
+        drawDot(
+          fromX + directionX * distance,
+          fromY + directionY * distance,
+          0.02,
+          2,
+          pulse > 0.9 ? 0xffe0a0 : 0xec8a32,
+          120 + 110 * pulse,
+          0.35,
+          0.8,
+        );
       }
-      acc += l;
-      left -= l;
-      if (left <= 0 && u < 1) {
-        glowAt(ax + ux * m, ay + uy * m, 0.1, 16, 0xffc35e, 200);
-        light(ax + ux * m, ay + uy * m, 0.5, 3, AMB, 1);
+      walked += length;
+      remaining -= length;
+      if (remaining <= 0 && progress < 1) {
+        drawGlow(fromX + directionX * reached, fromY + directionY * reached, 0.1, 16, 0xffc35e, 200);
+        addLight(fromX + directionX * reached, fromY + directionY * reached, 0.5, 3, AMBER, 1);
       }
     }
   }

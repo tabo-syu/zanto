@@ -3,10 +3,10 @@ import { lerp, clamp01, smoothstep, damp } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { PUP, OUTC } from '../art/characters';
 import { game } from '../../rules/game_state';
-import { view, own } from './view_state';
-import { AMB, MAG, light } from './lights';
+import { view, lookOf } from './view_state';
+import { AMBER, MAGENTA, addLight } from './lights';
 import { addParticle } from './particles';
-import { drawn } from './cut_away';
+import { isShown } from './cut_away';
 import { isInMist } from './mood';
 import { isFolk } from '../art/folk';
 import { memoryOf, EPILOGUE } from '../../stage/memories';
@@ -16,92 +16,113 @@ import type { Keys, Track, Actor, ThingKind, Scene } from '../../stage/memories'
 import type { Env } from '../webgl/renderer';
 
 // ------------------------------------------------------------------ where an actor is at a given moment
-const step = <T>(L: Keys<T> | undefined, t: number, d: T): [T, T, number] => {
-  let v = d,
-    was = d,
-    t0 = -9;
-  if (L)
-    for (const [q, x] of L) {
-      if (t < q) break;
-      was = t0 < -8 ? x : v;
-      v = x;
-      t0 = q;
+const valueAt = <Value>(keys: Keys<Value> | undefined, time: number, fallback: Value): [Value, Value, number] => {
+  let value = fallback,
+    previous = fallback,
+    changedAt = -9;
+  if (keys)
+    for (const [keyTime, next] of keys) {
+      if (time < keyTime) break;
+      previous = changedAt < -8 ? next : value;
+      value = next;
+      changedAt = keyTime;
     }
-  return [v, was, t - t0];
+  return [value, previous, time - changedAt];
 };
-const num = <D extends number | undefined>(L: Track | undefined, t: number, d: D): number | D => {
-  if (L === undefined) return d;
-  if (typeof L === 'number') return L;
-  if (t <= L[0][0]) return L[0][1];
-  for (let i = 1; i < L.length; i++)
-    if (t < L[i][0]) return lerp(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0]));
-  return L[L.length - 1][1];
+const numberAt = <Default extends number | undefined>(
+  track: Track | undefined,
+  time: number,
+  fallback: Default,
+): number | Default => {
+  if (track === undefined) return fallback;
+  if (typeof track === 'number') return track;
+  if (time <= track[0][0]) return track[0][1];
+  for (let i = 1; i < track.length; i++)
+    if (time < track[i][0])
+      return lerp(track[i - 1][1], track[i][1], (time - track[i - 1][0]) / (track[i][0] - track[i - 1][0]));
+  return track[track.length - 1][1];
 };
-const where = (P: Actor['path'], t: number) => {
-  let s = 0;
-  for (let i = 1; i < P.length; i++) {
-    const a = P[i - 1],
-      b = P[i],
-      D = Math.hypot(b[1] - a[1], b[2] - a[2]);
-    if (t < b[0]) {
-      const u = clamp01((t - a[0]) / (b[0] - a[0]));
+const positionAt = (path: Actor['path'], time: number) => {
+  let walked = 0;
+  for (let i = 1; i < path.length; i++) {
+    const from = path[i - 1],
+      to = path[i],
+      distance = Math.hypot(to[1] - from[1], to[2] - from[2]);
+    if (time < to[0]) {
+      const ratio = clamp01((time - from[0]) / (to[0] - from[0]));
       return {
-        x: lerp(a[1], b[1], u),
-        y: lerp(a[2], b[2], u),
-        z: lerp(a[3] || 0, b[3] || 0, u),
-        v: t > a[0] ? D / (b[0] - a[0]) : 0,
-        s: s + D * u,
-        d: Math.atan2(b[2] - a[2], b[1] - a[1]),
+        x: lerp(from[1], to[1], ratio),
+        y: lerp(from[2], to[2], ratio),
+        z: lerp(from[3] || 0, to[3] || 0, ratio),
+        speed: time > from[0] ? distance / (to[0] - from[0]) : 0,
+        walked: walked + distance * ratio,
+        direction: Math.atan2(to[2] - from[2], to[1] - from[1]),
       };
     }
-    s += D;
+    walked += distance;
   }
-  const q = P[P.length - 1],
-    w = P.length > 1 ? P[P.length - 2] : null;
-  return { x: q[1], y: q[2], z: q[3] || 0, v: 0, s, d: w ? Math.atan2(q[2] - w[2], q[1] - w[1]) : null };
-};
-export const memPose = (o: Actor, t: number, time: number, seed: number): Point3 & { s: FolkPose } => {
-  // everything a puppet needs, for the moment t
-  const w = where(o.path, t),
-    mv = o.stepRate === 0 ? 0 : clamp01((w.v - 0.12) * 1.6),
-    [dg] = step<number | undefined>(o.facing, t, undefined);
-  const dir = o.face !== undefined ? o.face : mv > 0.2 || dg === undefined ? (w.d ?? Math.PI / 2) : dg;
-  const [a, from, at] = step<FolkPose['pose']>(o.stance, t, o.kind === 'bird' ? 'idle' : 'stand'),
-    [hold] = step(o.held, t, null),
-    g = o.scale ?? 1;
+  const last = path[path.length - 1],
+    beforeLast = path.length > 1 ? path[path.length - 2] : null;
   return {
-    x: w.x,
-    y: w.y,
-    z: w.z,
-    s: {
-      k: o.kind,
-      dir,
-      pose: a,
+    x: last[1],
+    y: last[2],
+    z: last[3] || 0,
+    speed: 0,
+    walked,
+    direction: beforeLast ? Math.atan2(last[2] - beforeLast[2], last[1] - beforeLast[1]) : null,
+  };
+};
+export const poseActor = (actor: Actor, sceneTime: number, time: number, seed: number): Point3 & { pose: FolkPose } => {
+  // everything a puppet needs, for one moment of the scene
+  const place = positionAt(actor.path, sceneTime),
+    walking = actor.stepRate === 0 ? 0 : clamp01((place.speed - 0.12) * 1.6),
+    [facing] = valueAt<number | undefined>(actor.facing, sceneTime, undefined);
+  const direction =
+    actor.face !== undefined
+      ? actor.face
+      : walking > 0.2 || facing === undefined
+        ? (place.direction ?? Math.PI / 2)
+        : facing;
+  const [stance, from, stanceTime] = valueAt<FolkPose['pose']>(
+      actor.stance,
+      sceneTime,
+      actor.kind === 'bird' ? 'idle' : 'stand',
+    ),
+    [hold] = valueAt(actor.held, sceneTime, null),
+    scale = actor.scale ?? 1;
+  return {
+    x: place.x,
+    y: place.y,
+    z: place.z,
+    pose: {
+      k: actor.kind,
+      dir: direction,
+      pose: stance,
       from,
-      pk: smoothstep(0, 0.26, at),
-      ph: w.s * (o.kind === 'bird' ? 3.4 / g : o.kind === 'girl' ? 5.4 : 3.6),
-      mv,
+      pk: smoothstep(0, 0.26, stanceTime),
+      ph: place.walked * (actor.kind === 'bird' ? 3.4 / scale : actor.kind === 'girl' ? 5.4 : 3.6),
+      mv: walking,
       hold,
-      lamp: num(o.lamp, t, 1),
-      lit: num(o.lit, t, 1),
-      cap: num(o.cap, t, 0),
-      tip: num(o.tip, t, undefined),
-      g,
-      fire: num(o.fire, t, 0),
-      gk: num(o.gulp, t, 1),
-      py: o.peckHeight || 0,
-      n: step(o.amount, t, 0)[0],
-      shake: num(o.shake, t, 0),
-      a: num(o.angle, t, 0),
-      wind: num(o.wind, t, 0),
-      hue: o.bad && t > o.bad ? 'bad' : null,
+      lamp: numberAt(actor.lamp, sceneTime, 1),
+      lit: numberAt(actor.lit, sceneTime, 1),
+      cap: numberAt(actor.cap, sceneTime, 0),
+      tip: numberAt(actor.tip, sceneTime, undefined),
+      g: scale,
+      fire: numberAt(actor.fire, sceneTime, 0),
+      gk: numberAt(actor.gulp, sceneTime, 1),
+      py: actor.peckHeight || 0,
+      n: valueAt(actor.amount, sceneTime, 0)[0],
+      shake: numberAt(actor.shake, sceneTime, 0),
+      a: numberAt(actor.angle, sceneTime, 0),
+      wind: numberAt(actor.wind, sceneTime, 0),
+      hue: actor.bad && sceneTime > actor.bad ? 'bad' : null,
       time,
       seed,
-      real: o.real,
+      real: actor.real,
     },
   };
 };
-const CELL: Record<'folk' | ThingKind, Vec4> = {
+const ACTOR_CELLS: Record<'folk' | ThingKind, Vec4> = {
   folk: [46, 48, 23, 40],
   nest: [16, 10, 8, 8],
   egg: [12, 10, 6, 8],
@@ -114,63 +135,75 @@ const CELL: Record<'folk' | ThingKind, Vec4> = {
   boat: [50, 24, 22, 21],
   flame: [24, 30, 12, 27],
 };
-export const memKind = (o: Actor) => (o.kind === 'bird' ? 'mbird' : isFolk(o.kind) ? 'folk' : 'mthing');
+export const puppetOf = (actor: Actor) => (actor.kind === 'bird' ? 'mbird' : isFolk(actor.kind) ? 'folk' : 'mthing');
 
-export const memCell = (o: Actor): Vec4 => {
-  if (o.kind === 'bird') {
-    const g = o.scale ?? 1;
-    return [Math.ceil(44 * g + 26), Math.ceil(30 * g + 14), Math.ceil(22 * g + 13), Math.ceil(25 * g + 9)];
+export const cellSizeOf = (actor: Actor): Vec4 => {
+  if (actor.kind === 'bird') {
+    const scale = actor.scale ?? 1;
+    return [
+      Math.ceil(44 * scale + 26),
+      Math.ceil(30 * scale + 14),
+      Math.ceil(22 * scale + 13),
+      Math.ceil(25 * scale + 9),
+    ];
   }
-  return CELL[isFolk(o.kind) ? 'folk' : o.kind];
+  return ACTOR_CELLS[isFolk(actor.kind) ? 'folk' : actor.kind];
 };
 
 // ------------------------------------------------------------------ drawing one moment of a scene into the world
-const scene = (m: Scene, O: Point3, t: number, k: number, br: number, still: number) => {
-  m.actors.forEach((o, i) => {
-    let f =
-      (o.appearAt === undefined ? 1 : clamp01((t - o.appearAt) * 3.2)) *
-      (o.leaveAt === undefined ? 1 : clamp01((o.leaveAt - t) * 3.2)) *
-      k;
-    if (f < 0.02) return;
-    const q = memPose(o, t, game.time, i * 0.37),
-      x = O.x + q.x,
-      y = O.y + q.y,
-      z = O.z + q.z;
-    const c = view.stage.cell(...memCell(o));
-    if (!c) return;
-    const bird = o.kind === 'bird',
-      L = q.s;
-    PUP[memKind(o)](view.stage.p, L);
-    if (o.real) view.stage.outline(OUTC);
-    view.dyn.push({
+const drawScene = (
+  scene: Scene,
+  origin: Point3,
+  sceneTime: number,
+  strength: number,
+  brightness: number,
+  still: number,
+) => {
+  scene.actors.forEach((actor, i) => {
+    let opacity =
+      (actor.appearAt === undefined ? 1 : clamp01((sceneTime - actor.appearAt) * 3.2)) *
+      (actor.leaveAt === undefined ? 1 : clamp01((actor.leaveAt - sceneTime) * 3.2)) *
+      strength;
+    if (opacity < 0.02) return;
+    const posed = poseActor(actor, sceneTime, game.time, i * 0.37),
+      x = origin.x + posed.x,
+      y = origin.y + posed.y,
+      z = origin.z + posed.z;
+    const cell = view.puppetSheet.cell(...cellSizeOf(actor));
+    if (!cell) return;
+    const isBird = actor.kind === 'bird',
+      pose = posed.pose;
+    PUP[puppetOf(actor)](view.puppetSheet.p, pose);
+    if (actor.real) view.puppetSheet.outline(OUTC);
+    view.puppetSprites.push({
       x,
       y,
       z,
-      u: c.u,
-      v: c.v,
-      w: c.w,
-      h: c.h,
-      ox: c.ox,
-      oy: c.oy,
-      r: 128 * br,
-      g: 128 * br,
-      b: 128 * br,
-      a: 255 * f,
+      atlasX: cell.u,
+      atlasY: cell.v,
+      width: cell.w,
+      height: cell.h,
+      offsetX: cell.ox,
+      offsetY: cell.oy,
+      red: 128 * brightness,
+      green: 128 * brightness,
+      blue: 128 * brightness,
+      alpha: 255 * opacity,
       sky: 255,
       flags: 8 | 16,
     });
-    if (!o.real)
-      view.g.fx(
+    if (!actor.real)
+      view.gfx.addEffect(
         1,
         x,
         y + 0.1,
-        z + (bird ? 0.9 * L.g : 0.6),
-        bird ? 26 * L.g : 15,
-        bird ? 24 * L.g : 17,
+        z + (isBird ? 0.9 * pose.g : 0.6),
+        isBird ? 26 * pose.g : 15,
+        isBird ? 24 * pose.g : 17,
         255,
         150,
         60,
-        34 * f * br,
+        34 * opacity * brightness,
         0,
         0,
         0,
@@ -179,16 +212,26 @@ const scene = (m: Scene, O: Point3, t: number, k: number, br: number, still: num
         2,
         1,
       );
-    f *= still ? 0.42 : 1; /* what waits only glimmers */
-    if (L.cap > 0.5 && L.lit > 0.1) light(x, y + 0.2, z + 1.3, L.hue ? 3 : 3.4, L.hue ? MAG : AMB, 0.6 * f * L.lit);
-    else if (L.hold === 'lamp' || L.hold === 'lamps' || L.hold === 'big')
-      light(x, y + 0.3, z + 0.8, L.hold === 'big' ? 3.4 : 4.6, AMB, (L.hold === 'big' ? 0.55 : 0.95) * f * L.lamp);
-    else if (o.kind === 'post') light(x, y + 0.3, z + 1.4, 4, AMB, 0.85 * f * L.lamp);
-    else if (o.kind === 'floorlamp') light(x, y + 0.3, z + 0.5, 3.6, AMB, 0.9 * f * L.lamp);
-    else if (o.kind === 'bowl' || o.kind === 'flame') light(x, y + 0.4, z + 1.2, 7.5, AMB, 1.5 * f * L.lamp);
-    else if (bird && L.fire > 0.05) light(x, y + 0.3, z + 0.9 * L.g, 3 + 3 * L.g, AMB, 1.2 * f * L.fire);
-    if (memKind(o) === 'folk' && !o.real) light(x, y + 0.3, z + 0.7, 1.9, AMB, 0.38 * f);
-    if (!still && !o.real && game.frame % 5 === i % 5 && memKind(o) !== 'mthing')
+    opacity *= still ? 0.42 : 1; /* what waits only glimmers */
+    if (pose.cap > 0.5 && pose.lit > 0.1)
+      addLight(x, y + 0.2, z + 1.3, pose.hue ? 3 : 3.4, pose.hue ? MAGENTA : AMBER, 0.6 * opacity * pose.lit);
+    else if (pose.hold === 'lamp' || pose.hold === 'lamps' || pose.hold === 'big')
+      addLight(
+        x,
+        y + 0.3,
+        z + 0.8,
+        pose.hold === 'big' ? 3.4 : 4.6,
+        AMBER,
+        (pose.hold === 'big' ? 0.55 : 0.95) * opacity * pose.lamp,
+      );
+    else if (actor.kind === 'post') addLight(x, y + 0.3, z + 1.4, 4, AMBER, 0.85 * opacity * pose.lamp);
+    else if (actor.kind === 'floorlamp') addLight(x, y + 0.3, z + 0.5, 3.6, AMBER, 0.9 * opacity * pose.lamp);
+    else if (actor.kind === 'bowl' || actor.kind === 'flame')
+      addLight(x, y + 0.4, z + 1.2, 7.5, AMBER, 1.5 * opacity * pose.lamp);
+    else if (isBird && pose.fire > 0.05)
+      addLight(x, y + 0.3, z + 0.9 * pose.g, 3 + 3 * pose.g, AMBER, 1.2 * opacity * pose.fire);
+    if (puppetOf(actor) === 'folk' && !actor.real) addLight(x, y + 0.3, z + 0.7, 1.9, AMBER, 0.38 * opacity);
+    if (!still && !actor.real && game.frame % 5 === i % 5 && puppetOf(actor) !== 'mthing')
       addParticle(
         x + (hash(game.frame, i) - 0.5) * 0.5,
         y,
@@ -205,29 +248,29 @@ const scene = (m: Scene, O: Point3, t: number, k: number, br: number, still: num
 };
 // the ones still waiting, and the one that is being told
 export const drawMemories = (dt: number) => {
-  const p = game.player;
-  for (const i of game.items) {
-    if (i.kind !== 'mem' || i.got || (i.after && !game.flags[i.after])) continue;
-    const m = memoryOf(i.id);
+  const player = game.player;
+  for (const item of game.items) {
+    if (item.kind !== 'mem' || item.got || (item.after && !game.flags[item.after])) continue;
+    const scene = memoryOf(item.id);
     if (
-      !m ||
-      Math.abs(i.x * 16 - view.x0 - view.vw / 2) > view.vw / 2 + 90 ||
-      Math.abs((i.y - i.z) * 16 - view.y0 - view.vh / 2) > view.vh / 2 + 90 ||
-      !drawn(i.x, i.y, i.z) ||
-      isInMist(i.x, i.y, i.z)
+      !scene ||
+      Math.abs(item.x * 16 - view.left - view.viewWidth / 2) > view.viewWidth / 2 + 90 ||
+      Math.abs((item.y - item.z) * 16 - view.top - view.viewHeight / 2) > view.viewHeight / 2 + 90 ||
+      !isShown(item.x, item.y, item.z) ||
+      isInMist(item.x, item.y, item.z)
     )
       continue;
-    const d = Math.hypot(i.x - p.x, i.y - p.y),
-      near = clamp01(1.6 - d / 5);
-    const o = own(i);
-    o.k = damp(o.k ?? 0, 1, 2, dt);
-    const n = Math.sin(game.time * 1.9 + i.x) * 0.06 + (hash(game.frame >> 2, i.x | 0) < 0.05 ? -0.22 : 0);
-    scene(m, i, 0, o.k, 0.5 + 0.22 * near + n, 1);
-    view.g.fx(
+    const distance = Math.hypot(item.x - player.x, item.y - player.y),
+      nearness = clamp01(1.6 - distance / 5);
+    const look = lookOf(item);
+    look.strength = damp(look.strength ?? 0, 1, 2, dt);
+    const flicker = Math.sin(game.time * 1.9 + item.x) * 0.06 + (hash(game.frame >> 2, item.x | 0) < 0.05 ? -0.22 : 0);
+    drawScene(scene, item, 0, look.strength, 0.5 + 0.22 * nearness + flicker, 1);
+    view.gfx.addEffect(
       3,
-      i.x,
-      i.y + 0.1,
-      i.z + 0.04,
+      item.x,
+      item.y + 0.1,
+      item.z + 0.04,
       17,
       17,
       255,
@@ -244,9 +287,9 @@ export const drawMemories = (dt: number) => {
     );
     if (game.frame % 9 === 0)
       addParticle(
-        i.x + (hash(game.frame, 1) - 0.5) * 1.6,
-        i.y + (hash(game.frame, 2) - 0.5) * 0.7,
-        i.z + 0.1,
+        item.x + (hash(game.frame, 1) - 0.5) * 1.6,
+        item.y + (hash(game.frame, 2) - 0.5) * 0.7,
+        item.z + 0.1,
         0,
         0,
         0.9,
@@ -256,18 +299,18 @@ export const drawMemories = (dt: number) => {
         { gravity: -0.02, glow: 1, floor: 0, sway: 2 },
       );
   }
-  const M = game.memory;
-  if (M) {
-    const m = M.scene,
-      t = M.time,
-      k = clamp01(0.72 + t) * clamp01((M.end - t) * 1.4);
-    scene(m, M.place, Math.min(t, m.length), k, lerp(0.7, 1, clamp01(t * 1.4)), 0);
-    if (m.wind && t < m.wind)
+  const memory = game.memory;
+  if (memory) {
+    const scene = memory.scene,
+      time = memory.time,
+      strength = clamp01(0.72 + time) * clamp01((memory.end - time) * 1.4);
+    drawScene(scene, memory.place, Math.min(time, scene.length), strength, lerp(0.7, 1, clamp01(time * 1.4)), 0);
+    if (scene.wind && time < scene.wind)
       for (let i = 0; i < 2; i++)
         addParticle(
-          M.place.x - 6 + hash(game.frame, i) * 3,
-          M.place.y - 2.4 + hash(game.frame, i, 2) * 4.4,
-          M.place.z + hash(game.frame, i, 3) * 2.6,
+          memory.place.x - 6 + hash(game.frame, i) * 3,
+          memory.place.y - 2.4 + hash(game.frame, i, 2) * 4.4,
+          memory.place.z + hash(game.frame, i, 3) * 2.6,
           15,
           0.4,
           0.2,
@@ -276,14 +319,15 @@ export const drawMemories = (dt: number) => {
           0x9ab0e0,
           { gravity: 0, glow: 0, drag: 0.2, floor: 0 },
         );
-    if (t > M.end - 1 && game.frame % 2 === 0)
-      for (const o of m.actors) {
-        if (memKind(o) === 'mthing' || o.real || (o.leaveAt !== undefined && o.leaveAt < m.length)) continue;
-        const w = where(o.path, m.length);
+    if (time > memory.end - 1 && game.frame % 2 === 0)
+      for (const actor of scene.actors) {
+        if (puppetOf(actor) === 'mthing' || actor.real || (actor.leaveAt !== undefined && actor.leaveAt < scene.length))
+          continue;
+        const place = positionAt(actor.path, scene.length);
         addParticle(
-          M.place.x + w.x + (hash(game.frame, 7) - 0.5) * 0.7,
-          M.place.y + w.y,
-          M.place.z + w.z + hash(game.frame, 8) * 1.3,
+          memory.place.x + place.x + (hash(game.frame, 7) - 0.5) * 0.7,
+          memory.place.y + place.y,
+          memory.place.z + place.z + hash(game.frame, 8) * 1.3,
           0,
           0,
           2.2,
@@ -294,42 +338,52 @@ export const drawMemories = (dt: number) => {
         );
       }
   }
-  if (M && M.scene === EPILOGUE) {
-    const t = M.time,
-      u = clamp01(t / 4.2),
-      x = M.place.x + 0.1,
-      y = M.place.y + lerp(9.2, 2.5, smoothstep(0, 1, u)),
-      a = t < 4.1 ? view.at.map['cat' + (((t * 7) | 0) & 1)] : view.at.map[t > 6.5 ? 'cat2' : 'cat0'];
-    view.g.sprite({
+  if (memory && memory.scene === EPILOGUE) {
+    const time = memory.time,
+      progress = clamp01(time / 4.2),
+      x = memory.place.x + 0.1,
+      y = memory.place.y + lerp(9.2, 2.5, smoothstep(0, 1, progress)),
+      cell = time < 4.1 ? view.atlas.map['cat' + (((time * 7) | 0) & 1)] : view.atlas.map[time > 6.5 ? 'cat2' : 'cat0'];
+    view.gfx.addSprite({
       x,
       y,
-      z: M.place.z + (t < 4.1 ? Math.abs(Math.sin(t * 11)) * 0.06 : 0),
-      u: a.u,
-      v: a.v,
-      w: a.w,
-      h: a.h,
-      ox: -a.ax,
-      oy: -a.ay,
+      z: memory.place.z + (time < 4.1 ? Math.abs(Math.sin(time * 11)) * 0.06 : 0),
+      atlasX: cell.u,
+      atlasY: cell.v,
+      width: cell.w,
+      height: cell.h,
+      offsetX: -cell.ax,
+      offsetY: -cell.ay,
       flags: 0,
       sky: 255,
     });
-    view.g.fx(1, x, y + 0.05, M.place.z + 0.03, 9, 4, 8, 3, 20, 110, 0, 0, 0, 0, 1, 1.2, 0);
-    if (t > 5.2 && t < 10.4) light(M.place.x + 1.4, M.place.y + 1.2, M.place.z + 1, 3.4, AMB, 0.7);
+    view.gfx.addEffect(1, x, y + 0.05, memory.place.z + 0.03, 9, 4, 8, 3, 20, 110, 0, 0, 0, 0, 1, 1.2, 0);
+    if (time > 5.2 && time < 10.4)
+      addLight(memory.place.x + 1.4, memory.place.y + 1.2, memory.place.z + 1, 3.4, AMBER, 0.7);
   }
-  view.memK = damp(view.memK, M && M.time < M.end - 0.7 ? num(M.scene.dark, M.time, 0.8) : 0, 2.6, dt);
+  view.memoryStrength = damp(
+    view.memoryStrength,
+    memory && memory.time < memory.end - 0.7 ? numberAt(memory.scene.dark, memory.time, 0.8) : 0,
+    2.6,
+    dt,
+  );
 };
 // the evening gives way while something is remembered
-export const darkenForMemory = (E: Env, k: number): Env => {
-  const c = ([r, g, b]: Vec3, q: number): Vec3 => [r * (1 - q * k), g * (1 - q * k), b * (1 - q * k)];
+export const darkenForMemory = (env: Env, strength: number): Env => {
+  const darken = ([red, green, blue]: Vec3, amount: number): Vec3 => [
+    red * (1 - amount * strength),
+    green * (1 - amount * strength),
+    blue * (1 - amount * strength),
+  ];
   return {
-    ...E,
-    sunI: E.sunI * (1 - 0.74 * k),
-    amb: c(E.amb, 0.48),
-    ambLo: c(E.ambLo, 0.4),
-    fog: c(E.fog, 0.5),
-    bg0: c(E.bg0, 0.55),
-    bg1: c(E.bg1, 0.55),
-    vig: lerp(E.vig, 0.7, k),
-    bloom: lerp(E.bloom, 1.0, k),
+    ...env,
+    sunStrength: env.sunStrength * (1 - 0.74 * strength),
+    ambient: darken(env.ambient, 0.48),
+    ambientLow: darken(env.ambientLow, 0.4),
+    fogColor: darken(env.fogColor, 0.5),
+    backdropTop: darken(env.backdropTop, 0.55),
+    backdropBottom: darken(env.backdropBottom, 0.55),
+    vignette: lerp(env.vignette, 0.7, strength),
+    bloom: lerp(env.bloom, 1.0, strength),
   };
 };

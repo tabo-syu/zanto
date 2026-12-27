@@ -27,7 +27,7 @@ export const bundle = (entry: BuildOptions) =>
 export const bundleGame = () =>
   bundle({
     entryPoints: ['src/index.ts'],
-    globalName: 'Z',
+    globalName: 'zanto',
     banner: { js: '// 自動で作ったファイル。直接書き換えず、src/ を直して npm run build で作り直す' },
   });
 
