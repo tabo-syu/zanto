@@ -1,7 +1,7 @@
 'use strict';
-// World state, physics, particles, damage, the player. No drawing, no DOM: runs headless for the test bots.
+// World state, physics, damage, the player. No drawing, no DOM: runs headless for the test bots.
 (() => {
-  const { clamp, lerp, sat, angDiff, angLerp, approach, RNG, INF, TAU } = Z;
+  const { clamp, lerp, sat, angDiff, angLerp, approach, RNG, TAU } = Z;
   const PL = Z.PLACES;
   const DT = 1 / 60,
     GRAV = 30,
@@ -45,12 +45,10 @@
     useT: 0,
     lampT: 0,
     gainT: 0,
-    noSt: 0,
     zone: null,
     zoneT: 0,
     region: null,
     hubShot: 0,
-    warp: 0,
     lip: false, // 跳ね橋の端に立っている
     lipT: 0,
     grooves: {},
@@ -67,7 +65,6 @@
     flames: [],
     waves: [],
     heads: [],
-    parts: [],
     fx: [],
     tele: [],
     // 演出
@@ -80,26 +77,29 @@
     camTo: null,
     panTower: 0,
     panT: 0,
-    reveal: null,
-    dirtyClip: 0,
-    view: null,
+    clipN: 0, // 壁や床の形が変わった回数。描画はこの数が変わったら切り口を作り直す
+    reveal: null, // 新しく開いた所。切り口はここから広がる
+    view: null, // 画面に写っている範囲 [中心 x, 中心 y - z, 幅の半分, 高さの半分]。入力の I.view で受け取る
     orb: null,
     dawn: 0,
     ended: 0,
     endS: null,
-    // 画面に出す知らせ
-    pops: [],
-    zoneName: null,
-    bossName: null,
-    bossWin: null,
   });
   // frame と rng は、遊びをまたいで進み続ける（始めるたびに敵が同じ動きをするのを避けるため）
   const G = (Z.G = {
     frame: 0,
     rng: new RNG(20261227),
-    sfx: () => {},
-    vib: () => {},
-    say: () => {},
+    // ルールから外への知らせ。main.js が、音・描画・画面の表示につなぐ。つながなければ、何も起きない
+    sfx: () => {}, // 音
+    vib: () => {}, // 振動
+    say: () => {}, // せりふと説明
+    pop: () => {}, // 手に入れた物
+    show: () => {}, // 画面の知らせ: 'zone' 'boss' 'bossWin' 'breath'（息切れ）'warp'（遠くへ移った）
+    part: () => {}, // 見えるだけの粒を 1 つ出す
+    stepParts: () => {}, // その粒を進める
+    openRest: () => {}, // 休む画面を開く
+    found: null, // 大事な物を見つけた画面を開く
+    onSave: null, // 記録を残す
     foes: [],
   });
   G.reset = () => {
@@ -112,29 +112,6 @@
   Z.rnd = rnd;
 
   // ------------------------------------------------------------------ particles and one-shot effects
-  G.part = (x, y, z, vx, vy, vz, life, size, c, o = {}) => {
-    if (G.parts.length > 900) G.parts.shift();
-    G.parts.push({
-      x,
-      y,
-      z,
-      vx,
-      vy,
-      vz,
-      life,
-      t: 0,
-      size,
-      c,
-      g: o.g ?? 1,
-      drag: o.drag ?? 1.5,
-      em: o.em ?? 0,
-      floor: o.floor ?? 1,
-      sway: o.sway || 0,
-      fade: o.fade ?? 1,
-      gz: -INF,
-      kind: o.kind || 0,
-    });
-  };
   G.burst = (x, y, z, n, c, o = {}) => {
     const sp = o.sp ?? 5,
       up = o.up ?? 3;
@@ -173,39 +150,9 @@
     G.kx = G.kx + Math.cos(a) * px;
     G.ky = G.ky + Math.sin(a) * px;
   }; // the camera is pushed along a blow
-  const stepParts = (dt) => {
-    const P = G.parts,
-      geo = G.geo;
+  const stepFx = (dt) => {
+    G.stepParts(dt);
     let j = 0;
-    for (let i = 0; i < P.length; i++) {
-      const p = P[i];
-      p.t += dt;
-      if (p.t >= p.life) continue;
-      const k = Math.exp(-p.drag * dt);
-      p.vx *= k;
-      p.vy *= k;
-      p.vz -= GRAV * 0.75 * p.g * dt;
-      if (p.sway) {
-        p.vx += Math.sin(p.t * 5 + i) * p.sway * dt;
-        p.vy += Math.cos(p.t * 4 + i * 2) * p.sway * dt;
-      }
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      if (p.floor && p.vz < 0) {
-        const g = geo.ground(p.x, p.y, p.z + 0.3, 0.2);
-        if (p.z < g) {
-          p.z = g;
-          p.vz *= -0.35;
-          p.vx *= 0.55;
-          p.vy *= 0.55;
-          if (Math.abs(p.vz) < 0.6) p.vz = 0;
-        }
-      }
-      P[j++] = p;
-    }
-    P.length = j;
-    j = 0;
     for (const f of G.fx) {
       f.t += dt;
       if (f.t < f.life) G.fx[j++] = f;
@@ -688,7 +635,7 @@
     // 押されたボタンを少しの間おぼえておき、動けるようになったら使う
     readButtons(I, dt) {
       if ((I.atk || I.dash) && this.st <= 0) {
-        G.noSt = 0.4;
+        G.show('breath');
         G.sfx('empty', this.x, this.y, this.z);
         if (!G.seen.breath && !G.lock) {
           G.seen.breath = 1;
@@ -2224,6 +2171,7 @@
 
   // ------------------------------------------------------------------ one tick
   G.step = (I, dt = DT) => {
+    G.view = I.view || null;
     if (I.use) G.useT = 0.2;
     G.frame++;
     G.realT += dt;
@@ -2237,7 +2185,7 @@
     if (G.stop > 0) {
       G.stop -= dt;
       for (const k of ['atk', 'dash', 'shoot', 'heal']) if (I[k]) G.player.buffer(k);
-      stepParts(dt * 0.25);
+      stepFx(dt * 0.25);
       return;
     }
     if (G.slow > 0) {
@@ -2254,6 +2202,6 @@
     stepFires(dt);
     stepHeads(dt);
     G.stepObjs(I, dt);
-    stepParts(dt);
+    stepFx(dt);
   };
 })();

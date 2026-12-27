@@ -317,7 +317,7 @@
     G.after(0.75, () => {
       o.sp.ghost = 1;
       G.navBlock(o, 0);
-      G.dirtyClip = 1;
+      G.reshape();
       G.save();
     });
     for (const d of G.L.enemies) if (d.after === o.flag && !G.foes.some((f) => f.d === d)) G.foes.push(Z.makeFoe(d));
@@ -362,7 +362,7 @@
             life: 0.9,
             size: 3,
           });
-        G.dirtyClip = 1;
+        G.reshape();
       }
   };
   G.hitThings = (p, m, big, set) => {
@@ -616,7 +616,7 @@
     p.inv = 1;
     G.slice = null;
     G.sliceUp = 0;
-    G.warp = 1;
+    G.show('warp');
     G.sfx('regain', p.x, p.y, p.z);
     for (const f of G.foes)
       if (f.alert && !f.dead && f.type !== 'boss') {
@@ -841,6 +841,22 @@
   };
 
   // ------------------------------------------------------------------ where are we
+  // 壁や床の形が変わった。at があれば、描画の切り口はそこから広がる
+  G.reshape = (at) => {
+    G.clipN++;
+    if (at) G.reveal = [...at];
+  };
+  // 今いる部屋を、すぐに決め直す（遠くへ移った時）
+  G.settle = () => {
+    const p = G.player;
+    G.region = G.geo.regionAt(p.x, p.y, p.z + 0.4);
+  };
+  // 一度だけ見せる説明のために使う。初めてなら 1 を返して、覚える
+  G.first = (k) => {
+    if (G.seen[k]) return 0;
+    G.seen[k] = 1;
+    return 1;
+  };
   const zoneAt = (p, reg = G.region) => {
     const z = reg && PL.regionZone[reg.name];
     if (z) return z;
@@ -1024,7 +1040,7 @@
     p.dir = Math.atan2(o.y - p.y, o.x - p.x);
     G.rest();
     G.sfx('rest', o.x, o.y, o.z);
-    G.openRest && G.openRest();
+    G.openRest();
     return;
   };
 
@@ -1078,8 +1094,7 @@
           o.sp.ghost = 1;
           G.navBlock(o, 0);
           if (out) {
-            G.dirtyClip = 1;
-            G.reveal = [o.x0 + 1, o.y + 1];
+            G.reshape([o.x0 + 1, o.y + 1]);
           }
         }
         if (out) G.camTo = t > 0.5 && t < 2.5 ? out : null;
@@ -1131,8 +1146,7 @@
         }
         if (gt.k > 0.5 && !G.flags.gateOpen) {
           G.flags.gateOpen = 1;
-          G.dirtyClip = 1;
-          G.reveal = PL.greatGate.open;
+          G.reshape(PL.greatGate.open);
         }
       },
       () => {
@@ -1195,8 +1209,7 @@
           lid.sp.ghost = 1;
           if (!G.flags.s5open) {
             G.flags.s5open = 1;
-            G.dirtyClip = 1;
-            G.reveal = PL.pool.open;
+            G.reshape(PL.pool.open);
           }
         }
       },
@@ -1381,8 +1394,7 @@
   // the great fall outside lived on the same water: it thins out and stops, and there is a hole in the rock where it came down
   const dryFall = () => {
     G.flags.fallLook = 1;
-    G.dirtyClip = 1;
-    G.reveal = PL.greatFall.open;
+    G.reshape(PL.greatFall.open);
     G.play(
       4.2,
       (t) => {
@@ -1392,7 +1404,7 @@
       () => {
         G.fallK = 0;
         delete G.flags.fallLook;
-        G.dirtyClip = 1;
+        G.reshape();
         G.camTo = null;
       },
     );
@@ -1498,7 +1510,7 @@
     G.zoneT += dt;
     if (!G.seen[z] && G.zoneT > 0.5 && !p.dead && (z !== 'plaza' || p.x > PL.plazaFrom)) {
       G.seen[z] = 1;
-      G.zoneName = { s: NAMES[z], t: 0, k: z };
+      G.show('zone', { s: NAMES[z], k: z });
       G.sfx('zone', p.x, p.y, p.z);
       if (z === 'plaza' && !G.lampLit) G.hubShot = 2.7;
     }
@@ -2216,8 +2228,5 @@
     if (G.dead) {
       G.dead.t += dt;
     }
-  };
-  G.pop = (a, b, kind) => {
-    G.pops.push({ a, b, kind, t: 0 });
   };
 })();

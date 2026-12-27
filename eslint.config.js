@@ -30,6 +30,23 @@ module.exports = [
     ignores: ['js/art_*.js', 'js/audio.js', 'js/folk.js', 'js/level*.js', 'js/mesh.js'],
     rules: { complexity: ['error', 50] },
   },
+  {
+    // 描画と画面の表示は、ルールの状態 G を読むだけ。描くための値は、view.js の own() か V / UI に置く
+    // （G の中の物を別の名前で書き換えることまでは見つけられない。それは test/screens.js が実行して確かめる）
+    files: ['js/view.js', 'js/memory.js', 'js/ui.js'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['AssignmentExpression[left.type="MemberExpression"] > .left', 'UpdateExpression > .argument'].flatMap(
+          (at) =>
+            ['', ' MemberExpression'].map((deep) => ({
+              selector: `${at}${deep}[object.name="G"]`,
+              message: '描画と画面の表示から、G を書き換えない',
+            })),
+        ),
+      ],
+    },
+  },
   { files: ['js/core.js'], rules: { 'no-redeclare': 'off' } }, // Z を作る場所
   {
     files: ['test/**/*.js', 'tools/**/*.js', 'eslint.config.js'],

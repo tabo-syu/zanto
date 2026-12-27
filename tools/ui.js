@@ -75,7 +75,7 @@ const { chromium } = require('playwright-core');
     },
     dead: async () => {
       await ev(() => {
-        Z.G.pops = [];
+        Z.UI.pops = [];
         Z.G.player.hurt(500, 1, {});
       });
       await p.waitForTimeout(2300);
