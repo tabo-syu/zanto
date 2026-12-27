@@ -1,4 +1,4 @@
 # 自動で作るファイル。差分では畳む
-dist/zanto.js linguist-generated
+dist/zanto.js text eol=lf linguist-generated
 index.html linguist-generated
 package-lock.json linguist-generated

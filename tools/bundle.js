@@ -29,17 +29,20 @@ const game = () =>
     banner: { js: '// 自動で作ったファイル。直接書き換えず、src/ を直して npm run build で作り直す' },
   });
 
-module.exports = { bundle };
+// dist/zanto.js が src/ と合っているか
+const fresh = () => fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8') === game();
+
+module.exports = { bundle, fresh };
 
 if (require.main === module) {
-  const js = game();
   if (process.argv.includes('--check')) {
-    if (!fs.existsSync(OUT) || fs.readFileSync(OUT, 'utf8') !== js) {
+    if (!fresh()) {
       console.error('dist/zanto.js が src/ と合っていない。npm run build で作り直す');
       process.exit(1);
     }
     console.log('dist/zanto.js は src/ と合っている');
   } else {
+    const js = game();
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     fs.writeFileSync(OUT, js);
     console.log('dist/zanto.js', js.length >> 10, 'KB');

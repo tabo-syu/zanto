@@ -25792,7 +25792,7 @@ nNSssssccSSSSzNm
     );
   };
   var near = /* @__PURE__ */ new Set(["ratchet", "fstep", "stomp", "roll", "step"]);
-  G.sfx = (n, x, y = 0, z = 0, mat) => {
+  var placed = (n, x, y = 0, z = 0, mat) => {
     if (x === void 0) {
       Audio.sfx(n, { vol: 1, pan: 0, lp: 0 });
       return;
@@ -25805,20 +25805,6 @@ nNSssssccSSSSzNm
     Audio.sfx(n, { vol: v, pan: clamp(dx / 11, -0.8, 0.8), lp: Math.max(other * 0.8, d > 9 ? 0.35 : 0), mat });
   };
   var warped = 0;
-  G.say = UI.say;
-  G.pop = UI.pop;
-  G.found = UI.found;
-  G.openRest = UI.openRest;
-  G.part = V.part;
-  G.stepParts = V.stepParts;
-  G.memOf = memOf;
-  G.show = (what, o) => {
-    if (what === "warp") warped = 1;
-    else UI.show(what, o);
-  };
-  G.vib = (ms) => {
-    if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
-  };
   var music = (dt) => {
     const p = G.player, L2 = G.L.lamp, dl = Math.hypot(p.x - L2.x, p.y - L2.y) + Math.abs(p.z) * 1.4;
     let dg = 0;
@@ -25888,15 +25874,7 @@ nNSssssccSSSSzNm
     V.jump = 1;
     V.snap = 1;
   };
-  G.onSave = (s) => {
-    s.t = Date.now();
-    store.set(KEY2, s);
-    UI.hasSave = true;
-  };
   var stale = false;
-  addEventListener("storage", (e) => {
-    if (e.key === KEY2 && UI.mode !== "title") stale = true;
-  });
   var fresh = () => {
     if (stale && booted) {
       stale = false;
@@ -25904,11 +25882,9 @@ nNSssssccSSSSzNm
       UI.toTitle();
     }
   };
-  addEventListener("focus", fresh);
   var keep = () => {
     if (booted && !stale && UI.mode !== "title" && G.player && !G.dead && !G.ended) G.save();
   };
-  addEventListener("pagehide", () => keep());
   UI.toTitle = () => {
     if (UI.mode === "pause") keep();
     const s = store.get(KEY2);
@@ -26394,7 +26370,35 @@ nNSssssccSSSSzNm
       $("err").style.display = "flex";
     }
   };
+  var connect = () => {
+    G.sfx = placed;
+    G.say = UI.say;
+    G.pop = UI.pop;
+    G.found = UI.found;
+    G.openRest = UI.openRest;
+    G.part = V.part;
+    G.stepParts = V.stepParts;
+    G.memOf = memOf;
+    G.show = (what, o) => {
+      if (what === "warp") warped = 1;
+      else UI.show(what, o);
+    };
+    G.vib = (ms) => {
+      if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
+    };
+    G.onSave = (s) => {
+      s.t = Date.now();
+      store.set(KEY2, s);
+      UI.hasSave = true;
+    };
+    addEventListener("storage", (e) => {
+      if (e.key === KEY2 && UI.mode !== "title") stale = true;
+    });
+    addEventListener("focus", fresh);
+    addEventListener("pagehide", keep);
+  };
   var boot2 = () => {
+    connect();
     requestAnimationFrame(frame);
     setTimeout(load, 30);
   };

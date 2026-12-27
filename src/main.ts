@@ -150,7 +150,7 @@ const fitScreen = () => {
 };
 // ------------------------------------------------------------------ sound placement
 const near = new Set(['ratchet', 'fstep', 'stomp', 'roll', 'step']);
-G.sfx = (n, x, y = 0, z = 0, mat) => {
+const placed: typeof G.sfx = (n, x, y = 0, z = 0, mat) => {
   if (x === undefined) {
     Audio.sfx(n, { vol: 1, pan: 0, lp: 0 });
     return;
@@ -166,22 +166,7 @@ G.sfx = (n, x, y = 0, z = 0, mat) => {
   const other = Math.abs(dz) > 3.2 ? sat((Math.abs(dz) - 3) / 7) : 0;
   Audio.sfx(n, { vol: v, pan: clamp(dx / 11, -0.8, 0.8), lp: Math.max(other * 0.8, d > 9 ? 0.35 : 0), mat });
 };
-// ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は sim.ts）
 let warped = 0;
-G.say = UI.say;
-G.pop = UI.pop;
-G.found = UI.found;
-G.openRest = UI.openRest;
-G.part = V.part;
-G.stepParts = V.stepParts;
-G.memOf = memOf;
-G.show = (what, o) => {
-  if (what === 'warp') warped = 1;
-  else UI.show(what, o);
-};
-G.vib = (ms) => {
-  if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
-};
 const music = (dt: number) => {
   const p = G.player,
     L = G.L.lamp,
@@ -262,15 +247,7 @@ const world = (save: Save | null) => {
   V.jump = 1;
   V.snap = 1;
 };
-G.onSave = (s) => {
-  s.t = Date.now();
-  store.set(KEY, s);
-  UI.hasSave = true;
-};
 let stale = false; // ほかの画面で記録が新しくなった
-addEventListener('storage', (e) => {
-  if (e.key === KEY && UI.mode !== 'title') stale = true;
-});
 const fresh = () => {
   if (stale && booted) {
     stale = false;
@@ -278,11 +255,9 @@ const fresh = () => {
     UI.toTitle();
   }
 };
-addEventListener('focus', fresh);
 const keep = () => {
   if (booted && !stale && UI.mode !== 'title' && G.player && !G.dead && !G.ended) G.save();
 };
-addEventListener('pagehide', () => keep());
 UI.toTitle = () => {
   if (UI.mode === 'pause') keep();
   const s = store.get<Save>(KEY);
@@ -848,7 +823,37 @@ const load = async () => {
     $('err').style.display = 'flex';
   }
 };
+// ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は sim.ts）。
+// tools/ のページは起動せずに中身だけを使うので、読み込んだだけではつながない（つなぐと、遊んだ記録を書き換えてしまう）
+const connect = () => {
+  G.sfx = placed;
+  G.say = UI.say;
+  G.pop = UI.pop;
+  G.found = UI.found;
+  G.openRest = UI.openRest;
+  G.part = V.part;
+  G.stepParts = V.stepParts;
+  G.memOf = memOf;
+  G.show = (what, o) => {
+    if (what === 'warp') warped = 1;
+    else UI.show(what, o);
+  };
+  G.vib = (ms) => {
+    if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
+  };
+  G.onSave = (s) => {
+    s.t = Date.now();
+    store.set(KEY, s);
+    UI.hasSave = true;
+  };
+  addEventListener('storage', (e) => {
+    if (e.key === KEY && UI.mode !== 'title') stale = true;
+  });
+  addEventListener('focus', fresh);
+  addEventListener('pagehide', keep);
+};
 export const boot = () => {
+  connect();
   requestAnimationFrame(frame);
   setTimeout(load, 30);
 };

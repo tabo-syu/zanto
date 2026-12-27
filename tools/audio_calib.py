@@ -15,5 +15,5 @@ for r in range(rounds):
     s = open(P).read(); worst = 0
     for n in names:
         if n == 'ewind': continue  # its eight kinds carry their own levels
-        d = T[n] - A.stats(A.load(out, n))['m100']; worst = max(worst, abs(d)); m = re.search(r"^    " + n + r": \[\s*([\d.]+),", s, re.M); g = '%.3g' % (float(m.group(1)) * 10 ** (d / 20)); s = s[:m.start(1)] + g.lstrip('0') + s[m.end(1):]
+        d = T[n] - A.stats(A.load(out, n))['m100']; worst = max(worst, abs(d)); m = re.compile(r"^    " + n + r": \[\s*([\d.]+),", re.M).search(s, s.index("const SFX")); g = '%.3g' % (float(m.group(1)) * 10 ** (d / 20)); s = s[:m.start(1)] + g.lstrip('0') + s[m.end(1):]
     open(P, 'w').write(s); subprocess.run(['node', os.path.join(HERE, 'bundle.js')], check=True, capture_output=True); print(f'round {r + 1}: worst error {worst:.1f} dB')
