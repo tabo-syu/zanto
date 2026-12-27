@@ -12,7 +12,7 @@ const TOWN: Vec3 = [28, 67.4, 2];
 /** 続きに引き継がれるべき値 */
 const progress = (game: GamePage) =>
   game.evaluate(() => {
-    const state = Z.game;
+    const state = zanto.game;
     const { player } = state;
     const namesOfTrue = (marks: object) =>
       Object.entries(marks)
@@ -37,35 +37,35 @@ const progress = (game: GamePage) =>
     };
   });
 const position = (game: GamePage) =>
-  game.evaluate((): [number, number, number] => [Z.game.player.x, Z.game.player.y, Z.game.player.z]);
+  game.evaluate((): [number, number, number] => [zanto.game.player.x, zanto.game.player.y, zanto.game.player.z]);
 const expectNear = (actual: Vec3, expected: Vec3, tolerance: number) => {
   for (const [axis, value] of actual.entries()) expect(Math.abs(value - expected[axis])).toBeLessThanOrEqual(tolerance);
 };
 const lightLantern = (game: GamePage) =>
   game.evaluate(() => {
-    const state = Z.game;
+    const state = zanto.game;
     state.lampLit = 1;
     state.flags.s1 = 1;
     state.flags.court = 1;
-    Z.applyFlags();
+    zanto.applyFlags();
   });
 const save = (game: GamePage) =>
   game.evaluate(() => {
-    Z.saveGame();
+    zanto.saveGame();
   });
 /** ページを開き直して、「つづきから」を選ぶ */
 const continueAfterReload = async (game: GamePage) => {
   await game.reload();
   await game.step(200);
-  expect(await game.evaluate(() => Z.UI.hasSave)).toBe(true);
+  expect(await game.evaluate(() => zanto.ui.hasSave)).toBe(true);
   await game.tap('Enter', 10);
   expect(await game.mode()).toBe('play');
 };
 const findItems = (game: GamePage, kinds: ItemKind[]) =>
   game.evaluate((found) => {
-    const state = Z.game;
+    const state = zanto.game;
     for (const kind of found) state.items.find((item) => item.kind === kind)!.got = 1;
-    Z.updateBelongings();
+    zanto.updateBelongings();
   }, kinds);
 
 /** game の中身をすべて書き出す。遊びをまたいで進み続ける乱数・コマ数・敵の通し番号だけは除く */
@@ -88,15 +88,15 @@ const everything = (game: GamePage) =>
       for (const [key, child] of Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
         if (key !== 'uid' && !/^e\d+$/.test(String(child))) write(child, `${name}.${key}`);
     };
-    for (const [name, value] of Object.entries(Z.game))
+    for (const [name, value] of Object.entries(zanto.game))
       if (!['level', 'geometry', 'random', 'frame', 'flow'].includes(name)) write(value, name);
     return lines;
   });
 /** 乱数とコマ数を、決まった値から始める */
 const resetRandom = (game: GamePage) =>
   game.evaluate(() => {
-    Z.game.random.state = 12345;
-    Z.game.frame = 1000;
+    zanto.game.random.state = 12345;
+    zanto.game.frame = 1000;
   });
 /** できるだけ多くの値が変わるように遊ぶ */
 const playRoughly = async (game: GamePage) => {
@@ -106,20 +106,20 @@ const playRoughly = async (game: GamePage) => {
   await game.place(70, 75, 0, EAST);
   await game.tap('KeyJ', 10);
   await game.evaluate(() => {
-    const state = Z.game;
+    const state = zanto.game;
     state.player.sparks = 90;
     state.stop = 0.1;
     state.slow = 5;
-    Z.shakeScreen(4, 3);
+    zanto.shakeScreen(4, 3);
     state.sliceUp = 1;
     state.gush = 0.5;
     // 始め直すと取り消されるはずの予約
     for (const seconds of [0.5, 9])
-      Z.runAfter(seconds, () => {
+      zanto.runAfter(seconds, () => {
         state.player.sparks += 999;
       });
     state.bridgeEndTime = 500;
-    Z.explode(72, 75, 0, 2, 5, { fire: 2 });
+    zanto.explode(72, 75, 0, 2, 5, { fire: 2 });
   });
   await game.step(8);
 };
@@ -129,19 +129,19 @@ describe.concurrent('保存', () => {
     const game = await openGame();
     await game.step(200);
     await resetRandom(game);
-    await game.evaluate(() => Z.UI.newGame());
+    await game.evaluate(() => zanto.ui.newGame());
     const firstTime = await everything(game);
     await game.step(200);
     await playRoughly(game);
-    await game.evaluate(() => Z.openScreen('pause'));
-    await game.evaluate(() => Z.UI.toTitle());
+    await game.evaluate(() => zanto.openScreen('pause'));
+    await game.evaluate(() => zanto.ui.toTitle());
     await game.step(20);
     await resetRandom(game);
-    await game.evaluate(() => Z.UI.newGame());
+    await game.evaluate(() => zanto.ui.newGame());
     expect(await everything(game)).toEqual(firstTime);
     await game.step(120);
     // 前の遊びの予約は動かない
-    expect(await game.evaluate(() => Z.game.player.sparks)).toBe(0);
+    expect(await game.evaluate(() => zanto.game.player.sparks)).toBe(0);
   });
 
   test.for([
@@ -151,19 +151,19 @@ describe.concurrent('保存', () => {
     const game = await openGame();
     await game.startPlaying();
     await playRoughly(game);
-    const saved = await game.evaluate(() => JSON.stringify({ ...Z.saveGame(), flags: { won: 1, s1: 1 } }));
+    const saved = await game.evaluate(() => JSON.stringify({ ...zanto.saveGame(), flags: { won: 1, s1: 1 } }));
     const load = async () => {
-      await game.evaluate(() => Z.UI.toTitle());
+      await game.evaluate(() => zanto.ui.toTitle());
       await resetRandom(game);
       await game.evaluate(
         ([key, text, startsLoop]) => {
-          const record = JSON.parse(text) as NonNullable<Parameters<typeof Z.world>[0]>;
-          Z.store.set(key, record);
-          if (startsLoop) Z.UI.loop();
+          const record = JSON.parse(text) as NonNullable<Parameters<typeof zanto.startWorld>[0]>;
+          zanto.store.set(key, record);
+          if (startsLoop) zanto.ui.startNextLoop();
           else {
-            Z.UI.mode = 'title';
-            Z.world(record);
-            Z.start();
+            zanto.ui.mode = 'title';
+            zanto.startWorld(record);
+            zanto.startPlaying();
           }
         },
         [SAVE_KEY, saved, loop] as const,
@@ -183,7 +183,7 @@ describe.concurrent('保存', () => {
     await game.startPlaying();
     await lightLantern(game);
     await game.evaluate(() => {
-      const state = Z.game;
+      const state = zanto.game;
       const { player, stats } = state;
       player.sparks = 777;
       player.upgrades.health = 2;
@@ -206,7 +206,7 @@ describe.concurrent('保存', () => {
     await lightLantern(game);
     await game.place(...TOWN, EAST);
     await game.evaluate(() => {
-      const state = Z.game;
+      const state = zanto.game;
       state.foes = [];
       state.player.health = 41;
       state.player.drops = 1;
@@ -219,22 +219,24 @@ describe.concurrent('保存', () => {
     await save(game);
     await continueAfterReload(game);
     expectNear(await position(game), lastPosition, 0.6);
-    expect(await game.evaluate(() => ({ hp: Math.round(Z.game.player.health), drops: Z.game.player.drops }))).toEqual({
-      hp: 41,
+    expect(
+      await game.evaluate(() => ({ health: Math.round(zanto.game.player.health), drops: zanto.game.player.drops })),
+    ).toEqual({
+      health: 41,
       drops: 1,
     });
   });
 
   test('倒した敵は、続きから始めても倒れたまま', async ({ openGame }) => {
     const game = await openGame();
-    const countLivingFoes = () => game.evaluate(() => Z.game.foes.filter((foe) => !foe.dead).length);
+    const countLivingFoes = () => game.evaluate(() => zanto.game.foes.filter((foe) => !foe.dead).length);
     await game.startPlaying();
     await lightLantern(game);
     await game.place(...TOWN, EAST);
     await game.step(30);
     const before = await countLivingFoes();
     await game.evaluate(() => {
-      const soldiers = Z.game.foes.filter((foe) => !foe.definition.once && foe.type === 'soldier');
+      const soldiers = zanto.game.foes.filter((foe) => !foe.definition.once && foe.type === 'soldier');
       for (const soldier of soldiers.slice(0, 3)) soldier.kill(0, {});
     });
     expect(await countLivingFoes()).toBe(before - 3);
@@ -250,11 +252,11 @@ describe.concurrent('保存', () => {
     await lightLantern(game);
     await game.place(...TOWN, EAST);
     await game.evaluate(() => {
-      Z.game.foes = [];
-      Z.game.player.sparks = 300;
+      zanto.game.foes = [];
+      zanto.game.player.sparks = 300;
     });
     await game.step(40);
-    await game.evaluate(() => Z.game.player.hurt(9999, 0, { pierce: 1 }));
+    await game.evaluate(() => zanto.game.player.hurt(9999, 0, { pierce: 1 }));
     await game.step(300);
     const { lostSparks, deaths, sparks } = await progress(game);
     expect({ deaths, sparks, count: lostSparks?.count }).toEqual({ deaths: 1, sparks: 0, count: 300 });
@@ -271,7 +273,7 @@ describe.concurrent('保存', () => {
     const firstTime = await progress(game);
     await lightLantern(game);
     await game.evaluate(() => {
-      Z.game.player.sparks = 500;
+      zanto.game.player.sparks = 500;
     });
     await save(game);
     await game.reload();
@@ -289,8 +291,8 @@ describe.concurrent('保存', () => {
     await game.startPlaying();
     await lightLantern(game);
     await game.evaluate(() => {
-      Z.game.flags.won = 1;
-      Z.game.player.upgrades.attack = 4;
+      zanto.game.flags.won = 1;
+      zanto.game.player.upgrades.attack = 4;
     });
     await findItems(game, ['mirror', 'handle']);
     await save(game);
@@ -315,7 +317,7 @@ describe.concurrent('保存', () => {
     await game.startPlaying();
     await lightLantern(game);
     await game.evaluate(() => {
-      Z.game.player.sparks = 123;
+      zanto.game.player.sparks = 123;
     });
     await game.tap('Escape');
     await game.tap('ArrowUp');
@@ -329,12 +331,12 @@ describe.concurrent('保存', () => {
     const game = await openGame();
     await game.startPlaying();
     await game.evaluate(() => {
-      Z.UI.opt.lum = 2;
-      Z.UI.opt.vol = 0.3;
-      Z.UI.saveOpt();
+      zanto.ui.options.brightness = 2;
+      zanto.ui.options.volume = 0.3;
+      zanto.ui.saveOptions();
     });
     await game.reload();
-    expect(await game.evaluate(() => [Z.UI.opt.lum, Z.UI.opt.vol])).toEqual([2, 0.3]);
+    expect(await game.evaluate(() => [zanto.ui.options.brightness, zanto.ui.options.volume])).toEqual([2, 0.3]);
   });
 
   test('壊れた記録があっても始められる', async ({ openGame }) => {

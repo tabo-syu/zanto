@@ -1,94 +1,94 @@
 // キーとゲームパッドで、メニューの項目を選ぶ
 import { game } from '../../rules/game_state';
-import { In } from '../input';
+import { input } from '../input';
 import { MEMORIES } from '../../stage/memories';
-import { GRID } from './belongings';
-import { UI } from './ui_state';
-import { act } from './menu';
+import { BAG_CELLS } from './belongings';
+import { ui } from './ui_state';
+import { chooseItem } from './menu';
 import type { Presses } from '../input';
 import type { MenuItem } from './ui_state';
 
-const navBag = (p: Presses, items: MenuItem[]) => {
-  const N = GRID.length,
-    m = items.length,
-    s = UI.sel;
-  let q = s;
-  if (s < N) {
-    if (p.left) q = (s + N - 1) % N;
-    if (p.right) q = (s + 1) % N;
-    if (p.up) q = m - 1;
-    if (p.down) q = N;
+const navigateBag = (presses: Presses, items: MenuItem[]) => {
+  const cellCount = BAG_CELLS.length,
+    itemCount = items.length,
+    selected = ui.selected;
+  let next = selected;
+  if (selected < cellCount) {
+    if (presses.left) next = (selected + cellCount - 1) % cellCount;
+    if (presses.right) next = (selected + 1) % cellCount;
+    if (presses.up) next = itemCount - 1;
+    if (presses.down) next = cellCount;
   } else {
-    if (p.up) q = s === N ? UI.cell : s - 1;
-    if (p.down) q = s === m - 1 ? UI.cell : s + 1;
+    if (presses.up) next = selected === cellCount ? ui.bagCell : selected - 1;
+    if (presses.down) next = selected === itemCount - 1 ? ui.bagCell : selected + 1;
   }
-  if (q !== s) {
-    UI.sel = q;
+  if (next !== selected) {
+    ui.selected = next;
     game.sfx('uiMove');
   }
-  if (p.back || p.heal) {
-    UI.back();
+  if (presses.back || presses.heal) {
+    ui.back();
     return;
   }
-  if (p.use || p.attack || (p.dash && In.dev !== 'key')) {
-    const it = items[UI.sel];
-    if (it && it.f) act(it, 1);
+  if (presses.use || presses.attack || (presses.dash && input.device !== 'key')) {
+    const item = items[ui.selected];
+    if (item && item.choose) chooseItem(item, 1);
   }
 };
 
-const navMem = (p: Presses) => {
-  const n = MEMORIES.length;
-  if (p.left || p.up) {
-    UI.sel = (UI.sel + n - 1) % n;
-    UI.mt = 0;
+const navigateMemories = (presses: Presses) => {
+  const count = MEMORIES.length;
+  if (presses.left || presses.up) {
+    ui.selected = (ui.selected + count - 1) % count;
+    ui.memoryTime = 0;
     game.sfx('uiMove');
   }
-  if (p.right || p.down) {
-    UI.sel = (UI.sel + 1) % n;
-    UI.mt = 0;
+  if (presses.right || presses.down) {
+    ui.selected = (ui.selected + 1) % count;
+    ui.memoryTime = 0;
     game.sfx('uiMove');
   }
-  if (p.back || p.heal || p.use || p.attack || (p.dash && In.dev !== 'key')) {
+  if (presses.back || presses.heal || presses.use || presses.attack || (presses.dash && input.device !== 'key')) {
     game.sfx('uiOk');
-    UI.back();
+    ui.back();
   }
 };
 
-export const navigateMenu = (p: Presses) => {
+export const navigateMenu = (presses: Presses) => {
   // keyboard / pad navigation, fed by src/app/main.ts
-  if (UI.mode === 'found') {
-    if (p.use || p.attack || p.dash || p.heal || p.shoot || p.back) UI.back();
+  if (ui.mode === 'found') {
+    if (presses.use || presses.attack || presses.dash || presses.heal || presses.shoot || presses.back) ui.back();
     return;
   }
-  if (UI.mode === 'bag' && UI.items) {
-    return navBag(p, UI.items);
+  if (ui.mode === 'bag' && ui.items) {
+    return navigateBag(presses, ui.items);
   }
-  if (UI.mode === 'mem') {
-    return navMem(p);
+  if (ui.mode === 'mem') {
+    return navigateMemories(presses);
   }
-  const n = UI.items ? UI.items.length : 0;
-  if (!UI.items || !n) {
-    if (UI.mode === 'title' && (p.use || p.attack || p.dash)) UI.t0 = UI.t - 4;
+  const count = ui.items ? ui.items.length : 0;
+  if (!ui.items || !count) {
+    if (ui.mode === 'title' && (presses.use || presses.attack || presses.dash)) ui.openedAt = ui.time - 4;
     return;
   }
-  if (p.up) {
-    UI.sel = (UI.sel + n - 1) % n;
+  if (presses.up) {
+    ui.selected = (ui.selected + count - 1) % count;
     game.sfx('uiMove');
   }
-  if (p.down) {
-    UI.sel = (UI.sel + 1) % n;
+  if (presses.down) {
+    ui.selected = (ui.selected + 1) % count;
     game.sfx('uiMove');
   }
-  const it = UI.items[UI.sel];
-  if (!it) return;
-  if (p.left && it.adj) {
-    it.adj(-1);
+  const item = ui.items[ui.selected];
+  if (!item) return;
+  if (presses.left && item.adjust) {
+    item.adjust(-1);
     game.sfx('uiMove');
   }
-  if (p.right && it.adj) {
-    it.adj(1);
+  if (presses.right && item.adjust) {
+    item.adjust(1);
     game.sfx('uiMove');
   }
-  if (p.use || p.attack || (p.dash && In.dev !== 'key')) act(it, 1);
-  if (p.back || p.heal) UI.back();
+  if (presses.use || presses.attack || (presses.dash && input.device !== 'key')) chooseItem(item, 1);
+  if (presses.back || presses.heal) ui.back();
 };

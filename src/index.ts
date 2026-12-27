@@ -1,4 +1,4 @@
-// ゲーム全体の入り口。ここから書き出した名前は、ページの中で Z.名前 として使える（index.html の Z.boot()、e2e/ のテスト）
+// ゲーム全体の入り口。ここから書き出した名前は、ページの中で zanto.名前 として使える（index.html の zanto.boot()、e2e/ のテスト）
 export * from './rules';
 export * from './stage/memories';
 export * from './view/art/pixels';

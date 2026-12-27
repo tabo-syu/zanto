@@ -3,157 +3,195 @@ import { damp, clamp01, clamp, smoothstep, TAU } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { PUP, OUTC } from '../art/characters';
 import { game } from '../../rules/game_state';
-import { inBox, PLACES as PL } from '../../stage/places';
-import { view, own } from './view_state';
-import { inView } from './camera';
-import { drawn } from './cut_away';
-import { light, AMB, MAG } from './lights';
-import { glowAt, px, skyAt, spr } from './brushes';
+import { inBox, PLACES } from '../../stage/places';
+import { view, lookOf } from './view_state';
+import { isInView } from './camera';
+import { isShown } from './cut_away';
+import { addLight, AMBER, MAGENTA } from './lights';
+import { drawGlow, drawDot, skyAt, drawSprite } from './brushes';
 import { addParticle } from './particles';
 import type { Gfx, Sprite } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
-import type { Mote, Deco } from './view_state';
+import type { Mote, PlacedProp } from './view_state';
 
 // ------------------------------------------------------------------ living background
 // the dead lanterns remember: one glows while your own light is near, and each adds a note. Beside a false light they stay dark
-export const memories = (dt: number) => {
-  const p = game.player;
-  for (const e of view.mems) {
-    const q = e.p;
-    if (!inView(q.x, q.y - q.z, 60) || !drawn(q.x, q.y, q.z)) {
-      e.mk = e.on = 0;
+export const lightMemoryLanterns = (dt: number) => {
+  const player = game.player;
+  for (const lantern of view.memoryLanterns) {
+    const prop = lantern.prop;
+    if (!isInView(prop.x, prop.y - prop.z, 60) || !isShown(prop.x, prop.y, prop.z)) {
+      lantern.glow = lantern.lit = 0;
       continue;
     }
-    const d = Math.hypot(q.x - p.x, q.y - p.y),
-      near =
-        !p.dead &&
-        Math.abs(q.z - p.z) < 2.5 &&
-        d < (e.on ? 3.4 : 2.7) &&
-        !game.foes.some((f) => f.state === 'bait' && !f.dead && Math.hypot(f.x - q.x, f.y - q.y) < 2.4),
-      stay = p.has.mirror && inBox(q, PL.mirrorRoom);
-    if (near && !e.on && !(e.mk > 0.35)) game.sfx('memo', q.x, q.y, q.z, view.memN++);
-    e.on = near ? 1 : 0;
-    e.mk = damp(e.mk, near || stay ? 1 : 0, near || stay ? 7 : 0.9, dt);
-    if (e.mk > 0.02) {
-      const k = e.mk * (0.94 + Math.sin(game.time * 8 + q.x * 5) * 0.04 + Math.sin(game.time * 13 + q.y * 3) * 0.03);
-      light(q.x, q.y + 0.3, q.z + 1.1, 3.6, AMB, 0.9 * k);
-      glowAt(q.x, q.y + 0.1, q.z + 1.1, 15, 0xffb050, 120 * k);
+    const distance = Math.hypot(prop.x - player.x, prop.y - player.y),
+      isNear =
+        !player.dead &&
+        Math.abs(prop.z - player.z) < 2.5 &&
+        distance < (lantern.lit ? 3.4 : 2.7) &&
+        !game.foes.some((foe) => foe.state === 'bait' && !foe.dead && Math.hypot(foe.x - prop.x, foe.y - prop.y) < 2.4),
+      staysLit = player.has.mirror && inBox(prop, PLACES.mirrorRoom);
+    if (isNear && !lantern.lit && !(lantern.glow > 0.35)) game.sfx('memo', prop.x, prop.y, prop.z, view.memoryCount++);
+    lantern.lit = isNear ? 1 : 0;
+    lantern.glow = damp(lantern.glow, isNear || staysLit ? 1 : 0, isNear || staysLit ? 7 : 0.9, dt);
+    if (lantern.glow > 0.02) {
+      const strength =
+        lantern.glow *
+        (0.94 + Math.sin(game.time * 8 + prop.x * 5) * 0.04 + Math.sin(game.time * 13 + prop.y * 3) * 0.03);
+      addLight(prop.x, prop.y + 0.3, prop.z + 1.1, 3.6, AMBER, 0.9 * strength);
+      drawGlow(prop.x, prop.y + 0.1, prop.z + 1.1, 15, 0xffb050, 120 * strength);
     }
   }
 };
 // 場所ごとに、花びら、胞子、霧、火の粉、ほこりが漂う
-const drift = (p: Player, z: string | null, n: Mote[], dt: number) => {
+const drawMotes = (player: Player, zone: string | null, motes: Mote[], dt: number) => {
   const kind =
-    z === 'plaza' || z === 'town' || z === 'aqua'
+    zone === 'plaza' || zone === 'town' || zone === 'aqua'
       ? 'petal'
-      : z === 'canyon' || z === 'cave'
+      : zone === 'canyon' || zone === 'cave'
         ? 'spore'
-        : z === 'works' || z === 'cist'
+        : zone === 'works' || zone === 'cist'
           ? 'mist'
-          : z === 'roof'
+          : zone === 'roof'
             ? 'ember'
             : 'dust';
   const want = kind === 'mist' ? 14 : 22;
-  while (n.length < want)
-    n.push({
-      x: view.x0 / 16 + (hash(n.length, game.frame) * view.vw) / 16,
-      s: view.y0 / 16 + (hash(n.length, game.frame, 2) * view.vh) / 16,
-      t: hash(n.length, 3) * 9,
-      k: kind,
-      l: 4 + hash(n.length, 5) * 5,
-      h: hash(n.length, 7),
+  while (motes.length < want)
+    motes.push({
+      x: view.left / 16 + (hash(motes.length, game.frame) * view.viewWidth) / 16,
+      screenY: view.top / 16 + (hash(motes.length, game.frame, 2) * view.viewHeight) / 16,
+      age: hash(motes.length, 3) * 9,
+      kind,
+      timeLeft: 4 + hash(motes.length, 5) * 5,
+      seed: hash(motes.length, 7),
     });
-  for (let i = n.length - 1; i >= 0; i--) {
-    const a = n[i];
-    a.t += dt;
-    a.l -= dt;
-    const c = a.k;
-    if (c === 'petal') {
-      a.x += (1.1 + Math.sin(a.t * 1.3 + a.h * 9) * 0.7) * dt;
-      a.s += (0.55 + Math.cos(a.t * 1.7) * 0.4) * dt;
-    } else if (c === 'ember') {
-      a.x += (0.8 + Math.sin(a.t * 2)) * dt;
-      a.s -= 1.1 * dt;
+  for (let i = motes.length - 1; i >= 0; i--) {
+    const mote = motes[i];
+    mote.age += dt;
+    mote.timeLeft -= dt;
+    const ownKind = mote.kind;
+    if (ownKind === 'petal') {
+      mote.x += (1.1 + Math.sin(mote.age * 1.3 + mote.seed * 9) * 0.7) * dt;
+      mote.screenY += (0.55 + Math.cos(mote.age * 1.7) * 0.4) * dt;
+    } else if (ownKind === 'ember') {
+      mote.x += (0.8 + Math.sin(mote.age * 2)) * dt;
+      mote.screenY -= 1.1 * dt;
     } else {
-      a.x += Math.sin(a.t * 0.6 + a.h * 9) * 0.3 * dt;
-      a.s -= 0.16 * dt;
+      mote.x += Math.sin(mote.age * 0.6 + mote.seed * 9) * 0.3 * dt;
+      mote.screenY -= 0.16 * dt;
     }
-    if (a.l < 0 || !inView(a.x, a.s, 20)) {
-      n.splice(i, 1);
+    if (mote.timeLeft < 0 || !isInView(mote.x, mote.screenY, 20)) {
+      motes.splice(i, 1);
       continue;
     }
-    const f = clamp01(a.l) * clamp01(a.t * 1.5);
-    const zz = p.z + 1.4 + 4;
-    const y = a.s + zz;
-    if (c === 'petal') {
-      const w = Math.floor(a.t * 5 + a.h * 9) & 3,
-        k = a.h < 0.4 ? 0xf6b0ac : a.h < 0.75 ? 0xe07a8a : 0xc4587a;
-      px(a.x, y, zz, 1, k, 235 * f, 0, 30);
-      if (w) px(a.x + (w > 1 ? 0.0625 : 0), y, zz + (w < 3 ? 0.0625 : 0), 1, k, 235 * f, 0, 30);
-    } else if (c === 'ember') px(a.x, y, zz, 1, 0xffb25a, 255 * f, 0.7, 30);
-    else if (c === 'spore') {
-      px(a.x, y, zz, 1, 0xa9baff, 200 * f, 0.8, 30);
-      glowAt(a.x, y, zz, 4, 0x7f94e8, 70 * f, -1, 30);
-    } else if (c === 'mist')
-      view.g.fx(1, a.x, y, zz, 90 + a.h * 60, 20 + a.h * 12, 120, 170, 200, 34 * f, 0, 0, 0, 0, -1, 30, 0.3);
-    else px(a.x, y, zz, 1, 0xd9cdd2, 110 * f, 0.5, 30);
+    const opacity = clamp01(mote.timeLeft) * clamp01(mote.age * 1.5);
+    const height = player.z + 1.4 + 4;
+    const y = mote.screenY + height;
+    if (ownKind === 'petal') {
+      const turn = Math.floor(mote.age * 5 + mote.seed * 9) & 3,
+        color = mote.seed < 0.4 ? 0xf6b0ac : mote.seed < 0.75 ? 0xe07a8a : 0xc4587a;
+      drawDot(mote.x, y, height, 1, color, 235 * opacity, 0, 30);
+      if (turn)
+        drawDot(mote.x + (turn > 1 ? 0.0625 : 0), y, height + (turn < 3 ? 0.0625 : 0), 1, color, 235 * opacity, 0, 30);
+    } else if (ownKind === 'ember') drawDot(mote.x, y, height, 1, 0xffb25a, 255 * opacity, 0.7, 30);
+    else if (ownKind === 'spore') {
+      drawDot(mote.x, y, height, 1, 0xa9baff, 200 * opacity, 0.8, 30);
+      drawGlow(mote.x, y, height, 4, 0x7f94e8, 70 * opacity, -1, 30);
+    } else if (ownKind === 'mist')
+      view.gfx.addEffect(
+        1,
+        mote.x,
+        y,
+        height,
+        90 + mote.seed * 60,
+        20 + mote.seed * 12,
+        120,
+        170,
+        200,
+        34 * opacity,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        30,
+        0.3,
+      );
+    else drawDot(mote.x, y, height, 1, 0xd9cdd2, 110 * opacity, 0.5, 30);
   }
 };
 
-const birds = (p: Player, dt: number) => {
-  for (const b of view.birds) {
-    if (!inView(b.x, b.y - b.z, 60) && !b.fly) continue;
-    const d = Math.hypot(p.x - b.x, p.y - b.y);
-    if (!b.fly && d < 3.1 && Math.abs(p.z - b.z) < 2 && Math.hypot(p.velocityX, p.velocityY) > 1.2) {
-      b.fly = 0.01;
-      b.dir = Math.atan2(b.y - p.y, b.x - p.x) + (hash(b.i, 3) - 0.5);
-      game.sfx('bird', b.x, b.y, b.z);
+const drawBirds = (player: Player, dt: number) => {
+  for (const bird of view.birds) {
+    if (!isInView(bird.x, bird.y - bird.z, 60) && !bird.fly) continue;
+    const distance = Math.hypot(player.x - bird.x, player.y - bird.y);
+    if (
+      !bird.fly &&
+      distance < 3.1 &&
+      Math.abs(player.z - bird.z) < 2 &&
+      Math.hypot(player.velocityX, player.velocityY) > 1.2
+    ) {
+      bird.fly = 0.01;
+      bird.dir = Math.atan2(bird.y - player.y, bird.x - player.x) + (hash(bird.index, 3) - 0.5);
+      game.sfx('bird', bird.x, bird.y, bird.z);
     }
-    if (b.fly) {
-      b.fly += dt;
-      const v = 6;
-      b.x += Math.cos(b.dir) * v * dt;
-      b.y += Math.sin(b.dir) * v * dt * 0.6;
-      b.z += 4.5 * dt;
-      if (b.fly > 5) {
-        b.fly = 0;
-        b.away = 1;
+    if (bird.fly) {
+      bird.fly += dt;
+      const speed = 6;
+      bird.x += Math.cos(bird.dir) * speed * dt;
+      bird.y += Math.sin(bird.dir) * speed * dt * 0.6;
+      bird.z += 4.5 * dt;
+      if (bird.fly > 5) {
+        bird.fly = 0;
+        bird.away = 1;
       }
     }
-    if (b.away) {
-      if (d > 24 || !inView(b.hx, b.hy - b.hz, 40)) {
-        b.x = b.hx;
-        b.y = b.hy;
-        b.z = b.hz;
-        b.away = 0;
+    if (bird.away) {
+      if (distance > 24 || !isInView(bird.homeX, bird.homeY - bird.homeZ, 40)) {
+        bird.x = bird.homeX;
+        bird.y = bird.homeY;
+        bird.z = bird.homeZ;
+        bird.away = 0;
       }
       continue;
     }
-    const c = view.stage.cell(14, 14, 7, 11);
-    if (!c) continue;
-    PUP.bird(view.stage.p, {
+    const cell = view.puppetSheet.cell(14, 14, 7, 11);
+    if (!cell) continue;
+    PUP.bird(view.puppetSheet.p, {
       time: game.time,
-      seed: b.i,
-      dir: b.dir,
-      fly: b.fly,
-      peck: Math.sin(game.time * 3 + b.i * 2) > 0.7,
+      seed: bird.index,
+      dir: bird.dir,
+      fly: bird.fly,
+      peck: Math.sin(game.time * 3 + bird.index * 2) > 0.7,
     });
-    view.dyn.push({ x: b.x, y: b.y, z: b.z, u: c.u, v: c.v, w: c.w, h: c.h, ox: c.ox, oy: c.oy, sky: 255, flags: 0 });
+    view.puppetSprites.push({
+      x: bird.x,
+      y: bird.y,
+      z: bird.z,
+      atlasX: cell.u,
+      atlasY: cell.v,
+      width: cell.w,
+      height: cell.h,
+      offsetX: cell.ox,
+      offsetY: cell.oy,
+      sky: 255,
+      flags: 0,
+    });
   }
 };
 
-export const ambient = (dt: number) => {
-  const p = game.player,
-    z = game.zone,
-    n = view.amb;
-  drift(p, z, n, dt);
+export const drawAmbient = (dt: number) => {
+  const player = game.player,
+    zone = game.zone,
+    motes = view.motes;
+  drawMotes(player, zone, motes, dt);
   // somebody in there keeps a fire
-  const sm = game.level.smoke;
-  if (sm && !game.region && game.frame % 11 === 0 && inView(sm[0], sm[1] - sm[2], 60))
+  const smoke = game.level.smoke;
+  if (smoke && !game.region && game.frame % 11 === 0 && isInView(smoke[0], smoke[1] - smoke[2], 60))
     addParticle(
-      sm[0] + hash(game.frame, 5) * 0.3,
-      sm[1],
-      sm[2],
+      smoke[0] + hash(game.frame, 5) * 0.3,
+      smoke[1],
+      smoke[2],
       0.2 + hash(game.frame, 6) * 0.2,
       0,
       1 + hash(game.frame, 7) * 0.4,
@@ -162,28 +200,28 @@ export const ambient = (dt: number) => {
       0x7d7498,
       { gravity: -0.015, floor: 0, sway: 1.4 },
     );
-  for (const m of view.ambient) {
-    const t = game.time * 1.6 + m.i * 2,
-      x = m.x + Math.cos(t) * 0.9 + Math.sin(t * 2.3) * 0.3,
-      y = m.y + Math.sin(t * 1.2) * 0.8,
-      z = m.z + Math.sin(t * 1.9) * 0.35;
-    if (!inView(x, y - z, 10)) continue;
-    const w = Math.sin(game.time * 30 + m.i) > 0 ? 2 : 1;
-    px(x - 0.06, y, z, w, 0xdcdcf4, 230, 0, 8);
-    px(x + 0.08, y, z + (w > 1 ? 0.06 : 0), w, 0xa3a6cc, 230, 0, 8);
+  for (const moth of view.moths) {
+    const phase = game.time * 1.6 + moth.index * 2,
+      x = moth.x + Math.cos(phase) * 0.9 + Math.sin(phase * 2.3) * 0.3,
+      y = moth.y + Math.sin(phase * 1.2) * 0.8,
+      z = moth.z + Math.sin(phase * 1.9) * 0.35;
+    if (!isInView(x, y - z, 10)) continue;
+    const size = Math.sin(game.time * 30 + moth.index) > 0 ? 2 : 1;
+    drawDot(x - 0.06, y, z, size, 0xdcdcf4, 230, 0, 8);
+    drawDot(x + 0.08, y, z + (size > 1 ? 0.06 : 0), size, 0xa3a6cc, 230, 0, 8);
   }
-  birds(p, dt);
+  drawBirds(player, dt);
 };
 
-export const fallingWater = () => {
-  const pool = PL.pool;
+export const drawFallingWater = () => {
+  const pool = PLACES.pool;
   if (game.gush > 0.02) {
-    const q = game.gush;
-    view.g.fx(9, ...pool.sheet, 24, 17, 120, 205, 215, 235 * q, 3, 0, 0, 0, 0, 1, 0.1);
-    for (const dx of [-1, 0, 1])
-      view.g.fx(
+    const flow = game.gush;
+    view.gfx.addEffect(9, ...pool.sheet, 24, 17, 120, 205, 215, 235 * flow, 3, 0, 0, 0, 0, 1, 0.1);
+    for (const offsetX of [-1, 0, 1])
+      view.gfx.addEffect(
         8,
-        pool.foam[0] + dx,
+        pool.foam[0] + offsetX,
         pool.foam[1],
         pool.foam[2],
         15,
@@ -191,8 +229,8 @@ export const fallingWater = () => {
         205,
         238,
         240,
-        235 * q,
-        game.time * 0.8 + dx,
+        235 * flow,
+        game.time * 0.8 + offsetX,
         game.time * 0.3,
         1,
         0.36,
@@ -201,38 +239,45 @@ export const fallingWater = () => {
         0.12,
       );
   }
-  for (const f of game.level.falls) {
-    const q = f.gone ? (game.fallFlow ?? 1) : 1;
-    const on = (
-      game.region ? game.region.name === (f.region || 'fallcave') || (f.gone && game.flags.fallLook) : !f.region
+  for (const fall of game.level.falls) {
+    const flow = fall.gone ? (game.fallFlow ?? 1) : 1;
+    const isVisible = (
+      game.region
+        ? game.region.name === (fall.region || 'fallcave') || (fall.gone && game.flags.fallLook)
+        : !fall.region
     )
       ? 1
       : 0;
-    const o = own(f);
-    o.v = view.jumped ? on : damp(o.v ?? on, on, on ? 5 : 16, view.dt);
-    /* fades in with the outside, or it would hang in the cut-open room for a moment */ if (q < 0.02 || o.v < 0.03)
-      continue;
-    if (f.flag && !game.water.filled[3]) continue;
-    const S = f.y,
-      z0 = game.region && !f.region && game.region.name === 'fallcave' ? Math.min(f.topZ, -6.05) : f.topZ;
-    /* from the cave behind it only what falls past its mouth */ if (
-      z0 < f.bottomZ + 0.5 ||
-      !inView(f.x, S - (z0 + f.bottomZ) / 2, 200)
+    const look = lookOf(fall);
+    look.visibility = view.jumped
+      ? isVisible
+      : damp(look.visibility ?? isVisible, isVisible, isVisible ? 5 : 16, view.dt);
+    /* fades in with the outside, or it would hang in the cut-open room for a moment */ if (
+      flow < 0.02 ||
+      look.visibility < 0.03
     )
       continue;
-    const h = z0 - f.bottomZ;
-    view.g.fx(
+    if (fall.flag && !game.water.filled[3]) continue;
+    const fallY = fall.y,
+      topZ = game.region && !fall.region && game.region.name === 'fallcave' ? Math.min(fall.topZ, -6.05) : fall.topZ;
+    /* from the cave behind it only what falls past its mouth */ if (
+      topZ < fall.bottomZ + 0.5 ||
+      !isInView(fall.x, fallY - (topZ + fall.bottomZ) / 2, 200)
+    )
+      continue;
+    const height = topZ - fall.bottomZ;
+    view.gfx.addEffect(
       9,
-      f.x,
-      S,
-      (z0 + f.bottomZ) / 2,
-      f.width * 8 * (0.25 + 0.75 * q),
-      h * 8,
+      fall.x,
+      fallY,
+      (topZ + fall.bottomZ) / 2,
+      fall.width * 8 * (0.25 + 0.75 * flow),
+      height * 8,
       90,
       190,
       205,
-      220 * Math.min(1, q * 1.6) * o.v,
-      f.x,
+      220 * Math.min(1, flow * 1.6) * look.visibility,
+      fall.x,
       0,
       0,
       0,
@@ -240,11 +285,11 @@ export const fallingWater = () => {
       1,
       0.1,
     );
-    if (o.v > 0.5 && game.frame % 2 === 0)
+    if (look.visibility > 0.5 && game.frame % 2 === 0)
       addParticle(
-        f.x + (hash(game.frame, 1) - 0.5) * f.width,
-        S + 0.3,
-        f.bottomZ + 0.1,
+        fall.x + (hash(game.frame, 1) - 0.5) * fall.width,
+        fallY + 0.3,
+        fall.bottomZ + 0.1,
         (hash(game.frame, 2) - 0.5) * 2.4,
         hash(game.frame, 3) * 1.6,
         1.6 + hash(game.frame, 4) * 2,
@@ -253,17 +298,17 @@ export const fallingWater = () => {
         0xdff6f4,
         { gravity: 0.5, floor: 0 },
       );
-    view.g.fx(
+    view.gfx.addEffect(
       8,
-      f.x,
-      S + 0.4,
-      f.bottomZ + 0.4,
-      f.width * 13 * q,
+      fall.x,
+      fallY + 0.4,
+      fall.bottomZ + 0.4,
+      fall.width * 13 * flow,
       12,
       190,
       230,
       235,
-      255 * q * o.v,
+      255 * flow * look.visibility,
       game.time * 0.7,
       game.time * 0.2,
       1,
@@ -275,142 +320,175 @@ export const fallingWater = () => {
   }
 };
 // ------------------------------------------------------------------ a frame
-const NONE: Deco[] = [],
-  PS: Sprite = { x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, h: 0, ox: 0, oy: 0, flags: 0, sway: 0, sky: 0 };
+const NONE: PlacedProp[] = [],
+  propSprite: Sprite = {
+    x: 0,
+    y: 0,
+    z: 0,
+    atlasX: 0,
+    atlasY: 0,
+    width: 0,
+    height: 0,
+    offsetX: 0,
+    offsetY: 0,
+    flags: 0,
+    sway: 0,
+    sky: 0,
+  };
 
 // 置物。主人公を隠すものがあれば 1 を返す
-export const drawProps = (g: Gfx, lx: number, ly: number, lz: number) => {
+export const drawProps = (gfx: Gfx, playerX: number, playerY: number, playerZ: number) => {
   // props
-  let pocc = Math.abs(lx - game.level.lamp.x) < 0.8 && ly < 66 && ly > 63.6 && lz < 1 ? 1 : 0;
-  const psx = lx * 16,
-    psy = (ly - lz) * 16 - 11;
-  for (let by = Math.max(0, (view.y0 - 110 + 512) >> 7), b1 = (view.y0 + view.vh + 110 + 512) >> 7; by <= b1; by++)
-    for (let bx = Math.max(0, (view.x0 - 110) >> 7), b2 = Math.min(31, (view.x0 + view.vw + 110) >> 7); bx <= b2; bx++)
-      for (const e of view.blocks[bx + 32 * by] || NONE) {
-        const q = e.p;
-        if (q.dead || !inView(q.x, q.y - q.z, 110)) continue;
-        const a = e.mk > 0.3 ? view.at.map.toro_on : e.a;
-        if (a.h > 34 && a.w > 20 && !q.down && q.y + q.z > ly + lz + 0.2) {
-          const x0 = q.x * 16 - a.ax,
-            y0 = (q.y - q.z) * 16 - a.ay;
-          if (psx > x0 + 3 && psx < x0 + a.w - 3 && psy > y0 - 2 && psy < y0 + a.h - 6 && drawn(q.x, q.y, q.z))
-            pocc = 1;
+  let isHidden = Math.abs(playerX - game.level.lamp.x) < 0.8 && playerY < 66 && playerY > 63.6 && playerZ < 1 ? 1 : 0;
+  const playerScreenX = playerX * 16,
+    playerScreenY = (playerY - playerZ) * 16 - 11;
+  for (
+    let blockY = Math.max(0, (view.top - 110 + 512) >> 7), lastBlockY = (view.top + view.viewHeight + 110 + 512) >> 7;
+    blockY <= lastBlockY;
+    blockY++
+  )
+    for (
+      let blockX = Math.max(0, (view.left - 110) >> 7),
+        lastBlockX = Math.min(31, (view.left + view.viewWidth + 110) >> 7);
+      blockX <= lastBlockX;
+      blockX++
+    )
+      for (const placed of view.blocks[blockX + 32 * blockY] || NONE) {
+        const prop = placed.prop;
+        if (prop.dead || !isInView(prop.x, prop.y - prop.z, 110)) continue;
+        const cell = placed.glow > 0.3 ? view.atlas.map.toro_on : placed.cell;
+        if (cell.h > 34 && cell.w > 20 && !prop.down && prop.y + prop.z > playerY + playerZ + 0.2) {
+          const left = prop.x * 16 - cell.ax,
+            top = (prop.y - prop.z) * 16 - cell.ay;
+          if (
+            playerScreenX > left + 3 &&
+            playerScreenX < left + cell.w - 3 &&
+            playerScreenY > top - 2 &&
+            playerScreenY < top + cell.h - 6 &&
+            isShown(prop.x, prop.y, prop.z)
+          )
+            isHidden = 1;
         }
-        const o = PS;
-        o.x = q.x;
-        o.y = q.y;
-        o.z = q.z;
-        o.u = a.u;
-        o.v = a.v;
-        o.w = a.w;
-        o.h = a.h;
-        o.ox = -a.ax;
-        o.oy = q.down ? 0 : -a.ay;
-        o.flags = (q.flip ? 1 : 0) | (q.noShadow || q.rail ? 16 : 0);
-        o.sway = Math.round((a.sway || 0) * 255);
-        o.sky = e.sk;
-        if (q.shakenAt !== undefined && q.shakenAt > game.time - 1.2) {
-          const t = game.time - q.shakenAt,
-            k = (q.shakeStrength || 1) * Math.exp(-4.5 * t) * Math.cos(21 * t);
-          o.sx = 1 + 0.2 * k;
-          o.sy = 1 - 0.26 * k;
-          o.ox *= o.sx;
-          o.oy *= o.sy;
-          g.sprite(o);
-          o.sx = o.sy = 1;
-        } else g.sprite(o);
+        const sprite = propSprite;
+        sprite.x = prop.x;
+        sprite.y = prop.y;
+        sprite.z = prop.z;
+        sprite.atlasX = cell.u;
+        sprite.atlasY = cell.v;
+        sprite.width = cell.w;
+        sprite.height = cell.h;
+        sprite.offsetX = -cell.ax;
+        sprite.offsetY = prop.down ? 0 : -cell.ay;
+        sprite.flags = (prop.flip ? 1 : 0) | (prop.noShadow || prop.rail ? 16 : 0);
+        sprite.sway = Math.round((cell.sway || 0) * 255);
+        sprite.sky = placed.sky;
+        if (prop.shakenAt !== undefined && prop.shakenAt > game.time - 1.2) {
+          const time = game.time - prop.shakenAt,
+            bounce = (prop.shakeStrength || 1) * Math.exp(-4.5 * time) * Math.cos(21 * time);
+          sprite.scaleX = 1 + 0.2 * bounce;
+          sprite.scaleY = 1 - 0.26 * bounce;
+          sprite.offsetX *= sprite.scaleX;
+          sprite.offsetY *= sprite.scaleY;
+          gfx.addSprite(sprite);
+          sprite.scaleX = sprite.scaleY = 1;
+        } else gfx.addSprite(sprite);
       }
-  return pocc;
+  return isHidden;
 };
 
 // 谷の手前の岸。骨と葦が、下の崖の前を通る。歩ける所は隠さない
-export const nearBank = (p: Player, g: Gfx, vw: number, vh: number, dt: number) => {
-  {
-    const mouth = PL.graveMouth;
-    const want =
-      game.zone === 'canyon' && !game.dead && !(p.y > mouth.clear.y && Math.abs(p.x - mouth.x) < mouth.clear.half)
-        ? 1
-        : 0;
-    view.near = view.jumped ? want : damp(view.near, want, 2.4, dt);
-    const bot = view.y0 + vh,
-      top = Math.max(bot - 92, PL.nearBank * 16) + (1 - view.near) * 130;
-    if (view.near > 0.03 && top < bot - 6) {
-      const q = view.x0 * 0.4,
-        z = -10;
-      for (let i = Math.floor(q / 250) - 1; i < (q + vw) / 250 + 1; i++) {
-        const a = view.at.map[hash(i, 31) < 0.55 ? 'fg1' : 'fg2'],
-          X = view.x0 + i * 250 + hash(i, 32) * 60 - q,
-          S = top + hash(i, 33) * 26,
-          x = clamp(X / 16, 1, game.level.width - 2);
-        g.sprite({
-          x,
-          y: S / 16 + z,
-          z,
-          u: a.u,
-          v: a.v,
-          w: a.w,
-          h: a.h,
-          ox: X - x * 16,
-          oy: 0,
-          flags: 16 | 8,
-          sway: Math.round((a.sway || 0) * 255),
-          sky: 150,
-        });
-      }
+export const drawNearBank = (player: Player, gfx: Gfx, viewWidth: number, viewHeight: number, dt: number) => {
+  const mouth = PLACES.graveMouth;
+  const want =
+    game.zone === 'canyon' &&
+    !game.dead &&
+    !(player.y > mouth.clear.y && Math.abs(player.x - mouth.x) < mouth.clear.half)
+      ? 1
+      : 0;
+  view.nearBank = view.jumped ? want : damp(view.nearBank, want, 2.4, dt);
+  const bottom = view.top + viewHeight,
+    top = Math.max(bottom - 92, PLACES.nearBank * 16) + (1 - view.nearBank) * 130;
+  if (view.nearBank > 0.03 && top < bottom - 6) {
+    const scroll = view.left * 0.4,
+      z = -10;
+    for (let i = Math.floor(scroll / 250) - 1; i < (scroll + viewWidth) / 250 + 1; i++) {
+      const cell = view.atlas.map[hash(i, 31) < 0.55 ? 'fg1' : 'fg2'],
+        screenX = view.left + i * 250 + hash(i, 32) * 60 - scroll,
+        screenY = top + hash(i, 33) * 26,
+        x = clamp(screenX / 16, 1, game.level.width - 2);
+      gfx.addSprite({
+        x,
+        y: screenY / 16 + z,
+        z,
+        atlasX: cell.u,
+        atlasY: cell.v,
+        width: cell.w,
+        height: cell.h,
+        offsetX: screenX - x * 16,
+        offsetY: 0,
+        flags: 16 | 8,
+        sway: Math.round((cell.sway || 0) * 255),
+        sky: 150,
+      });
     }
-  } // the canyon has a near bank: bones and reeds pass in front of the lower cliff, never over walkable ground
-};
-
-export const drawHeads = () => {
-  for (const h of game.heads) {
-    if (!inView(h.x, h.y - h.z, 20)) continue;
-    const lit = h.age < 1.2 ? 1 - h.age / 1.2 : 0,
-      c = view.stage.cell(22, 22, 11, 11);
-    if (!c) break;
-    PUP.head(view.stage.p, { k: h.foeType, a: h.angle, lit: h.age < 0.5 ? 1 : lit * 0.8 });
-    view.stage.outline(OUTC);
-    view.dyn.push({
-      x: h.x,
-      y: h.y,
-      z: h.z + 0.3,
-      u: c.u,
-      v: c.v,
-      w: c.w,
-      h: c.h,
-      ox: c.ox,
-      oy: c.oy,
-      a: h.age > 7.5 ? 255 * (1 - (h.age - 7.5) / 1.5) : 255,
-      sky: skyAt(h.x, h.y, h.z),
-      flags: 0,
-    });
-    if (lit > 0) light(h.x, h.y, h.z + 0.4, 2.6, MAG, 0.7 * lit);
   }
 };
 
-export const drawFlags = (lx: number, ly: number, lz: number, dt: number) => {
-  for (const f of game.level.flagPoles || []) {
-    if (!inView(f.x, f.y - f.z - 1.5, 50)) continue;
+export const drawHeads = () => {
+  for (const head of game.heads) {
+    if (!isInView(head.x, head.y - head.z, 20)) continue;
+    const lit = head.age < 1.2 ? 1 - head.age / 1.2 : 0,
+      cell = view.puppetSheet.cell(22, 22, 11, 11);
+    if (!cell) break;
+    PUP.head(view.puppetSheet.p, { k: head.foeType, a: head.angle, lit: head.age < 0.5 ? 1 : lit * 0.8 });
+    view.puppetSheet.outline(OUTC);
+    view.puppetSprites.push({
+      x: head.x,
+      y: head.y,
+      z: head.z + 0.3,
+      atlasX: cell.u,
+      atlasY: cell.v,
+      width: cell.w,
+      height: cell.h,
+      offsetX: cell.ox,
+      offsetY: cell.oy,
+      alpha: head.age > 7.5 ? 255 * (1 - (head.age - 7.5) / 1.5) : 255,
+      sky: skyAt(head.x, head.y, head.z),
+      flags: 0,
+    });
+    if (lit > 0) addLight(head.x, head.y, head.z + 0.4, 2.6, MAGENTA, 0.7 * lit);
+  }
+};
+
+export const drawFlags = (playerX: number, playerY: number, playerZ: number, dt: number) => {
+  for (const pole of game.level.flagPoles || []) {
+    if (!isInView(pole.x, pole.y - pole.z - 1.5, 50)) continue;
     // 風。頂点シェーダーと同じ式（the same wind for things that are drawn live）
-    const t = game.time * 0.62,
-      v = Math.sin(f.x * 0.33 - t * 3.1) * 0.5 + Math.sin(f.x * 0.13 - t * 1.7 + f.y * 0.1) * 0.5,
-      g = smoothstep(-0.1, 0.9, v) * (game.wind ?? 0.6) * 1.5;
-    const o = own(f);
-    o.a = (o.a ?? f.seed * 9) + dt * (3.4 + g * 2.4);
-    spr(
-      view.at.map[
-        'flag' + f.kind + Math.min(3, Math.round(g * 3.3)) + '_' + (((Math.floor((o.a / TAU) * 12) % 12) + 12) % 12)
+    const windTime = game.time * 0.62,
+      windValue =
+        Math.sin(pole.x * 0.33 - windTime * 3.1) * 0.5 + Math.sin(pole.x * 0.13 - windTime * 1.7 + pole.y * 0.1) * 0.5,
+      gust = smoothstep(-0.1, 0.9, windValue) * (game.wind ?? 0.6) * 1.5;
+    const look = lookOf(pole);
+    look.phase = (look.phase ?? pole.seed * 9) + dt * (3.4 + gust * 2.4);
+    drawSprite(
+      view.atlas.map[
+        'flag' +
+          pole.kind +
+          Math.min(3, Math.round(gust * 3.3)) +
+          '_' +
+          (((Math.floor((look.phase / TAU) * 12) % 12) + 12) % 12)
       ],
-      f.x,
-      f.y,
-      f.z,
+      pole.x,
+      pole.y,
+      pole.z,
       {
-        sky: (o.sk ??= skyAt(f.x, f.y, f.z)),
-        a:
-          f.y > ly &&
-          Math.abs(lx - f.x - 0.4) < 1.5 &&
-          ly - lz - (f.y - f.z) > -4.4 &&
-          ly - lz < f.y - f.z &&
-          Math.abs(f.z - lz) < 1.5
+        sky: (look.sky ??= skyAt(pole.x, pole.y, pole.z)),
+        alpha:
+          pole.y > playerY &&
+          Math.abs(playerX - pole.x - 0.4) < 1.5 &&
+          playerY - playerZ - (pole.y - pole.z) > -4.4 &&
+          playerY - playerZ < pole.y - pole.z &&
+          Math.abs(pole.z - playerZ) < 1.5
             ? 80
             : 255,
       },

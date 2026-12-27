@@ -1,7 +1,7 @@
 // 遊びの状態を、音に伝える
 import { game } from '../../rules/game_state';
 import { clamp, clamp01 } from '../../math/numbers';
-import { UI } from '../ui/ui_state';
+import { ui } from '../ui/ui_state';
 import { Audio } from './audio';
 
 const near = new Set(['ratchet', 'fstep', 'stomp', 'roll', 'step']);
@@ -59,7 +59,7 @@ export const updateMusic = (dt: number) => {
     hp: p.health / p.maxHealth,
     dead: !!game.dead,
     dawn: !!game.dawn,
-    title: UI.mode === 'title',
-    paused: UI.mode === 'pause' || UI.mode === 'settings' || UI.mode === 'controls' || UI.mode === 'bag',
+    title: ui.mode === 'title',
+    paused: ui.mode === 'pause' || ui.mode === 'settings' || ui.mode === 'controls' || ui.mode === 'bag',
   });
 };

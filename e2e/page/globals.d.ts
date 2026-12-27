@@ -4,7 +4,7 @@ import type * as InPage from './in_page';
 
 declare global {
   /** ゲーム本体（dist/zanto.js） */
-  const Z: typeof Game;
+  const zanto: typeof Game;
   /** テストのためにページへ入れるスクリプト */
   const testing: typeof InPage;
 }

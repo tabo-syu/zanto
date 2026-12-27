@@ -9,7 +9,7 @@ import { ScreenRecorder } from './recorder';
 /** 初めての物への説明と、場所の名前を出さない */
 const hideFirstTimeNotes = (game: GamePage) =>
   game.evaluate(() => {
-    Z.game.seen = new Proxy({}, { get: () => 1, set: () => true, ownKeys: () => [] });
+    zanto.game.seen = new Proxy({}, { get: () => 1, set: () => true, ownKeys: () => [] });
   });
 
 describe.concurrent('画面', () => {
@@ -19,16 +19,16 @@ describe.concurrent('画面', () => {
     screen.recordValue(
       '地形',
       await game.evaluate(() => {
-        const { verts, idx, shadow } = Z.view.g.mesh;
+        const { vertices: verts, indices: idx, shadowVertices: shadow } = zanto.view.gfx.mesh;
         return [verts, idx, shadow].map(testing.hashOfArray).join(' ');
       }),
     );
     screen.recordValue(
       '絵の部品',
       await game.evaluate(() => {
-        const atlas = new Z.Atlas(2048, 2048);
-        Z.buildMaterials(atlas);
-        Z.buildProps(atlas);
+        const atlas = new zanto.Atlas(2048, 2048);
+        zanto.buildMaterials(atlas);
+        zanto.buildProps(atlas);
         return testing.hashOfArray(atlas.pix.d);
       }),
     );
@@ -45,7 +45,7 @@ describe.concurrent('画面', () => {
     await screen.record('題名からの設定');
     await game.tap('Escape', 20);
     await game.evaluate(() => {
-      Z.UI.sel = 0;
+      zanto.ui.selected = 0;
     });
     await game.tap('KeyJ', 120);
     await screen.recordWithPicture('遊び始め');
@@ -110,11 +110,11 @@ describe.concurrent('画面', () => {
     await game.lightLantern();
     await game.place(74.5, 67.9, 0, NORTH);
     await game.evaluate(() => {
-      const state = Z.game;
+      const state = zanto.game;
       state.player.sparks = 900;
       for (const item of state.items)
         if (['ember', 'mask', 'drop', 'handle'].includes(item.kind) || /^m[125]$/.test(item.id)) item.got = 1;
-      Z.updateBelongings();
+      zanto.updateBelongings();
     });
     await game.step(20);
     await game.tap('KeyE', 60);
@@ -132,14 +132,14 @@ describe.concurrent('画面', () => {
     await screen.recordWithPicture('持ち物');
     await game.tap('ArrowRight', 20);
     await screen.record('持ち物の2つ目');
-    await game.evaluate(() => Z.openScreen('mem', 1));
+    await game.evaluate(() => zanto.openScreen('mem', 1));
     await game.step(90);
     await screen.recordWithPicture('町の記憶');
     await game.tap('ArrowRight', 90);
-    await game.evaluate(() => Z.openScreen('controls'));
+    await game.evaluate(() => zanto.openScreen('controls'));
     await game.step(10);
     await screen.recordWithPicture('操作の説明');
-    await game.evaluate(() => Z.openScreen('pause', 3));
+    await game.evaluate(() => zanto.openScreen('pause', 3));
     await game.step(5);
     await game.tap('Enter', 10);
     for (let i = 0; i < 6; i++) {
@@ -150,13 +150,13 @@ describe.concurrent('画面', () => {
     await game.tap('Escape', 10);
     await game.tap('Escape', 10);
     await screen.record('遊びに戻る');
-    await game.evaluate(() => Z.game.found!('mirror'));
+    await game.evaluate(() => zanto.game.found!('mirror'));
     await game.step(100);
     await screen.recordWithPicture('見つけた物');
     await game.tap('KeyE', 30);
     await game.evaluate(() => {
-      Z.game.say('ためしの せりふ\n二行目');
-      Z.game.pop('身代わり人形', '身代わりになった', 'drop');
+      zanto.game.say('ためしの せりふ\n二行目');
+      zanto.game.pop('身代わり人形', '身代わりになった', 'drop');
     });
     await game.step(40);
     await screen.record('せりふと知らせ');
@@ -167,37 +167,37 @@ describe.concurrent('画面', () => {
     const game = await openGame();
     const screen = new ScreenRecorder(game, '場所');
     /** 行く順に並べる。flags は、そこへ行く前に立てる進み具合の印 */
-    const places: { name: string; at: [...Vec3, number]; flags?: string[]; withoutPicture?: true }[] = [
-      { name: '開始地点', at: [21.5, 74.5, 0, EAST] },
-      { name: '町の屋根', at: [30, 67.4, 2, NORTH] },
-      { name: '町の奥', at: [16.5, 41.5, 7, EAST], withoutPicture: true },
-      { name: '門番小屋の屋根', at: [57, 57.5, 5, EAST], withoutPicture: true },
-      { name: '水道橋', at: [86, 77.5, 8, EAST] },
-      { name: '水車小屋', at: [112.5, 82, 8, WEST] },
-      { name: '谷の足場', at: [98.5, 88.4, -4, WEST], withoutPicture: true },
-      { name: '谷底', at: [98.5, 91.2, -12, NORTH] },
-      { name: '洞窟の入口', at: [46.5, 71.5, -12, WEST] },
-      { name: '洞窟の部屋', at: [70, 63.5, -12, EAST] },
-      { name: '噴水の庭', at: [27.5, 58.6, 2, SOUTH], flags: ['s5'] },
-      { name: '貯水槽', at: [77.3, 45.5, -9, EAST] },
-      { name: '水を抜いた貯水槽', at: [90.8, 37, -15, SOUTH], flags: ['drain'] },
-      { name: '大階段', at: [87.5, 29, 0, SOUTH], withoutPicture: true },
-      { name: '歯車の部屋', at: [65.5, 43, 6, SOUTH], flags: ['s3'] },
-      { name: '鐘のある階', at: [74, 47, 12, SOUTH] },
-      { name: '塔の屋上', at: [69.6, 59.4, 18, EAST], flags: ['s4'] },
-      { name: '広場の下', at: [60.5, 88, -12, WEST], withoutPicture: true },
-      { name: '灯籠の墓地', at: [46.8, 86, -20, NORTH] },
-      { name: '祠', at: [43, 66, 2, SOUTH], flags: ['house'], withoutPicture: true },
+    const places: { name: string; position: [...Vec3, number]; flags?: string[]; withoutPicture?: true }[] = [
+      { name: '開始地点', position: [21.5, 74.5, 0, EAST] },
+      { name: '町の屋根', position: [30, 67.4, 2, NORTH] },
+      { name: '町の奥', position: [16.5, 41.5, 7, EAST], withoutPicture: true },
+      { name: '門番小屋の屋根', position: [57, 57.5, 5, EAST], withoutPicture: true },
+      { name: '水道橋', position: [86, 77.5, 8, EAST] },
+      { name: '水車小屋', position: [112.5, 82, 8, WEST] },
+      { name: '谷の足場', position: [98.5, 88.4, -4, WEST], withoutPicture: true },
+      { name: '谷底', position: [98.5, 91.2, -12, NORTH] },
+      { name: '洞窟の入口', position: [46.5, 71.5, -12, WEST] },
+      { name: '洞窟の部屋', position: [70, 63.5, -12, EAST] },
+      { name: '噴水の庭', position: [27.5, 58.6, 2, SOUTH], flags: ['s5'] },
+      { name: '貯水槽', position: [77.3, 45.5, -9, EAST] },
+      { name: '水を抜いた貯水槽', position: [90.8, 37, -15, SOUTH], flags: ['drain'] },
+      { name: '大階段', position: [87.5, 29, 0, SOUTH], withoutPicture: true },
+      { name: '歯車の部屋', position: [65.5, 43, 6, SOUTH], flags: ['s3'] },
+      { name: '鐘のある階', position: [74, 47, 12, SOUTH] },
+      { name: '塔の屋上', position: [69.6, 59.4, 18, EAST], flags: ['s4'] },
+      { name: '広場の下', position: [60.5, 88, -12, WEST], withoutPicture: true },
+      { name: '灯籠の墓地', position: [46.8, 86, -20, NORTH] },
+      { name: '祠', position: [43, 66, 2, SOUTH], flags: ['house'], withoutPicture: true },
     ];
     await game.startPlaying();
     await game.lightLantern();
     await game.evaluate(() => {
-      Z.game.god = 1;
+      zanto.game.god = 1;
     });
     await hideFirstTimeNotes(game);
-    for (const { name, at, flags, withoutPicture } of places) {
+    for (const { name, position, flags, withoutPicture } of places) {
       if (flags) await game.setFlags(flags);
-      await game.place(...at);
+      await game.place(...position);
       await game.step(45);
       await game.hold('KeyJ', 2);
       await game.step(43);
@@ -211,42 +211,42 @@ describe.concurrent('画面', () => {
     const screen = new ScreenRecorder(game, '敵');
     const plaza: Vec3 = [70, 75, 0];
     /** foes は、敵の種類と、主人公からのずれ */
-    const encounters: { name: string; at: Vec3; foes: [FoeType, number, number][]; withoutPicture?: true }[] = [
+    const encounters: { name: string; position: Vec3; foes: [FoeType, number, number][]; withoutPicture?: true }[] = [
       {
         name: '兵士',
-        at: plaza,
+        position: plaza,
         foes: [
           ['soldier', 5, -1],
           ['soldier', 5.5, 1.5],
         ],
       },
-      { name: '盾', at: plaza, foes: [['shield', 4, 0]] },
-      { name: '弓', at: plaza, foes: [['archer', 8, 0]] },
+      { name: '盾', position: plaza, foes: [['shield', 4, 0]] },
+      { name: '弓', position: plaza, foes: [['archer', 8, 0]] },
       // 弓と投げ物は、画面に入っている時だけ攻撃する
-      { name: '弓 画面の外', at: [74, 70, 0], foes: [['archer', 1, 10.6]], withoutPicture: true },
-      { name: '投げ手', at: plaza, foes: [['thrower', 6, -1]] },
+      { name: '弓 画面の外', position: [74, 70, 0], foes: [['archer', 1, 10.6]], withoutPicture: true },
+      { name: '投げ手', position: plaza, foes: [['thrower', 6, -1]] },
       {
         name: '提灯持ちと蛾',
-        at: plaza,
+        position: plaza,
         foes: [
           ['angler', 5, 0],
           ['moth', 4, 2],
         ],
       },
-      { name: '見張り', at: plaza, foes: [['watch', 5, 0]] },
+      { name: '見張り', position: plaza, foes: [['watch', 5, 0]] },
     ];
     await game.startPlaying();
     await game.lightLantern();
     await hideFirstTimeNotes(game);
-    for (const { name, at, foes, withoutPicture } of encounters) {
-      await game.place(...at, EAST);
+    for (const { name, position, foes, withoutPicture } of encounters) {
+      await game.place(...position, EAST);
       await game.step(5);
       await game.evaluate((list) => {
-        const state = Z.game;
+        const state = zanto.game;
         const { player } = state;
         player.health = player.maxHealth;
         state.foes = list.map(([type, offsetX, offsetY]) => {
-          const foe = Z.makeFoe({ type, x: player.x + offsetX, y: player.y + offsetY, z: 0, dir: Math.PI });
+          const foe = zanto.makeFoe({ type, x: player.x + offsetX, y: player.y + offsetY, z: 0, dir: Math.PI });
           foe.alert = 1;
           foe.lit = 1;
           foe.state = foe.fly ? 'idle' : 'chase';
@@ -264,9 +264,9 @@ describe.concurrent('画面', () => {
     }
     await game.place(68.6, 66.5, -12, EAST);
     await game.evaluate(() => {
-      const state = Z.game;
+      const state = zanto.game;
       state.player.health = 100;
-      const golem = Z.makeFoe(state.level.enemies.find((foe) => foe.type === 'golem')!);
+      const golem = zanto.makeFoe(state.level.enemies.find((foe) => foe.type === 'golem')!);
       state.foes = [golem];
       golem.wakeGolem();
     });
@@ -282,12 +282,12 @@ describe.concurrent('画面', () => {
     await game.lightLantern();
     await game.place(41, 67.3, 2, WEST);
     await game.evaluate(() => {
-      Z.game.player.sparks = 340;
-      Z.game.player.health = 25;
+      zanto.game.player.sparks = 340;
+      zanto.game.player.health = 25;
     });
     await game.step(30);
     await screen.recordWithPicture('残りわずか');
-    await game.evaluate(() => Z.game.player.hurt(9999, 0, { pierce: 1 }));
+    await game.evaluate(() => zanto.game.player.hurt(9999, 0, { pierce: 1 }));
     await game.step(130);
     await screen.recordWithPicture('倒れた');
     await game.step(200);
@@ -306,7 +306,7 @@ describe.concurrent('画面', () => {
         await game.tap('KeyJ', 20);
         await game.tap('Space', 25);
         await game.evaluate(() => {
-          Z.game.player.health = Math.max(60, Z.game.player.health);
+          zanto.game.player.health = Math.max(60, zanto.game.player.health);
         });
       }
     };
@@ -320,11 +320,11 @@ describe.concurrent('画面', () => {
     await fight(8);
     await screen.recordWithPicture('ボスと戦う');
     await game.evaluate(() => {
-      Z.game.boss!.health = Z.game.boss!.maxHealth * 0.45;
+      zanto.game.boss!.health = zanto.game.boss!.maxHealth * 0.45;
     });
     await fight(10);
     await screen.recordWithPicture('ボスの後半');
-    await game.evaluate(() => Z.game.boss!.hurt(9999, 0, {}));
+    await game.evaluate(() => zanto.game.boss!.hurt(9999, 0, {}));
     await game.step(240);
     await screen.recordWithPicture('ボスを倒した');
     screen.expectSameAsBaseline();
@@ -358,7 +358,7 @@ describe.concurrent('画面', () => {
     await game.lightLantern();
     await game.setFlags(['s1', 's2', 's3', 's4', 's5', 'court', 'drain', 'plank', 'bossDead']);
     await game.evaluate((points) => {
-      const state = Z.game;
+      const state = zanto.game;
       state.stats.time = 2712;
       state.stats.deaths = 14;
       const between = (from: number, to: number, step: number) => from + ((to - from) * step) / 12;
@@ -378,10 +378,10 @@ describe.concurrent('画面', () => {
     }, corners);
     await game.place(74.5, 48.6, 18, NORTH);
     await game.step(30);
-    await game.evaluate(() => Z.startEnding());
+    await game.evaluate(() => zanto.startEnding());
     await game.step(180);
     await screen.recordWithPicture('明かりが戻る');
-    for (let i = 0; i < 40 && !(await game.evaluate(() => !!Z.game.ending?.pictureDone)); i++) await game.step(20);
+    for (let i = 0; i < 40 && !(await game.evaluate(() => !!zanto.game.ending?.pictureDone)); i++) await game.step(20);
     await game.step(300);
     await screen.recordWithPicture('全体の絵');
     await game.step(600);

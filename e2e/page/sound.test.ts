@@ -11,8 +11,8 @@ const EFFECT_SECONDS = 1.2;
 interface Recital {
   seconds: number;
   /** 遊びの様子の移り変わり。音楽が変わる */
-  moods?: { at: number; mood: Partial<Mood> }[];
-  effects?: { at: number; name: string; options: SfxOpt }[];
+  moods?: { time: number; mood: Partial<Mood> }[];
+  effects?: { time: number; name: string; options: SfxOpt }[];
 }
 interface Sound {
   /** 楽譜を短くまとめた値 */
@@ -22,26 +22,26 @@ interface Sound {
 }
 
 const music: Record<string, Recital['moods']> = {
-  '音楽 広場': [{ at: 0, mood: { zone: 'plaza', lamp: 1, lit: true } }],
+  '音楽 広場': [{ time: 0, mood: { zone: 'plaza', lamp: 1, lit: true } }],
   '音楽 町と危険': [
-    { at: 0, mood: { zone: 'town', lamp: 0.3 } },
-    { at: 4, mood: { danger: 1, hp: 0.2 } },
+    { time: 0, mood: { zone: 'town', lamp: 0.3 } },
+    { time: 4, mood: { danger: 1, hp: 0.2 } },
   ],
-  '音楽 洞窟': [{ at: 0, mood: { zone: 'cave', cuts: { s1: true, s5: true } } }],
-  '音楽 貯水槽': [{ at: 0, mood: { zone: 'cist' } }],
-  '音楽 塔': [{ at: 0, mood: { zone: 'tower', cuts: { s1: true, s2: true, s3: true } } }],
+  '音楽 洞窟': [{ time: 0, mood: { zone: 'cave', cuts: { s1: true, s5: true } } }],
+  '音楽 貯水槽': [{ time: 0, mood: { zone: 'cist' } }],
+  '音楽 塔': [{ time: 0, mood: { zone: 'tower', cuts: { s1: true, s2: true, s3: true } } }],
   '音楽 ボス': [
-    { at: 0, mood: { zone: 'roof', boss: 1 } },
-    { at: 5, mood: { boss: 2 } },
+    { time: 0, mood: { zone: 'roof', boss: 1 } },
+    { time: 5, mood: { boss: 2 } },
   ],
-  '音楽 夜明け': [{ at: 0, mood: { zone: 'roof', dawn: true } }],
+  '音楽 夜明け': [{ time: 0, mood: { zone: 'roof', dawn: true } }],
   '音楽 倒れた': [
-    { at: 0, mood: { zone: 'canyon', fall: 0.8 } },
-    { at: 3, mood: { dead: true, hp: 0 } },
+    { time: 0, mood: { zone: 'canyon', fall: 0.8 } },
+    { time: 3, mood: { dead: true, hp: 0 } },
   ],
   '音楽 題名と一時停止': [
-    { at: 0, mood: { title: true } },
-    { at: 4, mood: { title: false, zone: 'works', paused: true } },
+    { time: 0, mood: { title: true } },
+    { time: 4, mood: { title: false, zone: 'works', paused: true } },
   ],
 };
 
@@ -51,7 +51,7 @@ const renderSound = async ({ seconds, moods, effects = [] }: Recital): Promise<S
   const BLOCK = 128;
   const context = new OfflineAudioContext(2, Math.ceil(RATE * seconds), RATE);
   // 効果音だけの時は、音量をそろえる処理を通さない
-  const engine = Z.Audio._build(context, { raw: moods ? undefined : 1, seed: 7 });
+  const engine = zanto.Audio._build(context, { raw: moods ? undefined : 1, seed: 7 });
   engine.log = [];
   await engine.ready;
   if (engine.fail) throw new Error(engine.fail);
@@ -71,9 +71,9 @@ const renderSound = async ({ seconds, moods, effects = [] }: Recital): Promise<S
   const waitingEffects = [...effects];
   let last = 0;
   const update = (time: number) => {
-    while (waitingMoods.length && waitingMoods[0].at <= time + 1e-6) Object.assign(mood, waitingMoods.shift()!.mood);
+    while (waitingMoods.length && waitingMoods[0].time <= time + 1e-6) Object.assign(mood, waitingMoods.shift()!.mood);
     if (moods) engine.update(time - last, mood);
-    while (waitingEffects.length && waitingEffects[0].at <= time + 1e-6) {
+    while (waitingEffects.length && waitingEffects[0].time <= time + 1e-6) {
       const { name, options } = waitingEffects.shift()!;
       engine.sfx(name, options);
     }
@@ -122,13 +122,13 @@ test('すべての効果音と音楽が、基準と同じ', async () => {
   const recitals = new Map<string, Recital>(
     Object.entries(music).map(([name, moods]) => [name, { seconds: 9, moods }]),
   );
-  const effectNames = await page.evaluate(() => Z.Audio._names());
+  const effectNames = await page.evaluate(() => zanto.Audio._names());
   for (let i = 0; i < effectNames.length; i += 8) {
     const names = effectNames.slice(i, i + 8);
     recitals.set(`効果音 ${names.join(' ')}`, {
       seconds: names.length * EFFECT_SECONDS,
       effects: names.map((name, order) => ({
-        at: order * EFFECT_SECONDS,
+        time: order * EFFECT_SECONDS,
         name,
         options: { vol: 1, pan: (order % 3) / 4 - 0.25, lp: (order % 2) * 0.3 },
       })),
