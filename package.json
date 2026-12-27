@@ -6,6 +6,8 @@
   "scripts": {
     "build": "python3 tools/build.py",
     "serve": "node tools/serve.js 8123",
+    "format": "prettier --write .",
+    "lint": "prettier --check . && eslint .",
     "test": "npm run test:rules && npm run test:screens && npm run test:save && npm run test:sound",
     "test:rules": "node test/rules.js",
     "test:screens": "node test/screens.js",
@@ -13,7 +15,12 @@
     "test:sound": "node test/sound.js"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "espree": "^11.2.0",
+    "globals": "^17.15.1",
     "playwright-core": "^1.63.0",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.5"
   }
 }
