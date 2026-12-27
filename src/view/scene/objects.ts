@@ -12,6 +12,7 @@ import { addLight, AMBER, CYAN, MAGENTA } from './lights';
 import { addParticle } from './particles';
 import { isInView } from './camera';
 import { isInMist } from './mood';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { CellMap } from '../art/tiles';
 import type { Player } from '../../rules/player/player';
 import type {
@@ -67,7 +68,7 @@ const drawLyingItem = (kind: string, x: number, y: number, z: number, bob: numbe
     sky: Math.max(120, skyAt(x, y, z)),
     flags: 0,
   });
-  view.gfx.addEffect(1, x, y + 0.06, z + 0.03, 8, 4.4, 8, 3, 20, 150, 0, 0, 0, 0, 1, 1.3, 0);
+  view.gfx.addEffect(EFFECT_SHAPES.glow, x, y + 0.06, z + 0.03, 8, 4.4, 8, 3, 20, 150, 0, 0, 0, 0, 1, 1.3, 0);
   return true;
 };
 export const drawItemGlint = (x: number, y: number, z: number, kind: string, fake?: number) => {
@@ -76,9 +77,45 @@ export const drawItemGlint = (x: number, y: number, z: number, kind: string, fak
     isItem = kind !== 'spark';
   if (isItem && drawLyingItem(kind, x, y, z, bob)) {
     drawGlow(x, y, z + 0.7, 15, 0x9ff6ff, 74);
-    view.gfx.addEffect(3, x, y, z + 0.04, 14, 14, 159, 246, 255, 90, 8 + Math.sin(phase) * 1.2, 1.1, 0, 0, 1, 1.3, 0.7);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.ring,
+      x,
+      y,
+      z + 0.04,
+      14,
+      14,
+      159,
+      246,
+      255,
+      90,
+      8 + Math.sin(phase) * 1.2,
+      1.1,
+      0,
+      0,
+      1,
+      1.3,
+      0.7,
+    );
     const size = 1.6 + Math.max(0, Math.sin(phase * 0.9)) * 3.2;
-    view.gfx.addEffect(10, x + 0.36, y, z + 1.12 + bob, size, size, 220, 255, 251, 255, 4.5, 0, 0, 0, -1, 9, 0.8);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.star,
+      x + 0.36,
+      y,
+      z + 1.12 + bob,
+      size,
+      size,
+      220,
+      255,
+      251,
+      255,
+      4.5,
+      0,
+      0,
+      0,
+      -1,
+      9,
+      0.8,
+    );
     addLight(x, y, z + 0.7, 2.8, CYAN, 0.62);
     return;
   }
@@ -87,7 +124,7 @@ export const drawItemGlint = (x: number, y: number, z: number, kind: string, fak
   const size = 2.4 + Math.abs(Math.sin(phase * 1.3)) * (isItem ? 3.4 : 2.2);
   const channels = rgb(color);
   view.gfx.addEffect(
-    10,
+    EFFECT_SHAPES.star,
     x,
     y,
     z + 0.42 + bob,
@@ -107,7 +144,7 @@ export const drawItemGlint = (x: number, y: number, z: number, kind: string, fak
   );
   if (!fake)
     view.gfx.addEffect(
-      3,
+      EFFECT_SHAPES.ring,
       x,
       y,
       z + 0.04,
@@ -373,7 +410,25 @@ const drawPlank = (plank: Plank, cells: CellMap) => {
       const catchX = plank.catchX + 0.02,
         catchY = plank.catchY;
       drawGlow(catchX, catchY - 0.1, plank.z + 1.35, 9, 0x6ff0ec, 120 + Math.sin(game.time * 4) * 40);
-      view.gfx.addEffect(10, catchX, catchY, plank.z + 1.35, 4, 4, 111, 240, 236, 255, 4, 0, 0, 0, -1, 9, 0.6);
+      view.gfx.addEffect(
+        EFFECT_SHAPES.star,
+        catchX,
+        catchY,
+        plank.z + 1.35,
+        4,
+        4,
+        111,
+        240,
+        236,
+        255,
+        4,
+        0,
+        0,
+        0,
+        -1,
+        9,
+        0.6,
+      );
       addLight(plank.catchX, plank.catchY, plank.z + 1, 2.4, CYAN, 0.5);
     }
     return;
@@ -427,7 +482,7 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   const angle = ((gear.angle % 1.0472) + 1.0472) % 1.0472,
     frame = Math.floor((angle / 1.0472) * 8) % 8;
   drawSprite(cells['gear' + frame], gear.x, gear.y, gear.z, { offsetX: -45, offsetY: -45, flags: 2, sky: 90 });
-  view.gfx.addEffect(1, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
+  view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
 const drawWheel = (wheel: Wheel, cells: CellMap) => {
@@ -465,7 +520,25 @@ const drawCat = (cat: Cat, cells: CellMap) => {
   drawSprite(isUp ? cells.cat2 : Math.sin(game.time * 2.1) > 0 ? cells.cat0 : cells.cat1, cat.x, cat.y, cat.z, {
     sky: 130,
   });
-  view.gfx.addEffect(1, cat.x, cat.y + 0.05, cat.z + 0.03, 11, 5, 8, 3, 20, 130, 0, 0, 0, 0, 1, 1.2, 0);
+  view.gfx.addEffect(
+    EFFECT_SHAPES.glow,
+    cat.x,
+    cat.y + 0.05,
+    cat.z + 0.03,
+    11,
+    5,
+    8,
+    3,
+    20,
+    130,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1.2,
+    0,
+  );
   if (isUp && petTime < 2.4 && game.frame % 24 === 0)
     addParticle(cat.x + 0.1, cat.y, cat.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 0xffa0b4, { gravity: -0.02, glow: 1, floor: 0 });
 };
@@ -474,7 +547,25 @@ const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
   if (bell.fallen) {
     const swing = Math.sin(game.time * 31) * bell.swing * 1.6;
     drawSprite(cells.bellF, bell.x + swing / 16, bell.y + 0.5, bell.z, { sky: 255, flags: 0 });
-    view.gfx.addEffect(1, bell.x, bell.y + 0.3, bell.z + 0.03, 44, 15, 5, 2, 18, 190, 0, 0, 0, 0, 1, 1.2, 0);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.glow,
+      bell.x,
+      bell.y + 0.3,
+      bell.z + 0.03,
+      44,
+      15,
+      5,
+      2,
+      18,
+      190,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1.2,
+      0,
+    );
   } else {
     const swing = Math.sin(game.time * 5.5) * bell.swing * 5;
     drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.35, {
@@ -491,7 +582,7 @@ const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
     });
     for (let i = 0; i < 2; i++)
       drawSprite(cells.chainv, bell.x + swing / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
-    view.gfx.addEffect(1, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
+    view.gfx.addEffect(EFFECT_SHAPES.glow, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
   }
 };
 
@@ -499,7 +590,7 @@ const drawFog = (fog: Fog) => {
   const flags = game.flags;
   if (!flags.bossDead) {
     view.gfx.addEffect(
-      11,
+      EFFECT_SHAPES.fog,
       fog.minX + 1.5,
       fog.y + 0.7,
       fog.z + 1.8,

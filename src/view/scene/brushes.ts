@@ -3,6 +3,7 @@ import { clamp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
 import { groundAt } from '../../rules/physics';
 import { view } from './view_state';
+import { AREA_TILE, EFFECT_SHAPES } from '../webgl/shaders';
 import type { Cell } from '../art/tiles';
 import type { Sprite } from '../webgl/renderer';
 import type { Vec3 } from '../../math/vector';
@@ -37,7 +38,7 @@ export const drawDot = (
   bias = 6,
 ) => {
   view.gfx.addEffect(
-    0,
+    EFFECT_SHAPES.dot,
     x,
     y,
     z,
@@ -86,7 +87,7 @@ export const drawDottedLine = (
   }
 };
 
-/** 攻撃が来る所の床の印。shape が 4: 円、5: 扇、6: 帯。タイルごとに置くので、段差に沿い、床の終わりで切れる */
+/** 攻撃が来る所の床の印。shape は disc（円）、cone（扇）、line（帯）のどれか。タイルごとに置くので、段差に沿い、床の終わりで切れる */
 export const drawArea = (
   shape: number,
   x: number,
@@ -107,7 +108,7 @@ export const drawArea = (
         offsetX = centerX - x,
         offsetY = centerY - y;
       if (offsetX * offsetX + offsetY * offsetY > (radius + 0.72) * (radius + 0.72)) continue;
-      if (shape === 6) {
+      if (shape === EFFECT_SHAPES.line) {
         const cos = Math.cos(param1),
           sin = Math.sin(param1),
           forward = offsetX * cos + offsetY * sin;
@@ -119,7 +120,7 @@ export const drawArea = (
       if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
       if (geometry.isSolid(centerX, centerY, ground + 0.45, ground + 1)) continue;
       view.gfx.addEffect(
-        shape + 10,
+        shape + AREA_TILE,
         centerX,
         centerY,
         ground + 0.03,
@@ -162,7 +163,7 @@ export const drawGlow = (
   bias = 8,
 ) => {
   view.gfx.addEffect(
-    1,
+    EFFECT_SHAPES.glow,
     x,
     y,
     z,

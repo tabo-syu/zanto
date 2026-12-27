@@ -12,6 +12,7 @@ import { drawGlow, drawDot, skyAt } from './brushes';
 import { isOccluded, isShown } from './cut_away';
 import { isInView } from './camera';
 import { drawItemGlint } from './objects';
+import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Foe } from '../../rules/foes/foe';
 import type { Boss } from '../../rules/types';
 import type { FoeType } from '../../stage/types';
@@ -53,7 +54,7 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
   if (boss.lampStun) {
     const recovered = 1 - clamp01(boss.stateTime / boss.stunLength);
     view.gfx.addEffect(
-      2,
+      EFFECT_SHAPES.slash,
       x,
       y,
       z + 0.05,
@@ -85,7 +86,7 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
   const beakPoint = boss.neck[8];
   if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8);
   view.gfx.addEffect(
-    1,
+    EFFECT_SHAPES.glow,
     x,
     y,
     PLACES.greatLamp.z + 0.03,
@@ -147,7 +148,7 @@ const drawFoeBehindWall = (foe: Foe, x: number, y: number, z: number, lanternZ: 
     }
     if (look.occluded) {
       const bias = clamp(1700 - (y + lanternZ) * 16, 0, 640);
-      view.gfx.addEffect(1, x, y, lanternZ, 11, 11, 255, 42, 110, 170, 0, 0, 0, 0, -1, bias, 1);
+      view.gfx.addEffect(EFFECT_SHAPES.glow, x, y, lanternZ, 11, 11, 255, 42, 110, 170, 0, 0, 0, 0, -1, bias, 1);
       drawDot(x - 0.09, y, lanternZ, 2, 0xffc0d4, 235, 0.6, bias);
       drawDot(x + 0.11, y, lanternZ, 2, 0xffc0d4, 235, 0.6, bias);
     }
@@ -207,7 +208,25 @@ export const drawFoe = (foe: Foe, blend: number) => {
     return;
   if (foe.state === 'bait') {
     drawItemGlint(x + Math.sin(game.time * 1.6 + foe.seed * 9) * 0.12, y, z, 'spark', 1);
-    view.gfx.addEffect(8, x, y + 0.05, z + 0.12, 15, 7, 58, 64, 98, 200, foe.seed * 9, 0, 0.85, 0.55, -1, 1, 0);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.puff,
+      x,
+      y + 0.05,
+      z + 0.12,
+      15,
+      7,
+      58,
+      64,
+      98,
+      200,
+      foe.seed * 9,
+      0,
+      0.85,
+      0.55,
+      -1,
+      1,
+      0,
+    );
     return;
   }
   const cell = view.puppetSheet.cell(...cellSize);
@@ -262,7 +281,7 @@ export const drawFoe = (foe: Foe, blend: number) => {
   });
   if (!foe.fly && !foe.air && foe.type !== 'boss')
     view.gfx.addEffect(
-      1,
+      EFFECT_SHAPES.glow,
       x,
       y + 0.06,
       z + 0.03,
@@ -284,7 +303,7 @@ export const drawFoe = (foe: Foe, blend: number) => {
     const ground = groundAt(x, y, z, 0.2);
     if (ground > -30)
       view.gfx.addEffect(
-        1,
+        EFFECT_SHAPES.glow,
         x,
         y,
         ground + 0.03,
@@ -311,7 +330,25 @@ export const drawFoe = (foe: Foe, blend: number) => {
   const lanternZ = drawFoeLantern(foe, x, y, z);
   drawFoeBehindWall(foe, x, y, z, lanternZ);
   if (foe.staggerImmunity > 0 && !foe.fly)
-    view.gfx.addEffect(3, x, y, z + 0.04, 18, 18, 255, 90, 150, 120, 11, 1.2, 6, game.time * 0.7, 1, 1.4, 0.4);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.ring,
+      x,
+      y,
+      z + 0.04,
+      18,
+      18,
+      255,
+      90,
+      150,
+      120,
+      11,
+      1.2,
+      6,
+      game.time * 0.7,
+      1,
+      1.4,
+      0.4,
+    );
   const [above, width] = FOE_LOOKS[foe.type].bar;
   if (foe.type === 'golem') {
     if (foe.alert && foe.state !== 'rising') addHealthBar(x, y, z + 3.6, foe.health / foe.maxHealth, 40);
