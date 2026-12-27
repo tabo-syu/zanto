@@ -171,165 +171,140 @@
       return T[this.type].see;
     }
     // ---------------------------------------------------------------- being hit
-    hurt(dmg, dir, o = {}) {
-      if (this.dead || this.hidden) return null;
-      const p = G.player,
-        sneak = !this.alert && !this.lying && this.type !== 'golem' && this.type !== 'boss' && o.kind !== 'boom';
-      let r = 'hit';
-      if (this.type === 'golem' && this.st === 'sit') {
-        this.wakeGolem();
-        this.armor = 0.55;
-        G.sfx('crackhit', this.x, this.y, this.z);
-      } // who strikes first has it half open already
-      if (
+    // 斬られた音に、近くの者が気づく
+    wakeNeighbours() {
+      const R = 5;
+      for (const q of G.foes)
+        if (
+          q !== this &&
+          q.st === 'idle' &&
+          !q.alert &&
+          !q.dead &&
+          !q.hidden &&
+          !q.fly &&
+          Math.abs(q.z - this.z) < 2.2 &&
+          Math.hypot(q.x - this.x, q.y - this.y) < R &&
+          G.geo.los(q.x, q.y, q.z + 1, this.x, this.y, this.z + 1)
+        ) {
+          q.alert = 1;
+          q.set('notice');
+          q.t = -0.25;
+          G.sfx('notice', q.x, q.y, q.z);
+        }
+    }
+
+    // 斬られた所の火花と音
+    hitFx(dir, o, q, hx, hy, hz) {
+      G.addFx({
+        k: 'star',
+        x: hx,
+        y: hy,
+        z: hz,
+        c: o.kind === 'shot' ? 0xffc35e : 0xffffff,
+        r: o.big ? 13 : 9,
+        life: 0.13,
+        a: dir,
+      });
+      if (o.kind !== 'shot' && o.kind !== 'boom')
+        G.addFx({
+          k: 'cut',
+          x: q.x + Math.cos(dir) * 0.1,
+          y: q.y + 0.1,
+          z: hz + 0.1,
+          a: (this.cutS = -(this.cutS || 1)) * 0.7 + (Math.cos(dir) < 0 ? Math.PI : 0),
+          r: o.big ? 1.5 : 1,
+          life: 0.12,
+        });
+      G.sfx(o.big ? 'hitH' : o.kind === 'shot' ? 'hitS' : 'hit', this.x, this.y, this.z);
+      G.burst(
+        hx,
+        hy,
+        hz,
+        o.big ? 16 : 9,
+        this.type === 'golem' ? [0x8c87a4, 0x6b6686, 0xffffff] : [0xff6a9c, 0xe0256e, 0x4a3a5c, 0xffd3de],
+        { sp: o.big ? 8 : 6, up: 3, life: 0.45, dir, spread: 1.5, em: 1, size: undefined },
+      );
+    }
+
+    // 盾で受けるか。正面から来て、盾を構えている時だけ
+    shielded(dir, o) {
+      return (
         this.type === 'shield' &&
-        !sneak &&
         !o.plunge &&
         o.kind !== 'boom' &&
         !['broken', 'stun', 'hit', 'rec'].includes(this.st) &&
         !(this.st === 'wind' && this.atk && this.atk.k === 1) &&
         Math.abs(angDiff(this.dir, dir + Math.PI)) < 1.15
-      ) {
-        if (o.heavy) {
-          this.free();
-          this.set('broken');
-          this.stunL = 1.5;
-          if (o.kind === 'heavy') {
-            p.st = Math.min(p.stMax, p.st + Z.PC.sta.guard);
-            G.ring(p.x, p.y, p.z + 0.5, 1.4, 0xdcfffb, 0.3, 3);
-          }
-          G.sfx('guardbreak', this.x, this.y, this.z);
-          G.burst(
-            this.x + Math.cos(this.dir) * 0.5,
-            this.y + Math.sin(this.dir) * 0.5,
-            this.z + 0.8,
-            18,
-            [0x906e68, 0xba9884, 0xffffff],
-            { sp: 6, up: 4, life: 0.6, size: 2 },
-          );
-          G.addFx({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffffff, r: 13, life: 0.2 });
-          dmg *= 0.5;
-          this.push(dir, 7, 1);
-        } else {
-          G.sfx('clang', this.x, this.y, this.z);
-          const hx = this.x - Math.cos(dir) * 0.5,
-            hy = this.y - Math.sin(dir) * 0.5;
-          G.burst(hx, hy, this.z + 0.8, 9, [0xffffff, 0xffc35e], {
-            sp: 6,
-            up: 2,
-            life: 0.25,
-            dir: dir + Math.PI,
-            spread: 1.6,
-            em: 1,
-          });
-          this.push(dir, 2.4);
-          this.blk++;
-          this.alert = 1;
-          if (this.blk >= 3 && this.st !== 'wind' && this.token()) {
-            this.blk = 0;
-            this.windK = 0.8;
-            this.begin(A.shield[0]);
-          }
-          return 'block';
-        }
+      );
+    }
+    // 重い一撃で盾の構えが崩れる
+    breakGuard(dir, o) {
+      const p = G.player;
+      this.free();
+      this.set('broken');
+      this.stunL = 1.5;
+      if (o.kind === 'heavy') {
+        p.st = Math.min(p.stMax, p.st + Z.PC.sta.guard);
+        G.ring(p.x, p.y, p.z + 0.5, 1.4, 0xdcfffb, 0.3, 3);
       }
-      if (this.type === 'golem' && this.armor) {
-        if (o.plunge) this.crack(dir);
-        else if (o.kind === 'boom') {
-          this.armor -= 0.34;
-          if (this.armor <= 0.02) this.crack(dir);
-        } else if (o.heavy) {
-          this.armor -= 0.2;
-          if (this.armor <= 0.02) this.crack(dir);
-          else dmg *= 0.5;
-        } else dmg *= 0.32;
-        if (this.armor) {
-          G.sfx('clang', this.x, this.y, this.z);
-          G.burst(this.x - Math.cos(dir) * 0.8, this.y - Math.sin(dir) * 0.8, this.z + 1, 8, [0xb6b0c6, 0xffffff], {
-            sp: 5,
-            up: 3,
-            life: 0.3,
-          });
-          r = 'block';
-        }
-      }
-      if (sneak) {
-        dmg *= 2.6;
-        G.sfx('sneak', this.x, this.y, this.z);
-        G.addFx({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffc35e, r: 15, life: 0.22 });
-        G.stats.sneak = (G.stats.sneak || 0) + 1;
-      }
-      if (this.st === 'broken' || this.st === 'stag') dmg *= 1.35;
-      if (this.lying) {
-        this.wake();
-        dmg *= 1.6;
-      }
-      this.hp -= dmg;
-      this.flash = 0.075;
-      this.sqT = 0.12;
-      if (this.type !== 'moth') {
-        const R = 5;
-        for (const q of G.foes)
-          if (
-            q !== this &&
-            q.st === 'idle' &&
-            !q.alert &&
-            !q.dead &&
-            !q.hidden &&
-            !q.fly &&
-            Math.abs(q.z - this.z) < 2.2 &&
-            Math.hypot(q.x - this.x, q.y - this.y) < R &&
-            G.geo.los(q.x, q.y, q.z + 1, this.x, this.y, this.z + 1)
-          ) {
-            q.alert = 1;
-            q.set('notice');
-            q.t = -0.25;
-            G.sfx('notice', q.x, q.y, q.z);
-          }
-      }
+      G.sfx('guardbreak', this.x, this.y, this.z);
+      G.burst(
+        this.x + Math.cos(this.dir) * 0.5,
+        this.y + Math.sin(this.dir) * 0.5,
+        this.z + 0.8,
+        18,
+        [0x906e68, 0xba9884, 0xffffff],
+        { sp: 6, up: 4, life: 0.6, size: 2 },
+      );
+      G.addFx({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffffff, r: 13, life: 0.2 });
+      this.push(dir, 7, 1);
+    }
+    // 盾で弾く。3 回続くと打ち返す
+    parry(dir) {
+      G.sfx('clang', this.x, this.y, this.z);
+      const hx = this.x - Math.cos(dir) * 0.5,
+        hy = this.y - Math.sin(dir) * 0.5;
+      G.burst(hx, hy, this.z + 0.8, 9, [0xffffff, 0xffc35e], {
+        sp: 6,
+        up: 2,
+        life: 0.25,
+        dir: dir + Math.PI,
+        spread: 1.6,
+        em: 1,
+      });
+      this.push(dir, 2.4);
+      this.blk++;
       this.alert = 1;
-      this.lostT = 0;
-      this.lastDmg = dmg;
-      this.hpShow = 2.6;
-      const q = o.at || this,
-        hx = q.x - Math.cos(dir) * q.r * 0.7,
-        hy = q.y - Math.sin(dir) * q.r * 0.7,
-        hz = o.at ? q.z + 0.2 : this.z + (this.fly ? 0 : Math.min(this.h * 0.55, 1.2));
-      if (r !== 'block') {
-        G.addFx({
-          k: 'star',
-          x: hx,
-          y: hy,
-          z: hz,
-          c: o.kind === 'shot' ? 0xffc35e : 0xffffff,
-          r: o.big ? 13 : 9,
-          life: 0.13,
-          a: dir,
+      if (this.blk >= 3 && this.st !== 'wind' && this.token()) {
+        this.blk = 0;
+        this.windK = 0.8;
+        this.begin(A.shield[0]);
+      }
+    }
+    // 石の殻。はがれるまで、傷の大半を受けない。傷に掛ける倍率を返す
+    wearArmor(dir, o) {
+      let k = 1;
+      if (o.plunge) this.crack(dir);
+      else if (o.kind === 'boom') {
+        this.armor -= 0.34;
+        if (this.armor <= 0.02) this.crack(dir);
+      } else if (o.heavy) {
+        this.armor -= 0.2;
+        if (this.armor <= 0.02) this.crack(dir);
+        else k = 0.5;
+      } else k = 0.32;
+      if (this.armor) {
+        G.sfx('clang', this.x, this.y, this.z);
+        G.burst(this.x - Math.cos(dir) * 0.8, this.y - Math.sin(dir) * 0.8, this.z + 1, 8, [0xb6b0c6, 0xffffff], {
+          sp: 5,
+          up: 3,
+          life: 0.3,
         });
-        if (o.kind !== 'shot' && o.kind !== 'boom')
-          G.addFx({
-            k: 'cut',
-            x: q.x + Math.cos(dir) * 0.1,
-            y: q.y + 0.1,
-            z: hz + 0.1,
-            a: (this.cutS = -(this.cutS || 1)) * 0.7 + (Math.cos(dir) < 0 ? Math.PI : 0),
-            r: o.big ? 1.5 : 1,
-            life: 0.12,
-          });
-        G.sfx(o.big ? 'hitH' : o.kind === 'shot' ? 'hitS' : 'hit', this.x, this.y, this.z);
-        G.burst(
-          hx,
-          hy,
-          hz,
-          o.big ? 16 : 9,
-          this.type === 'golem' ? [0x8c87a4, 0x6b6686, 0xffffff] : [0xff6a9c, 0xe0256e, 0x4a3a5c, 0xffd3de],
-          { sp: o.big ? 8 : 6, up: 3, life: 0.45, dir, spread: 1.5, em: 1, size: undefined },
-        );
       }
-      if (this.hp <= 0) {
-        this.kill(dir, o);
-        return 'kill';
-      }
+      return k;
+    }
+    // 続けて当たるとひるむ
+    stagger(dir, o, sneak) {
       // poise
       this.pd += o.big ? 2.2 : o.kind === 'shot' ? 0.6 : 1;
       this.pdT = 1.1;
@@ -355,6 +330,62 @@
         }
         this.push(dir, o.push ?? 4, o.heavy || o.plunge || o.kind === 'reflect');
       } else this.push(dir, (o.push ?? 4) * 0.35);
+    }
+
+    hurt(dmg, dir, o = {}) {
+      if (this.dead || this.hidden) return null;
+      const sneak = !this.alert && !this.lying && this.type !== 'golem' && this.type !== 'boss' && o.kind !== 'boom';
+      let r = 'hit';
+      if (this.type === 'golem' && this.st === 'sit') {
+        this.wakeGolem();
+        this.armor = 0.55;
+        G.sfx('crackhit', this.x, this.y, this.z);
+      } // who strikes first has it half open already
+      if (!sneak && this.shielded(dir, o)) {
+        if (!o.heavy) {
+          this.parry(dir);
+          return 'block';
+        }
+        this.breakGuard(dir, o);
+        dmg *= 0.5;
+      }
+      if (this.type === 'golem' && this.armor) {
+        dmg *= this.wearArmor(dir, o);
+        if (this.armor) r = 'block';
+      }
+      if (sneak) {
+        dmg *= 2.6;
+        G.sfx('sneak', this.x, this.y, this.z);
+        G.addFx({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffc35e, r: 15, life: 0.22 });
+        G.stats.sneak = (G.stats.sneak || 0) + 1;
+      }
+      if (this.st === 'broken' || this.st === 'stag') dmg *= 1.35;
+      if (this.lying) {
+        this.wake();
+        dmg *= 1.6;
+      }
+      this.hp -= dmg;
+      this.flash = 0.075;
+      this.sqT = 0.12;
+      if (this.type !== 'moth') {
+        this.wakeNeighbours();
+      }
+      this.alert = 1;
+      this.lostT = 0;
+      this.lastDmg = dmg;
+      this.hpShow = 2.6;
+      const q = o.at || this,
+        hx = q.x - Math.cos(dir) * q.r * 0.7,
+        hy = q.y - Math.sin(dir) * q.r * 0.7,
+        hz = o.at ? q.z + 0.2 : this.z + (this.fly ? 0 : Math.min(this.h * 0.55, 1.2));
+      if (r !== 'block') {
+        this.hitFx(dir, o, q, hx, hy, hz);
+      }
+      if (this.hp <= 0) {
+        this.kill(dir, o);
+        return 'kill';
+      }
+      this.stagger(dir, o, sneak);
       if (this.type === 'boss' && this.onHurt) this.onHurt(dmg, o);
       return r;
     }
@@ -522,6 +553,325 @@
       this.turn(Math.atan2(p.y - this.y, p.x - this.x), 7, dt);
       return false;
     }
+    // まだ気づいていない。立っているか、決まった道を回る
+    inIdle(p, d, a, dz, dt) {
+      this.walk(0, 0, 0, dt);
+      const stare = p.mask && d < 2.6 && Math.abs(dz) < 1 && HUSK[this.type],
+        P = this.d.patrol;
+      if (stare)
+        this.turn(
+          a,
+          2.4,
+          dt,
+        ); /* a guard looks to the left and right now and then, and back to where he was told to look */
+      else if (!P) {
+        const w = Math.sin(G.time * 0.5 + this.seed * 9);
+        this.turn(this.dir0 + (!this.d.still && Math.abs(w) > 0.8 ? Math.sign(w) * 0.7 : 0), 1.5, dt);
+      }
+      if (P) {
+        this.pi ??= 0;
+        const t = P[this.pi],
+          qx = t[0] - this.x,
+          qy = t[1] - this.y,
+          q = Math.hypot(qx, qy);
+        if (q < 0.25) {
+          this.pw = (this.pw || 0) + dt;
+          if (this.pw > 1.6) {
+            this.pw = 0;
+            this.pi = (this.pi + 1) % P.length;
+          }
+        } else {
+          this.walk(qx / q, qy / q, 1.35, dt);
+          this.turn(Math.atan2(qy, qx), 4, dt);
+        }
+      }
+      if (this.spot()) {
+        this.notice += dt * (d < 3 ? 3.2 : 1.6);
+        if (this.notice > 0.32) {
+          this.alert = 1;
+          this.set('notice');
+          G.sfx('notice', this.x, this.y, this.z);
+        }
+      } else this.notice = Math.max(0, this.notice - dt);
+    }
+
+    // 物陰で待ち伏せる
+    inLurk(p, d, a, dz, dt) {
+      this.walk(0, 0, 0, dt);
+      if (!p.dead && !p.mask && d < 2.7 && Math.abs(dz) < 1.6 && G.see(this, p)) {
+        this.alert = 1;
+        this.dir = a;
+        G.sfx('ambush', this.x, this.y, this.z);
+        this.set('chase');
+        this.cd = 0;
+      }
+    }
+
+    // 足場の下に隠れていて、上を通ると登ってくる
+    inUnder(p) {
+      const [x0, y0, x1, y1] = this.d.trig;
+      if (
+        !p.dead &&
+        !p.mask &&
+        p.x > x0 &&
+        p.x < x1 + 1 &&
+        p.y > y0 &&
+        p.y < y1 + 1 &&
+        Math.abs(p.z - this.d.climb[2]) < 1
+      ) {
+        this.hidden = 0;
+        this.set('climbUp');
+        G.sfx('ambush', this.x, this.y, this.d.climb[2]);
+      }
+    }
+
+    inClimbUp(dt) {
+      const c = this.d.climb,
+        u = sat(this.t / 0.8);
+      this.alert = 1;
+      this.x = lerp(this.home[0], c[0], smooth(0.6, 1, u));
+      this.y = lerp(this.home[1], c[1], smooth(0.6, 1, u));
+      this.z = lerp(this.home[2], c[2], easeOut(u));
+      this.vx = this.vy = 0;
+      if (u >= 1) {
+        this.home = [c[0], c[1], c[2]];
+        this.set('chase');
+      }
+      this.mv = 1;
+      this.ph += dt * 9;
+    }
+
+    // 死んだふり
+    inBait(p, d, dz, dt) {
+      this.walk(0, 0, 0, dt);
+      if (!p.dead && d < 1.75 && Math.abs(dz) < 1) {
+        this.wake();
+      }
+    }
+
+    inRoar(a, dt) {
+      this.walk(0, 0, 0, dt);
+      this.turn(a, 12, dt);
+      this.hide = Math.max(0, 1 - this.t / 0.25);
+      if (this.t > 0.42) {
+        this.set('chase');
+        this.cd = 0;
+      }
+    }
+
+    // 屋根の上で、灯を消して下を通る者を待つ
+    inRoof(p, dt) {
+      this.walk(0, 0, 0, dt);
+      this.dir = this.dir0;
+      const [x0, y0, x1, y1, z] = this.d.trig;
+      if (!p.dead && !p.mask && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(p.z - z) < 1.6) {
+        this.alert = 1;
+        G.sfx('ambush', this.x, this.y, this.z);
+        const v = 4.4,
+          g = Math.max(0.3, this.z - p.z),
+          T = (v + Math.sqrt(v * v + 60 * g)) / 30,
+          tx = clamp(p.x + p.vx * T * 0.75, x0 + 0.3, x1 - 0.3),
+          ty = clamp(p.y + p.vy * T * 0.75, y0 + 0.3, y1 - 0.3);
+        this.tx = tx;
+        this.ty = ty;
+        this.tz = p.z;
+        this.T = T;
+        this.set('drop');
+        this.air = 1;
+        this.fz = this.z;
+        this.vz = v;
+        this.vx = (tx - this.x) / T;
+        this.vy = (ty - this.y) / T;
+        this.dir = Math.atan2(this.vy, this.vx);
+      }
+    }
+
+    // 屋根から飛び降りる
+    inDrop(p) {
+      if (this.air) {
+        this.vx = (this.tx - this.x) / Math.max(0.05, this.T - this.t);
+        this.vy = (this.ty - this.y) / Math.max(0.05, this.T - this.t);
+        if (this.t > this.T + 0.5) {
+          this.air = 0;
+        }
+        G.tele.push({ k: 'disc', x: this.tx, y: this.ty, z: this.tz, r: 1.15, u: Math.min(1, this.t / this.T) });
+      } else {
+        G.quake(4, 0.25);
+        G.sfx('stomp', this.x, this.y, this.z);
+        G.ring(this.x, this.y, this.z + 0.06, 1.6, 0xff6a9c, 0.3, 4);
+        G.burst(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { sp: 5, up: 2, life: 0.5 });
+        if (Math.hypot(p.x - this.x, p.y - this.y) < 1.15 + p.r && Math.abs(p.z - this.z) < 1.1)
+          p.hurt(26, Math.atan2(p.y - this.y, p.x - this.x), { push: 7, by: this });
+        this.atk = A.soldier[0];
+        this.set('rec');
+        this.chain = 1;
+      }
+    }
+
+    // 角のむこうで、腕を上げて灯を消して待つ。いつも同じ角、同じ一歩で動く
+    inCamp(p, dx, dy, a, dz, dt) {
+      this.walk(0, 0, 0, dt);
+      const [x0, y0, x1, y1] = this.d.trig;
+      if ((this.br = (this.br ?? this.seed * 2) - dt) < 0 && Math.max(Math.abs(dx), Math.abs(dy)) < 11) {
+        this.br = 1.7;
+        G.sfx('breathe', this.x, this.y, this.z);
+        for (let i = 0; i < 3; i++)
+          G.part(this.x + rnd(0.4) - 0.2, this.y, this.z + 1.5, rnd(0.5) - 0.25, 0, 0.8 + rnd(0.4), 1.1, 1, 0xb6b0c6, {
+            g: -0.03,
+            floor: 0,
+            drag: 0.8,
+          });
+      }
+      if (!p.dead && !p.mask && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(dz) < 1.2) {
+        this.alert = 1;
+        this.dir = a;
+        G.tokens++;
+        this.tok = 1;
+        G.sfx('ambush', this.x, this.y, this.z);
+        this.begin({
+          ...A[this.type][this.type === 'shield' ? 0 : this.d.k || 0],
+          lunge: this.d.lunge || 2,
+          range: 9,
+        });
+        this.wt = this.d.wt || 0.36;
+        this.chain = 1;
+      }
+    }
+
+    inRising(a, dt) {
+      this.rise = easeOut(sat(this.t / 1.3));
+      this.turn(a, 1.6, dt);
+      if (this.t > 1.5) {
+        this.set('chase');
+        this.cd = 0.2;
+      }
+    }
+
+    inNotice(d, a, dt) {
+      this.walk(0, 0, 0, dt);
+      this.turn(a, 10, dt);
+      if (this.t > (d < 5 ? 0.2 : 0.34)) {
+        this.set('chase');
+        this.cd = d < 6 ? 0 : Math.min(this.cd, 0.1 + rnd(0.3));
+      }
+    }
+
+    inStun(dt) {
+      if (this.type === 'golem') this.rise = Math.min(1, this.rise + dt * 2);
+      if (this.kn <= 0) this.walk(0, 0, 0, dt);
+      if (this.t > (this.stunL || 0.3)) {
+        this.set('chase');
+        this.cd = this.type === 'shield' ? 0.15 : 0.1 + rnd(0.35);
+      }
+    }
+
+    // 見失って、持ち場へ帰る
+    inReturn(p, d, TT, dt) {
+      const hx = this.home[0] - this.x,
+        hy = this.home[1] - this.y,
+        h = Math.hypot(hx, hy);
+      if (h < 0.5 || this.t > 9) {
+        if (h > 3) {
+          this.x = this.home[0];
+          this.y = this.home[1];
+          this.z = this.home[2];
+        }
+        this.alert = 0;
+        this.notice = 0;
+        this.dir = this.dir0;
+        if (this.type !== 'golem' || d > 16 || p.dead) this.hp = this.hpMax;
+        this.set('idle');
+        return;
+      }
+      this.walk(hx / h, hy / h, TT.spd * 0.8, dt);
+      this.turn(Math.atan2(hy, hx), 6, dt);
+      if (this.spot()) this.set('chase');
+    }
+
+    inHop(a, dt) {
+      const v = 11 * (1 - this.t / 0.26);
+      this.vx = Math.cos(this.hopA) * v;
+      this.vy = Math.sin(this.hopA) * v;
+      this.turn(a, 14, dt);
+      if (this.t > 0.22) {
+        this.set('chase');
+        this.cd = rnd(0.18);
+      }
+    }
+
+    footsteps(d, dt) {
+      const sp = Math.hypot(this.vx, this.vy);
+      const mvT = this.kn > 0 || this.inAtk ? 0 : sat(sp / 2.2);
+      this.mv = lerp(this.mv, mvT, 1 - Math.exp(-14 * dt));
+      this.ph += sp * dt * (this.type === 'golem' ? 1.7 : 2.9);
+      if (this.mv > 0.5 && this.alert) {
+        this.sd = (this.sd || 0) + sp * dt;
+        if (this.sd > (this.type === 'golem' ? 1.5 : 1.1)) {
+          this.sd = 0;
+          G.sfx(this.type === 'golem' ? 'stomp' : 'fstep', this.x, this.y, this.z);
+          if (this.type === 'golem') G.quake(clamp(3 - d * 0.3, 0, 2), 0.12);
+        }
+      }
+    }
+
+    // 長く見失うか、持ち場から離れすぎると帰る
+    loseSight(p, d, dz, dt) {
+      if (this.alert && !this.inAtk && this.st !== 'return') {
+        this.lostT = this.spot() || (d < 4 && Math.abs(dz) < 1.5) ? 0 : (this.lostT || 0) + dt;
+        const hd = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
+        if (p.dead || this.lostT > 5.5 || hd > (this.type === 'golem' ? 14 : 19)) {
+          if (this.type === 'golem' && hd <= 14 && !p.dead) this.lostT = 0;
+          else {
+            this.free();
+            this.set('return');
+          }
+        }
+      }
+    }
+
+    // 額の灯の明るさ
+    stepLantern(dt) {
+      const lt =
+        this.type === 'golem'
+          ? this.rise > 0.5
+            ? 1
+            : 0
+          : !this.alert
+            ? 0
+            : this.st === 'wind'
+              ? this.t < 0.1 || (this.gl && this.wt - this.t > 0.09)
+                ? 2
+                : 1.12
+              : this.st === 'stun' || this.st === 'broken'
+                ? 0.35
+                : 0.74 + Math.sin(G.time * 9 + this.seed * 30) * 0.06;
+      this.lit = lt === 2 ? 2 : lerp(Math.min(this.lit, 1.15), lt, 1 - Math.exp(-10 * dt));
+    }
+
+    // 高い所や水へ落ちる
+    fallHarm(m) {
+      if (m.land > 3.4 && this.st !== 'drop') {
+        this.hp -= (m.land - 3) * 17;
+        G.sfx('landH', this.x, this.y, this.z);
+        this.flash = 0.1;
+        if (this.hp <= 0) {
+          this.kill(this.dir, {});
+          G.stats.pushed = (G.stats.pushed || 0) + 1;
+        } else {
+          this.set('stun');
+          this.stunL = 0.8;
+        }
+      }
+      if (this.z < -22 || G.deepWater(this.x, this.y, this.z) !== null) {
+        if (this.z > -22) {
+          G.sfx('splash', this.x, this.y, this.z);
+        }
+        this.kill(this.dir, {});
+        this.deadT = 0.5;
+        G.stats.pushed = (G.stats.pushed || 0) + 1;
+      }
+    }
+
     step(dt) {
       this.t += dt;
       this.sqT = Math.max(0, (this.sqT || 0) - dt);
@@ -569,250 +919,54 @@
         this.vy *= k;
       } else this.offE = 0;
       switch (this.st) {
-        case 'idle': {
-          this.walk(0, 0, 0, dt);
-          const stare = p.mask && d < 2.6 && Math.abs(dz) < 1 && HUSK[this.type],
-            P = this.d.patrol;
-          if (stare)
-            this.turn(
-              a,
-              2.4,
-              dt,
-            ); /* a guard looks to the left and right now and then, and back to where he was told to look */
-          else if (!P) {
-            const w = Math.sin(G.time * 0.5 + this.seed * 9);
-            this.turn(this.dir0 + (!this.d.still && Math.abs(w) > 0.8 ? Math.sign(w) * 0.7 : 0), 1.5, dt);
-          }
-          if (P) {
-            this.pi ??= 0;
-            const t = P[this.pi],
-              qx = t[0] - this.x,
-              qy = t[1] - this.y,
-              q = Math.hypot(qx, qy);
-            if (q < 0.25) {
-              this.pw = (this.pw || 0) + dt;
-              if (this.pw > 1.6) {
-                this.pw = 0;
-                this.pi = (this.pi + 1) % P.length;
-              }
-            } else {
-              this.walk(qx / q, qy / q, 1.35, dt);
-              this.turn(Math.atan2(qy, qx), 4, dt);
-            }
-          }
-          if (this.spot()) {
-            this.notice += dt * (d < 3 ? 3.2 : 1.6);
-            if (this.notice > 0.32) {
-              this.alert = 1;
-              this.set('notice');
-              G.sfx('notice', this.x, this.y, this.z);
-            }
-          } else this.notice = Math.max(0, this.notice - dt);
+        case 'idle':
+          this.inIdle(p, d, a, dz, dt);
           break;
-        }
         case 'lurk':
-          this.walk(0, 0, 0, dt);
-          if (!p.dead && !p.mask && d < 2.7 && Math.abs(dz) < 1.6 && G.see(this, p)) {
-            this.alert = 1;
-            this.dir = a;
-            G.sfx('ambush', this.x, this.y, this.z);
-            this.set('chase');
-            this.cd = 0;
-          }
+          this.inLurk(p, d, a, dz, dt);
           break;
-        case 'under': {
-          const [x0, y0, x1, y1] = this.d.trig;
-          if (
-            !p.dead &&
-            !p.mask &&
-            p.x > x0 &&
-            p.x < x1 + 1 &&
-            p.y > y0 &&
-            p.y < y1 + 1 &&
-            Math.abs(p.z - this.d.climb[2]) < 1
-          ) {
-            this.hidden = 0;
-            this.set('climbUp');
-            G.sfx('ambush', this.x, this.y, this.d.climb[2]);
-          }
+        case 'under':
+          this.inUnder(p);
           return;
-        }
-        case 'climbUp': {
-          const c = this.d.climb,
-            u = sat(this.t / 0.8);
-          this.alert = 1;
-          this.x = lerp(this.home[0], c[0], smooth(0.6, 1, u));
-          this.y = lerp(this.home[1], c[1], smooth(0.6, 1, u));
-          this.z = lerp(this.home[2], c[2], easeOut(u));
-          this.vx = this.vy = 0;
-          if (u >= 1) {
-            this.home = [c[0], c[1], c[2]];
-            this.set('chase');
-          }
-          this.mv = 1;
-          this.ph += dt * 9;
+        case 'climbUp':
+          this.inClimbUp(dt);
           return;
-        }
         case 'bait':
-          this.walk(0, 0, 0, dt);
-          if (!p.dead && d < 1.75 && Math.abs(dz) < 1) {
-            this.wake();
-          }
+          this.inBait(p, d, dz, dt);
           break;
         case 'roar':
-          this.walk(0, 0, 0, dt);
-          this.turn(a, 12, dt);
-          this.hide = Math.max(0, 1 - this.t / 0.25);
-          if (this.t > 0.42) {
-            this.set('chase');
-            this.cd = 0;
-          }
+          this.inRoar(a, dt);
           break;
         case 'sit':
           return; // it does not move until somebody sits down beside it, or strikes it
         // up on a roof, lantern out, waiting for somebody to pass below
-        case 'roof': {
-          this.walk(0, 0, 0, dt);
-          this.dir = this.dir0;
-          const [x0, y0, x1, y1, z] = this.d.trig;
-          if (!p.dead && !p.mask && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(p.z - z) < 1.6) {
-            this.alert = 1;
-            G.sfx('ambush', this.x, this.y, this.z);
-            const v = 4.4,
-              g = Math.max(0.3, this.z - p.z),
-              T = (v + Math.sqrt(v * v + 60 * g)) / 30,
-              tx = clamp(p.x + p.vx * T * 0.75, x0 + 0.3, x1 - 0.3),
-              ty = clamp(p.y + p.vy * T * 0.75, y0 + 0.3, y1 - 0.3);
-            this.tx = tx;
-            this.ty = ty;
-            this.tz = p.z;
-            this.T = T;
-            this.set('drop');
-            this.air = 1;
-            this.fz = this.z;
-            this.vz = v;
-            this.vx = (tx - this.x) / T;
-            this.vy = (ty - this.y) / T;
-            this.dir = Math.atan2(this.vy, this.vx);
-          }
+        case 'roof':
+          this.inRoof(p, dt);
           break;
-        }
         case 'drop':
-          if (this.air) {
-            this.vx = (this.tx - this.x) / Math.max(0.05, this.T - this.t);
-            this.vy = (this.ty - this.y) / Math.max(0.05, this.T - this.t);
-            if (this.t > this.T + 0.5) {
-              this.air = 0;
-            }
-            G.tele.push({ k: 'disc', x: this.tx, y: this.ty, z: this.tz, r: 1.15, u: Math.min(1, this.t / this.T) });
-          } else {
-            G.quake(4, 0.25);
-            G.sfx('stomp', this.x, this.y, this.z);
-            G.ring(this.x, this.y, this.z + 0.06, 1.6, 0xff6a9c, 0.3, 4);
-            G.burst(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { sp: 5, up: 2, life: 0.5 });
-            if (Math.hypot(p.x - this.x, p.y - this.y) < 1.15 + p.r && Math.abs(p.z - this.z) < 1.1)
-              p.hurt(26, Math.atan2(p.y - this.y, p.x - this.x), { push: 7, by: this });
-            this.atk = A.soldier[0];
-            this.set('rec');
-            this.chain = 1;
-          }
+          this.inDrop(p);
           break;
         // round the corner, arm raised, lantern out. Always the same corner, always the same step that sets it off
-        case 'camp': {
-          this.walk(0, 0, 0, dt);
-          const [x0, y0, x1, y1] = this.d.trig;
-          if ((this.br = (this.br ?? this.seed * 2) - dt) < 0 && Math.max(Math.abs(dx), Math.abs(dy)) < 11) {
-            this.br = 1.7;
-            G.sfx('breathe', this.x, this.y, this.z);
-            for (let i = 0; i < 3; i++)
-              G.part(
-                this.x + rnd(0.4) - 0.2,
-                this.y,
-                this.z + 1.5,
-                rnd(0.5) - 0.25,
-                0,
-                0.8 + rnd(0.4),
-                1.1,
-                1,
-                0xb6b0c6,
-                { g: -0.03, floor: 0, drag: 0.8 },
-              );
-          }
-          if (!p.dead && !p.mask && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(dz) < 1.2) {
-            this.alert = 1;
-            this.dir = a;
-            G.tokens++;
-            this.tok = 1;
-            G.sfx('ambush', this.x, this.y, this.z);
-            this.begin({
-              ...A[this.type][this.type === 'shield' ? 0 : this.d.k || 0],
-              lunge: this.d.lunge || 2,
-              range: 9,
-            });
-            this.wt = this.d.wt || 0.36;
-            this.chain = 1;
-          }
+        case 'camp':
+          this.inCamp(p, dx, dy, a, dz, dt);
           break;
-        }
         case 'rising':
-          this.rise = easeOut(sat(this.t / 1.3));
-          this.turn(a, 1.6, dt);
-          if (this.t > 1.5) {
-            this.set('chase');
-            this.cd = 0.2;
-          }
+          this.inRising(a, dt);
           break;
         case 'notice':
-          this.walk(0, 0, 0, dt);
-          this.turn(a, 10, dt);
-          if (this.t > (d < 5 ? 0.2 : 0.34)) {
-            this.set('chase');
-            this.cd = d < 6 ? 0 : Math.min(this.cd, 0.1 + rnd(0.3));
-          }
+          this.inNotice(d, a, dt);
           break;
         case 'stun':
         case 'broken':
         case 'stag':
-          if (this.type === 'golem') this.rise = Math.min(1, this.rise + dt * 2);
-          if (this.kn <= 0) this.walk(0, 0, 0, dt);
-          if (this.t > (this.stunL || 0.3)) {
-            this.set('chase');
-            this.cd = this.type === 'shield' ? 0.15 : 0.1 + rnd(0.35);
-          }
+          this.inStun(dt);
           break;
-        case 'return': {
-          const hx = this.home[0] - this.x,
-            hy = this.home[1] - this.y,
-            h = Math.hypot(hx, hy);
-          if (h < 0.5 || this.t > 9) {
-            if (h > 3) {
-              this.x = this.home[0];
-              this.y = this.home[1];
-              this.z = this.home[2];
-            }
-            this.alert = 0;
-            this.notice = 0;
-            this.dir = this.dir0;
-            if (this.type !== 'golem' || d > 16 || p.dead) this.hp = this.hpMax;
-            this.set('idle');
-            break;
-          }
-          this.walk(hx / h, hy / h, TT.spd * 0.8, dt);
-          this.turn(Math.atan2(hy, hx), 6, dt);
-          if (this.spot()) this.set('chase');
+        case 'return':
+          this.inReturn(p, d, TT, dt);
           break;
-        }
-        case 'hop': {
-          const v = 11 * (1 - this.t / 0.26);
-          this.vx = Math.cos(this.hopA) * v;
-          this.vy = Math.sin(this.hopA) * v;
-          this.turn(a, 14, dt);
-          if (this.t > 0.22) {
-            this.set('chase');
-            this.cd = rnd(0.18);
-          }
+        case 'hop':
+          this.inHop(a, dt);
           break;
-        }
         case 'chase':
           this.chase(p, d, a, dz, dt, TT);
           break;
@@ -822,193 +976,130 @@
           this.attack(p, d, a, dz, dt);
           break;
       }
-      const sp = Math.hypot(this.vx, this.vy);
-      const mvT = this.kn > 0 || this.inAtk ? 0 : sat(sp / 2.2);
-      this.mv = lerp(this.mv, mvT, 1 - Math.exp(-14 * dt));
-      this.ph += sp * dt * (this.type === 'golem' ? 1.7 : 2.9);
-      if (this.mv > 0.5 && this.alert) {
-        this.sd = (this.sd || 0) + sp * dt;
-        if (this.sd > (this.type === 'golem' ? 1.5 : 1.1)) {
-          this.sd = 0;
-          G.sfx(this.type === 'golem' ? 'stomp' : 'fstep', this.x, this.y, this.z);
-          if (this.type === 'golem') G.quake(clamp(3 - d * 0.3, 0, 2), 0.12);
-        }
-      }
-      if (this.alert && !this.inAtk && this.st !== 'return') {
-        this.lostT = this.spot() || (d < 4 && Math.abs(dz) < 1.5) ? 0 : (this.lostT || 0) + dt;
-        const hd = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
-        if (p.dead || this.lostT > 5.5 || hd > (this.type === 'golem' ? 14 : 19)) {
-          if (this.type === 'golem' && hd <= 14 && !p.dead) this.lostT = 0;
-          else {
-            this.free();
-            this.set('return');
-          }
-        }
-      }
-      const lt =
-        this.type === 'golem'
-          ? this.rise > 0.5
-            ? 1
-            : 0
-          : !this.alert
-            ? 0
-            : this.st === 'wind'
-              ? this.t < 0.1 || (this.gl && this.wt - this.t > 0.09)
-                ? 2
-                : 1.12
-              : this.st === 'stun' || this.st === 'broken'
-                ? 0.35
-                : 0.74 + Math.sin(G.time * 9 + this.seed * 30) * 0.06;
-      this.lit = lt === 2 ? 2 : lerp(Math.min(this.lit, 1.15), lt, 1 - Math.exp(-10 * dt));
+      this.footsteps(d, dt);
+      this.loseSight(p, d, dz, dt);
+      this.stepLantern(dt);
       this.guard = !(this.offE && this.kn > 0);
       const m = G.move(this, dt);
-      if (m.land > 3.4 && this.st !== 'drop') {
-        this.hp -= (m.land - 3) * 17;
-        G.sfx('landH', this.x, this.y, this.z);
-        this.flash = 0.1;
-        if (this.hp <= 0) {
-          this.kill(this.dir, {});
-          G.stats.pushed = (G.stats.pushed || 0) + 1;
-        } else {
-          this.set('stun');
-          this.stunL = 0.8;
-        }
-      }
-      if (this.z < -22 || G.deepWater(this.x, this.y, this.z) !== null) {
-        if (this.z > -22) {
-          G.sfx('splash', this.x, this.y, this.z);
-        }
-        this.kill(this.dir, {});
-        this.deadT = 0.5;
-        G.stats.pushed = (G.stats.pushed || 0) + 1;
-      }
+      this.fallHarm(m);
     }
-    chase(p, d, a, dz, dt, TT) {
-      const same = Math.abs(dz) < 1.1,
-        los = d < Math.max(13, this.d.range || 0) && G.see(this, p, 1.1);
-      const seen =
-          !G.view ||
-          (Math.abs(this.x - G.view[0]) < G.view[2] + (this.d.big ? 13 : 1.6) &&
-            Math.abs(this.y - this.z - G.view[1]) < G.view[3] + 1.6),
-        calm = G.tokens < 2 || d > 8;
-      const ty = this.type;
-      this.sideT -= dt;
-      if (this.sideT <= 0) {
-        this.sideT = 0.8 + rnd(1.2);
-        if (rnd() < 0.5) this.side *= -1;
+    chaseArcher(d, a, TT, los, seen, calm, dt) {
+      const R = this.d.range || 11,
+        big = this.d.big;
+      if (los && seen && calm && d < R && d > 1.6 && this.cd <= 0) {
+        this.begin({
+          k: 0,
+          wind: big ? 1.2 : 0.92,
+          hit: 0.1,
+          rec: 0.5,
+          dmg: big ? 34 : 26,
+          shoot: 1,
+          V: big ? 24 : 18.5,
+        });
+        return;
       }
-      if (ty === 'archer') {
-        const R = this.d.range || 11,
-          big = this.d.big;
-        if (los && seen && calm && d < R && d > 1.6 && this.cd <= 0) {
-          this.begin({
-            k: 0,
-            wind: big ? 1.2 : 0.92,
-            hit: 0.1,
-            rec: 0.5,
-            dmg: big ? 34 : 26,
-            shoot: 1,
-            V: big ? 24 : 18.5,
-          });
-          return;
-        }
-        if (los && d < 3.4 && !big) {
-          const gx = this.x - Math.cos(a) * 0.9,
-            gy = this.y - Math.sin(a) * 0.9;
-          if (G.groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.4))
-            this.walk(-Math.cos(a), -Math.sin(a), TT.spd, dt);
-          else this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.spd * 0.8, dt);
-          this.turn(a, 8, dt);
-        } else if (!los && !big && G.flowAt(this) < 26) this.toPlayer(TT.spd * 0.8, dt, d);
+      if (los && d < 3.4 && !big) {
+        const gx = this.x - Math.cos(a) * 0.9,
+          gy = this.y - Math.sin(a) * 0.9;
+        if (G.groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.4))
+          this.walk(-Math.cos(a), -Math.sin(a), TT.spd, dt);
+        else this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.spd * 0.8, dt);
+        this.turn(a, 8, dt);
+      } else if (!los && !big && G.flowAt(this) < 26) this.toPlayer(TT.spd * 0.8, dt, d);
+      else {
+        this.walk(0, 0, 0, dt);
+        this.turn(a, 7, dt);
+      }
+      return;
+    }
+
+    chaseThrower(p, d, a, dz, TT, los, seen, calm, dt) {
+      const R = this.d.range || 8.5;
+      if (los && Math.abs(dz) < 0.8 && d < 1.8 && this.cd <= 0.35 && this.token()) {
+        this.begin({
+          k: 1,
+          wind: 0.46,
+          hit: 0.12,
+          rec: 0.8,
+          dmg: 13,
+          reach: 1.15,
+          half: 0.85,
+          lunge: 0.9,
+          push: 10,
+          edge: 1,
+          shove: 1,
+        });
+        return;
+      }
+      /* who comes too close is kicked away like a barrel */ if (
+        los &&
+        seen &&
+        calm &&
+        d < R &&
+        d > 2.2 &&
+        this.cd <= 0 &&
+        !(this.d.roll && p.y > 43.5 && d > 4)
+      ) {
+        this.begin({ k: 0, wind: 0.68, hit: 0.14, rec: 0.6, dmg: 28, lob: 1 });
+        return;
+      }
+      if (this.d.roll && d > 4) {
+        this.walk(0, 0, 0, dt);
+        this.turn(a, 6, dt);
+        return;
+      }
+      if (los && d < 3.6) {
+        const gx = this.x - Math.cos(a) * 0.9,
+          gy = this.y - Math.sin(a) * 0.9;
+        if (G.groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.3))
+          this.walk(-Math.cos(a), -Math.sin(a), TT.spd, dt);
         else {
-          this.walk(0, 0, 0, dt);
-          this.turn(a, 7, dt);
+          this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.spd * 0.7, dt);
         }
+        this.turn(a, 8, dt);
+      } else if (!los && G.flowAt(this) < 22) this.toPlayer(TT.spd * 0.7, dt, d);
+      else {
+        this.walk(0, 0, 0, dt);
+        this.turn(a, 7, dt);
+      }
+      return;
+    }
+
+    chaseAngler(d, a, TT, same, los, dt) {
+      if (same && los && d < 3.7 && d > 1 && this.cd <= 0 && this.token()) {
+        this.begin(A.angler[0]);
         return;
       }
-      if (ty === 'thrower') {
-        const R = this.d.range || 8.5;
-        if (los && Math.abs(dz) < 0.8 && d < 1.8 && this.cd <= 0.35 && this.token()) {
-          this.begin({
-            k: 1,
-            wind: 0.46,
-            hit: 0.12,
-            rec: 0.8,
-            dmg: 13,
-            reach: 1.15,
-            half: 0.85,
-            lunge: 0.9,
-            push: 10,
-            edge: 1,
-            shove: 1,
-          });
+      if (same && los && d < 5) {
+        const want = 3.1,
+          r = (d - want) * 0.8,
+          vx = Math.cos(a) * r - Math.sin(a) * this.side * 1.0,
+          vy = Math.sin(a) * r + Math.cos(a) * this.side,
+          q = Math.hypot(vx, vy) || 1;
+        this.walk(vx / q, vy / q, TT.spd * 0.78, dt);
+        this.turn(a, 7, dt);
+      } else this.toPlayer(TT.spd, dt, d);
+      return;
+    }
+
+    chaseGolem(d, a, TT, same, dt) {
+      if (this.cd <= 0 && same) {
+        const back = Math.abs(angDiff(this.dir, a)) > 1.9;
+        if (d < 2.6 && back) {
+          this.begin(A.golem[2]);
           return;
         }
-        /* who comes too close is kicked away like a barrel */ if (
-          los &&
-          seen &&
-          calm &&
-          d < R &&
-          d > 2.2 &&
-          this.cd <= 0 &&
-          !(this.d.roll && p.y > 43.5 && d > 4)
-        ) {
-          this.begin({ k: 0, wind: 0.68, hit: 0.14, rec: 0.6, dmg: 28, lob: 1 });
+        if (d < 3.1) {
+          this.begin(rnd() < 0.55 ? A.golem[0] : A.golem[1]);
           return;
         }
-        if (this.d.roll && d > 4) {
-          this.walk(0, 0, 0, dt);
-          this.turn(a, 6, dt);
-          return;
-        }
-        if (los && d < 3.6) {
-          const gx = this.x - Math.cos(a) * 0.9,
-            gy = this.y - Math.sin(a) * 0.9;
-          if (G.groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.3))
-            this.walk(-Math.cos(a), -Math.sin(a), TT.spd, dt);
-          else {
-            this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.spd * 0.7, dt);
-          }
-          this.turn(a, 8, dt);
-        } else if (!los && G.flowAt(this) < 22) this.toPlayer(TT.spd * 0.7, dt, d);
-        else {
-          this.walk(0, 0, 0, dt);
-          this.turn(a, 7, dt);
-        }
-        return;
       }
-      if (ty === 'angler') {
-        if (same && los && d < 3.7 && d > 1 && this.cd <= 0 && this.token()) {
-          this.begin(A.angler[0]);
-          return;
-        }
-        if (same && los && d < 5) {
-          const want = 3.1,
-            r = (d - want) * 0.8,
-            vx = Math.cos(a) * r - Math.sin(a) * this.side * 1.0,
-            vy = Math.sin(a) * r + Math.cos(a) * this.side,
-            q = Math.hypot(vx, vy) || 1;
-          this.walk(vx / q, vy / q, TT.spd * 0.78, dt);
-          this.turn(a, 7, dt);
-        } else this.toPlayer(TT.spd, dt, d);
-        return;
-      }
-      if (ty === 'golem') {
-        if (this.cd <= 0 && same) {
-          const back = Math.abs(angDiff(this.dir, a)) > 1.9;
-          if (d < 2.6 && back) {
-            this.begin(A.golem[2]);
-            return;
-          }
-          if (d < 3.1) {
-            this.begin(rnd() < 0.55 ? A.golem[0] : A.golem[1]);
-            return;
-          }
-        }
-        this.toPlayer(TT.spd * (this.armor ? 1 : 1.35), dt, d);
-        return;
-      }
-      // melee
+      this.toPlayer(TT.spd * (this.armor ? 1 : 1.35), dt, d);
+      return;
+    }
+
+    // 今出せる攻撃を選ぶ。なければ null
+    pickBlow(p, d, same, los, ty) {
       const clo = -((p.vx - this.vx) * (p.x - this.x) + (p.vy - this.vy) * (p.y - this.y)) / d;
       const list = A[ty];
       let pick = null;
@@ -1022,6 +1113,36 @@
           else if (d < 2.85) pick = list[1];
         } else if (d < 2.85) pick = d > 2.3 || rnd() < 0.6 ? list[0] : list[1];
       }
+      return pick;
+    }
+
+    // 間合いを取って回るか、詰める
+    circle(p, d, a, TT, same, los, ty, dt) {
+      const hold = ty === 'watch' ? 3.3 : ty === 'shield' ? 2.5 : 2.3;
+      const flow = G.flowAt(this);
+      if (!same && flow > 60) {
+        this.walk(0, 0, 0, dt);
+        this.turn(a, 6, dt);
+        return;
+      }
+      if (d < hold + 0.8 && same && los && (G.tokens >= 2 || this.cd > 0)) {
+        const r = (d - hold) * 1.2,
+          vx = Math.cos(a) * r - Math.sin(a) * this.side * 0.8,
+          vy = Math.sin(a) * r + Math.cos(a) * this.side * 0.8,
+          q = Math.max(1, Math.hypot(vx, vy));
+        this.walk(vx / q, vy / q, TT.spd * 0.55, dt);
+        this.turn(a, 7, dt);
+      } else
+        this.toPlayer(
+          TT.spd * (d > 3.2 && Math.hypot(p.vx, p.vy) > 4.5 ? (ty === 'shield' ? 1.95 : 1.68) : d > 4.5 ? 1.25 : 1),
+          dt,
+          d,
+        );
+    }
+
+    chaseMelee(p, d, a, TT, same, los, ty, dt) {
+      // melee
+      const pick = this.pickBlow(p, d, same, los, ty);
       const pa = ['atk', 'thrust', 'heavy'].includes(p.act);
       if (
         pa &&
@@ -1061,185 +1182,211 @@
         this.chain = held ? 1 : 0;
         return;
       } // held: the arm stays up, the glint tells the moment
-      const hold = ty === 'watch' ? 3.3 : ty === 'shield' ? 2.5 : 2.3;
-      const flow = G.flowAt(this);
-      if (!same && flow > 60) {
-        this.walk(0, 0, 0, dt);
-        this.turn(a, 6, dt);
-        return;
-      }
-      if (d < hold + 0.8 && same && los && (G.tokens >= 2 || this.cd > 0)) {
-        const r = (d - hold) * 1.2,
-          vx = Math.cos(a) * r - Math.sin(a) * this.side * 0.8,
-          vy = Math.sin(a) * r + Math.cos(a) * this.side * 0.8,
-          q = Math.max(1, Math.hypot(vx, vy));
-        this.walk(vx / q, vy / q, TT.spd * 0.55, dt);
-        this.turn(a, 7, dt);
-      } else
-        this.toPlayer(
-          TT.spd * (d > 3.2 && Math.hypot(p.vx, p.vy) > 4.5 ? (ty === 'shield' ? 1.95 : 1.68) : d > 4.5 ? 1.25 : 1),
-          dt,
-          d,
-        );
+      return this.circle(p, d, a, TT, same, los, ty, dt);
     }
-    attack(p, d, a, dz, dt) {
-      const k = this.atk;
-      if (this.st === 'wind') {
-        const u = this.t / this.wt;
-        this.walk(0, 0, 0, dt);
-        if (u < 0.7) this.turn(a, this.type === 'golem' ? 2.6 : k.shoot ? 5 : 6.5, dt);
-        if ((k.shoot || k.lob ? u > 0.74 : this.wt - this.t < 0.24) && !this.gl) {
-          this.gl = 1;
-          G.sfx(k.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
-          G.addFx({ k: 'glint', src: this, life: 0.16 });
+
+    chase(p, d, a, dz, dt, TT) {
+      const same = Math.abs(dz) < 1.1,
+        los = d < Math.max(13, this.d.range || 0) && G.see(this, p, 1.1);
+      const seen =
+          !G.view ||
+          (Math.abs(this.x - G.view[0]) < G.view[2] + (this.d.big ? 13 : 1.6) &&
+            Math.abs(this.y - this.z - G.view[1]) < G.view[3] + 1.6),
+        calm = G.tokens < 2 || d > 8;
+      const ty = this.type;
+      this.sideT -= dt;
+      if (this.sideT <= 0) {
+        this.sideT = 0.8 + rnd(1.2);
+        if (rnd() < 0.5) this.side *= -1;
+      }
+      if (ty === 'archer') {
+        return this.chaseArcher(d, a, TT, los, seen, calm, dt);
+      }
+      if (ty === 'thrower') {
+        return this.chaseThrower(p, d, a, dz, TT, los, seen, calm, dt);
+      }
+      if (ty === 'angler') {
+        return this.chaseAngler(d, a, TT, same, los, dt);
+      }
+      if (ty === 'golem') {
+        return this.chaseGolem(d, a, TT, same, dt);
+      }
+      return this.chaseMelee(p, d, a, TT, same, los, ty, dt);
+    }
+    // どこへ来るかを地面に描く
+    telegraph(p, d, k, u) {
+      if (k.shoot) {
+        this.aimZ = this.aimZ ?? 0;
+        if (u < 0.72) this.aimZ = clamp((p.z + 0.7 - this.z - 0.85) / Math.max(0.6, d), -1.6, 1.6);
+        G.tele.push({
+          k: 'laser',
+          x: this.x,
+          y: this.y,
+          z: this.z + 0.85,
+          dir: this.dir,
+          s: this.aimZ,
+          a: u < 0.72 ? 0.35 + u * 0.5 : 1,
+          hot: u > 0.74,
+        });
+      }
+      if (k.slam) {
+        const f = [this.x + Math.cos(this.dir) * k.off, this.y + Math.sin(this.dir) * k.off];
+        G.tele.push({ k: 'disc', x: f[0], y: f[1], z: this.z, r: k.slam, u });
+      }
+      if (k.leap) {
+        this.lp = this.lp || [0, 0];
+        if (u < 0.7) {
+          const L = Math.min(3.9, d + 0.6);
+          this.lp = [Math.cos(this.dir) * L, Math.sin(this.dir) * L];
         }
-        if (k.shoot) {
-          this.aimZ = this.aimZ ?? 0;
-          if (u < 0.72) this.aimZ = clamp((p.z + 0.7 - this.z - 0.85) / Math.max(0.6, d), -1.6, 1.6);
-          G.tele.push({
-            k: 'laser',
-            x: this.x,
-            y: this.y,
-            z: this.z + 0.85,
+        G.tele.push({
+          k: 'line',
+          x: this.x,
+          y: this.y,
+          z: this.z,
+          dir: this.dir,
+          len: Math.hypot(...this.lp) + 0.7,
+          w: 0.72,
+          u,
+        });
+      }
+      if (this.type === 'watch' && k.k === 2)
+        G.tele.push({
+          k: 'line',
+          x: this.x,
+          y: this.y,
+          z: this.z,
+          dir: this.dir,
+          len: k.lunge + k.reach - 0.1,
+          w: 0.55,
+          u,
+        });
+    }
+
+    // 構えから攻撃へ移る瞬間
+    release(p, d, k) {
+      this.set('hit');
+      if (k.shove) this.kick = 0.32;
+      if (k.shoot) this.fire(k, p, d);
+      else if (k.lob) this.lob(k, p);
+      else {
+        G.sfx(this.type === 'golem' ? 'golemSwing' : 'eswing', this.x, this.y, this.z);
+        if (k.leap) {
+          this.air = 1;
+          this.fz = this.z;
+          this.vz = 4.4;
+        } else if (!k.slam)
+          G.addFx({
+            k: 'eslash',
+            src: this,
             dir: this.dir,
-            s: this.aimZ,
-            a: u < 0.72 ? 0.35 + u * 0.5 : 1,
-            hot: u > 0.74,
+            r: k.reach,
+            half: k.half,
+            life: 0.16,
+            sgn: k.k === 1 ? -1 : 1,
           });
-        }
+      }
+    }
+
+    windUp(p, d, a, k, dt) {
+      const u = this.t / this.wt;
+      this.walk(0, 0, 0, dt);
+      if (u < 0.7) this.turn(a, this.type === 'golem' ? 2.6 : k.shoot ? 5 : 6.5, dt);
+      if ((k.shoot || k.lob ? u > 0.74 : this.wt - this.t < 0.24) && !this.gl) {
+        this.gl = 1;
+        G.sfx(k.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
+        G.addFx({ k: 'glint', src: this, life: 0.16 });
+      }
+      this.telegraph(p, d, k, u);
+      if (u >= 1) {
+        this.release(p, d, k);
+      }
+      return;
+    }
+
+    // 縁へ突き飛ばす攻撃が当たった時の効果
+    shoveFx(p, a) {
+      const c = Math.cos(a),
+        s = Math.sin(a),
+        bx = this.x + c * 0.85,
+        by = this.y + s * 0.85;
+      G.freeze(0.1);
+      G.quake(5.5, 0.3);
+      G.kick(a, 8);
+      G.sfx('stomp', bx, by, this.z);
+      G.addFx({ k: 'star', x: bx, y: by, z: this.z + 0.85, c: 0xffffff, r: 17, life: 0.2 });
+      G.ring(p.x, p.y, p.z + 0.05, 2.3, 0xe3d3d8, 0.3, 4);
+      G.burst(p.x - c * 0.3, p.y - s * 0.3, p.z + 0.1, 16, [0x9a92b0, 0xd9cdd2, 0x6b6686], {
+        sp: 6.5,
+        up: 2.2,
+        life: 0.5,
+        size: 2,
+        dir: a,
+        spread: 1.3,
+      });
+    }
+
+    hitting(p, d, a, dz, k) {
+      const u = this.t / k.hit;
+      if (k.leap) {
+        this.vx = this.lp[0] / k.hit;
+        this.vy = this.lp[1] / k.hit;
+        this.gmul = 1;
+      } else {
+        const v = (k.lunge || 0) / k.hit;
+        this.vx = Math.cos(this.dir) * v;
+        this.vy = Math.sin(this.dir) * v;
+      }
+      if (!this.hitDone && !k.shoot && !k.lob) {
+        let ok = false;
         if (k.slam) {
-          const f = [this.x + Math.cos(this.dir) * k.off, this.y + Math.sin(this.dir) * k.off];
-          G.tele.push({ k: 'disc', x: f[0], y: f[1], z: this.z, r: k.slam, u });
-        }
-        if (k.leap) {
-          this.lp = this.lp || [0, 0];
-          if (u < 0.7) {
-            const L = Math.min(3.9, d + 0.6);
-            this.lp = [Math.cos(this.dir) * L, Math.sin(this.dir) * L];
-          }
-          G.tele.push({
-            k: 'line',
-            x: this.x,
-            y: this.y,
-            z: this.z,
-            dir: this.dir,
-            len: Math.hypot(...this.lp) + 0.7,
-            w: 0.72,
-            u,
-          });
-        }
-        if (this.type === 'watch' && k.k === 2)
-          G.tele.push({
-            k: 'line',
-            x: this.x,
-            y: this.y,
-            z: this.z,
-            dir: this.dir,
-            len: k.lunge + k.reach - 0.1,
-            w: 0.55,
-            u,
-          });
-        if (u >= 1) {
-          this.set('hit');
-          if (k.shove) this.kick = 0.32;
-          if (k.shoot) this.fire(k, p, d);
-          else if (k.lob) this.lob(k, p);
-          else {
-            G.sfx(this.type === 'golem' ? 'golemSwing' : 'eswing', this.x, this.y, this.z);
-            if (k.leap) {
-              this.air = 1;
-              this.fz = this.z;
-              this.vz = 4.4;
-            } else if (!k.slam)
-              G.addFx({
-                k: 'eslash',
-                src: this,
-                dir: this.dir,
-                r: k.reach,
-                half: k.half,
-                life: 0.16,
-                sgn: k.k === 1 ? -1 : 1,
-              });
-          }
-        }
-        return;
-      }
-      if (this.st === 'hit') {
-        const u = this.t / k.hit;
-        if (k.leap) {
-          this.vx = this.lp[0] / k.hit;
-          this.vy = this.lp[1] / k.hit;
-          this.gmul = 1;
-        } else {
-          const v = (k.lunge || 0) / k.hit;
-          this.vx = Math.cos(this.dir) * v;
-          this.vy = Math.sin(this.dir) * v;
-        }
-        if (!this.hitDone && !k.shoot && !k.lob) {
-          let ok = false;
-          if (k.slam) {
-            if (u > 0.5) {
-              this.hitDone = 1;
-              const fx = this.x + Math.cos(this.dir) * k.off,
-                fy = this.y + Math.sin(this.dir) * k.off;
-              G.quake(6, 0.35);
-              G.sfx('slam', fx, fy, this.z);
-              G.ring(fx, fy, this.z + 0.06, k.slam * 1.1, 0xff6a9c, 0.3, 5);
-              G.burst(fx, fy, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], { sp: 7, up: 4, life: 0.6, size: 2 });
-              G.breakAround(fx, fy, this.z, k.slam);
-              const q = Math.hypot(p.x - fx, p.y - fy);
-              if (q < k.slam + p.r && Math.abs(dz) < 1.2)
-                p.hurt(k.dmg, Math.atan2(p.y - this.y, p.x - this.x), { push: k.push, by: this, edge: 1 });
-            }
-          } else if (k.leap) ok = d < this.r + p.r + 0.28 && Math.abs(dz) < 1.1;
-          else if (k.half < 0.4) {
-            const c = Math.cos(this.dir),
-              s = Math.sin(this.dir),
-              u = (p.x - this.x) * c + (p.y - this.y) * s,
-              v = Math.abs(-(p.x - this.x) * s + (p.y - this.y) * c);
-            ok =
-              u > -0.3 &&
-              u < k.reach + p.r &&
-              v < 0.45 + p.r &&
-              Math.abs(dz) < 1.25 &&
-              G.geo.los(this.x, this.y, this.z + 0.8, p.x, p.y, p.z + 0.7);
-          } else
-            ok =
-              d < k.reach + p.r &&
-              Math.abs(dz) < 1.25 &&
-              (Math.abs(angDiff(this.dir, a)) < k.half + 0.2 || d < 0.6) &&
-              G.geo.los(this.x, this.y, this.z + 0.8, p.x, p.y, p.z + 0.7);
-          if (ok && p.hurt(k.dmg, a, { push: k.push, edge: k.edge, by: this })) {
+          if (u > 0.5) {
             this.hitDone = 1;
-            if (k.edge) {
-              const c = Math.cos(a),
-                s = Math.sin(a),
-                bx = this.x + c * 0.85,
-                by = this.y + s * 0.85;
-              G.freeze(0.1);
-              G.quake(5.5, 0.3);
-              G.kick(a, 8);
-              G.sfx('stomp', bx, by, this.z);
-              G.addFx({ k: 'star', x: bx, y: by, z: this.z + 0.85, c: 0xffffff, r: 17, life: 0.2 });
-              G.ring(p.x, p.y, p.z + 0.05, 2.3, 0xe3d3d8, 0.3, 4);
-              G.burst(p.x - c * 0.3, p.y - s * 0.3, p.z + 0.1, 16, [0x9a92b0, 0xd9cdd2, 0x6b6686], {
-                sp: 6.5,
-                up: 2.2,
-                life: 0.5,
-                size: 2,
-                dir: a,
-                spread: 1.3,
-              });
-            }
+            const fx = this.x + Math.cos(this.dir) * k.off,
+              fy = this.y + Math.sin(this.dir) * k.off;
+            G.quake(6, 0.35);
+            G.sfx('slam', fx, fy, this.z);
+            G.ring(fx, fy, this.z + 0.06, k.slam * 1.1, 0xff6a9c, 0.3, 5);
+            G.burst(fx, fy, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], { sp: 7, up: 4, life: 0.6, size: 2 });
+            G.breakAround(fx, fy, this.z, k.slam);
+            const q = Math.hypot(p.x - fx, p.y - fy);
+            if (q < k.slam + p.r && Math.abs(dz) < 1.2)
+              p.hurt(k.dmg, Math.atan2(p.y - this.y, p.x - this.x), { push: k.push, by: this, edge: 1 });
+          }
+        } else if (k.leap) ok = d < this.r + p.r + 0.28 && Math.abs(dz) < 1.1;
+        else if (k.half < 0.4) {
+          const c = Math.cos(this.dir),
+            s = Math.sin(this.dir),
+            u = (p.x - this.x) * c + (p.y - this.y) * s,
+            v = Math.abs(-(p.x - this.x) * s + (p.y - this.y) * c);
+          ok =
+            u > -0.3 &&
+            u < k.reach + p.r &&
+            v < 0.45 + p.r &&
+            Math.abs(dz) < 1.25 &&
+            G.geo.los(this.x, this.y, this.z + 0.8, p.x, p.y, p.z + 0.7);
+        } else
+          ok =
+            d < k.reach + p.r &&
+            Math.abs(dz) < 1.25 &&
+            (Math.abs(angDiff(this.dir, a)) < k.half + 0.2 || d < 0.6) &&
+            G.geo.los(this.x, this.y, this.z + 0.8, p.x, p.y, p.z + 0.7);
+        if (ok && p.hurt(k.dmg, a, { push: k.push, edge: k.edge, by: this })) {
+          this.hitDone = 1;
+          if (k.edge) {
+            this.shoveFx(p, a);
           }
         }
-        if (this.t >= k.hit) {
-          this.set('rec');
-          this.vx *= 0.2;
-          this.vy *= 0.2;
-        }
-        return;
       }
+      if (this.t >= k.hit) {
+        this.set('rec');
+        this.vx *= 0.2;
+        this.vy *= 0.2;
+      }
+      return;
+    }
+
+    recover(d, k, dt) {
       // recovery
       this.walk(0, 0, 0, dt);
       const ch = (this.type === 'soldier' ? 0.38 : this.type === 'watch' ? 0.72 : 0) * (this.hitDone ? A.follow : 1);
@@ -1266,6 +1413,17 @@
                     ? 0.5 + rnd(0.8)
                     : 0.4 + rnd(0.8);
       }
+    }
+
+    attack(p, d, a, dz, dt) {
+      const k = this.atk;
+      if (this.st === 'wind') {
+        return this.windUp(p, d, a, k, dt);
+      }
+      if (this.st === 'hit') {
+        return this.hitting(p, d, a, dz, k);
+      }
+      return this.recover(d, k, dt);
     }
     fire(k, p, d) {
       const c = Math.cos(this.dir),
@@ -1322,6 +1480,38 @@
       });
       G.sfx('throw', this.x, this.y, this.z);
     }
+    // 主人公か巣のまわりを飛ぶ
+    mothFly(p, dx, dy, d, t, damp, dt) {
+      let tx, ty, tz;
+      const see = !p.dead && d < 7 && Math.abs(p.z - this.z) < 5 && (this.alert || G.see(this, p, 0));
+      if (see) {
+        if (!this.alert) {
+          this.alert = 1;
+          this.cd = 0.8 + rnd(1.2);
+          G.sfx('moth', this.x, this.y, this.z);
+        }
+        const r = 2.1 + Math.sin(t * 0.7) * 0.7;
+        tx = p.x + Math.cos(t) * r;
+        ty = p.y + Math.sin(t) * r;
+        tz = p.z + 1.3 + Math.sin(t * 1.9) * 0.5;
+        if (this.cd <= 0 && d < 3.2) {
+          this.begin(A.moth[0]);
+          return true;
+        }
+      } else {
+        if (d > 11) this.alert = 0;
+        tx = this.home[0] + Math.cos(t * 0.6) * 1.1;
+        ty = this.home[1] + Math.sin(t * 0.8) * 1.1;
+        tz = this.home[2] + Math.sin(t) * 0.5;
+      }
+      const k = 9 * dt;
+      this.vx = (this.vx + clamp(tx - this.x, -2, 2) * k) * damp;
+      this.vy = (this.vy + clamp(ty - this.y, -2, 2) * k) * damp;
+      this.vz = (this.vz + clamp(tz - this.z, -2, 2) * k * 1.3) * damp;
+      this.dir = Math.atan2(dy, dx);
+      return false;
+    }
+
     moth(dt) {
       const p = G.player,
         dx = p.x - this.x,
@@ -1368,33 +1558,7 @@
         this.vy *= damp;
         if (this.t > 0.3) this.set('chase');
       } else {
-        let tx, ty, tz;
-        const see = !p.dead && d < 7 && Math.abs(p.z - this.z) < 5 && (this.alert || G.see(this, p, 0));
-        if (see) {
-          if (!this.alert) {
-            this.alert = 1;
-            this.cd = 0.8 + rnd(1.2);
-            G.sfx('moth', this.x, this.y, this.z);
-          }
-          const r = 2.1 + Math.sin(t * 0.7) * 0.7;
-          tx = p.x + Math.cos(t) * r;
-          ty = p.y + Math.sin(t) * r;
-          tz = p.z + 1.3 + Math.sin(t * 1.9) * 0.5;
-          if (this.cd <= 0 && d < 3.2) {
-            this.begin(A.moth[0]);
-            return;
-          }
-        } else {
-          if (d > 11) this.alert = 0;
-          tx = this.home[0] + Math.cos(t * 0.6) * 1.1;
-          ty = this.home[1] + Math.sin(t * 0.8) * 1.1;
-          tz = this.home[2] + Math.sin(t) * 0.5;
-        }
-        const k = 9 * dt;
-        this.vx = (this.vx + clamp(tx - this.x, -2, 2) * k) * damp;
-        this.vy = (this.vy + clamp(ty - this.y, -2, 2) * k) * damp;
-        this.vz = (this.vz + clamp(tz - this.z, -2, 2) * k * 1.3) * damp;
-        this.dir = Math.atan2(dy, dx);
+        if (this.mothFly(p, dx, dy, d, t, damp, dt)) return;
       }
       this.x += this.vx * dt;
       this.y += this.vy * dt;
@@ -1426,16 +1590,8 @@
     G.items.push({ kind, x: q[0], y: q[1], z: G.groundAt(q[0], q[1], z, 0.4), id, drop: 1 });
   };
 
-  G.stepFoes = (dt) => {
-    if (G.lock && G.seq && !G.seq.live && !G.bossOn) dt = 0; // while a lever shows what it has moved nobody creeps up on the one who pulled it
-    const p = G.player,
-      F = G.foes;
-    G.crowd = F.filter((f) => f.alert && !f.dead && !f.fly && Math.hypot(f.x - p.x, f.y - p.y) < 8).length;
-    for (const f of F) {
-      const far = Math.max(Math.abs(f.x - p.x), Math.abs(f.y - p.y));
-      if (far > 30 && !f.alert && f.type !== 'boss') continue;
-      f.step(dt);
-    }
+  // 体が重ならないように離す
+  const keepApart = (p, F, dt) => {
     // keep bodies apart
     for (let i = 0; i < F.length; i++) {
       const a = F[i];
@@ -1477,6 +1633,19 @@
         }
       }
     }
+  };
+
+  G.stepFoes = (dt) => {
+    if (G.lock && G.seq && !G.seq.live && !G.bossOn) dt = 0; // while a lever shows what it has moved nobody creeps up on the one who pulled it
+    const p = G.player,
+      F = G.foes;
+    G.crowd = F.filter((f) => f.alert && !f.dead && !f.fly && Math.hypot(f.x - p.x, f.y - p.y) < 8).length;
+    for (const f of F) {
+      const far = Math.max(Math.abs(f.x - p.x), Math.abs(f.y - p.y));
+      if (far > 30 && !f.alert && f.type !== 'boss') continue;
+      f.step(dt);
+    }
+    keepApart(p, F, dt);
     if (F.some((f) => f.dead && f.deadT > 1.2))
       G.foes = F.filter((f) => !(f.dead && f.deadT > 1.2 && f.type !== 'boss'));
   };

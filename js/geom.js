@@ -313,6 +313,46 @@
       }
       return best;
     }
+    // 切り口と部屋の床の境目に、ふちの線を引く向き
+    cutEdges(W, H, out, vis, cells) {
+      // edge mask between cut wall and room floor: N,E,S,W
+      // (pillars inside a room that go up through its ceiling get the same outline as the walls)
+      const pil = new Uint8Array(W * H);
+      for (const [i, c] of cells)
+        if (this.cols[i].some((s) => !s.dyn && !s.ghost && s.a < c.zc - 0.3 && s.b > c.zc - 0.05)) pil[i] = 1;
+      const on = (k) => vis[k] && !pil[k];
+      for (let y = 1; y < H - 1; y++)
+        for (let x = 1; x < W - 1; x++) {
+          const i = y * W + x;
+          if (on(i)) continue;
+          out[i * 4 + 2] =
+            (on(i - W) ? 1 : 0) |
+            (on(i + 1) ? 2 : 0) |
+            (on(i + W) ? 4 : 0) |
+            (on(i - 1) ? 8 : 0) |
+            (on(i - W - 1) ? 16 : 0) |
+            (on(i - W + 1) ? 32 : 0) |
+            (on(i + W + 1) ? 64 : 0) |
+            (on(i + W - 1) ? 128 : 0);
+        }
+    }
+
+    // 部屋の外の空き。部屋から空きをたどって 4 マスまで
+    openAir(W, H, vis, seen, cells, airAt, topAt) {
+      let q = [];
+      for (const [i, c] of cells) if (airAt(i, c.zf + 1)) q.push([i, c.zf + 1]);
+      for (let n = 0; n < 4 && q.length; n++) {
+        const nx = [];
+        for (const [i, z] of q)
+          for (const k of [i - 1, i + 1, i - W, i + W])
+            if (k >= 0 && k < W * H && !vis[k] && !seen[k] && airAt(k, z)) {
+              seen[k] = topAt(k, z) > z - 4.2 ? 2 : 1;
+              nx.push([k, z]);
+            }
+        q = nx;
+      }
+    }
+
     // clip height + reveal per tile, RGBA8: R = clip z*4+128, G = reveal, B = edge mask of cut surface, A = light blocker height
     clipMap(r, flags) {
       const { W, H } = this,
@@ -380,18 +420,7 @@
           return t;
         };
       {
-        let q = [];
-        for (const [i, c] of cells) if (airAt(i, c.zf + 1)) q.push([i, c.zf + 1]);
-        for (let n = 0; n < 4 && q.length; n++) {
-          const nx = [];
-          for (const [i, z] of q)
-            for (const k of [i - 1, i + 1, i - W, i + W])
-              if (k >= 0 && k < W * H && !vis[k] && !seen[k] && airAt(k, z)) {
-                seen[k] = topAt(k, z) > z - 4.2 ? 2 : 1;
-                nx.push([k, z]);
-              }
-          q = nx;
-        }
+        this.openAir(W, H, vis, seen, cells, airAt, topAt);
       }
       for (let k = 0; k < W * H; k++)
         if (!vis[k] && rev[k] > 0 && seen[k] !== 2) {
@@ -431,26 +460,7 @@
               out[i * 4 + 3] = enc(e.z ?? 0);
             }
           });
-      // edge mask between cut wall and room floor: N,E,S,W
-      // (pillars inside a room that go up through its ceiling get the same outline as the walls)
-      const pil = new Uint8Array(W * H);
-      for (const [i, c] of cells)
-        if (this.cols[i].some((s) => !s.dyn && !s.ghost && s.a < c.zc - 0.3 && s.b > c.zc - 0.05)) pil[i] = 1;
-      const on = (k) => vis[k] && !pil[k];
-      for (let y = 1; y < H - 1; y++)
-        for (let x = 1; x < W - 1; x++) {
-          const i = y * W + x;
-          if (on(i)) continue;
-          out[i * 4 + 2] =
-            (on(i - W) ? 1 : 0) |
-            (on(i + 1) ? 2 : 0) |
-            (on(i + W) ? 4 : 0) |
-            (on(i - 1) ? 8 : 0) |
-            (on(i - W - 1) ? 16 : 0) |
-            (on(i - W + 1) ? 32 : 0) |
-            (on(i + W + 1) ? 64 : 0) |
-            (on(i + W - 1) ? 128 : 0);
-        }
+      this.cutEdges(W, H, out, vis, cells);
       // the two lowest bits of the reveal. 1: the south face of this column may be seen, 2: solid wall at room height, only its cut is drawn and nothing below it, 4: nothing below the floor (channel A) either
       for (let i = 0; i < W * H; i++) {
         const f = i + W < W * H && (vis[i + W] || seen[i + W] > 1) ? 1 : 0;

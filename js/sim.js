@@ -626,41 +626,66 @@
     can() {
       return this.st > 0;
     }
-    step(I, dt) {
-      // I: {mag, ang, aim, atk, atkHeld, dash, shoot, heal, use}
-      const P = PC;
-      this.at += dt;
-      this.inv = Math.max(0, this.inv - dt);
-      this.flash = Math.max(0, this.flash - dt);
-      this.combT = Math.max(0, this.combT - dt);
-      this.shotCd = Math.max(0, (this.shotCd || 0) - dt);
-      if (this.sharp > 0 && !(this.act === 'atk' || this.act === 'thrust' || this.act === 'heavy')) this.sharp -= dt;
-      if (G.frame % 6 === 0)
-        this.calm =
-          !G.bossOn &&
-          !G.foes.some(
-            (f) => f.alert && !f.dead && !f.hidden && f.st !== 'return' && Math.hypot(f.x - this.x, f.y - this.y) < 14,
-          ); // nobody is after you
+    // 回避を始められるか
+    freeDash(go) {
+      return this.buf === 'dash' && this.can() && !this.air && !go.mud && this.dashCd <= 0;
+    }
+    startDash(I, go) {
+      this.buf = null;
+      this.set('dash');
+      this.back =
+        I.mag <= 0.25 &&
+        G.foes.some(
+          (f) =>
+            f.alert &&
+            !f.dead &&
+            !f.hidden &&
+            Math.abs(f.z - this.z) < 1.5 &&
+            Math.hypot(f.x - this.x, f.y - this.y) < 3.4 &&
+            Math.abs(angDiff(this.dir, Math.atan2(f.y - this.y, f.x - this.x))) < 1.2,
+        );
+      this.dashDir = I.mag > 0.25 ? I.ang : this.back ? this.dir + Math.PI : this.dir;
+      if (!this.back) this.dir = this.dashDir;
+      const V0 = PC.dashV * (this.back ? 0.76 : 1);
+      this.vx = Math.cos(this.dashDir) * V0;
+      this.vy = Math.sin(this.dashDir) * V0;
+      go.steer = 0;
+      this.float = this.back ? 0 : 1;
+      this.guard = this.back ? 1 : 0;
+      this.squash(0.82, 1.14, 0.06);
+      this.inv = Math.max(this.inv, PC.dashI);
+      this.spend(PC.dashC);
+      this.chg = 0;
+      this.wantAtk = 0;
+      G.sfx('dash', this.x, this.y, this.z);
+      G.burst(this.x, this.y, this.z + 0.1, 7, [0xb9b0c8, 0x8d86a6], {
+        sp: 3,
+        up: 1.4,
+        life: 0.35,
+        dir: this.dashDir + Math.PI,
+        spread: 1.4,
+      });
+      this.ghosts = 0;
+      this.perf = 0;
+      G.stats.dash = (G.stats.dash || 0) + 1;
+    }
+    // 持久力の増減
+    breathe(dt) {
       if (this.act === 'charge') {
-        this.st -= P.sta.hold * dt;
+        this.st -= PC.sta.hold * dt;
         if (this.st <= 0) {
           this.st = 0;
-          this.stDelay = P.sta.out;
+          this.stDelay = PC.sta.out;
           this.set('idle');
           this.chg = 0;
           G.sfx('empty', this.x, this.y, this.z);
         }
       } else if (this.stDelay > 0) this.stDelay -= dt;
-      else this.st = Math.min(this.stMax, this.st + (this.calm ? P.sta.calm : P.sta.rate) * dt);
-      if (this.dead) {
-        this.vx *= 0.86;
-        this.vy *= 0.86;
-        this.guard = 1;
-        if (!this.drown) G.move(this, dt);
-        else this.z -= dt * 1.5;
-        this.cloth(dt);
-        return;
-      }
+      else this.st = Math.min(this.stMax, this.st + (this.calm ? PC.sta.calm : PC.sta.rate) * dt);
+    }
+
+    // 押されたボタンを少しの間おぼえておき、動けるようになったら使う
+    readButtons(I, dt) {
       if ((I.atk || I.dash) && this.st <= 0) {
         G.noSt = 0.4;
         G.sfx('empty', this.x, this.y, this.z);
@@ -681,388 +706,291 @@
         this.bufT -= dt;
         if (this.bufT <= 0) this.buf = null;
       }
-      this.sqT = Math.max(0, (this.sqT || 0) - dt);
-      this.dashCd = Math.max(0, (this.dashCd || 0) - dt);
-      if (this.mask) {
-        if (I.atk || I.dash || I.shoot || I.heal) {
-          G.wear(0);
-          this.buf = null;
-          I = { ...I, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0 };
-        } else if (!G.lock) {
-          this.hp -= P.mask.drain * dt;
-          if (this.hp <= 0) {
-            this.die('mask');
-            return;
-          }
-          if (G.frame % 9 === 0)
-            G.part(
-              this.x + rnd(0.4) - 0.2,
-              this.y,
-              this.z + 1.9,
-              rnd(0.6) - 0.3,
-              0,
-              1.6,
-              0.9,
-              1,
-              rnd() < 0.5 ? 0xff2a6e : 0xffc35e,
-              { g: -0.03, em: 1, floor: 0, sway: 3 },
-            );
-        }
-      }
-      if (G.lock) {
-        I = { mag: 0, ang: 0, aim: null };
+    }
+
+    inDash(I, go) {
+      const u = this.at / PC.dashT;
+      if (this.buf === 'atk' && this.can()) {
+        this.wantAtk = 1;
         this.buf = null;
       }
-      this.held = I.atkHeld ? (this.held || 0) + dt : 0;
-      const A = this.act;
-      const mud = G.inMud(this.x, this.y, this.z),
-        wade = G.wade(this.x, this.y, this.z);
-      let spd = (this.mask ? P.mask.v : P.run) * (mud ? 0.5 : wade > 0.1 ? 0.82 : 1),
-        steer = 1;
-      this.float = 0;
-      this.guard = 1;
-      if (A === 'climb') return this.climb(I, dt);
-      if (A === 'rest') {
-        this.vx = this.vy = 0;
-        this.cloth(dt);
-        return;
-      }
-      if (A === 'home') {
-        this.vx = this.vy = 0;
-        if (G.frame % 2 === 0) {
-          const a = this.at * 9 + G.frame,
-            r = 1.5 * (1 - this.at / P.ember.t) + 0.2;
-          G.part(
-            this.x + Math.cos(a) * r,
-            this.y + Math.sin(a) * r * 0.7,
-            this.z + 0.1,
-            -Math.cos(a),
-            -Math.sin(a),
-            2.6 + this.at * 2,
-            0.8,
-            1,
-            rnd() < 0.5 ? 0xffc35e : 0xfff2bf,
-            { g: -0.04, em: 1, floor: 0 },
-          );
-        }
-        if (I.mag > 0.6 && this.at < P.ember.t * 0.6 && this.at > 0.25) {
-          this.set('idle');
-          return;
-        }
-        if (this.at > P.ember.t) G.arrive();
-        this.cloth(dt);
-        return;
-      }
-      if (A === 'light') {
-        this.vx = this.vy = 0;
-        if (this.at > 1) this.set('idle');
-        this.cloth(dt);
-        return;
-      }
-      if (A === 'kick') {
-        if (this.at > 0.5) this.set('idle');
-        this.vx = this.vy = 0;
-        this.cloth(dt);
-        return;
-      }
-      // --- action states
-      const freeDash = () => this.buf === 'dash' && this.can() && !this.air && !mud && this.dashCd <= 0;
-      const startDash = () => {
-        this.buf = null;
-        this.set('dash');
-        this.back =
-          I.mag <= 0.25 &&
-          G.foes.some(
-            (f) =>
-              f.alert &&
-              !f.dead &&
-              !f.hidden &&
-              Math.abs(f.z - this.z) < 1.5 &&
-              Math.hypot(f.x - this.x, f.y - this.y) < 3.4 &&
-              Math.abs(angDiff(this.dir, Math.atan2(f.y - this.y, f.x - this.x))) < 1.2,
-          );
-        this.dashDir = I.mag > 0.25 ? I.ang : this.back ? this.dir + Math.PI : this.dir;
-        if (!this.back) this.dir = this.dashDir;
-        const V0 = P.dashV * (this.back ? 0.76 : 1);
-        this.vx = Math.cos(this.dashDir) * V0;
-        this.vy = Math.sin(this.dashDir) * V0;
-        steer = 0;
+      if (this.z - G.groundAt(this.x, this.y, this.z, 0.3) > 0.8) this.gapped = 1;
+      if (u >= 1) {
+        if (this.gapped && this.z - G.groundAt(this.x, this.y, this.z, 0.3) < 0.3) G.stats.leap = 1;
+        this.gapped = 0;
+        this.float = 0;
+        this.vx *= 0.25;
+        this.vy *= 0.25;
+        if (this.wantAtk) this.attack('thrust', I);
+        else this.set(I.mag > 0.2 ? 'run' : 'idle');
+        this.dashEnd = 1;
+        this.dashCd = 0.066;
+        this.squash(1.14, 0.88, 0.07);
+        const g = G.groundAt(this.x, this.y, this.z);
+        if (g < this.z - 0.6) this.catchLedge();
+      } else {
+        const v = PC.dashV * (this.back ? 0.76 : 1) * (1 - 0.55 * u * u);
+        this.vx = Math.cos(this.dashDir) * v;
+        this.vy = Math.sin(this.dashDir) * v;
         this.float = this.back ? 0 : 1;
         this.guard = this.back ? 1 : 0;
-        this.squash(0.82, 1.14, 0.06);
-        this.inv = Math.max(this.inv, P.dashI);
-        this.spend(P.dashC);
-        this.chg = 0;
-        this.wantAtk = 0;
-        G.sfx('dash', this.x, this.y, this.z);
-        G.burst(this.x, this.y, this.z + 0.1, 7, [0xb9b0c8, 0x8d86a6], {
-          sp: 3,
-          up: 1.4,
-          life: 0.35,
-          dir: this.dashDir + Math.PI,
-          spread: 1.4,
+        go.steer = 0;
+        if ((this.ghosts || 0) * 0.035 < this.at) {
+          this.ghosts = (this.ghosts || 0) + 1;
+          G.addFx({ k: 'ghost', x: this.x, y: this.y, z: this.z, dir: this.dir, life: 0.26 });
+        }
+      }
+    }
+
+    // 刃が出る瞬間
+    swing(A, m) {
+      if (!this.swung) {
+        this.swung = 1;
+        G.addFx({
+          k: 'slash',
+          src: this,
+          dir: this.dir,
+          act: A,
+          combo: this.combo,
+          r: m.reach,
+          life: A === 'heavy' ? 0.26 : 0.17,
+          sgn: A === 'atk' && this.combo === 1 ? -1 : 1,
+          amber: A === 'heavy' ? this.full : this.sharp > 0,
         });
-        this.ghosts = 0;
-        this.perf = 0;
-        G.stats.dash = (G.stats.dash || 0) + 1;
-      };
-      if (A === 'dash') {
-        const u = this.at / P.dashT;
-        if (this.buf === 'atk' && this.can()) {
-          this.wantAtk = 1;
+        if (A === 'heavy' && this.full && this.has.flint) G.flame(this);
+        G.sfx(
+          A === 'heavy' ? 'swingH' : A === 'thrust' ? 'thrust' : this.combo === 2 ? 'swing3' : 'swing',
+          this.x,
+          this.y,
+          this.z,
+        );
+      }
+    }
+
+    // 斬り、突き、溜め攻撃
+    inBlow(I, A, go, dt) {
+      const m = this.mv,
+        tot = m.s + m.a + m.r;
+      go.steer = 0.12;
+      go.spd *= 0.5;
+      const active = this.at >= m.s && this.at < m.s + m.a;
+      if (this.at < m.s + m.a) {
+        const v =
+          (m.lunge / (m.s + m.a)) *
+          (G.foes.some(
+            (f) =>
+              !f.dead &&
+              !f.hidden &&
+              !f.fly &&
+              Math.hypot(f.x - this.x, f.y - this.y) < f.r + 0.7 &&
+              Math.abs(f.z - this.z) < 1.5 &&
+              Math.abs(angDiff(this.dir, Math.atan2(f.y - this.y, f.x - this.x))) < 1,
+          )
+            ? 0.1
+            : 1);
+        this.vx = Math.cos(this.dir) * v;
+        this.vy = Math.sin(this.dir) * v;
+        go.steer = 0;
+      } else {
+        this.vx = approach(this.vx, 0, 40 * dt);
+        this.vy = approach(this.vy, 0, 40 * dt);
+      }
+      if (active || (this.at >= m.s && !this.swung)) {
+        this.swing(A, m);
+        this.strike(m, A);
+      }
+      if (this.at >= m.s + m.a && this.freeDash(go)) this.startDash(I, go);
+      else if (this.at > m.s + m.a && I.atkHeld && A !== 'heavy' && this.held > PC.chargeAt && this.can()) {
+        if (this.sharp > 0 && this.hitSet && this.hitSet.size) this.sharp = 0;
+        this.set('charge');
+        this.chg = 0;
+      } else if (
+        this.at > m.s + m.a + (A === 'atk' && this.combo === 2 ? 0.2 : 0.02) &&
+        this.buf === 'atk' &&
+        this.can() &&
+        A !== 'heavy'
+      )
+        this.attack('atk', I);
+      else if (this.at >= tot) {
+        if (this.sharp > 0 && this.hitSet && this.hitSet.size) this.sharp = 0;
+        this.set(I.mag > 0.2 ? 'run' : 'idle');
+        this.combT = 0.28;
+      }
+    }
+
+    inCharge(I, go) {
+      go.spd *= 0.42;
+      this.chg = Math.min(1, this.at / PC.chargeFull);
+      if (this.chg >= 1 && !this.fired) {
+        this.fired = 1;
+        G.sfx('chargeOk', this.x, this.y, this.z);
+        this.flash = 0.1;
+        G.freeze(0.034);
+        G.vib(12);
+        G.ring(this.x, this.y, this.z + 0.1, 1.7, 0xffc35e, 0.26, 3);
+      }
+      if ((G.frame & 3) === 0) {
+        const a = rnd(TAU);
+        G.part(
+          this.x + Math.cos(a) * 1.1,
+          this.y + Math.sin(a) * 1.1,
+          this.z + 0.2,
+          -Math.cos(a) * 4,
+          -Math.sin(a) * 4,
+          1.5,
+          0.24,
+          1,
+          this.chg >= 1 ? 0xffc35e : 0x6ff0ec,
+          { g: 0, em: 1, floor: 0 },
+        );
+      }
+      if (this.freeDash(go)) this.startDash(I, go);
+      else if (this.buf === 'shoot' && this.ammo >= 1 && this.shotCd <= 0) {
+        this.buf = null;
+        this.set('shoot');
+        this.shotCd = PC.shotCd;
+      } else if (this.buf === 'heal' && this.drops > 0 && this.hp < this.hpMax) {
+        this.buf = null;
+        this.set('heal');
+        G.sfx('drink', this.x, this.y, this.z);
+      } else if (!I.atkHeld) {
+        this.full = this.chg >= 1;
+        this.attack('heavy', I);
+      }
+    }
+
+    inShoot(I, go) {
+      go.spd *= 0.55;
+      if (this.at < 0.13) go.steer = 0.12;
+      if (!this.fired && this.at > 0.05) {
+        this.fired = 1;
+        this.fire(I);
+      }
+      if (this.at > 0.1 && this.freeDash(go)) this.startDash(I, go);
+      else if (this.at > 0.2) this.set('idle');
+    }
+
+    inHeal(I, go) {
+      go.spd *= 0.38;
+      if (!this.fired && this.at > PC.healAt) {
+        this.fired = 1;
+        this.drops--;
+        this.hp = Math.min(this.hpMax, this.hp + this.healHp);
+        G.sfx('heal', this.x, this.y, this.z);
+        G.burst(this.x, this.y, this.z + 0.6, 16, [0xffc35e, 0xfff2bf, 0xec8a32], {
+          sp: 1.6,
+          up: 4,
+          life: 0.8,
+          g: -0.12,
+          em: 1,
+          floor: 0,
+        });
+        G.stats.heals = (G.stats.heals || 0) + 1;
+        this.flash = 0.055;
+        this.healT = 0.34;
+        G.ring(this.x, this.y, this.z + 0.08, 2, 0xffc35e, 0.26, 4);
+        G.vib(18);
+      }
+      if (this.at > PC.healAt + 0.08 && this.freeDash(go)) this.startDash(I, go);
+      else if (this.at > PC.healT) this.set('idle');
+    }
+
+    inHurt(I, go, dt) {
+      const H = this.dn ? PC.down : PC.flinch;
+      go.steer = 0;
+      this.vx = approach(this.vx, 0, 26 * dt);
+      this.vy = approach(this.vy, 0, 26 * dt);
+      this.guard = !this.offEdge;
+      if (this.at > H.dash && this.freeDash(go)) this.startDash(I, go);
+      else if (this.at > H.t) {
+        this.dn = 0;
+        this.set('idle');
+      }
+    }
+
+    inPlunge(I, go, dt) {
+      go.steer = 0;
+      if (this.hang > 0) {
+        this.hang -= dt;
+        this.vz = Math.max(0.2, this.vz);
+        if (this.hang <= 0) this.vz = -24;
+      }
+      this.vx *= 0.9;
+      this.vy *= 0.9;
+      this.guard = 0;
+      if (!this.air && this.at > 0.02 && !this.landed) {
+        this.landed = 1;
+      }
+      if (this.landed && this.at > this.landT + 0.26) this.set('idle');
+      if (this.landed && this.freeDash(go)) this.startDash(I, go);
+    }
+
+    inFall(go) {
+      go.steer = this.aimed > 0 ? 0.04 : 0.22;
+      if (this.buf === 'atk' && this.air) {
+        const g = G.groundAt(this.x, this.y, this.z, 0.1);
+        if (this.z - g > 1.1) {
           this.buf = null;
+          this.set('plunge');
+          this.vz = 1.5;
+          this.hang = 0.084;
+          this.landed = 0;
+          this.squash(0.86, 1.16, 0.1);
+          G.sfx('plunge', this.x, this.y, this.z);
         }
-        if (this.z - G.groundAt(this.x, this.y, this.z, 0.3) > 0.8) this.gapped = 1;
-        if (u >= 1) {
-          if (this.gapped && this.z - G.groundAt(this.x, this.y, this.z, 0.3) < 0.3) G.stats.leap = 1;
-          this.gapped = 0;
-          this.float = 0;
-          this.vx *= 0.25;
-          this.vy *= 0.25;
-          if (this.wantAtk) this.attack('thrust', I);
-          else this.set(I.mag > 0.2 ? 'run' : 'idle');
-          this.dashEnd = 1;
-          this.dashCd = 0.066;
-          this.squash(1.14, 0.88, 0.07);
-          const g = G.groundAt(this.x, this.y, this.z);
-          if (g < this.z - 0.6) this.catchLedge();
-        } else {
-          const v = P.dashV * (this.back ? 0.76 : 1) * (1 - 0.55 * u * u);
-          this.vx = Math.cos(this.dashDir) * v;
-          this.vy = Math.sin(this.dashDir) * v;
-          this.float = this.back ? 0 : 1;
-          this.guard = this.back ? 1 : 0;
-          steer = 0;
-          if ((this.ghosts || 0) * 0.035 < this.at) {
-            this.ghosts = (this.ghosts || 0) + 1;
-            G.addFx({ k: 'ghost', x: this.x, y: this.y, z: this.z, dir: this.dir, life: 0.26 });
-          }
+      }
+    }
+
+    // 立っている時と走っている時
+    inWalk(I, go) {
+      // idle / run
+      if (this.buf === 'dash' && go.mud && this.can()) {
+        this.buf = null;
+        G.sfx('mud', this.x, this.y, this.z);
+        this.squash(1.18, 0.82, 0.16);
+        G.burst(this.x, this.y + 0.1, this.z + 0.05, 9, [0x6a4a52, 0x4a3348, 0x8d6a62], {
+          sp: 2.2,
+          up: 2.6,
+          life: 0.45,
+          size: 2,
+        });
+        if (!G.seen.mud) {
+          G.seen.mud = 1;
+          G.say('ぬかるみでは 回避できない', 2.4);
         }
-      } else if (A === 'atk' || A === 'thrust' || A === 'heavy') {
-        const m = this.mv,
-          tot = m.s + m.a + m.r;
-        steer = 0.12;
-        spd *= 0.5;
-        const active = this.at >= m.s && this.at < m.s + m.a;
-        if (this.at < m.s + m.a) {
-          const v =
-            (m.lunge / (m.s + m.a)) *
-            (G.foes.some(
-              (f) =>
-                !f.dead &&
-                !f.hidden &&
-                !f.fly &&
-                Math.hypot(f.x - this.x, f.y - this.y) < f.r + 0.7 &&
-                Math.abs(f.z - this.z) < 1.5 &&
-                Math.abs(angDiff(this.dir, Math.atan2(f.y - this.y, f.x - this.x))) < 1,
-            )
-              ? 0.1
-              : 1);
-          this.vx = Math.cos(this.dir) * v;
-          this.vy = Math.sin(this.dir) * v;
-          steer = 0;
-        } else {
-          this.vx = approach(this.vx, 0, 40 * dt);
-          this.vy = approach(this.vy, 0, 40 * dt);
-        }
-        if (active || (this.at >= m.s && !this.swung)) {
-          if (!this.swung) {
-            this.swung = 1;
-            G.addFx({
-              k: 'slash',
-              src: this,
-              dir: this.dir,
-              act: A,
-              combo: this.combo,
-              r: m.reach,
-              life: A === 'heavy' ? 0.26 : 0.17,
-              sgn: A === 'atk' && this.combo === 1 ? -1 : 1,
-              amber: A === 'heavy' ? this.full : this.sharp > 0,
-            });
-            if (A === 'heavy' && this.full && this.has.flint) G.flame(this);
-            G.sfx(
-              A === 'heavy' ? 'swingH' : A === 'thrust' ? 'thrust' : this.combo === 2 ? 'swing3' : 'swing',
-              this.x,
-              this.y,
-              this.z,
-            );
-          }
-          this.strike(m, A);
-        }
-        if (this.at >= m.s + m.a && freeDash()) startDash();
-        else if (this.at > m.s + m.a && I.atkHeld && A !== 'heavy' && this.held > P.chargeAt && this.can()) {
-          if (this.sharp > 0 && this.hitSet && this.hitSet.size) this.sharp = 0;
-          this.set('charge');
-          this.chg = 0;
-        } else if (
-          this.at > m.s + m.a + (A === 'atk' && this.combo === 2 ? 0.2 : 0.02) &&
-          this.buf === 'atk' &&
-          this.can() &&
-          A !== 'heavy'
-        )
-          this.attack('atk', I);
-        else if (this.at >= tot) {
-          if (this.sharp > 0 && this.hitSet && this.hitSet.size) this.sharp = 0;
-          this.set(I.mag > 0.2 ? 'run' : 'idle');
-          this.combT = 0.28;
-        }
-      } else if (A === 'charge') {
-        spd *= 0.42;
-        this.chg = Math.min(1, this.at / P.chargeFull);
-        if (this.chg >= 1 && !this.fired) {
-          this.fired = 1;
-          G.sfx('chargeOk', this.x, this.y, this.z);
-          this.flash = 0.1;
-          G.freeze(0.034);
-          G.vib(12);
-          G.ring(this.x, this.y, this.z + 0.1, 1.7, 0xffc35e, 0.26, 3);
-        }
-        if ((G.frame & 3) === 0) {
-          const a = rnd(TAU);
-          G.part(
-            this.x + Math.cos(a) * 1.1,
-            this.y + Math.sin(a) * 1.1,
-            this.z + 0.2,
-            -Math.cos(a) * 4,
-            -Math.sin(a) * 4,
-            1.5,
-            0.24,
-            1,
-            this.chg >= 1 ? 0xffc35e : 0x6ff0ec,
-            { g: 0, em: 1, floor: 0 },
-          );
-        }
-        if (freeDash()) startDash();
-        else if (this.buf === 'shoot' && this.ammo >= 1 && this.shotCd <= 0) {
-          this.buf = null;
+      }
+      if (this.freeDash(go)) this.startDash(I, go);
+      else if (this.buf === 'atk' && this.can()) this.attack('atk', I);
+      else if (this.buf === 'shoot' && this.shotCd <= 0) {
+        this.buf = null;
+        if (this.ammo >= 1) {
           this.set('shoot');
-          this.shotCd = P.shotCd;
-        } else if (this.buf === 'heal' && this.drops > 0 && this.hp < this.hpMax) {
-          this.buf = null;
+          this.shotCd = PC.shotCd;
+        } else {
+          G.sfx('empty', this.x, this.y, this.z);
+          if (!G.seen.ammo) {
+            G.seen.ammo = 1;
+            G.say('光弾は 剣を当てるたびに\n少しずつ 戻る', 3.2);
+          }
+        }
+      } else if (this.buf === 'heal') {
+        this.buf = null;
+        if (this.drops > 0 && this.hp < this.hpMax) {
           this.set('heal');
           G.sfx('drink', this.x, this.y, this.z);
-        } else if (!I.atkHeld) {
-          this.full = this.chg >= 1;
-          this.attack('heavy', I);
-        }
-      } else if (A === 'shoot') {
-        spd *= 0.55;
-        if (this.at < 0.13) steer = 0.12;
-        if (!this.fired && this.at > 0.05) {
-          this.fired = 1;
-          this.fire(I);
-        }
-        if (this.at > 0.1 && freeDash()) startDash();
-        else if (this.at > 0.2) this.set('idle');
-      } else if (A === 'heal') {
-        spd *= 0.38;
-        if (!this.fired && this.at > P.healAt) {
-          this.fired = 1;
-          this.drops--;
-          this.hp = Math.min(this.hpMax, this.hp + this.healHp);
-          G.sfx('heal', this.x, this.y, this.z);
-          G.burst(this.x, this.y, this.z + 0.6, 16, [0xffc35e, 0xfff2bf, 0xec8a32], {
-            sp: 1.6,
-            up: 4,
-            life: 0.8,
-            g: -0.12,
-            em: 1,
-            floor: 0,
-          });
-          G.stats.heals = (G.stats.heals || 0) + 1;
-          this.flash = 0.055;
-          this.healT = 0.34;
-          G.ring(this.x, this.y, this.z + 0.08, 2, 0xffc35e, 0.26, 4);
-          G.vib(18);
-        }
-        if (this.at > P.healAt + 0.08 && freeDash()) startDash();
-        else if (this.at > P.healT) this.set('idle');
-      } else if (A === 'hurt') {
-        const H = this.dn ? P.down : P.flinch;
-        steer = 0;
-        this.vx = approach(this.vx, 0, 26 * dt);
-        this.vy = approach(this.vy, 0, 26 * dt);
-        this.guard = !this.offEdge;
-        if (this.at > H.dash && freeDash()) startDash();
-        else if (this.at > H.t) {
-          this.dn = 0;
-          this.set('idle');
-        }
-      } else if (A === 'plunge') {
-        steer = 0;
-        if (this.hang > 0) {
-          this.hang -= dt;
-          this.vz = Math.max(0.2, this.vz);
-          if (this.hang <= 0) this.vz = -24;
-        }
-        this.vx *= 0.9;
-        this.vy *= 0.9;
-        this.guard = 0;
-        if (!this.air && this.at > 0.02 && !this.landed) {
-          this.landed = 1;
-        }
-        if (this.landed && this.at > this.landT + 0.26) this.set('idle');
-        if (this.landed && freeDash()) startDash();
-      } else if (A === 'fall') {
-        steer = this.aimed > 0 ? 0.04 : 0.22;
-        if (this.buf === 'atk' && this.air) {
-          const g = G.groundAt(this.x, this.y, this.z, 0.1);
-          if (this.z - g > 1.1) {
-            this.buf = null;
-            this.set('plunge');
-            this.vz = 1.5;
-            this.hang = 0.084;
-            this.landed = 0;
-            this.squash(0.86, 1.16, 0.1);
-            G.sfx('plunge', this.x, this.y, this.z);
-          }
-        }
-      } else {
-        // idle / run
-        if (this.buf === 'dash' && mud && this.can()) {
-          this.buf = null;
-          G.sfx('mud', this.x, this.y, this.z);
-          this.squash(1.18, 0.82, 0.16);
-          G.burst(this.x, this.y + 0.1, this.z + 0.05, 9, [0x6a4a52, 0x4a3348, 0x8d6a62], {
-            sp: 2.2,
-            up: 2.6,
-            life: 0.45,
-            size: 2,
-          });
-          if (!G.seen.mud) {
-            G.seen.mud = 1;
-            G.say('ぬかるみでは 回避できない', 2.4);
-          }
-        }
-        if (freeDash()) startDash();
-        else if (this.buf === 'atk' && this.can()) this.attack('atk', I);
-        else if (this.buf === 'shoot' && this.shotCd <= 0) {
-          this.buf = null;
-          if (this.ammo >= 1) {
-            this.set('shoot');
-            this.shotCd = P.shotCd;
-          } else {
-            G.sfx('empty', this.x, this.y, this.z);
-            if (!G.seen.ammo) {
-              G.seen.ammo = 1;
-              G.say('光弾は 剣を当てるたびに\n少しずつ 戻る', 3.2);
-            }
-          }
-        } else if (this.buf === 'heal') {
-          this.buf = null;
-          if (this.drops > 0 && this.hp < this.hpMax) {
-            this.set('heal');
-            G.sfx('drink', this.x, this.y, this.z);
-          } else G.sfx('empty', this.x, this.y, this.z);
-        }
-        if (this.act === 'idle' && I.mag > 0.15) this.set('run');
-        if (this.act === 'run' && I.mag <= 0.15) this.set('idle');
+        } else G.sfx('empty', this.x, this.y, this.z);
       }
+      if (this.act === 'idle' && I.mag > 0.15) this.set('run');
+      if (this.act === 'run' && I.mag <= 0.15) this.set('idle');
+    }
+
+    // スティックの向きへ速度を変え、はしごの前へ寄せる
+    steer(I, go, dt) {
       // --- steering
-      if (steer > 0) {
-        const tx = Math.cos(I.ang || 0) * I.mag * spd,
-          ty = Math.sin(I.ang || 0) * I.mag * spd;
-        const rate = (I.mag > 0.1 ? P.acc : P.dec) * steer * dt;
+      if (go.steer > 0) {
+        const tx = Math.cos(I.ang || 0) * I.mag * go.spd,
+          ty = Math.sin(I.ang || 0) * I.mag * go.spd;
+        const rate = (I.mag > 0.1 ? PC.acc : PC.dec) * go.steer * dt;
         const dx = tx - this.vx,
           dy = ty - this.vy,
           d = Math.hypot(dx, dy);
@@ -1073,22 +1001,19 @@
           this.vx += (dx / d) * rate;
           this.vy += (dy / d) * rate;
         }
-        if (I.mag > 0.15 && steer === 1) this.dir = angLerp(this.dir, I.ang, 1 - Math.exp(-26 * dt));
+        if (I.mag > 0.15 && go.steer === 1) this.dir = angLerp(this.dir, I.ang, 1 - Math.exp(-26 * dt));
       }
-      const pull = steer === 1 && I.mag > 0.4 && !this.air && this.act === 'run' ? G.ladderPull(this, I) : null;
+      const pull = go.steer === 1 && I.mag > 0.4 && !this.air && this.act === 'run' ? G.ladderPull(this, I) : null;
       if (pull) {
         const [dx, dy] = pull;
         this.vx = clamp(dx * 9, -4.4, 4.4);
         if (Math.abs(dx) > 0.6 && dy < 0.7) this.vy = Math.max(0, 0.1 - dy) * 6;
-        else if (Math.abs(dx) > 0.3) this.vy *= 0.8;
-      } /* beside its foot you slide in front of it first */
-      if (this.air) this.guard = 0;
-      const wasAir = this.air,
-        m = G.move(this, dt);
-      if (this.air && !wasAir && this.act !== 'plunge' && this.act !== 'hurt') {
-        this.set('fall');
+        else if (Math.abs(dx) > 0.3) this.vy *= 0.8; // beside its foot you slide in front of it first
       }
-      if (this.aimed > 0) this.aimed -= dt;
+    }
+
+    // きのこの上に落ちると跳ねる
+    bounce(I) {
       if (this.air && this.vz < -1) {
         const q = G.mushAt(this.x, this.y, this.z);
         if (q && this.z > q.z + 1.1 && this.z < q.z + 2.3) {
@@ -1123,6 +1048,9 @@
           });
         }
       }
+    }
+
+    nudgeMush(m) {
       if (m.solid && this.act === 'run' && G.L.mushes)
         for (const q of G.L.mushes)
           if (
@@ -1134,7 +1062,9 @@
             q.bk = 0.4;
             G.sfx('hop', q.x, q.y, q.z);
           } // it gives when you walk into it: a hint what it is good for
-      if (m.land) this.land(m.land);
+    }
+
+    leanOnEdge(I, m, dt) {
       // --- edges: lean on one for a moment to hop down
       this.edge = null;
       if (m.edge && !this.air && I.mag > 0.5 && (this.act === 'run' || this.act === 'idle')) {
@@ -1216,6 +1146,9 @@
           }
         } else this.edgeT = 0;
       } else if (!m.edge) this.edgeT = 0;
+    }
+
+    lookOverEdge() {
       // standing at an edge and looking over it: where you would land shows before you lean
       if (this.edge || this.air || G.ob.s4.mov || G.ob.well.mov) this.look = null;
       else if (G.frame % 5 === 0) {
@@ -1254,11 +1187,18 @@
             };
         }
       }
+    }
+
+    grabLadderFoot(I, m) {
       // a ladder below a deck has no wall behind it: there you take hold when you reach its plane
       if (I.mag > 0.4 && !this.air && !this.busy) {
         const lad = G.ladderFoot(this, I);
         if (lad && (m.wall || this.y < lad.y + 0.5)) this.startClimb(lad, 0);
       }
+    }
+
+    // 水に落ちる、谷底へ落ちる
+    hazards() {
       // --- hazards
       const dw = G.deepWater(this.x, this.y, this.z);
       if (dw !== null && !this.dead) {
@@ -1270,7 +1210,9 @@
       if (this.z < -22 && !this.dead) {
         this.die('fall');
       }
-      // --- bookkeeping
+    }
+
+    footsteps(go, dt) {
       const sp = Math.hypot(this.vx, this.vy);
       if (this.act === 'run') {
         this.ph += sp * dt * 3.1;
@@ -1278,9 +1220,9 @@
         if (this.stepD > 1.02) {
           this.stepD = 0;
           G.sfx('step', this.x, this.y, this.z, G.surface(this));
-          if (wade > 0.02) {
-            G.burst(this.x, this.y, this.z + wade, 5, [0xb9dcc8, 0xffffff], { sp: 1.6, up: 2.4, life: 0.35 });
-          } else if (mud)
+          if (go.wade > 0.02) {
+            G.burst(this.x, this.y, this.z + go.wade, 5, [0xb9dcc8, 0xffffff], { sp: 1.6, up: 2.4, life: 0.35 });
+          } else if (go.mud)
             G.burst(this.x, this.y + 0.1, this.z + 0.05, 4, [0x6a4a52, 0x4a3348, 0x8d6a62], {
               sp: 1.3,
               up: 2.1,
@@ -1290,6 +1232,10 @@
           else if (rnd() < 0.6) G.burst(this.x, this.y, this.z, 2, 0x9a92b0, { sp: 0.8, up: 0.8, life: 0.3, size: 1 });
         }
       }
+    }
+
+    // 落ちた時に戻す、足もとの確かな場所
+    rememberFooting(dt) {
       if (!this.air && !this.float && this.act !== 'hurt') {
         this.safeT += dt;
         const b = G.geo.lastSpan;
@@ -1304,21 +1250,193 @@
           if (ok) this.safe = [this.x, this.y, this.z];
         }
       }
+    }
+
+    // 帰りの火種を使っている間
+    inHome(I, dt) {
+      this.vx = this.vy = 0;
+      if (G.frame % 2 === 0) {
+        const a = this.at * 9 + G.frame,
+          r = 1.5 * (1 - this.at / PC.ember.t) + 0.2;
+        G.part(
+          this.x + Math.cos(a) * r,
+          this.y + Math.sin(a) * r * 0.7,
+          this.z + 0.1,
+          -Math.cos(a),
+          -Math.sin(a),
+          2.6 + this.at * 2,
+          0.8,
+          1,
+          rnd() < 0.5 ? 0xffc35e : 0xfff2bf,
+          { g: -0.04, em: 1, floor: 0 },
+        );
+      }
+      if (I.mag > 0.6 && this.at < PC.ember.t * 0.6 && this.at > 0.25) {
+        this.set('idle');
+        return;
+      }
+      if (this.at > PC.ember.t) G.arrive();
+      this.cloth(dt);
+    }
+
+    // 面を着けている間は体力が減っていく。何かしようとすると外れる。使える入力を返す
+    wearMask(I, dt) {
+      if (I.atk || I.dash || I.shoot || I.heal) {
+        G.wear(0);
+        this.buf = null;
+        I = { ...I, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0 };
+      } else if (!G.lock) {
+        this.hp -= PC.mask.drain * dt;
+        if (this.hp <= 0) {
+          this.die('mask');
+          return I;
+        }
+        if (G.frame % 9 === 0)
+          G.part(
+            this.x + rnd(0.4) - 0.2,
+            this.y,
+            this.z + 1.9,
+            rnd(0.6) - 0.3,
+            0,
+            1.6,
+            0.9,
+            1,
+            rnd() < 0.5 ? 0xff2a6e : 0xffc35e,
+            { g: -0.03, em: 1, floor: 0, sway: 3 },
+          );
+      }
+      return I;
+    }
+    countDown(dt) {
+      this.at += dt;
+      this.inv = Math.max(0, this.inv - dt);
+      this.flash = Math.max(0, this.flash - dt);
+      this.combT = Math.max(0, this.combT - dt);
+      this.shotCd = Math.max(0, (this.shotCd || 0) - dt);
+      if (this.sharp > 0 && !(this.act === 'atk' || this.act === 'thrust' || this.act === 'heavy')) this.sharp -= dt;
+      if (G.frame % 6 === 0)
+        this.calm =
+          !G.bossOn &&
+          !G.foes.some(
+            (f) => f.alert && !f.dead && !f.hidden && f.st !== 'return' && Math.hypot(f.x - this.x, f.y - this.y) < 14,
+          ); // nobody is after you
+    }
+    step(I, dt) {
+      // I: {mag, ang, aim, atk, atkHeld, dash, shoot, heal, use}
+      this.countDown(dt);
+      this.breathe(dt);
+      if (this.dead) {
+        this.vx *= 0.86;
+        this.vy *= 0.86;
+        this.guard = 1;
+        if (!this.drown) G.move(this, dt);
+        else this.z -= dt * 1.5;
+        this.cloth(dt);
+        return;
+      }
+      this.readButtons(I, dt);
+      this.sqT = Math.max(0, (this.sqT || 0) - dt);
+      this.dashCd = Math.max(0, (this.dashCd || 0) - dt);
+      if (this.mask) {
+        I = this.wearMask(I, dt);
+        if (this.dead) return;
+      }
+      if (G.lock) {
+        I = { mag: 0, ang: 0, aim: null };
+        this.buf = null;
+      }
+      this.held = I.atkHeld ? (this.held || 0) + dt : 0;
+      const A = this.act;
+      const mud = G.inMud(this.x, this.y, this.z),
+        wade = G.wade(this.x, this.y, this.z);
+      // この tick の歩き方。spd: 速さの上限、steer: 向きを変えられる度合い（0 なら動作が速度を決める）
+      const go = { mud, wade, steer: 1, spd: (this.mask ? PC.mask.v : PC.run) * (mud ? 0.5 : wade > 0.1 ? 0.82 : 1) };
+      this.float = 0;
+      this.guard = 1;
+      switch (A) {
+        // 動けない間
+        case 'climb':
+          this.climb(I, dt);
+          return;
+        case 'rest':
+          this.vx = this.vy = 0;
+          this.cloth(dt);
+          return;
+        case 'home':
+          this.inHome(I, dt);
+          return;
+        case 'light':
+          this.vx = this.vy = 0;
+          if (this.at > 1) this.set('idle');
+          this.cloth(dt);
+          return;
+        case 'kick':
+          if (this.at > 0.5) this.set('idle');
+          this.vx = this.vy = 0;
+          this.cloth(dt);
+          return;
+        // 動ける間。このあと歩き、落ち、周りの物に触れる
+        case 'dash':
+          this.inDash(I, go);
+          break;
+        case 'atk':
+        case 'thrust':
+        case 'heavy':
+          this.inBlow(I, A, go, dt);
+          break;
+        case 'charge':
+          this.inCharge(I, go);
+          break;
+        case 'shoot':
+          this.inShoot(I, go);
+          break;
+        case 'heal':
+          this.inHeal(I, go);
+          break;
+        case 'hurt':
+          this.inHurt(I, go, dt);
+          break;
+        case 'plunge':
+          this.inPlunge(I, go, dt);
+          break;
+        case 'fall':
+          this.inFall(go);
+          break;
+        default:
+          this.inWalk(I, go);
+      }
+      this.steer(I, go, dt);
+      if (this.air) this.guard = 0;
+      const wasAir = this.air,
+        m = G.move(this, dt);
+      if (this.air && !wasAir && this.act !== 'plunge' && this.act !== 'hurt') {
+        this.set('fall');
+      }
+      if (this.aimed > 0) this.aimed -= dt;
+      this.bounce(I);
+      this.nudgeMush(m);
+      if (m.land) this.land(m.land);
+      this.leanOnEdge(I, m, dt);
+      this.lookOverEdge();
+      this.grabLadderFoot(I, m);
+      this.hazards();
+      // --- bookkeeping
+      this.footsteps(go, dt);
+      this.rememberFooting(dt);
       if (this.hp < this.hpMax * 0.28) this.lowT = (this.lowT || 0) + dt;
       this.cloth(dt);
     }
     attack(kind, I) {
       if (this.hitSet && this.hitSet.size) this.sharp = 0;
       this.buf = null;
-      const P = PC;
       if (kind === 'atk') {
         this.combo = this.act === 'atk' || this.combT > 0 ? (this.combo + 1) % 3 : 0;
         if (this.act === 'thrust') this.combo = 1;
-        this.mv = P.light[this.combo];
+        this.mv = PC.light[this.combo];
       } else if (kind === 'thrust') {
-        this.mv = P.thrust;
+        this.mv = PC.thrust;
       } else {
-        this.mv = P.heavy;
+        this.mv = PC.heavy;
       }
       this.dir = this.aimDir(I, this.mv.reach + this.mv.lunge + 0.7, 1.15);
       this.set(kind);
@@ -1328,6 +1446,28 @@
       this.chg = 0;
       G.stats.swings = (G.stats.swings || 0) + 1;
     }
+    // 剣が届くか。b: 当たる所（ボスは頭か足）
+    reaches(f, b, m, kind) {
+      const dx = b.x - this.x,
+        dy = b.y - this.y,
+        d = Math.hypot(dx, dy);
+      if (d - b.r > m.reach || f.z - this.z > 1.9 + (f.fly || 0) || this.z - f.z > f.h + 0.3) return false;
+      if (kind === 'thrust') {
+        const u = dx * Math.cos(this.dir) + dy * Math.sin(this.dir),
+          v = Math.abs(-dx * Math.sin(this.dir) + dy * Math.cos(this.dir));
+        if (u < -0.3 || v > 0.5 + b.r) return false;
+      } else if (d > b.r + 0.3 && Math.abs(angDiff(this.dir, Math.atan2(dy, dx))) > m.half + Math.atan2(b.r, d))
+        return false;
+      return G.geo.los(
+        this.x,
+        this.y,
+        this.z + 0.7,
+        b.x,
+        b.y,
+        Math.max(f.z + 0.3, Math.min(this.z + 0.7, f.z + f.h)),
+        0.25,
+      );
+    }
     strike(m, kind) {
       // called every active frame, each target once
       const dmg = (kind === 'heavy' ? (this.full ? m.full : m.d) : m.d) * this.atk * (this.sharp > 0 ? PC.deep : 1),
@@ -1335,31 +1475,10 @@
       for (const f of G.foes) {
         if (f.dead || f.hidden || this.hitSet.has(f)) continue;
         const b = partOf(f, this),
-          soft = b !== f,
-          dx = b.x - this.x,
-          dy = b.y - this.y,
-          d = Math.hypot(dx, dy);
-        if (d - b.r > m.reach || f.z - this.z > 1.9 + (f.fly || 0) || this.z - f.z > f.h + 0.3) continue;
-        if (kind === 'thrust') {
-          const u = dx * Math.cos(this.dir) + dy * Math.sin(this.dir),
-            v = Math.abs(-dx * Math.sin(this.dir) + dy * Math.cos(this.dir));
-          if (u < -0.3 || v > 0.5 + b.r) continue;
-        } else if (d > b.r + 0.3 && Math.abs(angDiff(this.dir, Math.atan2(dy, dx))) > m.half + Math.atan2(b.r, d))
-          continue;
-        if (
-          !G.geo.los(
-            this.x,
-            this.y,
-            this.z + 0.7,
-            b.x,
-            b.y,
-            Math.max(f.z + 0.3, Math.min(this.z + 0.7, f.z + f.h)),
-            0.25,
-          )
-        )
-          continue;
+          soft = b !== f;
+        if (!this.reaches(f, b, m, kind)) continue;
         this.hitSet.add(f);
-        const r = f.hurt(soft ? dmg * PC.soft : dmg, Math.atan2(dy, dx), {
+        const r = f.hurt(soft ? dmg * PC.soft : dmg, Math.atan2(b.y - this.y, b.x - this.x), {
           push: m.push,
           heavy: kind === 'heavy',
           big: big || soft,
@@ -1840,6 +1959,102 @@
     if (o.fire !== 0) G.fires.push({ x, y, z, r: r * 0.72, t: 0, life: o.fire ?? 2.4, mine: o.mine });
     G.breakWalls(x, y, z, r);
   };
+  const shotMeetsPlayer = (s) => {
+    const p = G.player;
+    if (
+      Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 0.08 &&
+      s.z > p.z - 0.1 &&
+      s.z < p.z + p.h + 0.2 &&
+      s.k !== 'pot'
+    ) {
+      if (p.has.mirror && p.act === 'dash' && p.at < PC.turn && !p.dead) {
+        p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { by: s.by });
+        G.deflect(s, p, 1);
+        return true;
+      }
+      /* the mirror turns it, but only in the first instant of a dodge */ if (
+        p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { push: s.push ?? 5, by: s.by })
+      )
+        s.done = 1;
+    }
+    return false;
+  };
+
+  const shotMeetsFoes = (s) => {
+    for (const f of G.foes) {
+      if (f.dead || f.hidden || s.k === 'pot') continue;
+      const b = partOf(f, s);
+      if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + 0.12 && s.z > f.z - 0.3 && s.z < f.z + f.h + 0.35) {
+        const r = f.hurt(b === f ? s.dmg : s.dmg * PC.soft, Math.atan2(s.vy, s.vx), {
+          push: 3,
+          kind: s.refl ? 'reflect' : 'shot',
+          heavy: s.refl,
+          src: G.player,
+        });
+        if (r) {
+          G.freeze(0.02);
+          G.quake(1.2, 0.1);
+        }
+        s.done = 1;
+        break;
+      }
+    }
+  };
+
+  const moveShot = (s, n, dt) => {
+    const d = dt / n;
+    if (s.k === 'pot') s.vz -= 30 * d;
+    s.x += s.vx * d;
+    s.y += s.vy * d;
+    s.z += s.vz * d;
+    if (
+      s.k === 'pot' &&
+      !s.mine &&
+      G.player.has.mirror &&
+      G.player.act === 'dash' &&
+      G.player.at < PC.turn &&
+      Math.hypot(G.player.x - s.x, G.player.y - s.y) < 0.8 &&
+      s.z > G.player.z - 0.1 &&
+      s.z < G.player.z + 1.7
+    ) {
+      G.deflect(s, G.player, 1);
+      return;
+    }
+    if (s.k === 'pot') {
+      const g = G.groundAt(s.x, s.y, s.z, 0.3);
+      if (s.z <= g + 0.1 || G.geo.solid3(s.x, s.y, s.z, s.z + 0.1)) {
+        s.done = 1;
+        const gz = Math.max(g, -40);
+        if (gz > -30) {
+          G.explode(s.x, s.y, gz, 1.45, s.dmg, { mine: s.mine, by: s.by });
+          if (s.fire) G.fires.push({ x: s.x, y: s.y, z: gz, r: 0.85, t: 0, life: 2.7, mine: s.mine });
+        }
+      }
+    } else if (G.geo.solid3(s.x, s.y, s.z - 0.05, s.z + 0.05)) {
+      s.done = 1;
+      s.stuck = 1;
+      G.sfx('tick', s.x, s.y, s.z);
+      G.burst(s.x - s.vx * 0.02, s.y - s.vy * 0.02, s.z, 6, s.mine ? [0xffc35e, 0xffffff] : [0xff6a9c, 0x8c87a4], {
+        sp: 3,
+        up: 1.5,
+        life: 0.25,
+        em: 1,
+      });
+      if (s.mine) G.shotHit(s);
+    }
+    if (s.done) return;
+    if (!s.mine) {
+      if (shotMeetsPlayer(s)) return;
+    }
+    if (s.mine) {
+      if (G.shotHit(s)) {
+        s.done = 1;
+        return;
+      }
+      shotMeetsFoes(s);
+    }
+  };
+
   const stepShots = (mine, foes) => {
     for (const s of G.shots) {
       if (s.done) continue;
@@ -1848,90 +2063,7 @@
       s.life -= dt;
       const n = 2;
       for (let i = 0; i < n && !s.done; i++) {
-        const d = dt / n;
-        if (s.k === 'pot') s.vz -= 30 * d;
-        s.x += s.vx * d;
-        s.y += s.vy * d;
-        s.z += s.vz * d;
-        if (
-          s.k === 'pot' &&
-          !s.mine &&
-          G.player.has.mirror &&
-          G.player.act === 'dash' &&
-          G.player.at < PC.turn &&
-          Math.hypot(G.player.x - s.x, G.player.y - s.y) < 0.8 &&
-          s.z > G.player.z - 0.1 &&
-          s.z < G.player.z + 1.7
-        ) {
-          G.deflect(s, G.player, 1);
-          continue;
-        }
-        if (s.k === 'pot') {
-          const g = G.groundAt(s.x, s.y, s.z, 0.3);
-          if (s.z <= g + 0.1 || G.geo.solid3(s.x, s.y, s.z, s.z + 0.1)) {
-            s.done = 1;
-            const gz = Math.max(g, -40);
-            if (gz > -30) {
-              G.explode(s.x, s.y, gz, 1.45, s.dmg, { mine: s.mine, by: s.by });
-              if (s.fire) G.fires.push({ x: s.x, y: s.y, z: gz, r: 0.85, t: 0, life: 2.7, mine: s.mine });
-            }
-          }
-        } else if (G.geo.solid3(s.x, s.y, s.z - 0.05, s.z + 0.05)) {
-          s.done = 1;
-          s.stuck = 1;
-          G.sfx('tick', s.x, s.y, s.z);
-          G.burst(s.x - s.vx * 0.02, s.y - s.vy * 0.02, s.z, 6, s.mine ? [0xffc35e, 0xffffff] : [0xff6a9c, 0x8c87a4], {
-            sp: 3,
-            up: 1.5,
-            life: 0.25,
-            em: 1,
-          });
-          if (s.mine) G.shotHit(s);
-        }
-        if (s.done) break;
-        if (!s.mine) {
-          const p = G.player;
-          if (
-            Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 0.08 &&
-            s.z > p.z - 0.1 &&
-            s.z < p.z + p.h + 0.2 &&
-            s.k !== 'pot'
-          ) {
-            if (p.has.mirror && p.act === 'dash' && p.at < PC.turn && !p.dead) {
-              p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { by: s.by });
-              G.deflect(s, p, 1);
-              continue;
-            }
-            /* the mirror turns it, but only in the first instant of a dodge */ if (
-              p.hurt(s.dmg, Math.atan2(s.vy, s.vx), { push: s.push ?? 5, by: s.by })
-            )
-              s.done = 1;
-          }
-        }
-        if (s.mine) {
-          if (G.shotHit(s)) {
-            s.done = 1;
-            break;
-          }
-          for (const f of G.foes) {
-            if (f.dead || f.hidden || s.k === 'pot') continue;
-            const b = partOf(f, s);
-            if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + 0.12 && s.z > f.z - 0.3 && s.z < f.z + f.h + 0.35) {
-              const r = f.hurt(b === f ? s.dmg : s.dmg * PC.soft, Math.atan2(s.vy, s.vx), {
-                push: 3,
-                kind: s.refl ? 'reflect' : 'shot',
-                heavy: s.refl,
-                src: G.player,
-              });
-              if (r) {
-                G.freeze(0.02);
-                G.quake(1.2, 0.1);
-              }
-              s.done = 1;
-              break;
-            }
-          }
-        }
+        moveShot(s, n, dt);
       }
       if (s.life <= 0) s.done = 1;
     }

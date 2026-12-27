@@ -63,6 +63,73 @@
   };
 
   // ------------------------------------------------------------------ set-up
+  // 仕掛け 1 つを場に置く。足場、壁、当たり判定を足す
+  const setUp = (dyn, o) => {
+    if (o.id) G.ob[o.id] = o;
+    o.k = 0;
+    if (o.t === 'gate') dyn(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, { m: 'plankx' });
+    if (o.t === 'lid')
+      dyn(o, o.x0, o.y0, o.x1, o.y1, o.z - o.th, o.z, {
+        nav: 1,
+        m: o.kind === 'wood' ? 'planky' : 'slab',
+        f: o.kind === 'wood' ? 'woodf' : 'brick',
+      });
+    if (o.t === 'lift') dyn(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { m: 'slab', lift: 1 });
+    if (o.t === 'plank') {
+      dyn(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { nav: 1, m: 'planky', f: 'woodf' });
+      o.sp.ghost = 1;
+      o.rail = [o.y0 - 1, o.y1 + 1].map((y) => {
+        const r = {};
+        dyn(r, o.x0, y, o.x1, y, o.z - 0.3, o.z + 0.9, { m: 'planky', f: 'woodf' });
+        r.sp.ghost = 1;
+        return r.sp;
+      }); /* once it lies its ropes hold: no way down here any more */
+    }
+    if (o.t === 'crackwall' || o.t === 'vine')
+      dyn(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, {
+        m: 'slab',
+        f: 'brick',
+        lift: o.t === 'vine' ? 1 : 0,
+      }); /* creepers are no wall to the cut-away: the opening behind them stays an opening */
+    if (o.t === 'gear') {
+      o.a = 0;
+      G.gears.push(o);
+    }
+    if (o.t === 'barrel')
+      G.barrels.push({ x: o.x, y: o.y, z: o.z, vx: 0, vy: 0, vz: 0, r: 0.4, h: 0.9, home: o, still: 1, a: 0 });
+    if (o.t === 'bell') {
+      o.cd = 0;
+      o.sw = 0;
+      if (o.fallen) for (const q of [-1.1, -0.2, 0.7]) G.addSolid({ x: o.x + q, y: o.y - 0.25, z: o.z, r: 0.78, h: 2 });
+    }
+    if (o.t === 'lamp') G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.62, h: 3 });
+    if (o.t === 'valve' || o.t === 'lever') G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.3, h: 1 });
+    if (o.t === 'fog') {
+      dyn(o, o.x0, o.y, o.x1, o.y, o.z, o.z + 4);
+    }
+    if (o.t === 'greatlamp') o.lit = 0;
+    if (o.t === 'post' && !o.skull) G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.18, h: 2 });
+    if (o.t === 'roller') o.cd = 1;
+  };
+
+  // 柱や木箱の立つ所を、敵の通り道から外す
+  const blockUnderSolids = (geo) => {
+    for (const l of G.solidAt)
+      if (l)
+        for (const s of l) {
+          const w = Math.ceil(s.r - 0.6);
+          for (let j = -w; j <= w; j++)
+            for (let i = -w; i <= w; i++) {
+              const n = geo.nodeAt(s.x + i, s.y + j, s.z, 0.7);
+              if (n && Math.hypot(n.x + 0.5 - s.x, n.y + 0.5 - s.y) < s.r + 0.22) {
+                n.block = 1;
+                if (s.prop) s.prop.node = n;
+                if (s.free) s.free.push(n);
+              }
+            }
+        }
+  };
+
   G.init = (L, save) => {
     G.reset();
     G.L = L;
@@ -103,52 +170,7 @@
       o.cells = [x0, y0, x1, y1];
     };
     for (const o of G.objs) {
-      if (o.id) G.ob[o.id] = o;
-      o.k = 0;
-      if (o.t === 'gate') dyn(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, { m: 'plankx' });
-      if (o.t === 'lid')
-        dyn(o, o.x0, o.y0, o.x1, o.y1, o.z - o.th, o.z, {
-          nav: 1,
-          m: o.kind === 'wood' ? 'planky' : 'slab',
-          f: o.kind === 'wood' ? 'woodf' : 'brick',
-        });
-      if (o.t === 'lift') dyn(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { m: 'slab', lift: 1 });
-      if (o.t === 'plank') {
-        dyn(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { nav: 1, m: 'planky', f: 'woodf' });
-        o.sp.ghost = 1;
-        o.rail = [o.y0 - 1, o.y1 + 1].map((y) => {
-          const r = {};
-          dyn(r, o.x0, y, o.x1, y, o.z - 0.3, o.z + 0.9, { m: 'planky', f: 'woodf' });
-          r.sp.ghost = 1;
-          return r.sp;
-        }); /* once it lies its ropes hold: no way down here any more */
-      }
-      if (o.t === 'crackwall' || o.t === 'vine')
-        dyn(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, {
-          m: 'slab',
-          f: 'brick',
-          lift: o.t === 'vine' ? 1 : 0,
-        }); /* creepers are no wall to the cut-away: the opening behind them stays an opening */
-      if (o.t === 'gear') {
-        o.a = 0;
-        G.gears.push(o);
-      }
-      if (o.t === 'barrel')
-        G.barrels.push({ x: o.x, y: o.y, z: o.z, vx: 0, vy: 0, vz: 0, r: 0.4, h: 0.9, home: o, still: 1, a: 0 });
-      if (o.t === 'bell') {
-        o.cd = 0;
-        o.sw = 0;
-        if (o.fallen)
-          for (const q of [-1.1, -0.2, 0.7]) G.addSolid({ x: o.x + q, y: o.y - 0.25, z: o.z, r: 0.78, h: 2 });
-      }
-      if (o.t === 'lamp') G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.62, h: 3 });
-      if (o.t === 'valve' || o.t === 'lever') G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.3, h: 1 });
-      if (o.t === 'fog') {
-        dyn(o, o.x0, o.y, o.x1, o.y, o.z, o.z + 4);
-      }
-      if (o.t === 'greatlamp') o.lit = 0;
-      if (o.t === 'post' && !o.skull) G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.18, h: 2 });
-      if (o.t === 'roller') o.cd = 1;
+      setUp(dyn, o);
     }
     geo.buildNav();
     const blk = (o, v) => {
@@ -167,20 +189,7 @@
     };
     G.navBlock = blk;
     for (const o of G.objs) if (o.sp && ['gate', 'crackwall', 'vine', 'fog', 'plank'].includes(o.t)) blk(o, 1);
-    for (const l of G.solidAt)
-      if (l)
-        for (const s of l) {
-          const w = Math.ceil(s.r - 0.6);
-          for (let j = -w; j <= w; j++)
-            for (let i = -w; i <= w; i++) {
-              const n = geo.nodeAt(s.x + i, s.y + j, s.z, 0.7);
-              if (n && Math.hypot(n.x + 0.5 - s.x, n.y + 0.5 - s.y) < s.r + 0.22) {
-                n.block = 1;
-                if (s.prop) s.prop.node = n;
-                if (s.free) s.free.push(n);
-              }
-            }
-        }
+    blockUnderSolids(geo);
     G.items = L.items.map((i) => ({ ...i }));
     G.player = new Z.Player();
     G.player.place(L.spawn.x, L.spawn.y, L.spawn.z, L.spawn.dir);
@@ -1014,35 +1023,420 @@
       G.say('道の明かりを灯すと 体力が全部戻る\n一つにつき 一度だけ', 5);
     } else G.say('道の明かり ' + n + ' / ' + G.L.nPost, 1.8);
   };
-  const use = (o, p) => {
-    if (o.t === 'mimic') {
-      const f = G.foes.find((q) => q.id === 'golem' && !q.dead);
-      if (!f) return;
-      p.mask = 0;
-      p.set('rest');
-      p.dir = Math.atan2(f.y - p.y, f.x - p.x);
-      p.vx = p.vy = 0;
-      G.sfx('rest', p.x, p.y, p.z);
+  const useMimic = (o, p) => {
+    const f = G.foes.find((q) => q.id === 'golem' && !q.dead);
+    if (!f) return;
+    p.mask = 0;
+    p.set('rest');
+    p.dir = Math.atan2(f.y - p.y, f.x - p.x);
+    p.vx = p.vy = 0;
+    G.sfx('rest', p.x, p.y, p.z);
+    G.play(
+      0.72,
+      (t) => {
+        if (t > 0.4 && !o.eye) {
+          o.eye = 1;
+          f.eye = 1;
+          G.sfx('golemUp', f.x, f.y, f.z);
+          G.quake(2, 0.4);
+        }
+      },
+      () => {
+        o.eye = 0;
+        f.eye = 0;
+        if (p.dead) return;
+        p.set('idle');
+        f.bite();
+      },
+      { free: 1 },
+    );
+    return;
+  };
+
+  const usePost = (o, p) => {
+    if (o.on) return;
+    p.set('light');
+    p.dir = Math.atan2(o.y - p.y, o.x - p.x);
+    G.play(
+      0.8,
+      (t) => {
+        if (t > 0.36 && !o.on) kindle(o, p);
+      },
+      () => {
+        p.set('idle');
+        G.save();
+      },
+    );
+    return;
+  };
+
+  const useLamp = (o, p) => {
+    if (!G.lampLit) {
+      G.lampLit = 1;
+      G.lampT = 0;
+      G.sfx('kindle', o.x, o.y, o.z);
+      G.burst(o.x, o.y + 0.1, 2, 40, [0xffc35e, 0xfff2bf, 0xec8a32], {
+        sp: 4,
+        up: 6,
+        life: 1,
+        g: -0.05,
+        em: 1,
+        floor: 0,
+      });
+      G.ring(o.x, o.y, 0.1, 8, 0xffc35e, 0.7, 4);
+      G.quake(2, 0.3);
+      G.rest();
       G.play(
-        0.72,
-        (t) => {
-          if (t > 0.4 && !o.eye) {
-            o.eye = 1;
-            f.eye = 1;
-            G.sfx('golemUp', f.x, f.y, f.z);
-            G.quake(2, 0.4);
-          }
+        1.5,
+        () => {
+          p.dir = Math.atan2(o.y - p.y, o.x - p.x);
         },
         () => {
-          o.eye = 0;
-          f.eye = 0;
-          if (p.dead) return;
-          p.set('idle');
-          f.bite();
+          G.panTower = 1;
         },
-        { free: 1 },
       );
       return;
+    }
+    p.set('rest');
+    p.dir = Math.atan2(o.y - p.y, o.x - p.x);
+    G.rest();
+    G.sfx('rest', o.x, o.y, o.z);
+    G.openRest && G.openRest();
+    return;
+  };
+
+  const useLadder = (o, p) => {
+    p.set('kick');
+    p.dir = Math.PI / 2;
+    p.x = lerp(p.x, o.x + 0.5, 0.8);
+    o.anim = 0;
+    o.rolled = 2;
+    unstop(o);
+    G.sfx('kick', o.x, o.y, o.z1);
+    G.after(0.22, () => {
+      G.sfx('ladder', o.x, o.y, o.z0);
+      G.quake(3, 0.3);
+    });
+    G.camTo = { x: 67.4, y: 62.6, z: 0, k: 1.12 };
+    G.play(
+      3.4,
+      (t) => {
+        o.k = sat((t - 0.22) / 0.5);
+        if (t > 0.74 && !o.hit) {
+          o.hit = 1;
+          G.burst(o.x + 0.5, o.y + 0.4, o.z0, 14, [0x9a92b0, 0xba9884], { sp: 3, up: 2, life: 0.5 });
+          G.openShortcut('s1');
+        }
+      },
+      () => {
+        o.rolled = 0;
+        o.k = 1;
+        G.camTo = null;
+      },
+    );
+    return;
+  };
+
+  const useDoor = (o, p) => {
+    if (p.y > o.y + 0.5) {
+      G.sfx('locked', p.x, p.y, p.z);
+      G.say('向こう側から かんぬきが掛かっている', 3, [p.x, p.y]);
+      return;
+    }
+    G.flag(o.flag);
+    o.on = 1;
+    G.sfx('bolt', o.x0 + 1, o.y, o.z0);
+    const out = { shrine: { x: 79.4, y: 71.4, z: 0, k: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, k: 1.12 } }[o.id];
+    /* where have I come out? one look says it */ G.play(
+      out ? 3.2 : 1.1,
+      (t) => {
+        o.k = smooth(0.25, 1, t);
+        if (o.k > 0.5 && !o.sp.ghost) {
+          o.sp.ghost = 1;
+          G.navBlock(o, 0);
+          if (out) {
+            G.dirtyClip = 1;
+            G.reveal = [o.x0 + 1, o.y + 1];
+          }
+        }
+        if (out) G.camTo = t > 0.5 && t < 2.5 ? out : null;
+      },
+      () => {
+        o.k = 1;
+        G.camTo = null;
+        G.save();
+      },
+    );
+    return;
+  };
+
+  // 塔の大扉が上がる。その重みで昇降台も上がる
+  const openGreatGate = () => {
+    G.flag('s3');
+    const gt = G.ob.great,
+      sl = G.ob.s4;
+    gt.on = 1;
+    let rum = 0;
+    G.camTo = { x: 74.5, y: 61.5, z: 1.5, k: 1.6 };
+    G.play(
+      6.2,
+      (t, dt) => {
+        if (t > 4) G.camTo = { x: 69, y: 62.5, z: sl.z, k: 1.45 };
+        /* and there goes the slab, up along the tower */ gt.k = smooth(0.7, 3.6, t);
+        rum -= dt;
+        if (t > 0.6 && t < 3.7 && rum < 0) {
+          rum = 0.1;
+          G.quake(2.2, 0.16);
+          G.burst(72 + rnd() * 5, 61.8, rnd() * 5, 2, [0x8c87a4, 0x6b6686], { sp: 1, up: 0.5, life: 0.8 });
+        }
+        if (t > 0.6 && !gt.snd) {
+          gt.snd = 1;
+          G.sfx('gate', 74.5, 61, 1);
+        }
+        if (gt.k > 0.55) gt.sp.ghost = 1;
+        if (!sl.active) {
+          sl.z = lerp(0.06, 18, smooth(0.8, 9, t));
+          sl.sp.a = sl.z - 0.3;
+          sl.sp.b = sl.z;
+        }
+        if (gt.k > 0.5 && !G.flags.gateOpen) {
+          G.flags.gateOpen = 1;
+          G.dirtyClip = 1;
+          G.reveal = [74.5, 61];
+        }
+      },
+      () => {
+        gt.k = 1;
+        gt.sp.ghost = 1;
+        G.navBlock(gt, 0);
+        G.camTo = null;
+        if (!sl.active) sl.rise = 1;
+        G.openShortcut('s3');
+      },
+    );
+  };
+
+  // 水盤の水が階段を流れ落ち、底が開く
+  const drainPool = () => {
+    const lid = G.ob.pool,
+      w = G.water,
+      z0 = w.z[3];
+    G.camTo = { x: 27.5, y: 64.5, z: 0, k: 1 };
+    // the basin overhead runs dry down its own stairs; only then its floor slides away, and there is the town
+    G.play(
+      5,
+      (t) => {
+        w.z[3] = lerp(z0, 1.5, smooth(0.5, 2, t));
+        if (t > 2) w.on[3] = w.on[1] = 0;
+        G.gush = smooth(0.42, 0.62, t) * (1 - smooth(1.7, 2.7, t));
+        if (t > 0.4 && !lid.wet) {
+          lid.wet = 1;
+          G.sfx('gush', 27.5, 65, 0);
+          G.quake(1.8, 0.6);
+        }
+        if (G.gush > 0.06) {
+          for (let i = 0; i < 3; i++)
+            if (rnd() < G.gush)
+              G.part(
+                26.1 + rnd() * 2.8,
+                65 + rnd() * 1.1,
+                -0.9 + rnd() * 0.7,
+                (rnd() - 0.5) * 2.6,
+                2 + rnd() * 4,
+                1 + rnd() * 2.2,
+                0.5,
+                rnd() < 0.5 ? 2 : 1,
+                rnd() < 0.4 ? 0xf2ffff : 0x8fd0d6,
+                { g: 0.9, floor: 0 },
+              );
+          if (G.frame % 3 === 0)
+            G.burst(25.6 + rnd() * 3.2, 67 + rnd() * 2.4, -1.45, 1, 0xb9dcc8, { sp: 1.8, up: 1.2, life: 0.45 });
+        }
+        lid.k = smooth(2.1, 4, t);
+        if (t > 2.1 && !lid.snd) {
+          lid.snd = 1;
+          G.sfx('lid', 27.5, 63, 1);
+        }
+        if (lid.k > 0.25) {
+          lid.sp.ghost = 1;
+          if (!G.flags.s5open) {
+            G.flags.s5open = 1;
+            G.dirtyClip = 1;
+            G.reveal = [27.5, 61];
+          }
+        }
+      },
+      () => {
+        G.camTo = null;
+        G.gush = 0;
+        lid.k = 1;
+        lid.on = 1;
+        G.openShortcut('s5');
+      },
+    );
+  };
+
+  const startTowerLift = (o) => {
+    G.flag('s4');
+    G.ob.s4.active = 1;
+    G.sfx('chain', o.x, o.y, o.z);
+    G.say('昇降機が動くようになった');
+    G.save();
+  };
+
+  const openBars = (o) => {
+    const t = G.objs.find((q) => q.flag === o.flag && q.t === 'gate');
+    G.flag(o.flag);
+    if (t) {
+      t.on = 1;
+      G.sfx('bars', t.x0, t.y, t.z0);
+      G.play(
+        1.3,
+        (tt) => {
+          t.k = smooth(0.2, 1.2, tt);
+          if (t.k > 0.7) t.sp.ghost = 1;
+        },
+        () => {
+          t.k = 1;
+          t.sp.ghost = 1;
+          G.navBlock(t, 0);
+          G.save();
+        },
+      );
+    }
+  };
+
+  // 井戸のふたが開く
+  const openWell = (o) => {
+    G.sfx('chain', o.x, o.y, o.z);
+    G.camTo = { x: 82.5, y: 66.5, z: -9, k: 1 };
+    const lid = G.ob.welllid;
+    G.play(
+      3.4,
+      (t) => {
+        lid.k = smooth(0.7, 2.2, t);
+        if (t > 0.7 && !lid.snd) {
+          lid.snd = 1;
+          G.sfx('lid', 82.5, 66, -2);
+        }
+        if (lid.k > 0.3) lid.sp.ghost = 1;
+      },
+      () => {
+        G.camTo = null;
+        lid.k = 1;
+        lid.on = 1;
+        const w = G.ob.well;
+        w.active = 1;
+        G.flag('s2lid');
+        G.save();
+      },
+    );
+  };
+
+  const useLever = (o) => {
+    if (o.on) return;
+    o.on = 1;
+    o.sw = 0;
+    G.sfx('lever', o.x, o.y, o.z);
+    G.quake(1.5, 0.15);
+    if (o.flag === 's3') {
+      openGreatGate();
+    } else if (o.flag === 's2') {
+      openWell(o);
+    } else if (o.flag === 's5') {
+      drainPool();
+    } else if (o.flag === 's4') {
+      startTowerLift(o);
+    } else {
+      openBars(o);
+    }
+    return;
+  };
+
+  const useValve = (o, p) => {
+    if (o.on) return;
+    if (!p.has.handle) {
+      G.sfx('locked', p.x, p.y, p.z);
+      G.say('取っ手がなくて 回せない\n橋番が 持っていったはずだ', 4.5);
+      return;
+    }
+    o.on = 1;
+    G.sfx('valve', o.x, o.y, o.z);
+    G.camTo = { x: 80, y: 42, z: -11, k: 1.7 };
+    const z0 = G.water.z[2];
+    G.play(
+      6.2,
+      (t, dt) => {
+        o.turn = (o.turn || 0) + dt * (t < 1.6 ? 5 : 0);
+        const q = smooth(1.2, 5.8, t);
+        G.water.z[2] = lerp(z0, -15.4, q);
+        if (t > 1.2 && !o.snd) {
+          o.snd = 1;
+          G.sfx('drain', 80, 45, -12);
+        }
+        if (t > 1.2 && G.frame % 7 === 0) G.quake(1.4, 0.14);
+        if (G.frame % 3 === 0)
+          G.burst(66 + rnd() * 28, 38 + rnd() * 15, G.water.z[2], 1, 0xb9dcc8, { sp: 1.5, up: 2.5, life: 0.5 });
+      },
+      () => {
+        G.water.on[2] = 0;
+        G.camTo = null;
+        G.flag('drain');
+        for (const d of G.L.enemies) if (d.after === 'drain') G.foes.push(Z.makeFoe(d));
+        G.save();
+        dryFall();
+      },
+    );
+    return;
+  };
+
+  const useCat = (o, p) => {
+    p.set('light');
+    p.dir = Math.atan2(o.y - p.y, o.x - p.x);
+    o.pet = G.time;
+    G.play(
+      1.1,
+      (t) => {
+        if (t > 0.3 && !o.purr) {
+          o.purr = 1;
+          G.sfx('cat', o.x, o.y, o.z);
+          G.vib(12);
+        }
+      },
+      () => {
+        p.set('idle');
+        o.purr = 0;
+      },
+    );
+    return;
+  };
+
+  const useFog = (o, p) => {
+    G.sfx('fog', p.x, p.y, p.z);
+    p.act = 'run';
+    const y0 = p.y;
+    G.play(
+      1,
+      (t) => {
+        p.y = lerp(y0, o.y - 1.6, smooth(0, 1, t));
+        p.x = lerp(p.x, 74.5, 0.1);
+        p.ph += 0.16;
+        p.act = 'run';
+        p.dir = -Math.PI / 2;
+      },
+      () => {
+        p.set('idle');
+        o.sp.ghost = 0;
+        G.bossOn = 1;
+        G.startBoss && G.startBoss();
+      },
+    );
+    return;
+  };
+
+  const use = (o, p) => {
+    if (o.t === 'mimic') {
+      return useMimic(o, p);
     }
     if (o.t !== 'lamp' && o.t !== 'fog' && o.t !== 'greatlamp' && chased(p)) {
       G.sfx('locked', p.x, p.y, p.z);
@@ -1050,117 +1444,16 @@
       return;
     }
     if (o.t === 'post') {
-      if (o.on) return;
-      p.set('light');
-      p.dir = Math.atan2(o.y - p.y, o.x - p.x);
-      G.play(
-        0.8,
-        (t) => {
-          if (t > 0.36 && !o.on) kindle(o, p);
-        },
-        () => {
-          p.set('idle');
-          G.save();
-        },
-      );
-      return;
+      return usePost(o, p);
     }
     if (o.t === 'lamp') {
-      if (!G.lampLit) {
-        G.lampLit = 1;
-        G.lampT = 0;
-        G.sfx('kindle', o.x, o.y, o.z);
-        G.burst(o.x, o.y + 0.1, 2, 40, [0xffc35e, 0xfff2bf, 0xec8a32], {
-          sp: 4,
-          up: 6,
-          life: 1,
-          g: -0.05,
-          em: 1,
-          floor: 0,
-        });
-        G.ring(o.x, o.y, 0.1, 8, 0xffc35e, 0.7, 4);
-        G.quake(2, 0.3);
-        G.rest();
-        G.play(
-          1.5,
-          () => {
-            p.dir = Math.atan2(o.y - p.y, o.x - p.x);
-          },
-          () => {
-            G.panTower = 1;
-          },
-        );
-        return;
-      }
-      p.set('rest');
-      p.dir = Math.atan2(o.y - p.y, o.x - p.x);
-      G.rest();
-      G.sfx('rest', o.x, o.y, o.z);
-      G.openRest && G.openRest();
-      return;
+      return useLamp(o, p);
     }
     if (o.t === 'ladder' && o.rolled) {
-      p.set('kick');
-      p.dir = Math.PI / 2;
-      p.x = lerp(p.x, o.x + 0.5, 0.8);
-      o.anim = 0;
-      o.rolled = 2;
-      unstop(o);
-      G.sfx('kick', o.x, o.y, o.z1);
-      G.after(0.22, () => {
-        G.sfx('ladder', o.x, o.y, o.z0);
-        G.quake(3, 0.3);
-      });
-      G.camTo = { x: 67.4, y: 62.6, z: 0, k: 1.12 };
-      G.play(
-        3.4,
-        (t) => {
-          o.k = sat((t - 0.22) / 0.5);
-          if (t > 0.74 && !o.hit) {
-            o.hit = 1;
-            G.burst(o.x + 0.5, o.y + 0.4, o.z0, 14, [0x9a92b0, 0xba9884], { sp: 3, up: 2, life: 0.5 });
-            G.openShortcut('s1');
-          }
-        },
-        () => {
-          o.rolled = 0;
-          o.k = 1;
-          G.camTo = null;
-        },
-      );
-      return;
+      return useLadder(o, p);
     }
     if (o.t === 'gate' && o.kind === 'door') {
-      if (p.y > o.y + 0.5) {
-        G.sfx('locked', p.x, p.y, p.z);
-        G.say('向こう側から かんぬきが掛かっている', 3, [p.x, p.y]);
-        return;
-      }
-      G.flag(o.flag);
-      o.on = 1;
-      G.sfx('bolt', o.x0 + 1, o.y, o.z0);
-      const out = { shrine: { x: 79.4, y: 71.4, z: 0, k: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, k: 1.12 } }[o.id];
-      /* where have I come out? one look says it */ G.play(
-        out ? 3.2 : 1.1,
-        (t) => {
-          o.k = smooth(0.25, 1, t);
-          if (o.k > 0.5 && !o.sp.ghost) {
-            o.sp.ghost = 1;
-            G.navBlock(o, 0);
-            if (out) {
-              G.dirtyClip = 1;
-              G.reveal = [o.x0 + 1, o.y + 1];
-            }
-          }
-          if (out) G.camTo = t > 0.5 && t < 2.5 ? out : null;
-        },
-        () => {
-          o.k = 1;
-          G.camTo = null;
-          G.save();
-        },
-      );
-      return;
+      return useDoor(o, p);
     }
     if (o.t === 'gate') {
       G.sfx('locked', p.x, p.y, p.z);
@@ -1168,245 +1461,20 @@
       return;
     }
     if (o.t === 'lever') {
-      if (o.on) return;
-      o.on = 1;
-      o.sw = 0;
-      G.sfx('lever', o.x, o.y, o.z);
-      G.quake(1.5, 0.15);
-      if (o.flag === 's3') {
-        G.flag('s3');
-        const gt = G.ob.great,
-          sl = G.ob.s4;
-        gt.on = 1;
-        let rum = 0;
-        G.camTo = { x: 74.5, y: 61.5, z: 1.5, k: 1.6 };
-        G.play(
-          6.2,
-          (t, dt) => {
-            if (t > 4) G.camTo = { x: 69, y: 62.5, z: sl.z, k: 1.45 };
-            /* and there goes the slab, up along the tower */ gt.k = smooth(0.7, 3.6, t);
-            rum -= dt;
-            if (t > 0.6 && t < 3.7 && rum < 0) {
-              rum = 0.1;
-              G.quake(2.2, 0.16);
-              G.burst(72 + rnd() * 5, 61.8, rnd() * 5, 2, [0x8c87a4, 0x6b6686], { sp: 1, up: 0.5, life: 0.8 });
-            }
-            if (t > 0.6 && !gt.snd) {
-              gt.snd = 1;
-              G.sfx('gate', 74.5, 61, 1);
-            }
-            if (gt.k > 0.55) gt.sp.ghost = 1;
-            if (!sl.active) {
-              sl.z = lerp(0.06, 18, smooth(0.8, 9, t));
-              sl.sp.a = sl.z - 0.3;
-              sl.sp.b = sl.z;
-            }
-            if (gt.k > 0.5 && !G.flags.gateOpen) {
-              G.flags.gateOpen = 1;
-              G.dirtyClip = 1;
-              G.reveal = [74.5, 61];
-            }
-          },
-          () => {
-            gt.k = 1;
-            gt.sp.ghost = 1;
-            G.navBlock(gt, 0);
-            G.camTo = null;
-            if (!sl.active) sl.rise = 1;
-            G.openShortcut('s3');
-          },
-        );
-      } else if (o.flag === 's2') {
-        G.sfx('chain', o.x, o.y, o.z);
-        G.camTo = { x: 82.5, y: 66.5, z: -9, k: 1 };
-        const lid = G.ob.welllid;
-        G.play(
-          3.4,
-          (t) => {
-            lid.k = smooth(0.7, 2.2, t);
-            if (t > 0.7 && !lid.snd) {
-              lid.snd = 1;
-              G.sfx('lid', 82.5, 66, -2);
-            }
-            if (lid.k > 0.3) lid.sp.ghost = 1;
-          },
-          () => {
-            G.camTo = null;
-            lid.k = 1;
-            lid.on = 1;
-            const w = G.ob.well;
-            w.active = 1;
-            G.flag('s2lid');
-            G.save();
-          },
-        );
-      } else if (o.flag === 's5') {
-        const lid = G.ob.pool,
-          w = G.water,
-          z0 = w.z[3];
-        G.camTo = { x: 27.5, y: 64.5, z: 0, k: 1 };
-        // the basin overhead runs dry down its own stairs; only then its floor slides away, and there is the town
-        G.play(
-          5,
-          (t) => {
-            w.z[3] = lerp(z0, 1.5, smooth(0.5, 2, t));
-            if (t > 2) w.on[3] = w.on[1] = 0;
-            G.gush = smooth(0.42, 0.62, t) * (1 - smooth(1.7, 2.7, t));
-            if (t > 0.4 && !lid.wet) {
-              lid.wet = 1;
-              G.sfx('gush', 27.5, 65, 0);
-              G.quake(1.8, 0.6);
-            }
-            if (G.gush > 0.06) {
-              for (let i = 0; i < 3; i++)
-                if (rnd() < G.gush)
-                  G.part(
-                    26.1 + rnd() * 2.8,
-                    65 + rnd() * 1.1,
-                    -0.9 + rnd() * 0.7,
-                    (rnd() - 0.5) * 2.6,
-                    2 + rnd() * 4,
-                    1 + rnd() * 2.2,
-                    0.5,
-                    rnd() < 0.5 ? 2 : 1,
-                    rnd() < 0.4 ? 0xf2ffff : 0x8fd0d6,
-                    { g: 0.9, floor: 0 },
-                  );
-              if (G.frame % 3 === 0)
-                G.burst(25.6 + rnd() * 3.2, 67 + rnd() * 2.4, -1.45, 1, 0xb9dcc8, { sp: 1.8, up: 1.2, life: 0.45 });
-            }
-            lid.k = smooth(2.1, 4, t);
-            if (t > 2.1 && !lid.snd) {
-              lid.snd = 1;
-              G.sfx('lid', 27.5, 63, 1);
-            }
-            if (lid.k > 0.25) {
-              lid.sp.ghost = 1;
-              if (!G.flags.s5open) {
-                G.flags.s5open = 1;
-                G.dirtyClip = 1;
-                G.reveal = [27.5, 61];
-              }
-            }
-          },
-          () => {
-            G.camTo = null;
-            G.gush = 0;
-            lid.k = 1;
-            lid.on = 1;
-            G.openShortcut('s5');
-          },
-        );
-      } else if (o.flag === 's4') {
-        G.flag('s4');
-        G.ob.s4.active = 1;
-        G.sfx('chain', o.x, o.y, o.z);
-        G.say('昇降機が動くようになった');
-        G.save();
-      } else {
-        const t = G.objs.find((q) => q.flag === o.flag && q.t === 'gate');
-        G.flag(o.flag);
-        if (t) {
-          t.on = 1;
-          G.sfx('bars', t.x0, t.y, t.z0);
-          G.play(
-            1.3,
-            (tt) => {
-              t.k = smooth(0.2, 1.2, tt);
-              if (t.k > 0.7) t.sp.ghost = 1;
-            },
-            () => {
-              t.k = 1;
-              t.sp.ghost = 1;
-              G.navBlock(t, 0);
-              G.save();
-            },
-          );
-        }
-      }
-      return;
+      return useLever(o);
     }
     if (o.t === 'valve') {
-      if (o.on) return;
-      if (!p.has.handle) {
-        G.sfx('locked', p.x, p.y, p.z);
-        G.say('取っ手がなくて 回せない\n橋番が 持っていったはずだ', 4.5);
-        return;
-      }
-      o.on = 1;
-      G.sfx('valve', o.x, o.y, o.z);
-      G.camTo = { x: 80, y: 42, z: -11, k: 1.7 };
-      const z0 = G.water.z[2];
-      G.play(
-        6.2,
-        (t, dt) => {
-          o.turn = (o.turn || 0) + dt * (t < 1.6 ? 5 : 0);
-          const q = smooth(1.2, 5.8, t);
-          G.water.z[2] = lerp(z0, -15.4, q);
-          if (t > 1.2 && !o.snd) {
-            o.snd = 1;
-            G.sfx('drain', 80, 45, -12);
-          }
-          if (t > 1.2 && G.frame % 7 === 0) G.quake(1.4, 0.14);
-          if (G.frame % 3 === 0)
-            G.burst(66 + rnd() * 28, 38 + rnd() * 15, G.water.z[2], 1, 0xb9dcc8, { sp: 1.5, up: 2.5, life: 0.5 });
-        },
-        () => {
-          G.water.on[2] = 0;
-          G.camTo = null;
-          G.flag('drain');
-          for (const d of G.L.enemies) if (d.after === 'drain') G.foes.push(Z.makeFoe(d));
-          G.save();
-          dryFall();
-        },
-      );
-      return;
+      return useValve(o, p);
     }
     if (o.t === 'lift') {
       moveLift(o);
       return;
     }
     if (o.t === 'cat') {
-      p.set('light');
-      p.dir = Math.atan2(o.y - p.y, o.x - p.x);
-      o.pet = G.time;
-      G.play(
-        1.1,
-        (t) => {
-          if (t > 0.3 && !o.purr) {
-            o.purr = 1;
-            G.sfx('cat', o.x, o.y, o.z);
-            G.vib(12);
-          }
-        },
-        () => {
-          p.set('idle');
-          o.purr = 0;
-        },
-      );
-      return;
+      return useCat(o, p);
     }
     if (o.t === 'fog') {
-      G.sfx('fog', p.x, p.y, p.z);
-      p.act = 'run';
-      const y0 = p.y;
-      G.play(
-        1,
-        (t) => {
-          p.y = lerp(y0, o.y - 1.6, smooth(0, 1, t));
-          p.x = lerp(p.x, 74.5, 0.1);
-          p.ph += 0.16;
-          p.act = 'run';
-          p.dir = -Math.PI / 2;
-        },
-        () => {
-          p.set('idle');
-          o.sp.ghost = 0;
-          G.bossOn = 1;
-          G.startBoss && G.startBoss();
-        },
-      );
-      return;
+      return useFog(o, p);
     }
     if (o.t === 'greatlamp') {
       G.ending && G.ending();
@@ -1519,20 +1587,18 @@
     G.stats.mem = G.memN()[0];
   };
 
-  G.stepObjs = (I, dt) => {
-    const p = G.player,
-      timers = G.timers;
-    for (let i = timers.length - 1; i >= 0; i--)
-      if ((timers[i].t -= dt) <= 0) {
-        const f = timers[i].f;
-        timers.splice(i, 1);
+  // G.after で予約した処理を、時間が来たら動かす
+  const runTimers = (dt) => {
+    for (let i = G.timers.length - 1; i >= 0; i--)
+      if ((G.timers[i].t -= dt) <= 0) {
+        const f = G.timers[i].f;
+        G.timers.splice(i, 1);
         f();
       }
-    seqRun(dt);
-    if (!G.dead && !G.ended) G.stats.time += dt;
-    if (G.lampLit) G.lampT = G.lampT + dt;
-    if (G.gainT > 0) G.gainT -= dt;
-    // region and zone
+  };
+
+  // 跳ね橋の壊れた端に立つと、下の霧が分かれる
+  const watchBridgeEnd = (p) => {
     {
       const q = G.L.split,
         lip =
@@ -1567,6 +1633,10 @@
         );
       }
     }
+  };
+
+  // いまいる場所を調べ、初めて来た場所の名前を出す
+  const watchZone = (p, dt) => {
     const r = p.dead && p.why === 'fall' ? G.region : G.geo.regionAt(p.x, p.y, p.z + 0.4);
     if (r && !G.seen['r_' + r.name]) G.seen['r_' + r.name] = 1;
     if (r !== G.region) {
@@ -1584,6 +1654,9 @@
       G.sfx('zone', p.x, p.y, p.z);
       if (z === 'plaza' && !G.lampLit) G.hubShot = 2.7;
     }
+  };
+
+  const lookOverHub = (p, dt) => {
     // the first step into the hub: one wide look at everything that will open later
     if (G.hubShot > 0 && !G.seq) {
       G.hubShot -= dt;
@@ -1597,6 +1670,9 @@
       G.camTo = ok ? { x: 73.4, y: cy, z: 0, k: 1.22 } : null;
       if (!ok) G.hubShot = 0;
     }
+  };
+
+  const lookBackAtBoat = (p) => {
     // out of the basin for the first time: one look down at the boat the journey began with
     if (
       G.flags.s5 &&
@@ -1624,6 +1700,9 @@
         { free: 1 },
       );
     }
+  };
+
+  const birdLooksAtYou = (p) => {
     // the first quiet moment on the terrace: somebody up on the tower is looking at you
     if (
       !G.seen.bird &&
@@ -1652,8 +1731,11 @@
         { free: 1 },
       );
     }
+  };
+
+  const rememberSafeSpot = (p, dt) => {
     // a quiet spot to come back to when the page is closed; written out every few seconds
-    G.safeT = G.safeT + dt;
+    G.safeT += dt;
     if (G.safeT > 0.5) {
       G.safeT = 0;
       if (
@@ -1676,14 +1758,17 @@
           G.safe = { x: p.x, y: p.y, z: p.z, dir: +p.dir.toFixed(2) };
       }
       if (p.dead) G.safe = null;
-      G.saveT = G.saveT + 0.5;
+      G.saveT += 0.5;
       if (G.saveT > 5 && !p.dead && !G.bossOn && !G.seq) {
         G.saveT = 0;
         G.save();
       }
     }
+  };
+
+  const recordPath = (p, dt) => {
     // path record for the last picture
-    G.pathT = G.pathT + dt;
+    G.pathT += dt;
     if (G.pathT > 0.6 && !p.dead) {
       G.pathT = 0;
       const q = G.path[G.path.length - 1];
@@ -1692,6 +1777,10 @@
         if (G.path.length > 2600) G.path = G.path.filter((_, i) => i % 2 || i > 1300);
       }
     }
+  };
+
+  // 近くの調べられる物を選び、ボタンが押されていたら使う
+  const updatePrompt = (p, dt) => {
     // prompt
     let b = null,
       bd = 1;
@@ -1714,7 +1803,7 @@
     if (txt && !b) b = { label: '読む', text: txt, x: txt.x, y: txt.y, z: txt.z };
     if (b && !b.text && !['lamp', 'fog', 'greatlamp', 'mimic'].includes(b.o.t)) b.off = chased(p);
     G.prompt = b;
-    G.useT = G.useT - dt;
+    G.useT -= dt;
     if (b && G.useT > -dt && !p.busy) {
       G.useT = -9;
       if (b.text) {
@@ -1723,160 +1812,159 @@
         G.sfx('read', p.x, p.y, p.z);
       } else use(b.o, p);
     }
-    // objects
-    for (const o of G.objs)
-      switch (o.t) {
-        case 'lift': {
-          if (o.id === 's4' && !G.flags.s3 && !G.flags.s4) {
-            const on =
-              !p.air && Math.abs(p.z - o.z) < 0.3 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
-            if (on && !o.was) {
-              G.sfx('chain', o.x0 + 1.5, o.y0, 1);
-              G.quake(1.6, 0.14);
-              for (const x of [o.x0 + 0.3, o.x1 + 0.7])
-                G.burst(x, o.y0 + 0.2, 3.5, 5, [0x8c87a4, 0x6b6686], { sp: 0.6, up: 0.2, life: 0.7 });
-            }
-            o.was = on;
-          } // it gives a little under your feet: something could move this
-          if (o.rise) {
-            o.z = approach(o.z, 18, dt * lerp(2, 5, sat(o.z / 6)));
-            o.sp.a = o.z - 0.3;
-            o.sp.b = o.z;
-            if (o.z >= 18) o.rise = 0;
-          }
-          if (o.mov) {
-            const d = Math.abs(o.to - o.z);
-            const near = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1,
-              vm = near ? (o.id === 'well' ? 3.6 : 4.2) : 8.5;
-            const under =
-              o.to < o.z &&
-              p.x > o.x0 - 0.3 &&
-              p.x < o.x1 + 1.3 &&
-              p.y > o.y0 - 0.3 &&
-              p.y < o.y1 + 1.3 &&
-              p.z < o.z - 0.35 &&
-              p.z > o.z - 2.6;
-            o.v = under ? 0 : Math.min(o.v + dt * (near ? 2.6 : 12), vm, 0.35 + d * 2.2);
-            o.z = approach(o.z, o.to, o.v * dt);
-            o.sp.a = o.z - 0.3;
-            o.sp.b = o.z;
-            o.hum = (o.hum || 0) - dt;
-            if (o.hum < 0) {
-              o.hum = 0.34 / Math.max(0.4, o.v / vm);
-              G.sfx('ratchet', o.x0 + 1.5, o.y0 + 1.5, o.z);
-            }
-            const on = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
-            if (o.id === 'well' && !on && G.slice && !G.sliceUp) G.slice = null;
-            if (o.id === 'well' && on) {
-              G.slice = { z: o.z, up: o.to > o.z };
-              if (!G.flags.s2 && o.z > -1.2) {
-                G.openShortcut('s2');
-              }
-            }
-            if (o.id === 's4' && on && !G.grooves.s4 && o.z < 3) G.openShortcut('s4');
-            if (o.z === o.to) {
-              o.mov = 0;
-              if (near) G.quake(2.6, 0.22);
-              G.sfx('liftStop', o.x0 + 1.5, o.y0 + 1.5, o.z);
-              if (G.slice) {
-                if (o.to < -1) G.slice = null;
-                else G.sliceUp = 1;
-              }
-            }
-          }
-          // the platform comes to meet you: no waiting, no open shaft next to the lamp
-          if (o.active && !o.mov && !p.dead) {
-            const cx = (o.x0 + o.x1 + 1) / 2,
-              cy = (o.y0 + o.y1 + 1) / 2;
-            const st = o.stops.find((s) => Math.abs(p.z - s) < 0.8);
-            if (st !== undefined && Math.abs(st - o.z) > 1 && Math.hypot(p.x - cx, p.y - cy) < 17) {
-              o.callT = (o.callT || 0) + dt;
-              if (o.callT > 0.3) {
-                o.callT = 0;
-                moveLift(o, st);
-              }
-            } else o.callT = 0;
-          }
-          break;
-        }
-        case 'gear':
-          o.a += o.w * dt;
-          break;
-        case 'wheel':
-          o.a = (o.a || 0) + o.w * dt;
-          break;
-        case 'plank':
-          if (o.on && o.k < 1) {
-            o.anim = (o.anim || 0) + dt;
-            o.k = sat(o.anim / 0.55);
-            if (o.k >= 1) {
-              o.sp.ghost = 0;
-              for (const r of o.rail) r.ghost = 0;
-              G.navBlock(o, 0);
-              G.sfx('plank', o.x0, o.y0, o.z);
-              G.quake(3.4, 0.25);
-              G.burst(o.x0 + 0.5, 77.5, 8, 16, [0xba9884, 0x906e68], { sp: 3, up: 2, life: 0.6 });
-              G.save();
-            }
-          }
-          break;
-        case 'bell':
-          o.cd = Math.max(0, o.cd - dt);
-          o.sw *= Math.exp(-1.6 * dt);
-          break;
-        case 'roller': {
-          const by = G.foes.find((f) => f.id === o.by && !f.dead);
-          if (!by || !by.alert) {
-            o.cd = Math.max(o.cd, 0.8);
-            break;
-          }
-          const inr =
-            o.dir === undefined
-              ? p.x > 13 && p.x < 22 && p.y > 43.5 && p.y < 63 && p.z > 1.4 && p.z < 7
-              : p.x > 88 && p.y < 32 && p.z > -14 && p.z < -0.2;
-          if (!inr) break;
-          o.cd -= dt;
-          if (o.cd <= 0) {
-            o.cd = (o.id === 'roller' ? 2.2 : 1.8) + rnd() * 0.4;
-            by.kick = 0.4;
-            const a = o.dir ?? Math.PI / 2;
-            G.barrels.push({
-              x: o.x + (o.dir === undefined ? (rnd() - 0.5) * 2.4 : 0),
-              y: o.y + (o.dir === undefined ? 0 : (rnd() - 0.5) * 1.4),
-              z: o.z,
-              vx: Math.cos(a) * 5,
-              vy: Math.sin(a) * 5,
-              vz: 0,
-              r: 0.4,
-              h: 0.9,
-              burn: 1,
-              a: 0,
-            });
-            G.sfx('barrel', o.x, o.y, o.z);
-          }
-          break;
-        }
-        case 'post':
-          if (o.auto && !o.on && G.grooves[o.auto] > 0.55) {
-            o.on = 1;
-            o.t0 = G.time;
-            G.sfx('kindleS', o.x, o.y, o.z, (G.stats.cuts || 1) - 1);
-            G.burst(o.x, o.y, o.z + 1.1, 14, [0xffc35e, 0xfff2bf], {
-              sp: 2,
-              up: 2,
-              life: 0.8,
-              g: -0.05,
-              em: 1,
-              floor: 0,
-            });
-          }
-          break;
-        case 'crackwall':
-          break;
-        case 'lever':
-          if (o.on) o.sw = sat((o.sw || 0) + dt * 6);
-          break;
+  };
+
+  const liftSags = (p, o) => {
+    if (o.id === 's4' && !G.flags.s3 && !G.flags.s4) {
+      const on = !p.air && Math.abs(p.z - o.z) < 0.3 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
+      if (on && !o.was) {
+        G.sfx('chain', o.x0 + 1.5, o.y0, 1);
+        G.quake(1.6, 0.14);
+        for (const x of [o.x0 + 0.3, o.x1 + 0.7])
+          G.burst(x, o.y0 + 0.2, 3.5, 5, [0x8c87a4, 0x6b6686], { sp: 0.6, up: 0.2, life: 0.7 });
       }
+      o.was = on;
+    } // it gives a little under your feet: something could move this
+  };
+
+  const liftMoves = (p, o, dt) => {
+    if (o.mov) {
+      const d = Math.abs(o.to - o.z);
+      const near = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1,
+        vm = near ? (o.id === 'well' ? 3.6 : 4.2) : 8.5;
+      const under =
+        o.to < o.z &&
+        p.x > o.x0 - 0.3 &&
+        p.x < o.x1 + 1.3 &&
+        p.y > o.y0 - 0.3 &&
+        p.y < o.y1 + 1.3 &&
+        p.z < o.z - 0.35 &&
+        p.z > o.z - 2.6;
+      o.v = under ? 0 : Math.min(o.v + dt * (near ? 2.6 : 12), vm, 0.35 + d * 2.2);
+      o.z = approach(o.z, o.to, o.v * dt);
+      o.sp.a = o.z - 0.3;
+      o.sp.b = o.z;
+      o.hum = (o.hum || 0) - dt;
+      if (o.hum < 0) {
+        o.hum = 0.34 / Math.max(0.4, o.v / vm);
+        G.sfx('ratchet', o.x0 + 1.5, o.y0 + 1.5, o.z);
+      }
+      const on = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
+      if (o.id === 'well' && !on && G.slice && !G.sliceUp) G.slice = null;
+      if (o.id === 'well' && on) {
+        G.slice = { z: o.z, up: o.to > o.z };
+        if (!G.flags.s2 && o.z > -1.2) {
+          G.openShortcut('s2');
+        }
+      }
+      if (o.id === 's4' && on && !G.grooves.s4 && o.z < 3) G.openShortcut('s4');
+      if (o.z === o.to) {
+        o.mov = 0;
+        if (near) G.quake(2.6, 0.22);
+        G.sfx('liftStop', o.x0 + 1.5, o.y0 + 1.5, o.z);
+        if (G.slice) {
+          if (o.to < -1) G.slice = null;
+          else G.sliceUp = 1;
+        }
+      }
+    }
+  };
+
+  const liftComesToYou = (p, o, dt) => {
+    // the platform comes to meet you: no waiting, no open shaft next to the lamp
+    if (o.active && !o.mov && !p.dead) {
+      const cx = (o.x0 + o.x1 + 1) / 2,
+        cy = (o.y0 + o.y1 + 1) / 2;
+      const st = o.stops.find((s) => Math.abs(p.z - s) < 0.8);
+      if (st !== undefined && Math.abs(st - o.z) > 1 && Math.hypot(p.x - cx, p.y - cy) < 17) {
+        o.callT = (o.callT || 0) + dt;
+        if (o.callT > 0.3) {
+          o.callT = 0;
+          moveLift(o, st);
+        }
+      } else o.callT = 0;
+    }
+  };
+
+  const stepLift = (p, o, dt) => {
+    liftSags(p, o);
+    if (o.rise) {
+      o.z = approach(o.z, 18, dt * lerp(2, 5, sat(o.z / 6)));
+      o.sp.a = o.z - 0.3;
+      o.sp.b = o.z;
+      if (o.z >= 18) o.rise = 0;
+    }
+    liftMoves(p, o, dt);
+    liftComesToYou(p, o, dt);
+  };
+
+  const stepPlank = (o, dt) => {
+    if (o.on && o.k < 1) {
+      o.anim = (o.anim || 0) + dt;
+      o.k = sat(o.anim / 0.55);
+      if (o.k >= 1) {
+        o.sp.ghost = 0;
+        for (const r of o.rail) r.ghost = 0;
+        G.navBlock(o, 0);
+        G.sfx('plank', o.x0, o.y0, o.z);
+        G.quake(3.4, 0.25);
+        G.burst(o.x0 + 0.5, 77.5, 8, 16, [0xba9884, 0x906e68], { sp: 3, up: 2, life: 0.6 });
+        G.save();
+      }
+    }
+  };
+
+  // 樽を蹴って転がす敵がいる場所。近づくと樽が転がってくる
+  const stepRoller = (p, o, dt) => {
+    const by = G.foes.find((f) => f.id === o.by && !f.dead);
+    if (!by || !by.alert) {
+      o.cd = Math.max(o.cd, 0.8);
+      return;
+    }
+    const inr =
+      o.dir === undefined
+        ? p.x > 13 && p.x < 22 && p.y > 43.5 && p.y < 63 && p.z > 1.4 && p.z < 7
+        : p.x > 88 && p.y < 32 && p.z > -14 && p.z < -0.2;
+    if (!inr) return;
+    o.cd -= dt;
+    if (o.cd <= 0) {
+      o.cd = (o.id === 'roller' ? 2.2 : 1.8) + rnd() * 0.4;
+      by.kick = 0.4;
+      const a = o.dir ?? Math.PI / 2;
+      G.barrels.push({
+        x: o.x + (o.dir === undefined ? (rnd() - 0.5) * 2.4 : 0),
+        y: o.y + (o.dir === undefined ? 0 : (rnd() - 0.5) * 1.4),
+        z: o.z,
+        vx: Math.cos(a) * 5,
+        vy: Math.sin(a) * 5,
+        vz: 0,
+        r: 0.4,
+        h: 0.9,
+        burn: 1,
+        a: 0,
+      });
+      G.sfx('barrel', o.x, o.y, o.z);
+    }
+  };
+
+  const stepPost = (o) => {
+    if (o.auto && !o.on && G.grooves[o.auto] > 0.55) {
+      o.on = 1;
+      o.t0 = G.time;
+      G.sfx('kindleS', o.x, o.y, o.z, (G.stats.cuts || 1) - 1);
+      G.burst(o.x, o.y, o.z + 1.1, 14, [0xffc35e, 0xfff2bf], {
+        sp: 2,
+        up: 2,
+        life: 0.8,
+        g: -0.05,
+        em: 1,
+        floor: 0,
+      });
+    }
+  };
+
+  // 井戸や長いはしごで、地面の断面を見せる高さ
+  const stepSlice = (p, dt) => {
     // slab hoisted by the gate, slice after the well ride
     // the long ladder: while you climb the rock is cut at your own height, and all that the shaft passes slides by
     if (p.act === 'climb' && p.lad && p.lad.slice && p.z > -16.2 && p.z < 1.42) G.slice = { z: p.z, lad: 1 };
@@ -1892,127 +1980,127 @@
       else G.sliceUp = 1;
     }
     for (const k in G.grooves) if (G.grooves[k] < 1) G.grooves[k] = Math.min(1, G.grooves[k] + dt * 0.55);
-    // barrels
-    for (const b of G.barrels) {
-      if (b.dead) continue;
-      if (b.boom) {
-        b.boom -= dt;
-        if (b.boom <= 0) {
-          b.dead = 1;
-          G.explode(b.x, b.y, b.z, 1.6, 26, { mine: b.mine, all: 1, fire: 1.4 });
-          continue;
-        }
+  };
+
+  const stepBarrel = (p, b, dt) => {
+    if (b.dead) return;
+    if (b.boom) {
+      b.boom -= dt;
+      if (b.boom <= 0) {
+        b.dead = 1;
+        G.explode(b.x, b.y, b.z, 1.6, 26, { mine: b.mine, all: 1, fire: 1.4 });
+        return;
       }
-      if (b.still) {
-        const d = Math.hypot(p.x - b.x, p.y - b.y),
-          m = b.r + p.r;
-        if (d < m && Math.abs(p.z - b.z) < 0.9 && d > 0.01) {
-          p.x += ((p.x - b.x) / d) * (m - d);
-          p.y += ((p.y - b.y) / d) * (m - d);
-        }
-        continue;
+    }
+    if (b.still) {
+      const d = Math.hypot(p.x - b.x, p.y - b.y),
+        m = b.r + p.r;
+      if (d < m && Math.abs(p.z - b.z) < 0.9 && d > 0.01) {
+        p.x += ((p.x - b.x) / d) * (m - d);
+        p.y += ((p.y - b.y) / d) * (m - d);
       }
-      G.geo.ground(b.x, b.y, b.z);
-      const s = G.geo.lastSpan;
-      if (s && !b.air) {
-        b.vx -= s.gx * 16 * dt;
-        b.vy -= s.gy * 16 * dt;
-      }
-      const v0 = Math.hypot(b.vx, b.vy);
-      const k = Math.exp(-0.35 * dt);
-      b.vx *= k;
-      b.vy *= k;
-      const m = G.move(b, dt);
-      b.a += v0 * dt * 2.4;
-      b.life = (b.life || 0) + dt;
-      if (b.burn && G.frame % 3 === 0)
-        G.part(b.x, b.y, b.z + 0.6, 0, 0, 2, 0.4, 2, rnd() < 0.5 ? 0xffc35e : b.mine ? 0xec8a32 : 0xff6a9c, {
-          g: -0.05,
-          em: 1,
-          floor: 0,
-        });
-      if (G.frame % 16 === 0 && v0 > 2) G.sfx('roll', b.x, b.y, b.z);
-      if (m.land > 2) {
-        b.boom = 0.001;
-      }
-      if (m.wall && v0 > 2.6) {
-        b.boom = 0.001;
-        continue;
-      }
+      return;
+    }
+    G.geo.ground(b.x, b.y, b.z);
+    const s = G.geo.lastSpan;
+    if (s && !b.air) {
+      b.vx -= s.gx * 16 * dt;
+      b.vy -= s.gy * 16 * dt;
+    }
+    const v0 = Math.hypot(b.vx, b.vy);
+    const k = Math.exp(-0.35 * dt);
+    b.vx *= k;
+    b.vy *= k;
+    const m = G.move(b, dt);
+    b.a += v0 * dt * 2.4;
+    b.life = (b.life || 0) + dt;
+    if (b.burn && G.frame % 3 === 0)
+      G.part(b.x, b.y, b.z + 0.6, 0, 0, 2, 0.4, 2, rnd() < 0.5 ? 0xffc35e : b.mine ? 0xec8a32 : 0xff6a9c, {
+        g: -0.05,
+        em: 1,
+        floor: 0,
+      });
+    if (G.frame % 16 === 0 && v0 > 2) G.sfx('roll', b.x, b.y, b.z);
+    if (m.land > 2) {
+      b.boom = 0.001;
+    }
+    if (m.wall && v0 > 2.6) {
+      b.boom = 0.001;
+      return;
+    }
+    if (
+      !b.mine &&
+      Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r + 0.05 &&
+      Math.abs(p.z - b.z) < 1 &&
+      p.inv <= 0 &&
+      !p.dead
+    ) {
+      b.boom = 0.001;
+      return;
+    }
+    for (const f of G.foes)
       if (
-        !b.mine &&
-        Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r + 0.05 &&
-        Math.abs(p.z - b.z) < 1 &&
-        p.inv <= 0 &&
-        !p.dead
+        !f.dead &&
+        !f.fly &&
+        f.id !== 'kicker' &&
+        f.id !== 'kicker2' &&
+        (b.mine || b.life > 0.8) &&
+        Math.hypot(f.x - b.x, f.y - b.y) < b.r + f.r &&
+        Math.abs(f.z - b.z) < 1
       ) {
         b.boom = 0.001;
-        continue;
+        b.mine = b.mine || 0;
+        break;
       }
-      for (const f of G.foes)
+    if (v0 < 0.8 && b.life > 1.2 && !b.boom) b.boom = 0.6;
+    if (b.life > 9 || b.z < -30) b.dead = 1;
+  };
+
+  const stepItem = (p, i) => {
+    if (i.got || (i.after && !G.flags[i.after]) || (i.kind === 'mask' && G.memo)) return;
+    if (Math.abs(i.z - p.z) < 0.9 && Math.hypot(i.x - p.x, i.y - p.y) < (i.kind === 'mem' ? 1.95 : 1)) {
+      if (i.kind === 'mem') {
         if (
-          !f.dead &&
-          !f.fly &&
-          f.id !== 'kicker' &&
-          f.id !== 'kicker2' &&
-          (b.mine || b.life > 0.8) &&
-          Math.hypot(f.x - b.x, f.y - b.y) < b.r + f.r &&
-          Math.abs(f.z - b.z) < 1
-        ) {
-          b.boom = 0.001;
-          b.mine = b.mine || 0;
-          break;
-        }
-      if (v0 < 0.8 && b.life > 1.2 && !b.boom) b.boom = 0.6;
-      if (b.life > 9 || b.z < -30) b.dead = 1;
-    }
-    if (G.frame % 120 === 0) G.barrels = G.barrels.filter((b) => b.home || !b.dead);
-    // items
-    if (!p.dead)
-      for (const i of G.items) {
-        if (i.got || (i.after && !G.flags[i.after]) || (i.kind === 'mask' && G.memo)) continue;
-        if (Math.abs(i.z - p.z) < 0.9 && Math.hypot(i.x - p.x, i.y - p.y) < (i.kind === 'mem' ? 1.95 : 1)) {
-          if (i.kind === 'mem') {
-            if (
-              G.seq ||
-              G.memo ||
-              G.lock ||
-              p.air ||
-              !['idle', 'run'].includes(p.act) ||
-              G.foes.some(
-                (f) =>
-                  f.alert && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.y - p.y) < 7 && Math.abs(f.z - p.z) < 2,
-              )
-            )
-              continue;
-            i.got = 1;
-            recall(i, p);
-            continue;
-          }
-          i.got = 1;
-          const d = ITEM[i.kind];
-          if (i.kind === 'spark') {
-            G.gain(i.n, i.x, i.y, i.z + 0.4);
-            G.pop(d[0], '+' + i.n, i.kind);
-          } else {
-            G.own();
-            if (i.kind === 'drop') p.drops++;
-            p.vx = p.vy = 0;
-            if (G.found) G.found(i.kind);
-            else G.pop(d[0], d[1].split('\n')[0], i.kind);
-          }
-          G.sfx(i.kind === 'spark' ? 'item' : 'itemBig', i.x, i.y, i.z);
-          G.burst(i.x, i.y, i.z + 0.4, 18, i.kind === 'spark' ? [0xffc35e, 0xfff2bf] : [0xdcfffb, 0x6ff0ec, 0xffffff], {
-            sp: 2.4,
-            up: 5,
-            life: 0.7,
-            em: 1,
-            g: 0.3,
-          });
-          G.freeze(0.05);
-          G.save();
-        }
+          G.seq ||
+          G.memo ||
+          G.lock ||
+          p.air ||
+          !['idle', 'run'].includes(p.act) ||
+          G.foes.some(
+            (f) => f.alert && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.y - p.y) < 7 && Math.abs(f.z - p.z) < 2,
+          )
+        )
+          return;
+        i.got = 1;
+        recall(i, p);
+        return;
       }
+      i.got = 1;
+      const d = ITEM[i.kind];
+      if (i.kind === 'spark') {
+        G.gain(i.n, i.x, i.y, i.z + 0.4);
+        G.pop(d[0], '+' + i.n, i.kind);
+      } else {
+        G.own();
+        if (i.kind === 'drop') p.drops++;
+        p.vx = p.vy = 0;
+        if (G.found) G.found(i.kind);
+        else G.pop(d[0], d[1].split('\n')[0], i.kind);
+      }
+      G.sfx(i.kind === 'spark' ? 'item' : 'itemBig', i.x, i.y, i.z);
+      G.burst(i.x, i.y, i.z + 0.4, 18, i.kind === 'spark' ? [0xffc35e, 0xfff2bf] : [0xdcfffb, 0x6ff0ec, 0xffffff], {
+        sp: 2.4,
+        up: 5,
+        life: 0.7,
+        em: 1,
+        g: 0.3,
+      });
+      G.freeze(0.05);
+      G.save();
+    }
+  };
+
+  const stepMemo = (I, p, dt) => {
     // what is being remembered goes on by itself. You may walk about in it, or walk away
     if (G.memo) {
       const M = G.memo;
@@ -2048,6 +2136,10 @@
         G.save();
       }
     }
+  };
+
+  // 落とした火の粉に触れると取り戻す
+  const stepLost = (p, dt) => {
     if (G.lost) {
       G.lost.t += dt;
       if (!p.dead && Math.abs(G.lost.z - p.z) < 1.2 && Math.hypot(G.lost.x - p.x, G.lost.y - p.y) < 0.9) {
@@ -2058,6 +2150,68 @@
         G.save();
       }
     }
+  };
+
+  G.stepObjs = (I, dt) => {
+    const p = G.player;
+    runTimers(dt);
+    seqRun(dt);
+    if (!G.dead && !G.ended) G.stats.time += dt;
+    if (G.lampLit) G.lampT += dt;
+    if (G.gainT > 0) G.gainT -= dt;
+    // region and zone
+    watchBridgeEnd(p);
+    watchZone(p, dt);
+    lookOverHub(p, dt);
+    lookBackAtBoat(p);
+    birdLooksAtYou(p);
+    rememberSafeSpot(p, dt);
+    recordPath(p, dt);
+    updatePrompt(p, dt);
+    // objects
+    for (const o of G.objs)
+      switch (o.t) {
+        case 'lift':
+          stepLift(p, o, dt);
+          break;
+        case 'gear':
+          o.a += o.w * dt;
+          break;
+        case 'wheel':
+          o.a = (o.a || 0) + o.w * dt;
+          break;
+        case 'plank':
+          stepPlank(o, dt);
+          break;
+        case 'bell':
+          o.cd = Math.max(0, o.cd - dt);
+          o.sw *= Math.exp(-1.6 * dt);
+          break;
+        case 'roller':
+          stepRoller(p, o, dt);
+          break;
+        case 'post':
+          stepPost(o);
+          break;
+        case 'crackwall':
+          break;
+        case 'lever':
+          if (o.on) o.sw = sat((o.sw || 0) + dt * 6);
+          break;
+      }
+    stepSlice(p, dt);
+    // barrels
+    for (const b of G.barrels) {
+      stepBarrel(p, b, dt);
+    }
+    if (G.frame % 120 === 0) G.barrels = G.barrels.filter((b) => b.home || !b.dead);
+    // items
+    if (!p.dead)
+      for (const i of G.items) {
+        stepItem(p, i);
+      }
+    stepMemo(I, p, dt);
+    stepLost(p, dt);
     if (G.dead) {
       G.dead.t += dt;
     }
