@@ -38,7 +38,7 @@ npm run build   # dist/zanto.js と index.html を作る
 npm run serve   # http://localhost:8123 で開く。src/ の変更は、ページを読み込み直すと反映される
 npm test        # すべてのテスト（4分ほど）
 npm run check   # 型の検査（tsc）
-npm run lint    # 書式（oxfmt）と、使われていない変数や any などの検査（oxlint）
+npm run lint    # 書式（oxfmt）と、使われていない変数、短すぎる名前、any などの検査（oxlint）
 npm run format  # 書式を整える
 ```
 

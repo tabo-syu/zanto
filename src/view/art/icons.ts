@@ -1,5 +1,6 @@
 // Pictures of the finds, 16 x 16, drawn by hand. One letter per colour, '.' is nothing.
 
+/* oxlint-disable id-length -- 絵の中の 1 文字が、1 つの色を表す */
 export const ICON_COLORS: Record<string, string> = {
   k: '#160e24',
   w: '#fff6da',
@@ -26,6 +27,7 @@ export const ICON_COLORS: Record<string, string> = {
   e: '#e08a76',
   E: '#9c4c4a',
 };
+/* oxlint-enable id-length */
 export const ICONS: Record<string, string> = {
   ember: `
 ................

@@ -244,7 +244,7 @@ once the bridge is down one cannot descend there any more, but a short cut is op
   Whoever stands within 4.5 tiles of the broken end sees the mist in it part (`uSplitK.x`, sound `part`, spores rise). From the plaza and the lane it stands full of mist (`uSplitK.y`).
   Every fall in there is soft (`level.soft`, also the ledge in front of it and the pool under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
   From the ledge (z -4) one leaps on to a mushroom at the bottom. No ladder down from the lane any more, and the railings along lane and causeway hold.
-- **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogR`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through, and the mark at the edge is grey
+- **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogRange`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through, and the mark at the edge is grey
   and says nothing (`isHiddenByMist`) until one has been in the gorge once. The mushrooms below them are still there: a way for those who know.
 - **From the bottom of the gorge.** East: the scaffold, machine room, ramps, to the far side of the bridge (handle, stone about the catch, meadow with a memory and the lantern of the husks). West: valley of bones, cave, golem, well.
   Either first; both are needed (the handle opens the sluice that empties the cistern, the well leads to it).

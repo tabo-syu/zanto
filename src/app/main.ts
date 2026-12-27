@@ -35,6 +35,7 @@ import type { Input, Save } from '../rules/types';
 interface Carried {
   save: Save | null;
   /** 遊んでいる途中だった */
+  // oxlint-disable-next-line id-length -- 前の版のページから受け取る名前なので、変えられない
   on: boolean;
 }
 declare global {
@@ -135,6 +136,7 @@ ui.startNextLoop = () => {
   const old = store.get<Save>(SAVE_KEY);
   if (!old) return;
   const next = nextLoopSave(old);
+  // oxlint-disable-next-line id-length -- 端末に残っている名前なので、変えられない
   next.t = Date.now();
   store.set(SAVE_KEY, next);
   startWorld(next);
@@ -420,6 +422,7 @@ const setUp = async () => {
       if (hot) {
         hot.snapshot?.(() => {
           saveProgress();
+          // oxlint-disable-next-line id-length -- 前の版のページから受け取る名前なので、変えられない
           return { save: store.get<Save>(SAVE_KEY), on: ui.mode !== 'title' && !game.ended && !game.dead };
         });
         const resume = (carried?: Carried | null) => {
@@ -466,6 +469,7 @@ const connect = () => {
     if (ui.options.vibration) input.rumble(Math.min(80, milliseconds), milliseconds > 40 ? 0.9 : 0.5);
   };
   game.onSave = (save) => {
+    // oxlint-disable-next-line id-length -- 端末に残っている名前なので、変えられない
     save.t = Date.now();
     store.set(SAVE_KEY, save);
     ui.hasSave = true;

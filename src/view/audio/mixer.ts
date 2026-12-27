@@ -1,293 +1,293 @@
 // 音の通り道。効果音と音楽を混ぜ、残響を付けて、音割れを防ぐ。音を出す部品を作る道具も、ここにある
-import { seedRandom, r1 } from './random';
-import { makers, FIRST, makeRoom, level, makeChoir } from './samples';
+import { seedRandom, randomUnit } from './random';
+import { createSoundMakers, FIRST_SOUNDS, makeRoom, measurePower, makeChoir } from './samples';
 import type { SoundName } from './samples';
 import type { Sound, Panner, Knob, Mood, Engine } from './types';
 import { clamp } from '../../math/numbers';
-import { TD0 } from './scores';
+import { PLACE_TICK } from './scores';
 
 type AnyEngine = Engine<AudioContext | OfflineAudioContext>;
-export const createMixer = (C: AudioContext | OfflineAudioContext, opt: { raw?: number; seed?: number }) => {
-  /** 鳴らしている間に変わる値。TD: 16 分音符の長さ、quiet: この時刻まで広場の旋律は休む、warm: 合唱の音（後から入る）、made: 作った部品の数 */
-  const playing: { TD: number; quiet: number; warm: Sound | null; made: number } = {
-    TD: TD0,
+export const createMixer = (context: AudioContext | OfflineAudioContext, options: { raw?: number; seed?: number }) => {
+  /** 鳴らしている間に変わる値。tickSeconds: 16 分音符の長さ、quiet: この時刻まで広場の旋律は休む、warm: 合唱の音（後から入る）、made: 作った部品の数 */
+  const playing: { tickSeconds: number; quiet: number; warm: Sound | null; made: number } = {
+    tickSeconds: PLACE_TICK,
     quiet: 0,
     warm: null,
     made: 0,
   };
 
-  if (opt.seed) seedRandom(opt.seed);
-  const SR = C.sampleRate,
-    mkr = makers(C),
-    offline = 'startRendering' in C,
-    B: Partial<Record<SoundName, Sound>> = {},
-    buf = (k: SoundName) => (B[k] ??= mkr[k]());
-  for (const k of FIRST) buf(k);
-  const queue = (Object.keys(mkr) as SoundName[]).filter((k) => !B[k]);
-  const E = { log: null, ctx: C } as Partial<AnyEngine> as AnyEngine;
-  const G = (v: number, to?: AudioNode | AudioParam) => {
+  if (options.seed) seedRandom(options.seed);
+  const sampleRate = context.sampleRate,
+    soundMakers = createSoundMakers(context),
+    offline = 'startRendering' in context,
+    sounds: Partial<Record<SoundName, Sound>> = {},
+    soundOf = (name: SoundName) => (sounds[name] ??= soundMakers[name]());
+  for (const name of FIRST_SOUNDS) soundOf(name);
+  const queue = (Object.keys(soundMakers) as SoundName[]).filter((name) => !sounds[name]);
+  const engine = { log: null, context } as Partial<AnyEngine> as AnyEngine;
+  const createGain = (value: number, to?: AudioNode | AudioParam) => {
     playing.made++;
-    const g = C.createGain();
-    g.gain.value = v;
-    if (to instanceof AudioParam) g.connect(to);
-    else if (to) g.connect(to);
-    return g;
+    const node = context.createGain();
+    node.gain.value = value;
+    if (to instanceof AudioParam) node.connect(to);
+    else if (to) node.connect(to);
+    return node;
   };
-  const BQ = (type: BiquadFilterType, f: number, q: number, to?: AudioNode) => {
+  const createFilter = (type: BiquadFilterType, frequency: number, resonance: number, to?: AudioNode) => {
     playing.made++;
-    const b = C.createBiquadFilter();
-    b.type = type;
+    const filter = context.createBiquadFilter();
+    filter.type = type;
     try {
-      b.frequency.automationRate = 'k-rate';
+      filter.frequency.automationRate = 'k-rate';
     } catch {
       /* old browser */
     }
-    b.frequency.value = f;
-    b.Q.value = q;
-    if (to) b.connect(to);
-    return b;
+    filter.frequency.value = frequency;
+    filter.Q.value = resonance;
+    if (to) filter.connect(to);
+    return filter;
   };
-  const PAN = (v: number, to: AudioNode): Panner => {
+  const createPanner = (pan: number, to: AudioNode): Panner => {
     playing.made++;
-    const p = C.createStereoPanner();
-    p.pan.value = v;
-    p.connect(to);
-    return p;
+    const panner = context.createStereoPanner();
+    panner.pan.value = pan;
+    panner.connect(to);
+    return panner;
   };
-  const OSC = (type: OscillatorType | PeriodicWave, f: number) => {
+  const createOscillator = (type: OscillatorType | PeriodicWave, frequency: number) => {
     playing.made++;
-    const o = C.createOscillator();
-    if (typeof type === 'string') o.type = type as OscillatorType; // PeriodicWave は中身のない型なので、絞り込めない
-    else o.setPeriodicWave(type);
-    o.frequency.value = f;
-    return o;
+    const oscillator = context.createOscillator();
+    if (typeof type === 'string') oscillator.type = type as OscillatorType; // PeriodicWave は中身のない型なので、絞り込めない
+    else oscillator.setPeriodicWave(type);
+    oscillator.frequency.value = frequency;
+    return oscillator;
   };
-  const SRC = (k: SoundName | AudioBuffer, r: number) => {
+  const createSource = (sound: SoundName | AudioBuffer, rate: number) => {
     playing.made++;
-    const s = C.createBufferSource();
-    s.buffer = typeof k === 'string' ? buf(k) : k;
-    s.playbackRate.value = r;
-    return s;
+    const source = context.createBufferSource();
+    source.buffer = typeof sound === 'string' ? soundOf(sound) : sound;
+    source.playbackRate.value = rate;
+    return source;
   };
-  const shape = (f: (x: number) => number) => {
-    const c = new Float32Array(2049);
-    for (let i = 0; i < 2049; i++) c[i] = f(i / 1024 - 1);
-    const w = C.createWaveShaper();
-    w.curve = c;
-    return w;
+  const createShaper = (curve: (input: number) => number) => {
+    const samples = new Float32Array(2049);
+    for (let i = 0; i < 2049; i++) samples[i] = curve(i / 1024 - 1);
+    const shaper = context.createWaveShaper();
+    shaper.curve = samples;
+    return shaper;
   };
-  const knob = (p: AudioParam, v: number): Knob => {
-    p.value = v;
+  const createKnob = (param: AudioParam, value: number): Knob => {
+    param.value = value;
     return {
-      v,
-      to(x: number, tau: number) {
-        if (Math.abs(x - this.v) < 0.015 * Math.abs(this.v) + 2e-4) return;
-        this.v = x;
-        p.setTargetAtTime(x, C.currentTime, tau);
+      value,
+      moveTo(target: number, tau: number) {
+        if (Math.abs(target - this.value) < 0.015 * Math.abs(this.value) + 2e-4) return;
+        this.value = target;
+        param.setTargetAtTime(target, context.currentTime, tau);
       },
     };
   }; // one event per real change
-  const pw = (h: number[]) => {
-    const re = new Float32Array(h.length),
-      im = new Float32Array(h);
-    return C.createPeriodicWave(re, im);
+  const createWave = (harmonics: number[]) => {
+    const cosines = new Float32Array(harmonics.length),
+      sines = new Float32Array(harmonics);
+    return context.createPeriodicWave(cosines, sines);
   };
 
   // ---- mixer: (sfx, music, one shared room) → compressor → soft ceiling below 1
-  const lid = shape((x) => {
-    const a = Math.abs(x);
-    return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.26 * Math.tanh((a - 0.7) / 0.26));
+  const ceiling = createShaper((input) => {
+    const amount = Math.abs(input);
+    return Math.sign(input) * (amount < 0.7 ? amount : 0.7 + 0.26 * Math.tanh((amount - 0.7) / 0.26));
   });
-  lid.connect(C.destination);
-  const comp = C.createDynamicsCompressor();
-  comp.threshold.value = -10;
-  comp.knee.value = 8;
-  comp.ratio.value = 12;
-  comp.attack.value = 0.003;
-  comp.release.value = 0.16;
-  comp.connect(lid);
-  const master = G(1, opt.raw ? C.destination : comp),
-    sVol = G(1, master),
-    mVol = G(1, master);
-  const drive = shape((x) => 0.92 * Math.tanh(2.4 * x)),
-    cBus = G(0.42, sVol);
-  drive.connect(cBus);
-  const sBus = G(0.5, drive); // blows go through a soft clipper, tuned effects (pitch spread 0) stay clean
-  const room = G(0.8, master),
-    conv = C.createConvolver();
-  conv.normalize = false;
-  const rG = G(0, room);
-  conv.connect(rG);
-  const rIn = BQ('highpass', 170, -3, conv),
-    sRev = G(1, rIn),
-    mRev = G(1, rIn),
-    kRoom = knob(room.gain, 0.8);
-  E.ready = Promise.all([
-    makeRoom(SR, buf('white')).then((b) => {
-      conv.buffer = b;
-      rG.gain.value = 1 / Math.sqrt(level(b) * b.length);
+  ceiling.connect(context.destination);
+  const compressor = context.createDynamicsCompressor();
+  compressor.threshold.value = -10;
+  compressor.knee.value = 8;
+  compressor.ratio.value = 12;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.16;
+  compressor.connect(ceiling);
+  const master = createGain(1, options.raw ? context.destination : compressor),
+    effectOutput = createGain(1, master),
+    musicOutput = createGain(1, master);
+  const drive = createShaper((input) => 0.92 * Math.tanh(2.4 * input)),
+    cleanBus = createGain(0.42, effectOutput);
+  drive.connect(cleanBus);
+  const blowBus = createGain(0.5, drive); // blows go through a soft clipper, tuned effects (pitch spread 0) stay clean
+  const room = createGain(0.8, master),
+    convolver = context.createConvolver();
+  convolver.normalize = false;
+  const roomGain = createGain(0, room);
+  convolver.connect(roomGain);
+  const roomInput = createFilter('highpass', 170, -3, convolver),
+    effectReverb = createGain(1, roomInput),
+    musicReverb = createGain(1, roomInput),
+    roomKnob = createKnob(room.gain, 0.8);
+  engine.ready = Promise.all([
+    makeRoom(sampleRate, soundOf('white')).then((echo) => {
+      convolver.buffer = echo;
+      roomGain.gain.value = 1 / Math.sqrt(measurePower(echo) * echo.length);
     }),
-    makeChoir(SR).then((b) => {
-      playing.warm = b;
+    makeChoir(sampleRate).then((choir) => {
+      playing.warm = choir;
     }),
   ]).then(
     () => {},
-    (e) => {
-      E.fail = String(e);
+    (error) => {
+      engine.fail = String(error);
     },
   );
   // music → tape (a wobbling delay that can also sink) → filter → duck
-  const mSt = G(1, mVol),
-    mDuck = G(1, mSt),
-    mLP = BQ('lowpass', 15000, -2, mDuck),
-    tape = C.createDelay(1.2),
-    mus = G(1, tape);
+  const musicGain = createGain(1, musicOutput),
+    duckGain = createGain(1, musicGain),
+    musicFilter = createFilter('lowpass', 15000, -2, duckGain),
+    tape = context.createDelay(1.2),
+    musicInput = createGain(1, tape);
   tape.delayTime.value = 0.024;
-  tape.connect(mLP);
-  const kLP = knob(mLP.frequency, 15000),
-    kSt = knob(mSt.gain, 1);
-  for (const [f, d] of [
+  tape.connect(musicFilter);
+  const musicFilterKnob = createKnob(musicFilter.frequency, 15000),
+    musicGainKnob = createKnob(musicGain.gain, 1);
+  for (const [frequency, depth] of [
     [0.31, 0.00115],
     [0.83, 0.00032],
     [5.3, 0.000018],
   ]) {
-    const o = OSC('sine', f);
-    o.connect(G(d, tape.delayTime));
-    o.start();
+    const oscillator = createOscillator('sine', frequency);
+    oscillator.connect(createGain(depth, tape.delayTime));
+    oscillator.start();
   }
   // ping-pong, three sixteenths a side
-  const dIn = G(1),
-    dL = C.createDelay(1.6),
-    dR = C.createDelay(1.6),
-    dLP = BQ('lowpass', 2500, -3),
-    dHP = BQ('highpass', 230, -3, dLP),
-    dFb = G(0.5, dL),
-    dO = G(1, mus),
-    dX = G(0.7, dR);
-  dIn.connect(dL);
-  dL.connect(PAN(-0.72, dO));
-  dL.connect(dX);
-  dR.connect(PAN(0.72, dO));
-  dR.connect(dHP);
-  dLP.connect(dFb);
-  dO.connect(G(0.3, mRev));
-  dL.delayTime.value = dR.delayTime.value = 0.625;
+  const delayInput = createGain(1),
+    delayLeft = context.createDelay(1.6),
+    delayRight = context.createDelay(1.6),
+    delayLowpass = createFilter('lowpass', 2500, -3),
+    delayHighpass = createFilter('highpass', 230, -3, delayLowpass),
+    delayFeedback = createGain(0.5, delayLeft),
+    delayOutput = createGain(1, musicInput),
+    delayCross = createGain(0.7, delayRight);
+  delayInput.connect(delayLeft);
+  delayLeft.connect(createPanner(-0.72, delayOutput));
+  delayLeft.connect(delayCross);
+  delayRight.connect(createPanner(0.72, delayOutput));
+  delayRight.connect(delayHighpass);
+  delayLowpass.connect(delayFeedback);
+  delayOutput.connect(createGain(0.3, musicReverb));
+  delayLeft.delayTime.value = delayRight.delayTime.value = 0.625;
   // wind and water beds, wide
-  const dry = G(1, mDuck),
-    amb = G(0.11, mDuck),
-    loop = (k: SoundName, r: number, to: AudioNode) => {
-      const s = SRC(k, r);
-      s.loop = true;
-      s.connect(to);
-      s.start(0, r1() * buf(k).duration * 0.9);
-      return s;
+  const dryInput = createGain(1, duckGain),
+    ambience = createGain(0.11, duckGain),
+    loop = (sound: SoundName, rate: number, to: AudioNode) => {
+      const source = createSource(sound, rate);
+      source.loop = true;
+      source.connect(to);
+      source.start(0, randomUnit() * soundOf(sound).duration * 0.9);
+      return source;
     };
-  const wB = BQ('bandpass', 420, 0.8),
-    wH = BQ('bandpass', 1100, 11),
-    aB = BQ('bandpass', 1300, 0.5),
-    gW = G(0, amb),
-    gH = G(0, amb),
-    gA = G(0, amb);
-  wB.connect(gW);
-  wH.connect(gH);
-  aB.connect(gA);
+  const windFilter = createFilter('bandpass', 420, 0.8),
+    whistleFilter = createFilter('bandpass', 1100, 11),
+    waterFilter = createFilter('bandpass', 1300, 0.5),
+    windGain = createGain(0, ambience),
+    whistleGain = createGain(0, ambience),
+    waterGain = createGain(0, ambience);
+  windFilter.connect(windGain);
+  whistleFilter.connect(whistleGain);
+  waterFilter.connect(waterGain);
   {
-    const l = PAN(-0.75, wB),
-      r = PAN(0.75, wB);
-    loop('pink', 0.71, l);
-    loop('pink', 0.86, r);
-    l.connect(wH);
-    r.connect(wH);
-    l.connect(aB);
-    const x = PAN(0.8, aB);
-    loop('pink', 1.21, x);
+    const left = createPanner(-0.75, windFilter),
+      right = createPanner(0.75, windFilter);
+    loop('pink', 0.71, left);
+    loop('pink', 0.86, right);
+    left.connect(whistleFilter);
+    right.connect(whistleFilter);
+    left.connect(waterFilter);
+    const water = createPanner(0.8, waterFilter);
+    loop('pink', 1.21, water);
   }
-  const kW = knob(gW.gain, 0),
-    kWf = knob(wB.frequency, 420),
-    kH = knob(gH.gain, 0),
-    kHf = knob(wH.frequency, 1100),
-    kA = knob(gA.gain, 0),
-    kAf = knob(aB.frequency, 1300);
-  const dng = G(0, mDuck),
-    kD = knob(dng.gain, 0);
-  let duckT = -1,
-    duckV = 1;
-  const duck = (v: number, hold: number, rel: number) => {
-    const t = C.currentTime;
-    if (t < duckT && v > duckV) return;
-    duckT = t + hold;
-    duckV = v;
-    const p = mDuck.gain;
-    p.cancelScheduledValues(t);
-    p.setTargetAtTime(v, t, 0.02);
-    p.setTargetAtTime(1, t + hold, rel);
+  const windKnob = createKnob(windGain.gain, 0),
+    windFrequencyKnob = createKnob(windFilter.frequency, 420),
+    whistleKnob = createKnob(whistleGain.gain, 0),
+    whistleFrequencyKnob = createKnob(whistleFilter.frequency, 1100),
+    waterKnob = createKnob(waterGain.gain, 0),
+    waterFrequencyKnob = createKnob(waterFilter.frequency, 1300);
+  const dangerGain = createGain(0, duckGain),
+    dangerKnob = createKnob(dangerGain.gain, 0);
+  let duckUntil = -1,
+    duckLevel = 1;
+  const duck = (level: number, hold: number, release: number) => {
+    const time = context.currentTime;
+    if (time < duckUntil && level > duckLevel) return;
+    duckUntil = time + hold;
+    duckLevel = level;
+    const gain = duckGain.gain;
+    gain.cancelScheduledValues(time);
+    gain.setTargetAtTime(level, time, 0.02);
+    gain.setTargetAtTime(1, time + hold, release);
   };
-  let vols = [1, 1, 1];
-  const out = (v: number, tau: number) => {
-    E.mute = !v;
-    const t = C.currentTime;
-    master.gain.cancelScheduledValues(t);
-    master.gain.setTargetAtTime(v ? vols[0] : 0, t, tau);
+  let volumes = [1, 1, 1];
+  const fadeMaster = (volume: number, tau: number) => {
+    engine.mute = !volume;
+    const time = context.currentTime;
+    master.gain.cancelScheduledValues(time);
+    master.gain.setTargetAtTime(volume ? volumes[0] : 0, time, tau);
   };
-  const setVolume = (m: number, u: number, s: number) => {
-    vols = [m, u, s].map((v, i) => clamp(v ?? vols[i], 0, 1));
-    const t = C.currentTime;
-    master.gain.setTargetAtTime(vols[0], t, 0.03);
-    mVol.gain.setTargetAtTime(vols[1], t, 0.03);
-    mRev.gain.setTargetAtTime(vols[1], t, 0.03);
-    sVol.gain.setTargetAtTime(vols[2], t, 0.03);
-    sRev.gain.setTargetAtTime(vols[2], t, 0.03);
+  const setVolume = (all: number, music: number, effects: number) => {
+    volumes = [all, music, effects].map((volume, i) => clamp(volume ?? volumes[i], 0, 1));
+    const time = context.currentTime;
+    master.gain.setTargetAtTime(volumes[0], time, 0.03);
+    musicOutput.gain.setTargetAtTime(volumes[1], time, 0.03);
+    musicReverb.gain.setTargetAtTime(volumes[1], time, 0.03);
+    effectOutput.gain.setTargetAtTime(volumes[2], time, 0.03);
+    effectReverb.gain.setTargetAtTime(volumes[2], time, 0.03);
   };
-  const S: Pick<Mood, 'cuts' | 'lamp' | 'danger' | 'boss' | 'hp'> & { n: number } = {
+  const gameMood: Pick<Mood, 'cuts' | 'lamp' | 'danger' | 'boss' | 'health'> & { shortcutCount: number } = {
     cuts: {},
-    n: 0,
+    shortcutCount: 0,
     lamp: 0,
     danger: 0,
     boss: 0,
-    hp: 1,
+    health: 1,
   }; // last known state of the game
   return {
-    C,
-    pw,
-    E,
-    SRC,
-    SR,
-    G,
-    OSC,
-    BQ,
-    PAN,
-    buf,
-    S,
-    gA,
-    aB,
-    mus,
-    dry,
-    mRev,
-    dIn,
-    knob,
-    dL,
-    dR,
-    dng,
+    context,
+    createWave,
+    engine,
+    createSource,
+    sampleRate,
+    createGain,
+    createOscillator,
+    createFilter,
+    createPanner,
+    soundOf,
+    gameMood,
+    waterGain,
+    waterFilter,
+    musicInput,
+    dryInput,
+    musicReverb,
+    delayInput,
+    createKnob,
+    delayLeft,
+    delayRight,
+    dangerGain,
     queue,
     offline,
     tape,
-    mSt,
-    kSt,
-    kD,
-    kLP,
-    kWf,
-    kHf,
-    kW,
-    kH,
-    kA,
-    kAf,
-    kRoom,
-    sRev,
-    sBus,
-    cBus,
+    musicGain,
+    musicGainKnob,
+    dangerKnob,
+    musicFilterKnob,
+    windFrequencyKnob,
+    whistleFrequencyKnob,
+    windKnob,
+    whistleKnob,
+    waterKnob,
+    waterFrequencyKnob,
+    roomKnob,
+    effectReverb,
+    blowBus,
+    cleanBus,
     duck,
     playing,
-    out,
+    fadeMaster,
     setVolume,
   };
 };

@@ -1,6 +1,6 @@
 // 音のテスト。すべての効果音と、場所ごとの音楽を計算で描き出し、楽譜（鳴らした音の列）と大きさの移り変わりを、基準と比べる
 import { expect, inject, test } from 'vitest';
-import type { Mood, SfxOpt } from '../../src/view/audio/types';
+import type { Mood, EffectOptions } from '../../src/view/audio/types';
 import { readTextBaseline } from '../baseline';
 import { addInPageScript, launchBrowser } from './game_page';
 
@@ -12,7 +12,7 @@ interface Recital {
   seconds: number;
   /** 遊びの様子の移り変わり。音楽が変わる */
   moods?: { time: number; mood: Partial<Mood> }[];
-  effects?: { time: number; name: string; options: SfxOpt }[];
+  effects?: { time: number; name: string; options: EffectOptions }[];
 }
 interface Sound {
   /** 楽譜を短くまとめた値 */
@@ -25,7 +25,7 @@ const music: Record<string, Recital['moods']> = {
   '音楽 広場': [{ time: 0, mood: { zone: 'plaza', lamp: 1, lit: true } }],
   '音楽 町と危険': [
     { time: 0, mood: { zone: 'town', lamp: 0.3 } },
-    { time: 4, mood: { danger: 1, hp: 0.2 } },
+    { time: 4, mood: { danger: 1, health: 0.2 } },
   ],
   '音楽 洞窟': [{ time: 0, mood: { zone: 'cave', cuts: { s1: true, s5: true } } }],
   '音楽 貯水槽': [{ time: 0, mood: { zone: 'cist' } }],
@@ -37,7 +37,7 @@ const music: Record<string, Recital['moods']> = {
   '音楽 夜明け': [{ time: 0, mood: { zone: 'roof', dawn: true } }],
   '音楽 倒れた': [
     { time: 0, mood: { zone: 'canyon', fall: 0.8 } },
-    { time: 3, mood: { dead: true, hp: 0 } },
+    { time: 3, mood: { dead: true, health: 0 } },
   ],
   '音楽 題名と一時停止': [
     { time: 0, mood: { title: true } },
@@ -61,7 +61,7 @@ const renderSound = async ({ seconds, moods, effects = [] }: Recital): Promise<S
     cuts: {},
     danger: 0,
     boss: 0,
-    hp: 1,
+    health: 1,
     dead: false,
     dawn: false,
     title: false,
@@ -105,8 +105,10 @@ const renderSound = async ({ seconds, moods, effects = [] }: Recital): Promise<S
       const power = channel.subarray(start, start + windowSize).reduce((sum, value) => sum + value ** 2, 0);
       level.push(Number(Math.sqrt(power / windowSize).toFixed(4)));
     }
-  const notes = JSON.stringify(engine.log, (_, value: unknown) =>
-    typeof value === 'object' ? value : testing.rounded(value),
+  // 項目の名前は比べない
+  const notes = JSON.stringify(
+    engine.log.map((note) => Object.values(note)),
+    (_, value: unknown) => (typeof value === 'object' ? value : testing.rounded(value)),
   );
   return { notes: testing.toHex(testing.hashText(notes)), level };
 };
@@ -130,7 +132,7 @@ test('すべての効果音と音楽が、基準と同じ', async () => {
       effects: names.map((name, order) => ({
         time: order * EFFECT_SECONDS,
         name,
-        options: { vol: 1, pan: (order % 3) / 4 - 0.25, lp: (order % 2) * 0.3 },
+        options: { volume: 1, pan: (order % 3) / 4 - 0.25, muffle: (order % 2) * 0.3 },
       })),
     });
   }

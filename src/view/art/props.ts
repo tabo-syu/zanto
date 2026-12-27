@@ -227,6 +227,7 @@ defineProp(
   { anchorY: 13 },
 );
 {
+  /* oxlint-disable id-length -- 絵の中の 1 文字が、1 つの色を表す */
   const letterColors: Record<string, number> = {
       W: solid(0xf6eee6),
       w: solid(0xcfc2cc),
@@ -236,6 +237,7 @@ defineProp(
       n: solid(0xef9a96),
       k: solid(0x4a323e),
       e: glow(0xb6e6b9),
+      /* oxlint-enable id-length */
     },
     paintLetters = (rows: string[]) => (image: PixelImage) => {
       rows.forEach((row, j) =>

@@ -7,5 +7,5 @@ interface CanvasElements {
   /** 結末の絵を描く所 */
   picture: HTMLCanvasElement;
 }
-export const element = <Id extends string>(id: Id) =>
-  document.getElementById(id) as Id extends keyof CanvasElements ? CanvasElements[Id] : HTMLElement;
+export const element = <ElementId extends string>(id: ElementId) =>
+  document.getElementById(id) as ElementId extends keyof CanvasElements ? CanvasElements[ElementId] : HTMLElement;

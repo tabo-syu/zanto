@@ -1,174 +1,207 @@
 // 効果音を組み立てる部品
-import type { Voice, Glide, SfxOpt } from './types';
+import type { Voice, Glide, EffectOptions } from './types';
 import type { SoundName } from './samples';
-import { rr, r1, mf } from './random';
+import { randomBetween, randomUnit, midiToHz } from './random';
 import { LEAD, LOOP } from './samples';
 import type { Mixer } from './mixer';
 import type { Instruments } from './instruments';
 
 export const createEffectVoices = (mixer: Mixer, instruments: Instruments) => {
-  const { playing, G, SRC, BQ, OSC, PAN, SR } = mixer;
-  const { vowel, held } = instruments;
+  const { playing, createGain, createSource, createFilter, createOscillator, createPanner, sampleRate } = mixer;
+  const { createVowel, createHeldSource } = instruments;
   /** 今組み立てている効果音 */
-  const voice = {} as { V: Voice };
+  const current = {} as { voice: Voice };
 
-  // ================================================================ effects. A voice = everything one call starts; V is the voice being built
-  const vs: Voice[] = [],
-    lastT: Record<string, number> = {},
+  // ================================================================ effects. A voice = everything one call starts; current.voice is the one being built
+  const voices: Voice[] = [],
+    lastPlayed: Record<string, number> = {},
     flips: Record<string, boolean> = {};
-  const flip = (k: string) => (flips[k] = !flips[k]);
-  const fin = (n: AudioScheduledSourceNode, t1: number) => {
-    n.stop(t1);
-    voice.V.src.push(n);
-    if (t1 > voice.V.end) {
-      voice.V.end = t1;
-      voice.V.last = n;
+  const flip = (name: string) => (flips[name] = !flips[name]);
+  const stopAt = (node: AudioScheduledSourceNode, end: number) => {
+    node.stop(end);
+    current.voice.sources.push(node);
+    if (end > current.voice.end) {
+      current.voice.end = end;
+      current.voice.last = node;
     }
-    return n;
+    return node;
   };
-  const env = (t: number, a: number, d: number, g: number, hold = 0, to?: AudioNode) => {
-    const n = G(0, to || voice.V.out),
-      p = n.gain;
-    g *= voice.V.l;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(g, t + a);
-    if (hold) p.setValueAtTime(g, t + a + hold);
-    p.exponentialRampToValueAtTime(g * 0.001 + 1e-7, t + a + hold + d);
-    return n;
-  }; // d = seconds to -60 dB
-  // shaped noise: f0 → (o.m at the peak) → f1. o: h hold, r rate, to
-  const nz = (
-    k: SoundName,
-    t: number,
-    a: number,
-    d: number,
-    g: number,
+  const createEnvelope = (time: number, attack: number, decay: number, level: number, hold = 0, to?: AudioNode) => {
+    const output = createGain(0, to || current.voice.output),
+      gain = output.gain;
+    level *= current.voice.levelScale;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level, time + attack);
+    if (hold) gain.setValueAtTime(level, time + attack + hold);
+    gain.exponentialRampToValueAtTime(level * 0.001 + 1e-7, time + attack + hold + decay);
+    return output;
+  }; // decay = seconds to -60 dB
+  // shaped noise: fromHz → (options.peakHz at the peak) → toHz. glideShare: the part of the decay the last glide takes
+  const noise = (
+    sound: SoundName,
+    time: number,
+    attack: number,
+    decay: number,
+    level: number,
     type: BiquadFilterType,
-    f0: number,
-    f1: number = f0,
-    q = 0.8,
-    o: { m?: number; h?: number; r?: number; to?: AudioNode; k?: number } = {},
+    fromHz: number,
+    toHz: number = fromHz,
+    resonance = 0.8,
+    options: { peakHz?: number; hold?: number; rate?: number; to?: AudioNode; glideShare?: number } = {},
   ) => {
-    if (type === 'bandpass' && k !== 'white') g *= 2.2;
-    const s = SRC(k, (o.r || 1) * rr(0.93, 1.07)),
-      f = BQ(type, f0 * voice.V.p, q, env(t, a, d, g, o.h, o.to)),
-      p = f.frequency,
-      h = o.h || 0;
-    s.loop = true;
-    if (o.m || f1 !== f0) {
-      p.setValueAtTime(f0 * voice.V.p, t);
-      if (o.m) p.exponentialRampToValueAtTime(o.m * voice.V.p, t + a);
-      if (h) p.setValueAtTime((o.m || f0) * voice.V.p, t + a + h);
-      p.exponentialRampToValueAtTime(f1 * voice.V.p, t + a + h + d * (o.k || 0.75));
+    if (type === 'bandpass' && sound !== 'white') level *= 2.2;
+    const source = createSource(sound, (options.rate || 1) * randomBetween(0.93, 1.07)),
+      filter = createFilter(
+        type,
+        fromHz * current.voice.pitchScale,
+        resonance,
+        createEnvelope(time, attack, decay, level, options.hold, options.to),
+      ),
+      frequency = filter.frequency,
+      hold = options.hold || 0;
+    source.loop = true;
+    if (options.peakHz || toHz !== fromHz) {
+      frequency.setValueAtTime(fromHz * current.voice.pitchScale, time);
+      if (options.peakHz)
+        frequency.exponentialRampToValueAtTime(options.peakHz * current.voice.pitchScale, time + attack);
+      if (hold) frequency.setValueAtTime((options.peakHz || fromHz) * current.voice.pitchScale, time + attack + hold);
+      frequency.exponentialRampToValueAtTime(
+        toHz * current.voice.pitchScale,
+        time + attack + hold + decay * (options.glideShare || 0.75),
+      );
     }
-    s.connect(f);
-    s.start(t, r1() * s.buffer!.duration * 0.95);
-    fin(s, t + a + h + d + 0.01);
+    source.connect(filter);
+    source.start(time, randomUnit() * source.buffer!.duration * 0.95);
+    stopAt(source, time + attack + hold + decay + 0.01);
   };
-  // a tone: falls like a skin (u = time constant) or glides (s = seconds)
-  const tn = (
-    w: OscillatorType | PeriodicWave,
-    t: number,
-    a: number,
-    d: number,
-    g: number,
-    f0: number,
-    f1: number = f0,
-    o: Glide = {},
+  // a tone: falls like a skin (fall = time constant) or glides (slide = seconds)
+  const tone = (
+    wave: OscillatorType | PeriodicWave,
+    time: number,
+    attack: number,
+    decay: number,
+    level: number,
+    fromHz: number,
+    toHz: number = fromHz,
+    options: Glide = {},
   ) => {
-    const n = OSC(w, f0 * voice.V.p),
-      p = n.frequency,
-      h = o.h || 0;
-    if (f1 !== f0) {
-      p.setValueAtTime(f0 * voice.V.p, t);
-      if (o.u) p.setTargetAtTime(f1 * voice.V.p, t, o.u);
-      else p.exponentialRampToValueAtTime(f1 * voice.V.p, t + (o.s || a + h + d));
+    const oscillator = createOscillator(wave, fromHz * current.voice.pitchScale),
+      frequency = oscillator.frequency,
+      hold = options.hold || 0;
+    if (toHz !== fromHz) {
+      frequency.setValueAtTime(fromHz * current.voice.pitchScale, time);
+      if (options.fall) frequency.setTargetAtTime(toHz * current.voice.pitchScale, time, options.fall);
+      else
+        frequency.exponentialRampToValueAtTime(
+          toHz * current.voice.pitchScale,
+          time + (options.slide || attack + hold + decay),
+        );
     }
-    n.connect(env(t, a, d, g, h, o.to));
-    n.start(t);
-    fin(n, t + a + h + d + 0.01);
-    return n;
+    oscillator.connect(createEnvelope(time, attack, decay, level, hold, options.to));
+    oscillator.start(time);
+    stopAt(oscillator, time + attack + hold + decay + 0.01);
+    return oscillator;
   };
-  const nt = (w: OscillatorType, t: number, a: number, d: number, g: number, m: number, o?: Glide) =>
-    tn(w, t, a, d, g, mf(m), undefined, o);
-  const sh = (k: SoundName, t: number, g: number, r = 1, o: { d?: number; ft?: BiquadFilterType; f?: number } = {}) => {
-    const s = SRC(k, r * voice.V.p),
-      e = G(g * voice.V.l, voice.V.out);
-    s.connect(o.f ? BQ(o.ft || 'lowpass', o.f, 0, e) : e);
-    s.start(t);
-    fin(s, t + s.buffer!.duration / (r * voice.V.p));
-    if (o.d) {
-      e.gain.setValueAtTime(g * voice.V.l, t);
-      e.gain.setTargetAtTime(0, t + 0.01, o.d);
+  const note = (
+    wave: OscillatorType,
+    time: number,
+    attack: number,
+    decay: number,
+    level: number,
+    pitch: number,
+    options?: Glide,
+  ) => tone(wave, time, attack, decay, level, midiToHz(pitch), undefined, options);
+  const strike = (
+    sound: SoundName,
+    time: number,
+    level: number,
+    rate = 1,
+    options: { damping?: number; filterType?: BiquadFilterType; cutoff?: number } = {},
+  ) => {
+    const source = createSource(sound, rate * current.voice.pitchScale),
+      output = createGain(level * current.voice.levelScale, current.voice.output);
+    source.connect(options.cutoff ? createFilter(options.filterType || 'lowpass', options.cutoff, 0, output) : output);
+    source.start(time);
+    stopAt(source, time + source.buffer!.duration / (rate * current.voice.pitchScale));
+    if (options.damping) {
+      output.gain.setValueAtTime(level * current.voice.levelScale, time);
+      output.gain.setTargetAtTime(0, time + 0.01, options.damping);
     }
   };
-  const click = (t: number, g: number, f = 2600) => nz('white', t, 0.0004, 0.013, g, 'highpass', f);
-  const chime = (t: number, m: number, g: number, o?: { d: number }) => sh('bel', t, g, mf(m) / 1108.73, o);
-  const bub = (t: number, f: number, g: number) => tn('sine', t, 0.004, 0.075, g, f, f * 1.9, { s: 0.06 });
-  const trem = (t: number, f: number, depth: number, dur: number, type: OscillatorType = 'sine') => {
-    const g = G(1 - depth / 2, voice.V.out),
-      o = OSC(type, f),
-      k = G(depth / 2, g.gain);
-    o.connect(k);
-    o.start(t);
-    fin(o, t + dur);
-    return g;
+  const click = (time: number, level: number, cutoff = 2600) =>
+    noise('white', time, 0.0004, 0.013, level, 'highpass', cutoff);
+  const chime = (time: number, pitch: number, level: number, options?: { damping: number }) =>
+    strike('bel', time, level, midiToHz(pitch) / 1108.73, options);
+  const bubble = (time: number, frequency: number, level: number) =>
+    tone('sine', time, 0.004, 0.075, level, frequency, frequency * 1.9, { slide: 0.06 });
+  const addTremolo = (time: number, rate: number, depth: number, duration: number, type: OscillatorType = 'sine') => {
+    const output = createGain(1 - depth / 2, current.voice.output),
+      oscillator = createOscillator(type, rate),
+      depthGain = createGain(depth / 2, output.gain);
+    oscillator.connect(depthGain);
+    oscillator.start(time);
+    stopAt(oscillator, time + duration);
+    return output;
   };
-  const bpf = (t: number, f0: number, f1: number, s: number, q: number, to?: GainNode) => {
-    const f = BQ('bandpass', f0 * voice.V.p, q, to || voice.V.out);
-    if (f1 !== f0) {
-      f.frequency.setValueAtTime(f0 * voice.V.p, t);
-      f.frequency.exponentialRampToValueAtTime(f1 * voice.V.p, t + s);
+  const addBandpass = (time: number, fromHz: number, toHz: number, slide: number, resonance: number, to?: GainNode) => {
+    const filter = createFilter('bandpass', fromHz * current.voice.pitchScale, resonance, to || current.voice.output);
+    if (toHz !== fromHz) {
+      filter.frequency.setValueAtTime(fromHz * current.voice.pitchScale, time);
+      filter.frequency.exponentialRampToValueAtTime(toHz * current.voice.pitchScale, time + slide);
     }
-    return f;
+    return filter;
   };
   const chord = (
-    tab: 'warm' | 'vox' | 'glass',
-    t: number,
-    a: number,
-    h: number,
-    d: number,
-    g: number,
-    ...ms: number[]
+    timbre: 'warm' | 'vox' | 'glass',
+    time: number,
+    attack: number,
+    hold: number,
+    decay: number,
+    level: number,
+    ...pitches: number[]
   ) => {
-    if (tab === 'glass') {
-      for (const m of ms) {
-        const f = mf(m),
-          e = env(t, a, d, g, h);
-        for (const [k, x, v] of [
+    if (timbre === 'glass') {
+      for (const pitch of pitches) {
+        const frequency = midiToHz(pitch),
+          envelope = createEnvelope(time, attack, decay, level, hold);
+        for (const [ratio, pan, share] of [
           [1, -0.35, 1],
           [1.0009, 0.8, 0.42],
           [2.001, 0, 0.16],
         ]) {
-          const o = OSC('sine', f * k);
-          o.connect(PAN(x, G(v, e)));
-          o.start(t);
-          fin(o, t + a + h + d + 0.01);
+          const oscillator = createOscillator('sine', frequency * ratio);
+          oscillator.connect(createPanner(pan, createGain(share, envelope)));
+          oscillator.start(time);
+          stopAt(oscillator, time + attack + hold + decay + 0.01);
         }
       }
       return;
     }
     if (!playing.warm) return;
-    const to = tab === 'vox' ? vowel(voice.V.out, voice.V.out) : voice.V.out;
-    for (const m of ms) {
-      const s = held(playing.warm, m);
-      s.connect(env(t, a, d, g * playing.warm.k, h, to));
-      s.start(t, (LEAD + r1() * LOOP) / SR);
-      fin(s, t + a + h + d + 0.01);
+    const to = timbre === 'vox' ? createVowel(current.voice.output, current.voice.output) : current.voice.output;
+    for (const pitch of pitches) {
+      const source = createHeldSource(playing.warm, pitch);
+      source.connect(createEnvelope(time, attack, decay, level * playing.warm.levelScale, hold, to));
+      source.start(time, (LEAD + randomUnit() * LOOP) / sampleRate);
+      stopAt(source, time + attack + hold + decay + 0.01);
     }
   };
-  const groan = (t: number, d: number, f0: number, f1: number, g: number, c = 420) => {
-    const am = trem(t, rr(13, 19), 0.5, d + 0.1),
-      b = bpf(t, c, c * 1.3, d, 3.2, am),
-      o = tn('sawtooth', t, d * 0.3, d * 0.5, g * 3, f0, f1, { s: d, h: d * 0.2, to: b }),
-      n = SRC('pink', 0.5),
-      k = G(f0 * 0.16, o.frequency);
-    n.loop = true;
-    n.connect(k);
-    n.start(t, r1());
-    fin(n, t + d + 0.05);
+  const groan = (time: number, duration: number, fromHz: number, toHz: number, level: number, formantHz = 420) => {
+    const tremolo = addTremolo(time, randomBetween(13, 19), 0.5, duration + 0.1),
+      bandpass = addBandpass(time, formantHz, formantHz * 1.3, duration, 3.2, tremolo),
+      oscillator = tone('sawtooth', time, duration * 0.3, duration * 0.5, level * 3, fromHz, toHz, {
+        slide: duration,
+        hold: duration * 0.2,
+        to: bandpass,
+      }),
+      noiseSource = createSource('pink', 0.5),
+      noiseDepth = createGain(fromHz * 0.16, oscillator.frequency);
+    noiseSource.loop = true;
+    noiseSource.connect(noiseDepth);
+    noiseSource.start(time, randomUnit());
+    stopAt(noiseSource, time + duration + 0.05);
   }; // timber or iron under load
-  const HEFT: Record<string, number> = {
+  const GROUND_LOUDNESS: Record<string, number> = {
     grass: 1.9,
     tile: 1.5,
     metal: 1.4,
@@ -177,170 +210,199 @@ export const createEffectVoices = (mixer: Mixer, instruments: Instruments) => {
     mud: 0.85,
     wood: 0.9,
   }; // evens out how loud the grounds are
-  const foot = (t: number, m: SfxOpt['mat'], k: number) => {
-    // a sole on something; k = weight
-    k *= HEFT[m ?? ''] || 1;
-    switch (m) {
+  const footstep = (time: number, ground: EffectOptions['variant'], weight: number) => {
+    // a sole on something
+    weight *= GROUND_LOUDNESS[ground ?? ''] || 1;
+    switch (ground) {
       case 'wood':
-        sh('wood2', t, 0.55 * k, rr(0.72, 0.88));
-        sh('wood', t + 0.002, 0.4 * k, rr(0.95, 1.2));
-        tn('sine', t, 0.002, 0.07, 0.3 * k, 155, 90, { u: 0.015 });
-        nz('pink', t, 0.001, 0.03, 0.6 * k, 'bandpass', 1300, 800, 0.8);
+        strike('wood2', time, 0.55 * weight, randomBetween(0.72, 0.88));
+        strike('wood', time + 0.002, 0.4 * weight, randomBetween(0.95, 1.2));
+        tone('sine', time, 0.002, 0.07, 0.3 * weight, 155, 90, { fall: 0.015 });
+        noise('pink', time, 0.001, 0.03, 0.6 * weight, 'bandpass', 1300, 800, 0.8);
         break;
       case 'metal':
-        sh('metal', t, 0.16 * k, rr(0.66, 0.8), { d: 0.05 });
-        tn('sine', t, 0.002, 0.06, 0.4 * k, 190, 110, { u: 0.012 });
-        nz('pink', t, 0.001, 0.025, 0.5 * k, 'bandpass', 2400, 1800, 1);
+        strike('metal', time, 0.16 * weight, randomBetween(0.66, 0.8), { damping: 0.05 });
+        tone('sine', time, 0.002, 0.06, 0.4 * weight, 190, 110, { fall: 0.012 });
+        noise('pink', time, 0.001, 0.025, 0.5 * weight, 'bandpass', 2400, 1800, 1);
         break;
       case 'grass':
-        nz('white', t, 0.014, 0.08, 0.34 * k, 'bandpass', 3600, 2500, 0.7);
-        nz('crk', t + 0.008, 0.01, 0.06, 0.5 * k, 'bandpass', 4600, 3600, 0.7);
-        tn('sine', t, 0.004, 0.05, 0.25 * k, 130, 80, { u: 0.015 });
+        noise('white', time, 0.014, 0.08, 0.34 * weight, 'bandpass', 3600, 2500, 0.7);
+        noise('crk', time + 0.008, 0.01, 0.06, 0.5 * weight, 'bandpass', 4600, 3600, 0.7);
+        tone('sine', time, 0.004, 0.05, 0.25 * weight, 130, 80, { fall: 0.015 });
         break;
       case 'dirt':
-        nz('pink', t, 0.003, 0.065, 1.4 * k, 'lowpass', 1000, 380);
-        nz('crk', t, 0.002, 0.07, 1.3 * k, 'bandpass', 2300, 1700);
-        nz('pink', t, 0.003, 0.05, 0.4 * k, 'bandpass', 1200, 700, 0.8);
-        tn('sine', t, 0.003, 0.06, 0.4 * k, 130, 74, { u: 0.015 });
+        noise('pink', time, 0.003, 0.065, 1.4 * weight, 'lowpass', 1000, 380);
+        noise('crk', time, 0.002, 0.07, 1.3 * weight, 'bandpass', 2300, 1700);
+        noise('pink', time, 0.003, 0.05, 0.4 * weight, 'bandpass', 1200, 700, 0.8);
+        tone('sine', time, 0.003, 0.06, 0.4 * weight, 130, 74, { fall: 0.015 });
         break;
       case 'water':
-        nz('white', t, 0.01, 0.15, 0.5 * k, 'bandpass', 1700, 850, 0.8);
-        bub(t + rr(0.02, 0.05), rr(420, 760), 0.3 * k);
-        bub(t + rr(0.06, 0.1), rr(600, 1050), 0.2 * k);
-        tn('sine', t, 0.003, 0.06, 0.3 * k, 140, 84, { u: 0.015 });
+        noise('white', time, 0.01, 0.15, 0.5 * weight, 'bandpass', 1700, 850, 0.8);
+        bubble(time + randomBetween(0.02, 0.05), randomBetween(420, 760), 0.3 * weight);
+        bubble(time + randomBetween(0.06, 0.1), randomBetween(600, 1050), 0.2 * weight);
+        tone('sine', time, 0.003, 0.06, 0.3 * weight, 140, 84, { fall: 0.015 });
         break;
       case 'tile':
-        sh('tile', t, 0.3 * k, rr(0.72, 0.92));
-        nz('pink', t, 0.001, 0.03, 0.7 * k, 'bandpass', 1900, 1300, 0.9);
-        tn('sine', t, 0.002, 0.05, 0.35 * k, 210, 120, { u: 0.01 });
+        strike('tile', time, 0.3 * weight, randomBetween(0.72, 0.92));
+        noise('pink', time, 0.001, 0.03, 0.7 * weight, 'bandpass', 1900, 1300, 0.9);
+        tone('sine', time, 0.002, 0.05, 0.35 * weight, 210, 120, { fall: 0.01 });
         break;
       case 'mud':
-        nz('pink', t, 0.02, 0.1, 1.5 * k, 'bandpass', 240, 640, 2.6);
-        nz('white', t + 0.03, 0.01, 0.05, 0.16 * k, 'bandpass', 1500, 2300, 1.4);
-        bub(t + 0.06, 230, 0.4 * k);
+        noise('pink', time, 0.02, 0.1, 1.5 * weight, 'bandpass', 240, 640, 2.6);
+        noise('white', time + 0.03, 0.01, 0.05, 0.16 * weight, 'bandpass', 1500, 2300, 1.4);
+        bubble(time + 0.06, 230, 0.4 * weight);
         break;
       default:
-        nz('pink', t, 0.0012, 0.035, 1.2 * k, 'bandpass', 1500, 950, 0.8);
-        tn('sine', t, 0.002, 0.055, 0.5 * k, 165, 88, { u: 0.011 });
-        sh('stone', t, 0.16 * k, rr(0.85, 1.15));
+        noise('pink', time, 0.0012, 0.035, 1.2 * weight, 'bandpass', 1500, 950, 0.8);
+        tone('sine', time, 0.002, 0.055, 0.5 * weight, 165, 88, { fall: 0.011 });
+        strike('stone', time, 0.16 * weight, randomBetween(0.85, 1.15));
     }
   };
-  const blow = (t: number, k: number, f: number) => {
-    click(t, 0.75 * k);
-    tn('sine', t, 0.0008, 0.17 * f, 0.8 * k, 240 / Math.sqrt(f), 66 / Math.sqrt(f), { u: 0.017 * f });
-    tn('triangle', t, 0.0008, 0.09 * f, 0.5 * k, 470 / Math.sqrt(f), 170 / Math.sqrt(f), { u: 0.013 * f });
+  const blow = (time: number, level: number, size: number) => {
+    click(time, 0.75 * level);
+    tone('sine', time, 0.0008, 0.17 * size, 0.8 * level, 240 / Math.sqrt(size), 66 / Math.sqrt(size), {
+      fall: 0.017 * size,
+    });
+    tone('triangle', time, 0.0008, 0.09 * size, 0.5 * level, 470 / Math.sqrt(size), 170 / Math.sqrt(size), {
+      fall: 0.013 * size,
+    });
   }; // click and thump every good hit starts with
-  const quake = (t: number, k: number, d: number) => {
-    tn('sine', t, 0.001, d, 1.4 * k, 145, 34, { u: 0.05 });
-    tn('triangle', t, 0.001, d * 0.3, 0.6 * k, 250, 68, { u: 0.03 });
-    nz('pink', t, 0.002, d * 0.6, 2.3 * k, 'lowpass', 3400, 130);
+  const quake = (time: number, level: number, decay: number) => {
+    tone('sine', time, 0.001, decay, 1.4 * level, 145, 34, { fall: 0.05 });
+    tone('triangle', time, 0.001, decay * 0.3, 0.6 * level, 250, 68, { fall: 0.03 });
+    noise('pink', time, 0.002, decay * 0.6, 2.3 * level, 'lowpass', 3400, 130);
   }; // something very heavy meets the ground
-  const links = (t: number, n: number, d: number, g: number, lo = 0.8, hi = 1.5) => {
-    for (let i = 0; i < n; i++)
-      sh('metal', t + (d * i) / n + ((r1() * d) / n) * 0.7, g * rr(0.5, 1), rr(lo, hi), { d: 0.05 });
+  const links = (time: number, count: number, duration: number, level: number, lowRate = 0.8, highRate = 1.5) => {
+    for (let i = 0; i < count; i++)
+      strike(
+        'metal',
+        time + (duration * i) / count + ((randomUnit() * duration) / count) * 0.7,
+        level * randomBetween(0.5, 1),
+        randomBetween(lowRate, highRate),
+        { damping: 0.05 },
+      );
   };
-  const rubble = (t: number, n: number, d: number, g: number, k: SoundName = 'stone') => {
-    for (let i = 0; i < n; i++) {
-      const u = r1();
-      sh(k, t + d * Math.pow(u, 1.4), g * (1.1 - u) * rr(0.5, 1), rr(0.6, 1.7));
+  const rubble = (time: number, count: number, duration: number, level: number, sound: SoundName = 'stone') => {
+    for (let i = 0; i < count; i++) {
+      const position = randomUnit();
+      strike(
+        sound,
+        time + duration * Math.pow(position, 1.4),
+        level * (1.1 - position) * randomBetween(0.5, 1),
+        randomBetween(0.6, 1.7),
+      );
     }
   };
-  const fire = (t: number, a: number, h: number, d: number, g: number, f = 1500) => {
-    nz('pink', t, a, d, g, 'lowpass', f * 0.3, f * 0.16, 1, { m: f, h });
-    nz('crk', t + a * 0.5, a, d * 0.8, g * 0.5, 'bandpass', 2300, 1700, 0.7, { h });
+  const fire = (time: number, attack: number, hold: number, decay: number, level: number, peakHz = 1500) => {
+    noise('pink', time, attack, decay, level, 'lowpass', peakHz * 0.3, peakHz * 0.16, 1, { peakHz, hold });
+    noise('crk', time + attack * 0.5, attack, decay * 0.8, level * 0.5, 'bandpass', 2300, 1700, 0.7, { hold });
   };
   // the electric piano again, for effects that speak the language of the music
-  const key = (t: number, m: number, v: number, d: number) => {
-    const f = mf(m),
-      c = OSC('sine', f),
-      b = OSC('sine', f + 0.5),
-      i = G(0, c.frequency),
-      e = env(t, 0.004, d, v, 0, voice.V.hp || (voice.V.hp = BQ('highpass', 130, -3, voice.V.out)));
-    for (const n of [c, b]) {
-      n.frequency.setValueAtTime(f * 0.975, t);
-      n.frequency.setTargetAtTime(f, t + 0.002, 0.015);
+  const key = (time: number, pitch: number, level: number, decay: number) => {
+    const frequency = midiToHz(pitch),
+      carrier = createOscillator('sine', frequency),
+      modulator = createOscillator('sine', frequency + 0.5),
+      modulation = createGain(0, carrier.frequency),
+      envelope = createEnvelope(
+        time,
+        0.004,
+        decay,
+        level,
+        0,
+        current.voice.highpass || (current.voice.highpass = createFilter('highpass', 130, -3, current.voice.output)),
+      );
+    for (const oscillator of [carrier, modulator]) {
+      oscillator.frequency.setValueAtTime(frequency * 0.975, time);
+      oscillator.frequency.setTargetAtTime(frequency, time + 0.002, 0.015);
     }
-    i.gain.setValueAtTime(f * (0.5 + v), t);
-    i.gain.setTargetAtTime(f * 0.15, t, 0.12);
-    b.connect(i);
-    c.connect(e);
-    c.start(t);
-    b.start(t);
-    fin(b, t + d);
-    fin(c, t + d);
+    modulation.gain.setValueAtTime(frequency * (0.5 + level), time);
+    modulation.gain.setTargetAtTime(frequency * 0.15, time, 0.12);
+    modulator.connect(modulation);
+    carrier.connect(envelope);
+    carrier.start(time);
+    modulator.start(time);
+    stopAt(modulator, time + decay);
+    stopAt(carrier, time + decay);
   };
   // the bird: a syrinx sings two notes at once, here a whole tone apart, both torn; under them the boom a cassowary feels more than hears
-  const scream = (t: number, d: number, g: number, p: number) => {
-    const a = trem(t, 29, 0.4, d + 0.3, 'triangle'),
-      w = [bpf(t, 800, 1350, 0.13, 1.6, a), bpf(t, 1700, 2500, 0.15, 2.2, a)],
-      lo = BQ('lowpass', 900, 0, a),
-      n = SRC('pink', 1.3),
-      k = G(30 * p),
-      y = OSC('sine', 6.4),
-      x = G(0);
-    w[0].frequency.exponentialRampToValueAtTime(760, t + d);
-    w[1].frequency.exponentialRampToValueAtTime(1500, t + d);
-    n.loop = true;
-    n.connect(k);
-    n.start(t, r1());
-    fin(n, t + d + 0.1);
-    x.gain.setValueAtTime(0, t + 0.12);
-    x.gain.linearRampToValueAtTime(34 * p, t + d * 0.6);
-    y.connect(x);
-    y.start(t);
-    fin(y, t + d + 0.1);
-    for (const [q, v, to] of [
-      [1, 2.4, w[0]],
-      [1.004, 2, w[1]],
-      [1.122, 1.7, w[0]],
-      [1.128, 1.5, w[1]],
-      [0.5, 1, lo],
+  const scream = (time: number, duration: number, level: number, pitchScale: number) => {
+    const tremolo = addTremolo(time, 29, 0.4, duration + 0.3, 'triangle'),
+      throats = [addBandpass(time, 800, 1350, 0.13, 1.6, tremolo), addBandpass(time, 1700, 2500, 0.15, 2.2, tremolo)],
+      lowpass = createFilter('lowpass', 900, 0, tremolo),
+      noiseSource = createSource('pink', 1.3),
+      noiseDepth = createGain(30 * pitchScale),
+      vibrato = createOscillator('sine', 6.4),
+      vibratoDepth = createGain(0);
+    throats[0].frequency.exponentialRampToValueAtTime(760, time + duration);
+    throats[1].frequency.exponentialRampToValueAtTime(1500, time + duration);
+    noiseSource.loop = true;
+    noiseSource.connect(noiseDepth);
+    noiseSource.start(time, randomUnit());
+    stopAt(noiseSource, time + duration + 0.1);
+    vibratoDepth.gain.setValueAtTime(0, time + 0.12);
+    vibratoDepth.gain.linearRampToValueAtTime(34 * pitchScale, time + duration * 0.6);
+    vibrato.connect(vibratoDepth);
+    vibrato.start(time);
+    stopAt(vibrato, time + duration + 0.1);
+    for (const [ratio, share, to] of [
+      [1, 2.4, throats[0]],
+      [1.004, 2, throats[1]],
+      [1.122, 1.7, throats[0]],
+      [1.128, 1.5, throats[1]],
+      [0.5, 1, lowpass],
     ] as const) {
-      const o = OSC('sawtooth', 300),
-        f = o.frequency,
-        m = p * q;
-      f.setValueAtTime(330 * m, t);
-      f.exponentialRampToValueAtTime(930 * m, t + 0.12);
-      f.setTargetAtTime(800 * m, t + 0.12, 0.18);
-      f.setValueAtTime(805 * m, t + d * 0.5);
-      f.exponentialRampToValueAtTime(700 * m, t + d * 0.64);
-      f.exponentialRampToValueAtTime(230 * m, t + d);
-      k.connect(f);
-      x.connect(f);
-      o.connect(env(t, 0.04, d * 0.5, v * g, d * 0.66, to));
-      o.start(t);
-      fin(o, t + d * 1.2 + 0.02);
+      const oscillator = createOscillator('sawtooth', 300),
+        frequency = oscillator.frequency,
+        scale = pitchScale * ratio;
+      frequency.setValueAtTime(330 * scale, time);
+      frequency.exponentialRampToValueAtTime(930 * scale, time + 0.12);
+      frequency.setTargetAtTime(800 * scale, time + 0.12, 0.18);
+      frequency.setValueAtTime(805 * scale, time + duration * 0.5);
+      frequency.exponentialRampToValueAtTime(700 * scale, time + duration * 0.64);
+      frequency.exponentialRampToValueAtTime(230 * scale, time + duration);
+      noiseDepth.connect(frequency);
+      vibratoDepth.connect(frequency);
+      oscillator.connect(createEnvelope(time, 0.04, duration * 0.5, share * level, duration * 0.66, to));
+      oscillator.start(time);
+      stopAt(oscillator, time + duration * 1.2 + 0.02);
     }
-    nz('pink', t, 0.05, d * 0.5, 0.5 * g, 'bandpass', 1100, 800, 0.8, { m: 2400, h: d * 0.35, to: a });
-    tn('sine', t, 0.04, d * 0.7, 0.9 * g, 78 * p, 40 * p, { h: d * 0.3 });
-    tn('triangle', t, 0.04, d * 0.6, 0.5 * g, 118 * p, 62 * p, { h: d * 0.3, to: a });
-    quake(t + 0.02, 0.4 * g, 0.6);
+    noise('pink', time, 0.05, duration * 0.5, 0.5 * level, 'bandpass', 1100, 800, 0.8, {
+      peakHz: 2400,
+      hold: duration * 0.35,
+      to: tremolo,
+    });
+    tone('sine', time, 0.04, duration * 0.7, 0.9 * level, 78 * pitchScale, 40 * pitchScale, { hold: duration * 0.3 });
+    tone('triangle', time, 0.04, duration * 0.6, 0.5 * level, 118 * pitchScale, 62 * pitchScale, {
+      hold: duration * 0.3,
+      to: tremolo,
+    });
+    quake(time + 0.02, 0.4 * level, 0.6);
   };
   return {
-    trem,
-    bpf,
-    nz,
-    tn,
-    sh,
-    bub,
+    addTremolo,
+    addBandpass,
+    noise,
+    tone,
+    strike,
+    bubble,
     flip,
     click,
     quake,
-    nt,
+    note,
     blow,
     fire,
     rubble,
-    foot,
+    footstep,
     links,
     groan,
     chime,
     chord,
-    fin,
+    stopAt,
     key,
     scream,
-    lastT,
-    vs,
-    voice,
+    lastPlayed,
+    voices,
+    current,
   };
 };
 export type EffectVoices = ReturnType<typeof createEffectVoices>;

@@ -1,184 +1,186 @@
 // 素の音。起動の後に、計算で作っておく
-import { TAU } from './random';
+import { TAU } from '../../math/numbers';
 import type { Vec3 } from '../../math/vector';
 import type { Sound } from './types';
 
 // ------------------------------------------------------------------ raw material: each buffer is made once, on demand. Tight loops, no calls inside them:
 // this runs cold on a phone, right after the first tap
-export const makers = (C: AudioContext | OfflineAudioContext) => {
-  const W = new Float32Array(32768);
+export const createSoundMakers = (context: AudioContext | OfflineAudioContext) => {
+  const noise = new Float32Array(32768);
   {
-    let r = 0x2545f491;
+    let random = 0x2545f491;
     for (let i = 0; i < 32768; i++) {
-      r ^= r << 13;
-      r ^= r >>> 17;
-      r ^= r << 5;
-      W[i] = r * 4.656612873077393e-10;
+      random ^= random << 13;
+      random ^= random >>> 17;
+      random ^= random << 5;
+      noise[i] = random * 4.656612873077393e-10;
     }
   }
-  const mono = (n: number, sr: number, f0 = 0) => {
-    const b = C.createBuffer(1, n | 0, sr) as Sound;
-    b.f0 = f0;
-    return b;
+  const createSound = (length: number, sampleRate: number, baseHz = 0) => {
+    const sound = context.createBuffer(1, length | 0, sampleRate) as Sound;
+    sound.baseHz = baseHz;
+    return sound;
   };
-  const norm = (d: Float32Array, fade = 200) => {
-    const n = d.length;
-    let m = 1e-9;
-    for (let i = 0; i < n; i++) {
-      const a = d[i];
-      if (a > m) m = a;
-      else if (-a > m) m = -a;
+  const normalize = (samples: Float32Array, fade = 200) => {
+    const length = samples.length;
+    let peak = 1e-9;
+    for (let i = 0; i < length; i++) {
+      const value = samples[i];
+      if (value > peak) peak = value;
+      else if (-value > peak) peak = -value;
     }
-    m = 1 / m;
-    for (let i = 0; i < n; i++) d[i] *= m;
-    for (let i = 0; i < fade; i++) d[n - 1 - i] *= i / fade;
+    peak = 1 / peak;
+    for (let i = 0; i < length; i++) samples[i] *= peak;
+    for (let i = 0; i < fade; i++) samples[length - 1 - i] *= i / fade;
   };
-  // add one damped sine to d: from sample s, w radians a sample, level a, -60 dB after t samples
-  const ring = (d: Float32Array, s: number, w: number, a: number, t: number) => {
-    const n = Math.min(d.length, s + ((t * 1.15) | 0)),
-      r = Math.exp(-6.91 / t),
-      c = 2 * r * Math.cos(w),
-      q = -r * r;
-    let y2 = 0,
-      y1 = a * r * Math.sin(w);
-    for (let i = s + 1; i < n; i++) {
-      d[i] += y1;
-      const y = c * y1 + q * y2;
-      y2 = y1;
-      y1 = y;
+  // add one damped sine: from sample start, step radians a sample, -60 dB after decay samples
+  const addRing = (samples: Float32Array, start: number, step: number, level: number, decay: number) => {
+    const end = Math.min(samples.length, start + ((decay * 1.15) | 0)),
+      damping = Math.exp(-6.91 / decay),
+      nearFactor = 2 * damping * Math.cos(step),
+      farFactor = -damping * damping;
+    let beforeLast = 0,
+      last = level * damping * Math.sin(step);
+    for (let i = start + 1; i < end; i++) {
+      samples[i] += last;
+      const next = nearFactor * last + farFactor * beforeLast;
+      beforeLast = last;
+      last = next;
     }
   };
-  // add a burst of (lightly smoothed) noise: level a, time constant t samples
-  const dust = (d: Float32Array, s: number, a: number, t: number, sm = 1) => {
-    const w = W,
-      n = Math.min(d.length, s + ((t * 7) | 0)),
-      k = Math.exp(-1 / t),
-      o = (s * 7 + 101) & 32767;
-    let l = 0;
-    for (let i = s; i < n; i++) {
-      l += (w[(i * 5 + o) & 32767] - l) * sm;
-      d[i] += l * a;
-      a *= k;
+  // add a burst of (lightly smoothed) noise: decay = time constant in samples
+  const addDust = (samples: Float32Array, start: number, level: number, decay: number, smoothing = 1) => {
+    const end = Math.min(samples.length, start + ((decay * 7) | 0)),
+      fading = Math.exp(-1 / decay),
+      offset = (start * 7 + 101) & 32767;
+    let smoothed = 0;
+    for (let i = start; i < end; i++) {
+      smoothed += (noise[(i * 5 + offset) & 32767] - smoothed) * smoothing;
+      samples[i] += smoothed * level;
+      level *= fading;
     }
   };
   // a struck body: modes [Hz, level, seconds to -60 dB] and the noise of the blow itself
-  const body = (dur: number, modes: Vec3[], blow = 0.5, bt = 0.002, f0 = 0, sr = 24000) => {
-    const b = mono(dur * sr, sr, f0),
-      d = b.getChannelData(0);
-    for (const [f, a, t] of modes) ring(d, 0, (TAU * f) / sr, a, t * sr);
-    if (blow) dust(d, 0, blow, bt * sr);
-    norm(d);
-    return b;
+  const makeBody = (duration: number, modes: Vec3[], blow = 0.5, blowTime = 0.002, baseHz = 0, sampleRate = 24000) => {
+    const sound = createSound(duration * sampleRate, sampleRate, baseHz),
+      samples = sound.getChannelData(0);
+    for (const [frequency, level, decay] of modes)
+      addRing(samples, 0, (TAU * frequency) / sampleRate, level, decay * sampleRate);
+    if (blow) addDust(samples, 0, blow, blowTime * sampleRate);
+    normalize(samples);
+    return sound;
   };
-  // a drum skin: the pitch sags from f0+up to f0, one overtone, a slap, soft clipping
-  const skin = (
-    dur: number,
-    f0: number,
-    up: number,
-    tau: number,
-    dec: number,
-    ov: number,
+  // a drum skin: the pitch sags from baseHz + bendHz to baseHz, one overtone, a slap, soft clipping
+  const makeSkin = (
+    duration: number,
+    baseHz: number,
+    bendHz: number,
+    bendTime: number,
+    baseDecay: number,
+    overtone: number,
     slap: number,
-    st: number,
-    dr: number,
-    sr = 12000,
-    hr = 0,
-    hl = 0,
-    hd = 0.05,
+    slapTime: number,
+    drive: number,
+    sampleRate = 12000,
+    hideRatio = 0,
+    hideStart = 0,
+    hideDecay = 0.05,
   ) => {
-    // hr hl hd: ratio, level and decay of the hide's own ring
-    const n = (dur * sr) | 0,
-      b = mono(n, sr, f0),
-      d = b.getChannelData(0),
-      w = W,
-      kt = Math.exp(-1 / (tau * sr)),
-      k1 = Math.exp(-1 / (dec * sr)),
-      k2 = Math.exp(-1 / (dec * 0.36 * sr)),
-      ks = Math.exp(-1 / (st * sr)),
-      c = TAU / sr;
-    let p = 0,
-      u = up,
-      e1 = 1,
-      e2 = ov,
-      e3 = hl,
-      s = slap,
-      l = 0;
-    const k3 = Math.exp(-1 / (hd * sr));
-    for (let i = 0; i < n; i++) {
-      p += c * (f0 + u);
-      u *= kt;
-      l += (w[(i * 3) & 32767] * s - l) * 0.5;
-      let x = dr * (Math.sin(p) * e1 + Math.sin(p * 1.593 + 0.4) * e2 + (e3 > 0.002 ? Math.sin(p * hr) * e3 : 0) + l);
-      e1 *= k1;
-      e2 *= k2;
-      e3 *= k3;
-      s *= ks;
-      x = x > 2.6 ? 2.6 : x < -2.6 ? -2.6 : x;
-      const q = x * x;
-      d[i] = (x * (27 + q)) / (27 + 9 * q);
+    // hideRatio, hideStart, hideDecay: ratio, level and decay of the hide's own ring
+    const length = (duration * sampleRate) | 0,
+      sound = createSound(length, sampleRate, baseHz),
+      samples = sound.getChannelData(0),
+      bendFade = Math.exp(-1 / (bendTime * sampleRate)),
+      baseFade = Math.exp(-1 / (baseDecay * sampleRate)),
+      overtoneFade = Math.exp(-1 / (baseDecay * 0.36 * sampleRate)),
+      slapFade = Math.exp(-1 / (slapTime * sampleRate)),
+      step = TAU / sampleRate;
+    let phase = 0,
+      bend = bendHz,
+      baseLevel = 1,
+      overtoneLevel = overtone,
+      hideLevel = hideStart,
+      slapLevel = slap,
+      slapNoise = 0;
+    const hideFade = Math.exp(-1 / (hideDecay * sampleRate));
+    for (let i = 0; i < length; i++) {
+      phase += step * (baseHz + bend);
+      bend *= bendFade;
+      slapNoise += (noise[(i * 3) & 32767] * slapLevel - slapNoise) * 0.5;
+      let value =
+        drive *
+        (Math.sin(phase) * baseLevel +
+          Math.sin(phase * 1.593 + 0.4) * overtoneLevel +
+          (hideLevel > 0.002 ? Math.sin(phase * hideRatio) * hideLevel : 0) +
+          slapNoise);
+      baseLevel *= baseFade;
+      overtoneLevel *= overtoneFade;
+      hideLevel *= hideFade;
+      slapLevel *= slapFade;
+      value = value > 2.6 ? 2.6 : value < -2.6 ? -2.6 : value;
+      const square = value * value;
+      samples[i] = (value * (27 + square)) / (27 + 9 * square);
     }
-    norm(d);
-    return b;
+    normalize(samples);
+    return sound;
   };
   return {
     pink: () => {
-      const n = 28800,
-        b = mono(n, 24000),
-        d = b.getChannelData(0),
-        W_ = W;
-      let x = 0,
-        y = 0,
-        z = 0,
-        j = 5;
-      for (let i = -600; i < n; i++) {
-        j = (j + 7) & 32767;
-        const w = W_[j];
-        x = 0.99765 * x + w * 0.099046;
-        y = 0.963 * y + w * 0.2965164;
-        z = 0.57 * z + w * 1.0526913;
-        if (i >= 0) d[i] = (x + y + z + w * 0.1848) * 0.3;
+      const length = 28800,
+        sound = createSound(length, 24000),
+        samples = sound.getChannelData(0);
+      let lowPart = 0,
+        middlePart = 0,
+        highPart = 0,
+        noiseIndex = 5;
+      for (let i = -600; i < length; i++) {
+        noiseIndex = (noiseIndex + 7) & 32767;
+        const white = noise[noiseIndex];
+        lowPart = 0.99765 * lowPart + white * 0.099046;
+        middlePart = 0.963 * middlePart + white * 0.2965164;
+        highPart = 0.57 * highPart + white * 1.0526913;
+        if (i >= 0) samples[i] = (lowPart + middlePart + highPart + white * 0.1848) * 0.3;
       }
       for (let i = 0; i < 500; i++) {
-        const k = i / 500;
-        d[n - 500 + i] = d[n - 500 + i] * (1 - k) + d[i] * k;
+        const blend = i / 500;
+        samples[length - 500 + i] = samples[length - 500 + i] * (1 - blend) + samples[i] * blend;
       }
-      return b;
+      return sound;
     },
     white: () => {
-      const b = mono(32768, 32000);
-      b.getChannelData(0).set(W);
-      return b;
+      const sound = createSound(32768, 32000);
+      sound.getChannelData(0).set(noise);
+      return sound;
     },
     // sparse grains: embers, grit, paper
     crk: () => {
-      const n = 24000,
-        b = mono(n, 24000),
-        d = b.getChannelData(0),
-        w = W;
-      let j = 3,
-        k = 0,
-        a = 0,
-        r = 0,
-        l = 0,
-        q = 0;
-      for (let i = 0; i < n; i++) {
-        if (i >= k) {
-          const u = w[j++],
-            v = w[j++] * 0.5 + 0.5;
-          a = u * u * u;
-          r = 1 - 1 / (3 + v * 9);
-          q = 0.35 + v * 0.6;
-          k = i + 2 - Math.log(w[j++] * 0.5 + 0.500001) * 118;
+      const length = 24000,
+        sound = createSound(length, 24000),
+        samples = sound.getChannelData(0);
+      let noiseIndex = 3,
+        nextGrain = 0,
+        level = 0,
+        fading = 0,
+        smoothed = 0,
+        smoothing = 0;
+      for (let i = 0; i < length; i++) {
+        if (i >= nextGrain) {
+          const size = noise[noiseIndex++],
+            brightness = noise[noiseIndex++] * 0.5 + 0.5;
+          level = size * size * size;
+          fading = 1 - 1 / (3 + brightness * 9);
+          smoothing = 0.35 + brightness * 0.6;
+          nextGrain = i + 2 - Math.log(noise[noiseIndex++] * 0.5 + 0.500001) * 118;
         }
-        l += (w[(i * 5) & 32767] - l) * q;
-        d[i] = l * a;
-        a *= r;
+        smoothed += (noise[(i * 5) & 32767] - smoothed) * smoothing;
+        samples[i] = smoothed * level;
+        level *= fading;
       }
-      norm(d, 0);
-      return b;
+      normalize(samples, 0);
+      return sound;
     },
     wood: () =>
-      body(
+      makeBody(
         0.24,
         [
           [262, 1, 0.15],
@@ -192,7 +194,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         0.0018,
       ),
     wood2: () =>
-      body(
+      makeBody(
         0.26,
         [
           [214, 1, 0.17],
@@ -206,7 +208,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         0.0014,
       ),
     stone: () =>
-      body(
+      makeBody(
         0.16,
         [
           [388, 0.9, 0.06],
@@ -220,7 +222,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         0.0032,
       ),
     stone2: () =>
-      body(
+      makeBody(
         0.17,
         [
           [305, 0.9, 0.07],
@@ -234,7 +236,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         0.0026,
       ),
     metal: () =>
-      body(
+      makeBody(
         0.75,
         [
           [571, 0.8, 0.62],
@@ -250,7 +252,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         0.0012,
       ),
     tile: () =>
-      body(
+      makeBody(
         0.13,
         [
           [1240, 0.9, 0.085],
@@ -264,52 +266,50 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
       ),
     // a shower of small stones, dense at first
     debris: () => {
-      const n = 22000,
-        b = mono(n, 24000),
-        d = b.getChannelData(0),
-        w = W;
-      for (let g = 0; g < 46; g++) {
-        const u = w[g * 3 + 500] * 0.5 + 0.5,
-          v = w[g * 3 + 501] * 0.5 + 0.5,
-          f = 420 + 2500 * (w[g * 3 + 502] * 0.5 + 0.5),
-          s = (u * Math.sqrt(u) * n * 0.92) | 0,
-          a = v * v * (1.15 - u);
-        ring(d, s, (TAU * f) / 24000, a, 260 + 5e5 / f);
-        dust(d, s, a * 0.9, 40, 0.6);
+      const length = 22000,
+        sound = createSound(length, 24000),
+        samples = sound.getChannelData(0);
+      for (let grain = 0; grain < 46; grain++) {
+        const position = noise[grain * 3 + 500] * 0.5 + 0.5,
+          strength = noise[grain * 3 + 501] * 0.5 + 0.5,
+          frequency = 420 + 2500 * (noise[grain * 3 + 502] * 0.5 + 0.5),
+          start = (position * Math.sqrt(position) * length * 0.92) | 0,
+          level = strength * strength * (1.15 - position);
+        addRing(samples, start, (TAU * frequency) / 24000, level, 260 + 5e5 / frequency);
+        addDust(samples, start, level * 0.9, 40, 0.6);
       }
-      norm(d);
-      return b;
+      normalize(samples);
+      return sound;
     },
     // a paper lantern tearing: noise in jerks, each a little higher than the last
     paper: () => {
-      const n = 7200,
-        b = mono(n, 24000),
-        d = b.getChannelData(0),
-        w = W;
-      let g = 0,
-        t = 0.7,
-        l = 0,
-        h = 0,
-        nx = 60;
-      for (let i = 0; i < n; i++) {
-        const u = i / n;
-        if (i > nx) {
-          const r = w[i] * 0.5 + 0.5;
-          t = r * Math.sqrt(r);
-          nx = i + 40 + 200 * (w[i + 1] * 0.5 + 0.5);
+      const length = 7200,
+        sound = createSound(length, 24000),
+        samples = sound.getChannelData(0);
+      let gate = 0,
+        target = 0.7,
+        smoothed = 0,
+        lowPart = 0,
+        nextJerk = 60;
+      for (let i = 0; i < length; i++) {
+        const progress = i / length;
+        if (i > nextJerk) {
+          const strength = noise[i] * 0.5 + 0.5;
+          target = strength * Math.sqrt(strength);
+          nextJerk = i + 40 + 200 * (noise[i + 1] * 0.5 + 0.5);
         }
-        g += (t - g) * 0.025;
-        t *= 0.9985;
-        l += (w[(i * 5) & 32767] - l) * (0.35 + u * 0.5);
-        h += (l - h) * 0.06;
-        d[i] = (l - h) * (g + 0.06) * (1 - u * 0.6);
+        gate += (target - gate) * 0.025;
+        target *= 0.9985;
+        smoothed += (noise[(i * 5) & 32767] - smoothed) * (0.35 + progress * 0.5);
+        lowPart += (smoothed - lowPart) * 0.06;
+        samples[i] = (smoothed - lowPart) * (gate + 0.06) * (1 - progress * 0.6);
       }
-      norm(d);
-      return b;
+      normalize(samples);
+      return sound;
     },
     // instruments
     kal: () =>
-      body(
+      makeBody(
         1.15,
         [
           [415.305, 1, 1.25],
@@ -323,7 +323,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         415.305,
       ),
     mar: () =>
-      body(
+      makeBody(
         0.7,
         [
           [207.652, 1, 0.62],
@@ -336,7 +336,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
         207.652,
       ),
     bel: () =>
-      body(
+      makeBody(
         2.7,
         [
           [1108.73, 1, 2.8],
@@ -352,7 +352,7 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
       ),
     // a large bronze bell on B flat: hum, prime, minor third, fifth and a cloud above; the split pairs make it breathe
     bell: () =>
-      body(
+      makeBody(
         6,
         [
           [0.5, 0.5, 7.5],
@@ -370,176 +370,180 @@ export const makers = (C: AudioContext | OfflineAudioContext) => {
           [5.43, 0.36, 0.75],
           [6.79, 0.26, 0.55],
           [8.21, 0.18, 0.4],
-        ].map(([r, a, t]) => [116.54 * r, a, t]),
+        ].map(([ratio, level, decay]) => [116.54 * ratio, level, decay]),
         0,
         0.001,
         116.54,
         8000,
       ),
     str: () => {
-      const n = 26000,
-        P = 172,
-        b = mono(n, 24000, 24000 / (P + 0.5)),
-        d = b.getChannelData(0),
-        w = W;
-      let l = 0,
-        a = 0;
-      for (let i = 0; i < P; i++) {
-        l += (w[i + 700] - l) * 0.3;
-        d[i] = l;
+      const length = 26000,
+        period = 172,
+        sound = createSound(length, 24000, 24000 / (period + 0.5)),
+        samples = sound.getChannelData(0);
+      let smoothed = 0,
+        average = 0;
+      for (let i = 0; i < period; i++) {
+        smoothed += (noise[i + 700] - smoothed) * 0.3;
+        samples[i] = smoothed;
       }
-      for (let i = P - 1; i >= 31; i--) d[i] -= d[i - 31] * 0.85;
-      for (let i = 0; i < P; i++) a += d[i] / P;
-      for (let i = 0; i < P; i++) d[i] -= a;
-      d[P] = d[0];
-      for (let i = P + 1; i < n; i++) d[i] = (d[i - P] + d[i - P - 1]) * 0.49825;
-      norm(d, 1200);
-      return b;
+      for (let i = period - 1; i >= 31; i--) samples[i] -= samples[i - 31] * 0.85;
+      for (let i = 0; i < period; i++) average += samples[i] / period;
+      for (let i = 0; i < period; i++) samples[i] -= average;
+      samples[period] = samples[0];
+      for (let i = period + 1; i < length; i++) samples[i] = (samples[i - period] + samples[i - period - 1]) * 0.49825;
+      normalize(samples, 1200);
+      return sound;
     },
-    taiko: () => skin(0.8, 64, 74, 0.028, 0.18, 0.6, 2.6, 0.014, 1.7, 12000, 5.4, 0.75, 0.05),
-    tom: () => skin(0.42, 122, 90, 0.02, 0.09, 0.6, 2, 0.01, 1.6, 12000, 3.6, 0.7, 0.04),
-    shime: () => skin(0.17, 472, 190, 0.012, 0.036, 0.6, 1.8, 0.009, 1.4, 24000),
+    taiko: () => makeSkin(0.8, 64, 74, 0.028, 0.18, 0.6, 2.6, 0.014, 1.7, 12000, 5.4, 0.75, 0.05),
+    tom: () => makeSkin(0.42, 122, 90, 0.02, 0.09, 0.6, 2, 0.01, 1.6, 12000, 3.6, 0.7, 0.04),
+    shime: () => makeSkin(0.17, 472, 190, 0.012, 0.036, 0.6, 1.8, 0.009, 1.4, 24000),
     snr: () => {
-      const b = skin(0.26, 182, 160, 0.008, 0.034, 0.3, 0.8, 0.02, 1.3, 24000),
-        d = b.getChannelData(0),
-        w = W,
-        n = d.length;
-      let l = 0,
-        m = 0,
-        e = 1.1,
-        f = 0.3;
-      for (let i = 0; i < n; i++) {
-        const x = w[(i * 5 + 9) & 32767];
-        l += (x - l) * 0.22;
-        m += (x - m) * 0.85;
-        d[i] = d[i] * 0.6 + (m - l) * (e + f);
-        e *= 0.99907;
-        f *= 0.99962;
+      const sound = makeSkin(0.26, 182, 160, 0.008, 0.034, 0.3, 0.8, 0.02, 1.3, 24000),
+        samples = sound.getChannelData(0),
+        length = samples.length;
+      let lowPart = 0,
+        highPart = 0,
+        snapLevel = 1.1,
+        rattleLevel = 0.3;
+      for (let i = 0; i < length; i++) {
+        const white = noise[(i * 5 + 9) & 32767];
+        lowPart += (white - lowPart) * 0.22;
+        highPart += (white - highPart) * 0.85;
+        samples[i] = samples[i] * 0.6 + (highPart - lowPart) * (snapLevel + rattleLevel);
+        snapLevel *= 0.99907;
+        rattleLevel *= 0.99962;
       }
-      norm(d, 300);
-      return b;
+      normalize(samples, 300);
+      return sound;
     },
     brush: () => {
-      const n = 6000,
-        b = mono(n, 24000),
-        d = b.getChannelData(0),
-        w = W;
-      let l = 0,
-        m = 0,
-        e = 1;
-      for (let i = 0; i < n; i++) {
-        const x = w[(i * 3 + 77) & 32767],
-          u = (i - 3100) / 960;
-        l += (x - l) * 0.3;
-        m += (x - m) * 0.75;
-        d[i] = (m - l) * (Math.min(1, i / 336) * e + 0.16 * Math.exp(-u * u)) * (0.75 + 0.25 * w[i]);
-        e *= 0.99924;
+      const length = 6000,
+        sound = createSound(length, 24000),
+        samples = sound.getChannelData(0);
+      let lowPart = 0,
+        highPart = 0,
+        level = 1;
+      for (let i = 0; i < length; i++) {
+        const white = noise[(i * 3 + 77) & 32767],
+          swish = (i - 3100) / 960;
+        lowPart += (white - lowPart) * 0.3;
+        highPart += (white - highPart) * 0.75;
+        samples[i] =
+          (highPart - lowPart) *
+          (Math.min(1, i / 336) * level + 0.16 * Math.exp(-swish * swish)) *
+          (0.75 + 0.25 * noise[i]);
+        level *= 0.99924;
       }
-      norm(d, 300);
-      return b;
+      normalize(samples, 300);
+      return sound;
     },
     hat: () => {
-      const n = 1500,
-        b = mono(n, 24000),
-        d = b.getChannelData(0),
-        w = W;
-      let l = 0,
-        e = 1;
-      for (let i = 0; i < n; i++) {
-        const x = w[(i * 3 + 7) & 32767];
-        l += (x - l) * 0.5;
-        d[i] = (x - l) * e * Math.min(1, i / 14);
-        e *= 0.99697;
+      const length = 1500,
+        sound = createSound(length, 24000),
+        samples = sound.getChannelData(0);
+      let lowPart = 0,
+        level = 1;
+      for (let i = 0; i < length; i++) {
+        const white = noise[(i * 3 + 7) & 32767];
+        lowPart += (white - lowPart) * 0.5;
+        samples[i] = (white - lowPart) * level * Math.min(1, i / 14);
+        level *= 0.99697;
       }
-      norm(d);
-      return b;
+      normalize(samples);
+      return sound;
     },
   };
 };
-export type SoundName = keyof ReturnType<typeof makers>;
-export const FIRST: SoundName[] = ['pink', 'white'];
+export type SoundName = keyof ReturnType<typeof createSoundMakers>;
+export const FIRST_SOUNDS: SoundName[] = ['pink', 'white'];
 // the two big ones are rendered by the browser itself, off the main thread, a few milliseconds after init
-const render = (SR: number, n: number, f: (O: OfflineAudioContext, m: ChannelMergerNode) => void) =>
-  new Promise<Sound>((ok, no) => {
+const renderOffline = (
+  sampleRate: number,
+  length: number,
+  build: (context: OfflineAudioContext, merger: ChannelMergerNode) => void,
+) =>
+  new Promise<Sound>((resolve, reject) => {
     try {
-      const O = new OfflineAudioContext(2, n, SR);
-      f(O, O.createChannelMerger(2));
-      O.oncomplete = (e) => ok(e.renderedBuffer as Sound);
-      O.startRendering().catch(no);
-    } catch (e) {
-      no(e);
+      const context = new OfflineAudioContext(2, length, sampleRate);
+      build(context, context.createChannelMerger(2));
+      context.oncomplete = (event) => resolve(event.renderedBuffer as Sound);
+      context.startRendering().catch(reject);
+    } catch (error) {
+      reject(error);
     }
   });
-export const level = (b: AudioBuffer) => {
-  let e = 0,
-    n = 0;
-  for (let c = 0; c < 2; c++) {
-    const d = b.getChannelData(c);
-    for (let i = 0; i < d.length; i += 29) {
-      e += d[i] * d[i];
-      n++;
+export const measurePower = (buffer: AudioBuffer) => {
+  let total = 0,
+    count = 0;
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let i = 0; i < samples.length; i += 29) {
+      total += samples[i] * samples[i];
+      count++;
     }
   }
-  return e / n;
+  return total / count;
 };
 // the room: a few hard early walls, then a tail that darkens as it dies (1.75 s, two independent sides)
-export const makeRoom = (SR: number, white: AudioBuffer) =>
-  render(SR, (1.75 * SR) | 0, (O, m) => {
-    const lp = O.createBiquadFilter(),
-      w = O.createBuffer(2, (0.1 * SR) | 0, SR),
-      ws = O.createBufferSource(),
-      wg = O.createGain(),
-      tap = [0.0113, 0.5, 0.0191, -0.42, 0.0277, 0.36, 0.0369, -0.3, 0.0533, 0.26, 0.0713, -0.2];
-    lp.type = 'lowpass';
-    lp.Q.value = -3;
-    lp.frequency.setValueAtTime(7800, 0);
-    lp.frequency.exponentialRampToValueAtTime(1500, 0.5);
-    lp.frequency.exponentialRampToValueAtTime(620, 1.7);
-    m.connect(lp);
-    for (let c = 0; c < 2; c++) {
-      const s = O.createBufferSource();
-      s.buffer = white;
-      s.loop = true;
-      s.playbackRate.value = c ? 1.031 : 0.977;
-      s.connect(m, 0, c);
-      s.start(0, c ? 0.41 : 0.02);
-      for (let i = 0; i < 12; i += 2) w.getChannelData(c)[(tap[i] * (c ? 1.13 : 1) * SR) | 0] = tap[i + 1];
+export const makeRoom = (sampleRate: number, white: AudioBuffer) =>
+  renderOffline(sampleRate, (1.75 * sampleRate) | 0, (context, merger) => {
+    const lowpass = context.createBiquadFilter(),
+      walls = context.createBuffer(2, (0.1 * sampleRate) | 0, sampleRate),
+      wallSource = context.createBufferSource(),
+      wallGain = context.createGain(),
+      reflections = [0.0113, 0.5, 0.0191, -0.42, 0.0277, 0.36, 0.0369, -0.3, 0.0533, 0.26, 0.0713, -0.2];
+    lowpass.type = 'lowpass';
+    lowpass.Q.value = -3;
+    lowpass.frequency.setValueAtTime(7800, 0);
+    lowpass.frequency.exponentialRampToValueAtTime(1500, 0.5);
+    lowpass.frequency.exponentialRampToValueAtTime(620, 1.7);
+    merger.connect(lowpass);
+    for (let channel = 0; channel < 2; channel++) {
+      const source = context.createBufferSource();
+      source.buffer = white;
+      source.loop = true;
+      source.playbackRate.value = channel ? 1.031 : 0.977;
+      source.connect(merger, 0, channel);
+      source.start(0, channel ? 0.41 : 0.02);
+      for (let i = 0; i < 12; i += 2)
+        walls.getChannelData(channel)[(reflections[i] * (channel ? 1.13 : 1) * sampleRate) | 0] = reflections[i + 1];
     }
-    for (const [v, t] of [
+    for (const [level, duration] of [
       [0.55, 0.55],
       [0.45, 1.75],
     ]) {
-      const g = O.createGain(),
-        p = g.gain;
-      p.setValueAtTime(0, 0);
-      p.setValueAtTime(0, 0.011);
-      p.linearRampToValueAtTime(v, 0.024);
-      p.exponentialRampToValueAtTime(v * 0.001, 0.024 + t - 0.03);
-      lp.connect(g);
-      g.connect(O.destination);
+      const output = context.createGain(),
+        gain = output.gain;
+      gain.setValueAtTime(0, 0);
+      gain.setValueAtTime(0, 0.011);
+      gain.linearRampToValueAtTime(level, 0.024);
+      gain.exponentialRampToValueAtTime(level * 0.001, 0.024 + duration - 0.03);
+      lowpass.connect(output);
+      output.connect(context.destination);
     }
-    ws.buffer = w;
-    wg.gain.value = 13;
-    ws.connect(wg);
-    wg.connect(O.destination);
-    ws.start(0);
+    wallSource.buffer = walls;
+    wallGain.gain.value = 13;
+    wallSource.connect(wallGain);
+    wallGain.connect(context.destination);
+    wallSource.start(0);
   });
 // the choir: five detuned saws a side whose periods all fit the loop exactly, so it can be held for ever without a seam
 export const LOOP = 98304,
   LEAD = 6144,
-  makeChoir = (SR: number) =>
-    render(SR, LEAD + LOOP, (O, m) => {
-      const k0 = Math.round((207.652 * LOOP) / SR),
-        lp = O.createBiquadFilter(),
-        l2 = O.createBiquadFilter();
-      lp.type = l2.type = 'lowpass';
-      lp.frequency.value = 1500;
-      l2.frequency.value = 4200;
-      lp.Q.value = -5;
-      l2.Q.value = -3;
-      m.connect(lp);
-      lp.connect(l2);
-      l2.connect(O.destination);
+  makeChoir = (sampleRate: number) =>
+    renderOffline(sampleRate, LEAD + LOOP, (context, merger) => {
+      const baseCycles = Math.round((207.652 * LOOP) / sampleRate),
+        lowpass = context.createBiquadFilter(),
+        secondLowpass = context.createBiquadFilter();
+      lowpass.type = secondLowpass.type = 'lowpass';
+      lowpass.frequency.value = 1500;
+      secondLowpass.frequency.value = 4200;
+      lowpass.Q.value = -5;
+      secondLowpass.Q.value = -3;
+      merger.connect(lowpass);
+      lowpass.connect(secondLowpass);
+      secondLowpass.connect(context.destination);
       [
         [-7, 0.42],
         [-3, 0.6],
@@ -551,18 +555,18 @@ export const LOOP = 98304,
         [1, 1.15],
         [4, 0.6],
         [8, 0.38],
-      ].forEach(([d, v], i) => {
-        const o = O.createOscillator(),
-          g = O.createGain();
-        o.type = 'sawtooth';
-        o.frequency.value = ((k0 + d) * SR) / LOOP;
-        g.gain.value = v;
-        o.connect(g);
-        g.connect(m, 0, i > 4 ? 1 : 0);
-        o.start((((i * 7919) % 1009) / 1009) * 0.05);
+      ].forEach(([cycles, level], i) => {
+        const oscillator = context.createOscillator(),
+          output = context.createGain();
+        oscillator.type = 'sawtooth';
+        oscillator.frequency.value = ((baseCycles + cycles) * sampleRate) / LOOP;
+        output.gain.value = level;
+        oscillator.connect(output);
+        output.connect(merger, 0, i > 4 ? 1 : 0);
+        oscillator.start((((i * 7919) % 1009) / 1009) * 0.05);
       });
-    }).then((b) => {
-      b.f0 = (Math.round((207.652 * LOOP) / SR) * SR) / LOOP;
-      b.k = 0.2 / Math.sqrt(level(b));
-      return b;
+    }).then((sound) => {
+      sound.baseHz = (Math.round((207.652 * LOOP) / sampleRate) * sampleRate) / LOOP;
+      sound.levelScale = 0.2 / Math.sqrt(measurePower(sound));
+      return sound;
     });

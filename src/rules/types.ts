@@ -430,6 +430,7 @@ export interface Lost extends Point3 {
 }
 export type Growth = 'health' | 'stamina' | 'attack';
 export type SafeSpot = Point3 & { dir: number };
+/* oxlint-disable id-length -- 端末に残っている名前なので、変えられない */
 /** 端末に残す記録。前の版で残した記録も読むので、項目の名前は変えない */
 export interface Save {
   v: number;
@@ -449,6 +450,7 @@ export interface Save {
   deaths?: Vec3[];
   seen: Record<string, number>;
 }
+/* oxlint-enable id-length */
 
 // ------------------------------------------------------------------ ルールから外への知らせ
 export type Notice = 'zone' | 'boss' | 'bossWin' | 'breath' | 'warp';

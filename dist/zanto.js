@@ -298,7 +298,7 @@ var zanto = (() => {
     const ratio = clamp01((value - start) / (end - start));
     return ratio * ratio * (3 - 2 * ratio);
   };
-  var damp = (current, target, rate, dt) => lerp(current, target, 1 - Math.exp(-rate * dt));
+  var damp = (current2, target, rate, dt) => lerp(current2, target, 1 - Math.exp(-rate * dt));
   var angleDifference = (from, to) => {
     let difference = (to - from) % TAU;
     if (difference > Math.PI) difference -= TAU;
@@ -847,10 +847,10 @@ var zanto = (() => {
   var NORTH = -PI / 2;
   var EAST = 0;
   var WEST = PI;
-  var levelContent = (level2, kit) => {
+  var levelContent = (level, kit) => {
     const { geometry, addFloorDecal, addWallDecal, addProp, addObject, addFoe, addItem, addLight: addLight2, AMBER: AMBER3, CYAN: CYAN3, BLUE } = kit;
-    level2.spawn = { x: 21.5, y: 74.5, z: 0, dir: EAST };
-    level2.lamp = { x: 74.5, y: 66.5, z: 0 };
+    level.spawn = { x: 21.5, y: 74.5, z: 0, dir: EAST };
+    level.lamp = { x: 74.5, y: 66.5, z: 0 };
     addObject({ type: "lamp", id: "lamp", x: 74.5, y: 66.2, z: 0 });
     addObject({ type: "ladder", id: "s1", x: 60, y: 62, bottomZ: 0, topZ: 5, rolled: 1, groove: "s1" });
     addLight2(60.5, 62.9, 3.5, 2.8, CYAN3, 0.8);
@@ -1221,7 +1221,7 @@ var zanto = (() => {
     ].forEach(
       ([x, y, z], i) => addObject({ type: "post", id: "t" + (i + 1), x, y, z, flag: "t" + (i + 1), skull: i === 7 })
     );
-    level2.postCount = 13;
+    level.postCount = 13;
     for (const [shortcut, x, y] of [
       ["s1", 62, 62.8],
       ["s4", 64.2, 62.8],
@@ -1295,7 +1295,7 @@ var zanto = (() => {
         z,
         name === "bigmush" ? { radius: 0.4, height: 1.4, catchHeight: x === 76.5 || z > -5 ? 13 : 11 } : {}
       );
-      if (name === "bigmush") (level2.mushrooms ||= []).push(level2.props[level2.props.length - 1]);
+      if (name === "bigmush") (level.mushrooms ||= []).push(level.props[level.props.length - 1]);
       addLight2(x, y, z + 1.2, name === "bigmush" ? 5.5 : 3.2, BLUE, name === "bigmush" ? 0.85 : 0.5);
     }
     const random2 = new Random(9001);
@@ -1314,11 +1314,11 @@ var zanto = (() => {
     for (let x = 61; x < 86; x++)
       if (x !== 76) {
         addProp(x % 5 === 2 ? "railpost" : "rail", x, 80.8, 0, { rail: 1 });
-        level2.solids.push({ x: x + 0.5, y: 80.72, z: 0, radius: 0.36, height: 1 });
+        level.solids.push({ x: x + 0.5, y: 80.72, z: 0, radius: 0.36, height: 1 });
       }
     for (const x of [87, 88]) {
       addProp("rail", x, 69.9, 0, { rail: 1 });
-      level2.solids.push({ x: x + 0.5, y: 69.7, z: 0, radius: 0.36, height: 1 });
+      level.solids.push({ x: x + 0.5, y: 69.7, z: 0, radius: 0.36, height: 1 });
     }
     addProp("rubble2", 68, 80, 0);
     addProp("rubble1", 82.8, 80.2, 0);
@@ -1433,12 +1433,12 @@ var zanto = (() => {
     addProp("railpost", 61.6, 61.9, 5, { rail: 1, radius: 0.42, height: 0.9 });
     for (const x of [55.6, 57, 58.4]) addProp("railpost", x, 53.8, 9, { rail: 1 });
     addProp("torii2", 17, 58.7, 2, { ghost: 1 });
-    level2.solids.push(
+    level.solids.push(
       { x: 14.95, y: 58.7, z: 2, radius: 0.26, height: 4 },
       { x: 19.05, y: 58.7, z: 2, radius: 0.26, height: 4 }
     );
     addProp("torii3", 17, 42.95, 7, { ghost: 1 });
-    level2.solids.push(
+    level.solids.push(
       { x: 14.95, y: 42.95, z: 7, radius: 0.26, height: 4 },
       { x: 19.05, y: 42.95, z: 7, radius: 0.26, height: 4 }
     );
@@ -1450,7 +1450,7 @@ var zanto = (() => {
       addLight2(15.4, y + 0.2, z - 1.7, 4.4, AMBER3, 0.85, { flicker: 1 });
       addLight2(18.8, y + 0.2, z - 1.7, 4.4, AMBER3, 0.85, { flicker: 1 });
     }
-    const block = (x, y, z) => level2.solids.push({ x, y, z, radius: 0.36, height: 1 });
+    const block = (x, y, z) => level.solids.push({ x, y, z, radius: 0.36, height: 1 });
     for (let x = 27; x < 55; x++) {
       addProp(x % 5 === 2 ? "railpost" : "rail", x, 73.02, 0, { rail: 1 });
       block(x + 0.5, 72.72, 0);
@@ -1465,20 +1465,20 @@ var zanto = (() => {
     }
     addProp("maw", 46.5, 71.06, -12, { ghost: 1 });
     addProp("bellframe", 43.6, 40, 7, { ghost: 1 });
-    level2.solids.push(
+    level.solids.push(
       { x: 41.4, y: 40, z: 7, radius: 0.32, height: 4 },
       { x: 45.7, y: 40, z: 7, radius: 0.32, height: 3 }
     );
     addProp("rubble2", 47.2, 40.6, 7);
     addProp("rubble1", 40.3, 42.8, 7);
     addProp("torii", 32, 73.2, 0, { ghost: 1 });
-    level2.solids.push(
+    level.solids.push(
       { x: 30.2, y: 73.2, z: 0, radius: 0.3, height: 4 },
       { x: 34, y: 73.2, z: 0, radius: 0.3, height: 4 }
     );
     addProp("boat", 20.4, 72.4, 0, { radius: 0.8 });
     addProp("tablet", 24.6, 73, 0, { radius: 0.3 });
-    level2.texts.push({ x: 24.6, y: 73, z: 0, text: "広場の灯籠に火があれば\n倒れても そこへ帰れる" });
+    level.texts.push({ x: 24.6, y: 73, z: 0, text: "広場の灯籠に火があれば\n倒れても そこへ帰れる" });
     for (let x = 27; x < 60; x++)
       if (!(x >= 36 && x <= 38) && !(x >= 55 && x <= 57)) {
         addProp(x % 5 === 2 ? "railpost" : "rail", x, 75.8, 0, { rail: 1 });
@@ -1519,7 +1519,7 @@ var zanto = (() => {
     addProp("jar", 97.6, 76.5, 8, { breakable: 1 });
     addProp("jar", 98.4, 78.3, 8, { breakable: 1 });
     addProp("tablet", 94.4, 76.4, 8, { radius: 0.25 });
-    level2.texts.push({ x: 94.4, y: 76.4, z: 8, text: "向こう岸に 取り残された者は\n留め具を 光弾で撃て", know: "catch" });
+    level.texts.push({ x: 94.4, y: 76.4, z: 8, text: "向こう岸に 取り残された者は\n留め具を 光弾で撃て", know: "catch" });
     addWallDecal("win_on", 82.6, 79, 3.4);
     addAndon(83.4, 75.5, 0);
     addProp("jizo", 83.4, 76.7, 0, { radius: 0.25, height: 1.1 });
@@ -1534,7 +1534,7 @@ var zanto = (() => {
     addWallDecal("vine3", 128, 81, 5.8);
     addWallDecal("drip", 105, 81, 6);
     addWallDecal("winbig", 104.4, 81, 6.2);
-    level2.falls.push(
+    level.falls.push(
       { x: 93.5, y: 81.12, topZ: 4, bottomZ: -11.7, width: 3.2, gone: 1 },
       { x: 119, y: 81.1, topZ: 6, bottomZ: -12, width: 1.1 },
       { x: 129.5, y: 81.12, topZ: 6, bottomZ: 2, width: 0.9 },
@@ -1612,7 +1612,7 @@ var zanto = (() => {
       addProp("rubble3", x, y, -12);
     addProp("boat", 116, 95.5, -12, { radius: 0.8 });
     addProp("torii", 46.5, 75.6, -12, { ghost: 1 });
-    level2.solids.push(
+    level.solids.push(
       { x: 44.7, y: 75.6, z: -12, radius: 0.3, height: 4 },
       { x: 48.3, y: 75.6, z: -12, radius: 0.3, height: 4 }
     );
@@ -1684,7 +1684,7 @@ var zanto = (() => {
     addProp("gear", 76, 40.05, 9.2, { noShadow: 1 });
     addProp("gear", 71.6, 40.05, 8.4, { noShadow: 1 });
     addWallDecal("winbig", 74, 40, 16);
-    level2.flagPoles = [
+    level.flagPoles = [
       [37.7, 73.2, 0, 0],
       [27, 58.7, 2, 0],
       [61.55, 61.65, 5, 0],
@@ -1790,11 +1790,11 @@ var zanto = (() => {
           if (isOpen(x + 1, y) && roll > 0.25)
             addProp(roll > 0.6 ? "grass1" : "grass3", x + 0.9, y + 0.3 + roll * 0.6, span.top);
         }
-    level2.decals = level2.decals.filter((decal) => !decal.skip);
+    level.decals = level.decals.filter((decal) => !decal.skip);
     const wetTiles = /* @__PURE__ */ new Map();
-    const wet = (x, y, id) => wetTiles.set(y * level2.width + x, id);
+    const wet = (x, y, id) => wetTiles.set(y * level.width + x, id);
     for (let x = 14; x < 134; x++) {
-      const riverY = level2.river(x);
+      const riverY = level.river(x);
       for (let y = 88; y < 101; y++)
         if (Math.abs(y + 0.5 - riverY) < 2.2 && geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1))
           wet(x, y, 0);
@@ -1803,7 +1803,7 @@ var zanto = (() => {
       for (let x = 86; x < 101; x++)
         if (Math.hypot((x - 93) / 5, (y - 83.5) / 4.4) < 1 || Math.abs(x - 92.5 - (y - 86) * 0.2) < 1.6 && y > 85) {
           if (geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1))
-            wet(x, y, wetTiles.get(y * level2.width + x) ?? 0);
+            wet(x, y, wetTiles.get(y * level.width + x) ?? 0);
         }
     for (let y = 71; y < 75; y++)
       for (let x = 25; x < 31; x++)
@@ -1814,11 +1814,11 @@ var zanto = (() => {
       [101, 103]
     ]) {
       for (let x = minX; x <= maxX; x++)
-        for (let y = Math.floor(level2.river(x)); y < level2.brink(x); y++)
+        for (let y = Math.floor(level.river(x)); y < level.brink(x); y++)
           if (geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1)) wet(x, y, 0);
-      level2.falls.push({
+      level.falls.push({
         x: (minX + maxX + 1) / 2,
-        y: level2.brink(minX) + 0.1,
+        y: level.brink(minX) + 0.1,
         topZ: -11.9,
         bottomZ: -34,
         width: maxX - minX + 0.7,
@@ -1833,10 +1833,10 @@ var zanto = (() => {
     for (const x of [79, 80]) wet(x, 35, 2);
     for (let y = 31; y < 35; y++) for (let x = 77; x < 83; x++) wet(x, y, 2);
     for (const [i, id] of wetTiles) {
-      const x = i % level2.width, y = i / level2.width | 0;
-      const isEdge = (tileX, tileY) => wetTiles.get(tileY * level2.width + tileX) !== id ? 1 : 0;
+      const x = i % level.width, y = i / level.width | 0;
+      const isEdge = (tileX, tileY) => wetTiles.get(tileY * level.width + tileX) !== id ? 1 : 0;
       if (id === 2)
-        level2.waters.push([
+        level.waters.push([
           x,
           y,
           id,
@@ -1847,14 +1847,14 @@ var zanto = (() => {
           1
         ]);
     }
-    level2.wet = wetTiles;
+    level.wet = wetTiles;
     const isRiverbed = (x, y) => geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1), isWet = (x, y) => {
-      const body = wetTiles.get(y * level2.width + x);
+      const body = wetTiles.get(y * level.width + x);
       return body === 0 || body === 1;
     }, wetness = (x, y) => isWet(x, y) ? 1 : isRiverbed(x, y) ? 0 : isWet(x + 1, y) || isWet(x - 1, y) || isWet(x, y + 1) || isWet(x, y - 1) ? 0.85 : 0;
     const cornerCache = /* @__PURE__ */ new Map();
     const cornerWetness = (x, y) => {
-      const index = y * level2.width + x;
+      const index = y * level.width + x;
       const had = cornerCache.get(index);
       if (had !== void 0) return had;
       let total = 0, weights = 0;
@@ -1877,18 +1877,18 @@ var zanto = (() => {
           cornerWetness(x, y + 1)
         ];
         if (Math.max(...corners) < 0.3) continue;
-        level2.waters.push([x, y, y < 78 ? 1 : wetTiles.get(y * level2.width + x) ?? 0, 0, ...corners]);
+        level.waters.push([x, y, y < 78 ? 1 : wetTiles.get(y * level.width + x) ?? 0, 0, ...corners]);
       }
-    level2.shore = (x, y) => {
+    level.shore = (x, y) => {
       const i = Math.floor(x), j = Math.floor(y), ratioX = x - i, ratioY = y - j;
       return isRiverbed(i, j) ? (cornerWetness(i, j) * (1 - ratioX) + cornerWetness(i + 1, j) * ratioX) * (1 - ratioY) + (cornerWetness(i, j + 1) * (1 - ratioX) + cornerWetness(i + 1, j + 1) * ratioX) * ratioY : 0;
     };
     const basinTiles = /* @__PURE__ */ new Set();
-    for (let y = 60; y < 66; y++) for (let x = 26; x < 29; x++) basinTiles.add(y * level2.width + x);
-    for (let y = 66; y < 71; y++) basinTiles.add(y * level2.width + 27);
+    for (let y = 60; y < 66; y++) for (let x = 26; x < 29; x++) basinTiles.add(y * level.width + x);
+    for (let y = 66; y < 71; y++) basinTiles.add(y * level.width + 27);
     for (const i of basinTiles) {
-      const x = i % level2.width, y = i / level2.width | 0, isEdge = (tileX, tileY) => basinTiles.has(tileY * level2.width + tileX) ? 0 : 1;
-      level2.waters.push([
+      const x = i % level.width, y = i / level.width | 0, isEdge = (tileX, tileY) => basinTiles.has(tileY * level.width + tileX) ? 0 : 1;
+      level.waters.push([
         x,
         y,
         3,
@@ -1900,31 +1900,31 @@ var zanto = (() => {
       ]);
       wetTiles.set(i, 3);
     }
-    level2.falls.push(
+    level.falls.push(
       { x: 27.5, y: 60.05, topZ: 3.1, bottomZ: 1.96, width: 0.34, flag: "s5" },
       { x: 27.5, y: 71.04, topZ: 1.95, bottomZ: -12, width: 0.86, flag: "s5" },
       { x: 27.2, y: 63.2, topZ: 1.25, bottomZ: 0.1, width: 0.16, flag: "s5", region: "cave" }
     );
-    level2.mud = [
+    level.mud = [
       [68.5, 90, 3.6, 1.7],
       [56, 87.8, 2.8, 1.5],
       [44, 91.2, 3.2, 1.6],
       [104.5, 94, 3, 1.5],
       [76.5, 82.625, 6.75, 4, 82]
     ];
-    level2.mud.forEach((pool, i) => addFloorDecal("mud" + (i + 1), pool[0] - pool[2], pool[1] - pool[3], -12));
+    level.mud.forEach((pool, i) => addFloorDecal("mud" + (i + 1), pool[0] - pool[2], pool[1] - pool[3], -12));
     for (const [x, y] of [
       [26.4, 62],
       [28.6, 63.4],
       [27.4, 61.2]
     ])
-      level2.moths.push({ x, y, z: 2.8 });
+      level.moths.push({ x, y, z: 2.8 });
     for (const [x, y, z] of [
       [92.6, 82.2, -4.2],
       [94.2, 82.6, -3.6],
       [93.4, 82.9, -5]
     ])
-      level2.moths.push({ x, y, z });
+      level.moths.push({ x, y, z });
     for (const [x, y, z] of [
       [66.6, 70.6, 0],
       [67.6, 71.4, 0],
@@ -1937,7 +1937,7 @@ var zanto = (() => {
       [57.6, 57, 5],
       [46, 41, 7]
     ])
-      level2.birds.push({ x, y, z });
+      level.birds.push({ x, y, z });
     const rim = (minX, minY, maxX, maxY, z, north = 1, east = 1, south = 1, west = 1) => {
       for (let x = minX; x <= maxX; x++) {
         if (north) addFloorDecal("beamx", x, minY - 0.3125, z);
@@ -1960,7 +1960,7 @@ var zanto = (() => {
     addObject({ type: "ladder", id: "lH", x: 46, y: 99, bottomZ: -17, topZ: -12 });
     addObject({ type: "ladder", id: "lI", x: 39, y: 60, bottomZ: -20, topZ: 2, slice: 1 });
     addProp("tablet", 50.2, 97.5, -12, { radius: 0.25 });
-    level2.texts.push({ x: 50.2, y: 97.5, z: -12, text: "消えた灯籠は この下に捨てた\n下りて 戻った者は いない" });
+    level.texts.push({ x: 50.2, y: 97.5, z: -12, text: "消えた灯籠は この下に捨てた\n下りて 戻った者は いない" });
     const addOldLantern = (x, y, z) => addProp("toro", x, y, z, { radius: 0.32, height: 1.5, oldLantern: 1 });
     addOldLantern(44.5, 98.2, -12);
     addOldLantern(48.5, 98.2, -12);
@@ -2024,7 +2024,7 @@ var zanto = (() => {
       [48.9, 92.6, -20, "mush1"]
     ])
       addProp(name, x, y, z, name === "jizo" || name === "tablet" ? { radius: 0.25, height: 1 } : {});
-    level2.texts.push({ x: 47.6, y: 69.3, z: -20, text: "灯籠を守った人たちが\nここに眠っている" });
+    level.texts.push({ x: 47.6, y: 69.3, z: -20, text: "灯籠を守った人たちが\nここに眠っている" });
     addFoe("soldier", 46.9, 87.5, -20, NORTH, { still: 1 });
     addFoe("soldier", 49.6, 91.6, -20, WEST, { lurk: 1 });
     for (const [x, y] of [
@@ -2075,15 +2075,15 @@ var zanto = (() => {
     addProp("jar2", 42.1, 59.4, 2, { radius: 0.25, height: 0.8 });
     addProp("crate", 37.6, 63.4, 2, { radius: 0.4, height: 1 });
     addProp("desk", 37.8, 61.6, 2, { radius: 0.35, height: 0.5 });
-    level2.texts.push({ x: 37.8, y: 61.6, z: 2, text: "あの人が 帰るまで\n火を 絶やさないこと" });
+    level.texts.push({ x: 37.8, y: 61.6, z: 2, text: "あの人が 帰るまで\n火を 絶やさないこと" });
     addObject({ type: "cat", x: 43.1, y: 61.7, z: 2 });
-    level2.smoke = [44.6, 60.6, 5.3];
+    level.smoke = [44.6, 60.6, 5.3];
   };
 
   // src/stage/level.ts
   var makeLevel = () => {
     const width = 140, height = 112, geometry = new Geometry(width, height);
-    const level2 = {
+    const level = {
       geometry,
       width,
       height,
@@ -2101,30 +2101,30 @@ var zanto = (() => {
       birds: []
     };
     const random2 = new Random(77);
-    const addFloorDecal = (name, x, y, z, options = {}) => level2.decals.push({ name, x, y, z, ...options });
-    const addWallDecal = (name, x, y, z, options = {}) => level2.decals.push({ name, x, y, z, face: 1, ...options });
+    const addFloorDecal = (name, x, y, z, options = {}) => level.decals.push({ name, x, y, z, ...options });
+    const addWallDecal = (name, x, y, z, options = {}) => level.decals.push({ name, x, y, z, face: 1, ...options });
     const addProp = (name, x, y, z, options = {}) => {
-      level2.props.push({ name, x, y, z, ...options });
-      if (options.radius) level2.solids.push({ x, y, z, radius: options.radius, height: options.height || 1.6 });
+      level.props.push({ name, x, y, z, ...options });
+      if (options.radius) level.solids.push({ x, y, z, radius: options.radius, height: options.height || 1.6 });
     };
     const addObject = (object) => {
-      level2.objects.push(object);
+      level.objects.push(object);
       return object;
     };
-    const addFoe = (type, x, y, z, dir, options = {}) => level2.enemies.push({ type, x, y, z, dir, ...options });
-    const addItem = (kind, x, y, z, options) => level2.items.push({ kind, x, y, z, ...options });
-    const addLight2 = (x, y, z, radius, color, brightness = 1, options = {}) => level2.lights.push({ x, y, z, radius, color, brightness, ...options });
+    const addFoe = (type, x, y, z, dir, options = {}) => level.enemies.push({ type, x, y, z, dir, ...options });
+    const addItem = (kind, x, y, z, options) => level.items.push({ kind, x, y, z, ...options });
+    const addLight2 = (x, y, z, radius, color, brightness = 1, options = {}) => level.lights.push({ x, y, z, radius, color, brightness, ...options });
     const AMBER3 = [1, 0.62, 0.28], CYAN3 = [0.3, 0.9, 1], BLUE = [0.5, 0.6, 1];
     geometry.solid(14, 71, 133, 103, -12, "sand", "cliff");
-    level2.river = (x) => 94.5 + Math.sin(x * 0.13) * 1.6 + Math.sin(x * 0.37) * 0.6;
-    level2.brink = (x) => {
+    level.river = (x) => 94.5 + Math.sin(x * 0.13) * 1.6 + Math.sin(x * 0.37) * 0.6;
+    level.brink = (x) => {
       x = 14 + Math.floor((x - 14) / 3) * 3 + 1;
       return Math.max(
-        Math.ceil(level2.river(x) + 3.9),
+        Math.ceil(level.river(x) + 3.9),
         Math.round(99.6 + 1.6 * Math.sin(x * 0.17 + 2) + 0.8 * Math.sin(x * 0.41 + 0.5))
       );
     };
-    for (let x = 14; x <= 133; x++) geometry.clear(x, level2.brink(x), x, 103);
+    for (let x = 14; x <= 133; x++) geometry.clear(x, level.brink(x), x, 103);
     geometry.solid(12, 71, 19, 83, -6, "rock", "cliff");
     geometry.solid(7, 80, 13, 101, 2.5, "grass", "cliff");
     geometry.box(15, 84, 17, 88, -6.4, -6, "planky", "woodf");
@@ -2222,8 +2222,8 @@ var zanto = (() => {
     geometry.carve(87, 70, 92, 73, -2.6, 4.3, "grass", "cliff");
     geometry.box(86, 70, 86, 73, 0, 0.9, "cope", "brick");
     geometry.box(86, 79, 86, 80, 0, 0.9, "cope", "brick");
-    level2.split = { minX: 87, minY: 70, maxX: 93, maxY: 81 };
-    level2.soft = [
+    level.split = { minX: 87, minY: 70, maxX: 93, maxY: 81 };
+    level.soft = [
       { minX: 87, minY: 74, maxX: 93, maxY: 81, z: -4 },
       { minX: 87, minY: 70, maxX: 93, maxY: 74, z: -2.6 },
       { minX: 86, minY: 81, maxX: 90, maxY: 84, z: -4 },
@@ -2324,7 +2324,7 @@ var zanto = (() => {
       [14.6, 87.9, -6.4],
       [17.3, 87.9, -6.4]
     ])
-      level2.props.push({ name: "mast", x: x + 0.5, y: y + 0.9, z, down: 1 });
+      level.props.push({ name: "mast", x: x + 0.5, y: y + 0.9, z, down: 1 });
     geometry.region("pump", { solid: 1 });
     geometry.room("pump", 100, 72, 121, 79, -4, -0.6, "metal", "metalf");
     geometry.box(107, 76, 108, 79, -4, -2.5, "metal", "metalf");
@@ -2551,7 +2551,7 @@ var zanto = (() => {
     pave(46, 82, 47, 100, 0.12);
     pave(46, 73, 47, 81);
     pave(32, 72, 45, 74, 0.3);
-    levelContent(level2, {
+    levelContent(level, {
       geometry,
       random: random2,
       addFloorDecal,
@@ -2567,7 +2567,7 @@ var zanto = (() => {
     });
     geometry.finish();
     for (const cell of geometry.regionByName.house.cells.values()) cell.floor = cell.groundFloor = 2;
-    return level2;
+    return level;
   };
 
   // src/stage/places.ts
@@ -2709,7 +2709,7 @@ var zanto = (() => {
     // この間は、地面の断面を見せる
     // 樽を転がす相手が、狙ってくる範囲
     rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] },
-    lastMemory: { id: "m11", at: [96, 69.7, 4.4] },
+    lastMemory: { id: "m11", position: [96, 69.7, 4.4] },
     mirrorRoom: [-ALL, 32, -ALL, ALL, -ALL, -19],
     // ---------------------------------------------------------------- 一度だけ見せる眺め
     hub: { x: 73.4, y: 63.4, z: 0, zoom: 1.22, near: 14.5 },
@@ -3357,8 +3357,8 @@ var zanto = (() => {
     }
     return "peck";
   };
-  var startMove = (boss, state) => {
-    boss.set(state);
+  var startMove = (boss, state2) => {
+    boss.set(state2);
     boss.strikeCount = 0;
     boss.hitDone = 0;
     boss.glintDone = 0;
@@ -3387,8 +3387,8 @@ var zanto = (() => {
       boss.x = ARENA.rim.x;
       boss.y = clamp(player.y - player.z + 17, ARENA.rim.minY, ARENA.rim.maxY);
       boss.dir = Math.PI;
-      const near2 = player.x > ARENA.rimSeenFrom[0] && player.x < ARENA.rimSeenFrom[1];
-      boss.head = near2 ? [boss.x - 2.2, boss.y + Math.sin(game.time * 0.8) * 0.3, FLOOR_Z + 2 + Math.sin(game.time * 1.3) * 0.2] : [boss.x - 0.6, boss.y + Math.sin(game.time * 0.5), FLOOR_Z + 4.2];
+      const near = player.x > ARENA.rimSeenFrom[0] && player.x < ARENA.rimSeenFrom[1];
+      boss.head = near ? [boss.x - 2.2, boss.y + Math.sin(game.time * 0.8) * 0.3, FLOOR_Z + 2 + Math.sin(game.time * 1.3) * 0.2] : [boss.x - 0.6, boss.y + Math.sin(game.time * 0.5), FLOOR_Z + 4.2];
     },
     // 戦いの始まりの場面
     intro(boss, aim, dt) {
@@ -4660,7 +4660,12 @@ var zanto = (() => {
         if (memory.cameraStep === 1) game.cameraTarget = null;
         game.memory = null;
         if (memory.place.id === PLACES.lastMemory.id) {
-          burstParticles(...PLACES.lastMemory.at, 14, [16738972, 16761694], { speed: 2, upSpeed: 3, life: 0.8, glow: 1 });
+          burstParticles(...PLACES.lastMemory.position, 14, [16738972, 16761694], {
+            speed: 2,
+            upSpeed: 3,
+            life: 0.8,
+            glow: 1
+          });
         }
         saveGame();
       }
@@ -5284,8 +5289,8 @@ var zanto = (() => {
     get kind() {
       return FOE_KINDS[this.type];
     }
-    set(state) {
-      this.state = state;
+    set(state2) {
+      this.state = state2;
       this.stateTime = 0;
     }
     /** 殴られて、のけぞっている */
@@ -5328,8 +5333,8 @@ var zanto = (() => {
       if (distance > range || Math.abs(player.z - this.z) > this.kind.sightHeight) return false;
       if (!this.alert && game.region && Math.abs(player.z - this.z) > 2 && game.geometry.regionAt(this.x, this.y, this.z + 0.4) !== game.region)
         return false;
-      const near2 = distance < 1.7 || distance < 3.4 && Math.hypot(player.velocityX, player.velocityY) > 4;
-      if (!near2 && !this.alert && Math.abs(angleDifference(this.dir, Math.atan2(deltaY, deltaX))) > 1.45) return false;
+      const near = distance < 1.7 || distance < 3.4 && Math.hypot(player.velocityX, player.velocityY) > 4;
+      if (!near && !this.alert && Math.abs(angleDifference(this.dir, Math.atan2(deltaY, deltaX))) > 1.45) return false;
       return canSee(this, player, this.fly ? 0 : 1.1);
     }
     baseSight() {
@@ -8205,9 +8210,9 @@ var zanto = (() => {
   var liftMoves = (player, lift, dt) => {
     if (lift.moving && lift.targetZ !== void 0) {
       const targetZ = lift.targetZ, distance = Math.abs(targetZ - lift.z);
-      const near2 = Math.abs(player.z - lift.z) < 0.5 && player.x > lift.minX && player.x < lift.maxX + 1 && player.y > lift.minY && player.y < lift.maxY + 1, maxSpeed = near2 ? lift.id === "well" ? 3.6 : 4.2 : 8.5;
+      const near = Math.abs(player.z - lift.z) < 0.5 && player.x > lift.minX && player.x < lift.maxX + 1 && player.y > lift.minY && player.y < lift.maxY + 1, maxSpeed = near ? lift.id === "well" ? 3.6 : 4.2 : 8.5;
       const under = targetZ < lift.z && player.x > lift.minX - 0.3 && player.x < lift.maxX + 1.3 && player.y > lift.minY - 0.3 && player.y < lift.maxY + 1.3 && player.z < lift.z - 0.35 && player.z > lift.z - 2.6;
-      lift.speed = under ? 0 : Math.min(lift.speed + dt * (near2 ? 2.6 : 12), maxSpeed, 0.35 + distance * 2.2);
+      lift.speed = under ? 0 : Math.min(lift.speed + dt * (near ? 2.6 : 12), maxSpeed, 0.35 + distance * 2.2);
       lift.z = approach(lift.z, targetZ, lift.speed * dt);
       lift.span.bottom = lift.z - 0.3;
       lift.span.top = lift.z;
@@ -8227,7 +8232,7 @@ var zanto = (() => {
       if (lift.id === "s4" && isOn && !game.grooves.s4 && lift.z < 3) openShortcut("s4");
       if (lift.z === targetZ) {
         lift.moving = 0;
-        if (near2) shakeScreen(2.6, 0.22);
+        if (near) shakeScreen(2.6, 0.22);
         game.sfx("liftStop", lift.minX + 1.5, lift.minY + 1.5, lift.z);
         if (game.slice) {
           if (lift.targetZ < -1) game.slice = null;
@@ -9135,7 +9140,7 @@ var zanto = (() => {
     saveGame();
   };
   var respawn = () => {
-    const player = game.player, level2 = game.level, fell = game.dead && !["hit", "mask"].includes(game.dead.cause), seenKey = fell ? "lostFell" : "lost";
+    const player = game.player, level = game.level, fell = game.dead && !["hit", "mask"].includes(game.dead.cause), seenKey = fell ? "lostFell" : "lost";
     player.dead = 0;
     player.drown = 0;
     player.health = player.maxHealth;
@@ -9148,8 +9153,8 @@ var zanto = (() => {
     game.slice = null;
     game.sliceUp = 0;
     player.invincible = 0.5;
-    if (game.lampLit) player.place(level2.lamp.x, level2.lamp.y + 1.3, 0, Math.PI / 2);
-    else player.place(level2.spawn.x, level2.spawn.y, level2.spawn.z, level2.spawn.dir);
+    if (game.lampLit) player.place(level.lamp.x, level.lamp.y + 1.3, 0, Math.PI / 2);
+    else player.place(level.spawn.x, level.spawn.y, level.spawn.z, level.spawn.dir);
     game.dead = null;
     spawnFoes();
     game.bossOn = 0;
@@ -10479,15 +10484,15 @@ var zanto = (() => {
             }
         }
   };
-  var setUpGame = (level2, save) => {
+  var setUpGame = (level, save) => {
     resetState();
-    game.level = level2;
-    const geo = game.geometry = level2.geometry;
+    game.level = level;
+    const geo = game.geometry = level.geometry;
     game.solidsAt = [];
     game.loop = save ? save.loop || 0 : 0;
     game.water = { z: new Float32Array(8), filled: new Float32Array(8), color: new Float32Array(24) };
-    const fillWater = (i, level3, color) => {
-      game.water.z[i] = level3;
+    const fillWater = (i, level2, color) => {
+      game.water.z[i] = level2;
       game.water.filled[i] = 1;
       game.water.color.set(color, i * 3);
     };
@@ -10495,13 +10500,13 @@ var zanto = (() => {
     fillWater(1, -11.79, [0.07, 0.54, 0.5]);
     fillWater(2, -9.75, [0.07, 0.26, 0.36]);
     fillWater(3, 1.94, [0.06, 0.42, 0.5]);
-    for (const solid2 of level2.solids) addSolid({ ...solid2 });
-    game.props = level2.props.map((prop) => ({ ...prop }));
+    for (const solid2 of level.solids) addSolid({ ...solid2 });
+    game.props = level.props.map((prop) => ({ ...prop }));
     for (const prop of game.props)
       if (prop.breakable) {
         prop.solid = addSolid({ x: prop.x, y: prop.y - 0.1, z: prop.z, radius: 0.4, height: 1, prop });
       }
-    game.objects = level2.objects.map((object) => ({ ...object }));
+    game.objects = level.objects.map((object) => ({ ...object }));
     for (const object of game.objects)
       if (object.type === "ladder" && object.rolled)
         object.stop = [0.05, 0.5, 0.95].map(
@@ -10518,9 +10523,9 @@ var zanto = (() => {
     geo.buildNav();
     for (const object of game.objects) setPathBlocked(object, 1);
     blockUnderSolids(geo);
-    game.items = level2.items.map((item) => ({ ...item }));
+    game.items = level.items.map((item) => ({ ...item }));
     game.player = new Player();
-    game.player.place(level2.spawn.x, level2.spawn.y, level2.spawn.z, level2.spawn.dir);
+    game.player.place(level.spawn.x, level.spawn.y, level.spawn.z, level.spawn.dir);
     if (save) loadGame(save);
     spawnFoes(1);
     applyFlags();
@@ -10704,10 +10709,10 @@ var zanto = (() => {
     }
     // tint an existing pixel, keeps alpha
     mix(x, y, hex, ratio) {
-      const current = this.get(x, y);
-      if (!current) return;
-      const red = lerp(current & 255, hex >> 16 & 255, ratio) | 0, green = lerp(current >> 8 & 255, hex >> 8 & 255, ratio) | 0, blue = lerp(current >> 16 & 255, hex & 255, ratio) | 0;
-      this.set(x, y, (current & 4278190080 | blue << 16 | green << 8 | red) >>> 0);
+      const current2 = this.get(x, y);
+      if (!current2) return;
+      const red = lerp(current2 & 255, hex >> 16 & 255, ratio) | 0, green = lerp(current2 >> 8 & 255, hex >> 8 & 255, ratio) | 0, blue = lerp(current2 >> 16 & 255, hex & 255, ratio) | 0;
+      this.set(x, y, (current2 & 4278190080 | blue << 16 | green << 8 | red) >>> 0);
     }
     rect(x, y, width, height, color) {
       for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) this.set(x + i, y + j, color);
@@ -11661,6 +11666,7 @@ var zanto = (() => {
       n: solid(15702678),
       k: solid(4862526),
       e: glow(11986617)
+      /* oxlint-enable id-length */
     }, paintLetters = (rows) => (image) => {
       rows.forEach(
         (row, j) => [...row].forEach((letter, i) => letterColors[letter] && image.set(i + 1, j + 1, letterColors[letter]))
@@ -18066,10 +18072,10 @@ void main() {
         gl.NEAREST
       );
     }
-    setClip(current, previous) {
+    setClip(current2, previous) {
       const gl = this.gl;
       for (const [texture, clip] of [
-        [this.currentClipTexture, current],
+        [this.currentClipTexture, current2],
         [this.previousClipTexture, previous]
       ])
         if (clip) {
@@ -18969,9 +18975,9 @@ void main() {
       zone = player.x > PLACES.pastBridge || game.seen.canyon ? "split" : "ledge";
     const now = env, target = { ...BASE_ENV, ...ZONE_ENV[zone] };
     for (const name in now) {
-      const current = now[name], goal = target[name];
-      if (typeof current === "number") now[name] = lerp(current, goal, blend);
-      else for (let i = 0; i < current.length; i++) current[i] = lerp(current[i], goal[i], blend);
+      const current2 = now[name], goal = target[name];
+      if (typeof current2 === "number") now[name] = lerp(current2, goal, blend);
+      else for (let i = 0; i < current2.length; i++) current2[i] = lerp(current2[i], goal[i], blend);
     }
   };
   var AIR = { f1: 0.7, f2: 1.7, f3: 2.4, house: 0.8, shrine: 0.8 };
@@ -19153,11 +19159,11 @@ void main() {
     }
   };
   var showLevel = () => {
-    const level2 = game.level;
+    const level = game.level;
     view.clipKey = null;
     view.waitingRegions = [];
     if (!view.built) {
-      view.gfx.setLevel(buildMesh(level2.geometry, level2.decals, view.atlas), level2.width, level2.height, level2.waters);
+      view.gfx.setLevel(buildMesh(level.geometry, level.decals, view.atlas), level.width, level.height, level.waters);
       view.built = 1;
     }
     view.motes = [];
@@ -19165,7 +19171,7 @@ void main() {
     view.visibleArea = null;
     view.clipVersion = 0;
     view.revealed = null;
-    view.outdoorClip = level2.geometry.clipMap(null, {});
+    view.outdoorClip = level.geometry.clipMap(null, {});
     view.currentClip = view.previousClip = view.outdoorClip;
     view.storey = view.previousStorey = [0, 0];
     view.isIndoors = view.wasIndoors = false;
@@ -19173,8 +19179,8 @@ void main() {
     view.gfx.setClip(view.outdoorClip, view.outdoorClip);
     view.region = null;
     view.snap = 1;
-    view.moths = level2.moths.map((moth, index) => ({ ...moth, index }));
-    view.birds = level2.birds.map((bird, index) => ({
+    view.moths = level.moths.map((moth, index) => ({ ...moth, index }));
+    view.birds = level.birds.map((bird, index) => ({
       ...bird,
       homeX: bird.x,
       homeY: bird.y,
@@ -22732,25 +22738,25 @@ nNSssssccSSSSzNm
         press(keyOf(button), "touch");
       });
       button.addEventListener("pointermove", (event) => {
-        const current = pressedButtons.get(event.pointerId);
-        if (!current) return;
-        const next = buttonUnder(event, current);
+        const current2 = pressedButtons.get(event.pointerId);
+        if (!current2) return;
+        const next = buttonUnder(event, current2);
         if (next && keyOf(next) !== "pause") {
           pressedButtons.set(event.pointerId, next);
-          if (![...pressedButtons.values()].includes(current)) {
-            current.classList.remove("on");
-            release(keyOf(current));
+          if (![...pressedButtons.values()].includes(current2)) {
+            current2.classList.remove("on");
+            release(keyOf(current2));
           }
           next.classList.add("on");
           press(keyOf(next), "touch");
         }
       });
       const releaseButton = (event) => {
-        const current = pressedButtons.get(event.pointerId) || button;
+        const current2 = pressedButtons.get(event.pointerId) || button;
         pressedButtons.delete(event.pointerId);
-        if ([...pressedButtons.values()].includes(current)) return;
-        current.classList.remove("on");
-        release(keyOf(current));
+        if ([...pressedButtons.values()].includes(current2)) return;
+        current2.classList.remove("on");
+        release(keyOf(current2));
       };
       button.addEventListener("pointerup", releaseButton);
       button.addEventListener("pointercancel", releaseButton);
@@ -23704,7 +23710,7 @@ nNSssssccSSSSzNm
         levelUp(growth);
       }
     });
-    const [cuts, dodges] = countStaminaActions(player.maxStamina), [moreCuts, moreDodges] = countStaminaActions(player.maxStamina + PLAYER_CONFIG.stamina.perUpgrade), change = (current, next) => current === next ? String(current) : current + "→" + next;
+    const [cuts, dodges] = countStaminaActions(player.maxStamina), [moreCuts, moreDodges] = countStaminaActions(player.maxStamina + PLAYER_CONFIG.stamina.perUpgrade), change = (current2, next) => current2 === next ? String(current2) : current2 + "→" + next;
     drawText("火の粉", x + 14, y + 42, "#a89cc0");
     drawText(String(player.sparks), x + 22 + textWidth("火の粉"), y + 42, "#ffd58a");
     drawText(String(cost), x + width - 14, y + 42, canAfford ? "#ffd58a" : "#ff9ab8", { align: "right" });
@@ -24437,139 +24443,139 @@ nNSssssccSSSSzNm
   };
 
   // src/view/audio/random.ts
-  var TAU2 = Math.PI * 2;
-  var mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  var rs = 523124044;
+  var midiToHz = (pitch) => 440 * Math.pow(2, (pitch - 69) / 12);
+  var state = 523124044;
   var seedRandom = (seed) => {
-    rs = seed | 0;
+    state = seed | 0;
   };
-  var rn = () => {
-    rs ^= rs << 13;
-    rs ^= rs >>> 17;
-    rs ^= rs << 5;
-    return rs * 4656612873077393e-25;
+  var randomSigned = () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return state * 4656612873077393e-25;
   };
-  var r1 = () => rn() * 0.5 + 0.5;
-  var rr = (a, b) => a + (b - a) * (rn() * 0.5 + 0.5);
+  var randomUnit = () => randomSigned() * 0.5 + 0.5;
+  var randomBetween = (low, high) => low + (high - low) * (randomSigned() * 0.5 + 0.5);
 
   // src/view/audio/samples.ts
-  var makers = (C) => {
-    const W = new Float32Array(32768);
+  var createSoundMakers = (context2) => {
+    const noise = new Float32Array(32768);
     {
-      let r = 625341585;
+      let random2 = 625341585;
       for (let i = 0; i < 32768; i++) {
-        r ^= r << 13;
-        r ^= r >>> 17;
-        r ^= r << 5;
-        W[i] = r * 4656612873077393e-25;
+        random2 ^= random2 << 13;
+        random2 ^= random2 >>> 17;
+        random2 ^= random2 << 5;
+        noise[i] = random2 * 4656612873077393e-25;
       }
     }
-    const mono = (n, sr, f0 = 0) => {
-      const b = C.createBuffer(1, n | 0, sr);
-      b.f0 = f0;
-      return b;
+    const createSound = (length, sampleRate, baseHz = 0) => {
+      const sound = context2.createBuffer(1, length | 0, sampleRate);
+      sound.baseHz = baseHz;
+      return sound;
     };
-    const norm = (d, fade = 200) => {
-      const n = d.length;
-      let m = 1e-9;
-      for (let i = 0; i < n; i++) {
-        const a = d[i];
-        if (a > m) m = a;
-        else if (-a > m) m = -a;
+    const normalize = (samples, fade = 200) => {
+      const length = samples.length;
+      let peak = 1e-9;
+      for (let i = 0; i < length; i++) {
+        const value = samples[i];
+        if (value > peak) peak = value;
+        else if (-value > peak) peak = -value;
       }
-      m = 1 / m;
-      for (let i = 0; i < n; i++) d[i] *= m;
-      for (let i = 0; i < fade; i++) d[n - 1 - i] *= i / fade;
+      peak = 1 / peak;
+      for (let i = 0; i < length; i++) samples[i] *= peak;
+      for (let i = 0; i < fade; i++) samples[length - 1 - i] *= i / fade;
     };
-    const ring = (d, s, w, a, t) => {
-      const n = Math.min(d.length, s + (t * 1.15 | 0)), r = Math.exp(-6.91 / t), c = 2 * r * Math.cos(w), q = -r * r;
-      let y2 = 0, y1 = a * r * Math.sin(w);
-      for (let i = s + 1; i < n; i++) {
-        d[i] += y1;
-        const y = c * y1 + q * y2;
-        y2 = y1;
-        y1 = y;
-      }
-    };
-    const dust = (d, s, a, t, sm = 1) => {
-      const w = W, n = Math.min(d.length, s + (t * 7 | 0)), k = Math.exp(-1 / t), o = s * 7 + 101 & 32767;
-      let l = 0;
-      for (let i = s; i < n; i++) {
-        l += (w[i * 5 + o & 32767] - l) * sm;
-        d[i] += l * a;
-        a *= k;
+    const addRing2 = (samples, start, step, level, decay) => {
+      const end = Math.min(samples.length, start + (decay * 1.15 | 0)), damping = Math.exp(-6.91 / decay), nearFactor = 2 * damping * Math.cos(step), farFactor = -damping * damping;
+      let beforeLast = 0, last = level * damping * Math.sin(step);
+      for (let i = start + 1; i < end; i++) {
+        samples[i] += last;
+        const next = nearFactor * last + farFactor * beforeLast;
+        beforeLast = last;
+        last = next;
       }
     };
-    const body = (dur, modes, blow = 0.5, bt = 2e-3, f0 = 0, sr = 24e3) => {
-      const b = mono(dur * sr, sr, f0), d = b.getChannelData(0);
-      for (const [f, a, t] of modes) ring(d, 0, TAU2 * f / sr, a, t * sr);
-      if (blow) dust(d, 0, blow, bt * sr);
-      norm(d);
-      return b;
-    };
-    const skin = (dur, f0, up, tau, dec, ov, slap, st, dr, sr = 12e3, hr = 0, hl = 0, hd = 0.05) => {
-      const n = dur * sr | 0, b = mono(n, sr, f0), d = b.getChannelData(0), w = W, kt = Math.exp(-1 / (tau * sr)), k1 = Math.exp(-1 / (dec * sr)), k2 = Math.exp(-1 / (dec * 0.36 * sr)), ks = Math.exp(-1 / (st * sr)), c = TAU2 / sr;
-      let p = 0, u = up, e1 = 1, e2 = ov, e3 = hl, s = slap, l = 0;
-      const k3 = Math.exp(-1 / (hd * sr));
-      for (let i = 0; i < n; i++) {
-        p += c * (f0 + u);
-        u *= kt;
-        l += (w[i * 3 & 32767] * s - l) * 0.5;
-        let x = dr * (Math.sin(p) * e1 + Math.sin(p * 1.593 + 0.4) * e2 + (e3 > 2e-3 ? Math.sin(p * hr) * e3 : 0) + l);
-        e1 *= k1;
-        e2 *= k2;
-        e3 *= k3;
-        s *= ks;
-        x = x > 2.6 ? 2.6 : x < -2.6 ? -2.6 : x;
-        const q = x * x;
-        d[i] = x * (27 + q) / (27 + 9 * q);
+    const addDust = (samples, start, level, decay, smoothing = 1) => {
+      const end = Math.min(samples.length, start + (decay * 7 | 0)), fading = Math.exp(-1 / decay), offset = start * 7 + 101 & 32767;
+      let smoothed = 0;
+      for (let i = start; i < end; i++) {
+        smoothed += (noise[i * 5 + offset & 32767] - smoothed) * smoothing;
+        samples[i] += smoothed * level;
+        level *= fading;
       }
-      norm(d);
-      return b;
+    };
+    const makeBody = (duration, modes, blow = 0.5, blowTime = 2e-3, baseHz = 0, sampleRate = 24e3) => {
+      const sound = createSound(duration * sampleRate, sampleRate, baseHz), samples = sound.getChannelData(0);
+      for (const [frequency, level, decay] of modes)
+        addRing2(samples, 0, TAU * frequency / sampleRate, level, decay * sampleRate);
+      if (blow) addDust(samples, 0, blow, blowTime * sampleRate);
+      normalize(samples);
+      return sound;
+    };
+    const makeSkin = (duration, baseHz, bendHz, bendTime, baseDecay, overtone, slap, slapTime, drive, sampleRate = 12e3, hideRatio = 0, hideStart = 0, hideDecay = 0.05) => {
+      const length = duration * sampleRate | 0, sound = createSound(length, sampleRate, baseHz), samples = sound.getChannelData(0), bendFade = Math.exp(-1 / (bendTime * sampleRate)), baseFade = Math.exp(-1 / (baseDecay * sampleRate)), overtoneFade = Math.exp(-1 / (baseDecay * 0.36 * sampleRate)), slapFade = Math.exp(-1 / (slapTime * sampleRate)), step = TAU / sampleRate;
+      let phase = 0, bend = bendHz, baseLevel = 1, overtoneLevel = overtone, hideLevel = hideStart, slapLevel = slap, slapNoise = 0;
+      const hideFade = Math.exp(-1 / (hideDecay * sampleRate));
+      for (let i = 0; i < length; i++) {
+        phase += step * (baseHz + bend);
+        bend *= bendFade;
+        slapNoise += (noise[i * 3 & 32767] * slapLevel - slapNoise) * 0.5;
+        let value = drive * (Math.sin(phase) * baseLevel + Math.sin(phase * 1.593 + 0.4) * overtoneLevel + (hideLevel > 2e-3 ? Math.sin(phase * hideRatio) * hideLevel : 0) + slapNoise);
+        baseLevel *= baseFade;
+        overtoneLevel *= overtoneFade;
+        hideLevel *= hideFade;
+        slapLevel *= slapFade;
+        value = value > 2.6 ? 2.6 : value < -2.6 ? -2.6 : value;
+        const square = value * value;
+        samples[i] = value * (27 + square) / (27 + 9 * square);
+      }
+      normalize(samples);
+      return sound;
     };
     return {
       pink: () => {
-        const n = 28800, b = mono(n, 24e3), d = b.getChannelData(0), W_ = W;
-        let x = 0, y = 0, z = 0, j = 5;
-        for (let i = -600; i < n; i++) {
-          j = j + 7 & 32767;
-          const w = W_[j];
-          x = 0.99765 * x + w * 0.099046;
-          y = 0.963 * y + w * 0.2965164;
-          z = 0.57 * z + w * 1.0526913;
-          if (i >= 0) d[i] = (x + y + z + w * 0.1848) * 0.3;
+        const length = 28800, sound = createSound(length, 24e3), samples = sound.getChannelData(0);
+        let lowPart = 0, middlePart = 0, highPart = 0, noiseIndex = 5;
+        for (let i = -600; i < length; i++) {
+          noiseIndex = noiseIndex + 7 & 32767;
+          const white = noise[noiseIndex];
+          lowPart = 0.99765 * lowPart + white * 0.099046;
+          middlePart = 0.963 * middlePart + white * 0.2965164;
+          highPart = 0.57 * highPart + white * 1.0526913;
+          if (i >= 0) samples[i] = (lowPart + middlePart + highPart + white * 0.1848) * 0.3;
         }
         for (let i = 0; i < 500; i++) {
-          const k = i / 500;
-          d[n - 500 + i] = d[n - 500 + i] * (1 - k) + d[i] * k;
+          const blend = i / 500;
+          samples[length - 500 + i] = samples[length - 500 + i] * (1 - blend) + samples[i] * blend;
         }
-        return b;
+        return sound;
       },
       white: () => {
-        const b = mono(32768, 32e3);
-        b.getChannelData(0).set(W);
-        return b;
+        const sound = createSound(32768, 32e3);
+        sound.getChannelData(0).set(noise);
+        return sound;
       },
       // sparse grains: embers, grit, paper
       crk: () => {
-        const n = 24e3, b = mono(n, 24e3), d = b.getChannelData(0), w = W;
-        let j = 3, k = 0, a = 0, r = 0, l = 0, q = 0;
-        for (let i = 0; i < n; i++) {
-          if (i >= k) {
-            const u = w[j++], v = w[j++] * 0.5 + 0.5;
-            a = u * u * u;
-            r = 1 - 1 / (3 + v * 9);
-            q = 0.35 + v * 0.6;
-            k = i + 2 - Math.log(w[j++] * 0.5 + 0.500001) * 118;
+        const length = 24e3, sound = createSound(length, 24e3), samples = sound.getChannelData(0);
+        let noiseIndex = 3, nextGrain = 0, level = 0, fading = 0, smoothed = 0, smoothing = 0;
+        for (let i = 0; i < length; i++) {
+          if (i >= nextGrain) {
+            const size = noise[noiseIndex++], brightness = noise[noiseIndex++] * 0.5 + 0.5;
+            level = size * size * size;
+            fading = 1 - 1 / (3 + brightness * 9);
+            smoothing = 0.35 + brightness * 0.6;
+            nextGrain = i + 2 - Math.log(noise[noiseIndex++] * 0.5 + 0.500001) * 118;
           }
-          l += (w[i * 5 & 32767] - l) * q;
-          d[i] = l * a;
-          a *= r;
+          smoothed += (noise[i * 5 & 32767] - smoothed) * smoothing;
+          samples[i] = smoothed * level;
+          level *= fading;
         }
-        norm(d, 0);
-        return b;
+        normalize(samples, 0);
+        return sound;
       },
-      wood: () => body(
+      wood: () => makeBody(
         0.24,
         [
           [262, 1, 0.15],
@@ -24582,7 +24588,7 @@ nNSssssccSSSSzNm
         0.7,
         18e-4
       ),
-      wood2: () => body(
+      wood2: () => makeBody(
         0.26,
         [
           [214, 1, 0.17],
@@ -24595,7 +24601,7 @@ nNSssssccSSSSzNm
         0.9,
         14e-4
       ),
-      stone: () => body(
+      stone: () => makeBody(
         0.16,
         [
           [388, 0.9, 0.06],
@@ -24608,7 +24614,7 @@ nNSssssccSSSSzNm
         1.6,
         32e-4
       ),
-      stone2: () => body(
+      stone2: () => makeBody(
         0.17,
         [
           [305, 0.9, 0.07],
@@ -24621,7 +24627,7 @@ nNSssssccSSSSzNm
         1.8,
         26e-4
       ),
-      metal: () => body(
+      metal: () => makeBody(
         0.75,
         [
           [571, 0.8, 0.62],
@@ -24636,7 +24642,7 @@ nNSssssccSSSSzNm
         0.8,
         12e-4
       ),
-      tile: () => body(
+      tile: () => makeBody(
         0.13,
         [
           [1240, 0.9, 0.085],
@@ -24650,37 +24656,37 @@ nNSssssccSSSSzNm
       ),
       // a shower of small stones, dense at first
       debris: () => {
-        const n = 22e3, b = mono(n, 24e3), d = b.getChannelData(0), w = W;
-        for (let g = 0; g < 46; g++) {
-          const u = w[g * 3 + 500] * 0.5 + 0.5, v = w[g * 3 + 501] * 0.5 + 0.5, f = 420 + 2500 * (w[g * 3 + 502] * 0.5 + 0.5), s = u * Math.sqrt(u) * n * 0.92 | 0, a = v * v * (1.15 - u);
-          ring(d, s, TAU2 * f / 24e3, a, 260 + 5e5 / f);
-          dust(d, s, a * 0.9, 40, 0.6);
+        const length = 22e3, sound = createSound(length, 24e3), samples = sound.getChannelData(0);
+        for (let grain = 0; grain < 46; grain++) {
+          const position = noise[grain * 3 + 500] * 0.5 + 0.5, strength = noise[grain * 3 + 501] * 0.5 + 0.5, frequency = 420 + 2500 * (noise[grain * 3 + 502] * 0.5 + 0.5), start = position * Math.sqrt(position) * length * 0.92 | 0, level = strength * strength * (1.15 - position);
+          addRing2(samples, start, TAU * frequency / 24e3, level, 260 + 5e5 / frequency);
+          addDust(samples, start, level * 0.9, 40, 0.6);
         }
-        norm(d);
-        return b;
+        normalize(samples);
+        return sound;
       },
       // a paper lantern tearing: noise in jerks, each a little higher than the last
       paper: () => {
-        const n = 7200, b = mono(n, 24e3), d = b.getChannelData(0), w = W;
-        let g = 0, t = 0.7, l = 0, h = 0, nx = 60;
-        for (let i = 0; i < n; i++) {
-          const u = i / n;
-          if (i > nx) {
-            const r = w[i] * 0.5 + 0.5;
-            t = r * Math.sqrt(r);
-            nx = i + 40 + 200 * (w[i + 1] * 0.5 + 0.5);
+        const length = 7200, sound = createSound(length, 24e3), samples = sound.getChannelData(0);
+        let gate = 0, target = 0.7, smoothed = 0, lowPart = 0, nextJerk = 60;
+        for (let i = 0; i < length; i++) {
+          const progress = i / length;
+          if (i > nextJerk) {
+            const strength = noise[i] * 0.5 + 0.5;
+            target = strength * Math.sqrt(strength);
+            nextJerk = i + 40 + 200 * (noise[i + 1] * 0.5 + 0.5);
           }
-          g += (t - g) * 0.025;
-          t *= 0.9985;
-          l += (w[i * 5 & 32767] - l) * (0.35 + u * 0.5);
-          h += (l - h) * 0.06;
-          d[i] = (l - h) * (g + 0.06) * (1 - u * 0.6);
+          gate += (target - gate) * 0.025;
+          target *= 0.9985;
+          smoothed += (noise[i * 5 & 32767] - smoothed) * (0.35 + progress * 0.5);
+          lowPart += (smoothed - lowPart) * 0.06;
+          samples[i] = (smoothed - lowPart) * (gate + 0.06) * (1 - progress * 0.6);
         }
-        norm(d);
-        return b;
+        normalize(samples);
+        return sound;
       },
       // instruments
-      kal: () => body(
+      kal: () => makeBody(
         1.15,
         [
           [415.305, 1, 1.25],
@@ -24693,7 +24699,7 @@ nNSssssccSSSSzNm
         12e-4,
         415.305
       ),
-      mar: () => body(
+      mar: () => makeBody(
         0.7,
         [
           [207.652, 1, 0.62],
@@ -24705,7 +24711,7 @@ nNSssssccSSSSzNm
         16e-4,
         207.652
       ),
-      bel: () => body(
+      bel: () => makeBody(
         2.7,
         [
           [1108.73, 1, 2.8],
@@ -24720,7 +24726,7 @@ nNSssssccSSSSzNm
         1108.73
       ),
       // a large bronze bell on B flat: hum, prime, minor third, fifth and a cloud above; the split pairs make it breathe
-      bell: () => body(
+      bell: () => makeBody(
         6,
         [
           [0.5, 0.5, 7.5],
@@ -24738,140 +24744,141 @@ nNSssssccSSSSzNm
           [5.43, 0.36, 0.75],
           [6.79, 0.26, 0.55],
           [8.21, 0.18, 0.4]
-        ].map(([r, a, t]) => [116.54 * r, a, t]),
+        ].map(([ratio, level, decay]) => [116.54 * ratio, level, decay]),
         0,
         1e-3,
         116.54,
         8e3
       ),
       str: () => {
-        const n = 26e3, P = 172, b = mono(n, 24e3, 24e3 / (P + 0.5)), d = b.getChannelData(0), w = W;
-        let l = 0, a = 0;
-        for (let i = 0; i < P; i++) {
-          l += (w[i + 700] - l) * 0.3;
-          d[i] = l;
+        const length = 26e3, period = 172, sound = createSound(length, 24e3, 24e3 / (period + 0.5)), samples = sound.getChannelData(0);
+        let smoothed = 0, average = 0;
+        for (let i = 0; i < period; i++) {
+          smoothed += (noise[i + 700] - smoothed) * 0.3;
+          samples[i] = smoothed;
         }
-        for (let i = P - 1; i >= 31; i--) d[i] -= d[i - 31] * 0.85;
-        for (let i = 0; i < P; i++) a += d[i] / P;
-        for (let i = 0; i < P; i++) d[i] -= a;
-        d[P] = d[0];
-        for (let i = P + 1; i < n; i++) d[i] = (d[i - P] + d[i - P - 1]) * 0.49825;
-        norm(d, 1200);
-        return b;
+        for (let i = period - 1; i >= 31; i--) samples[i] -= samples[i - 31] * 0.85;
+        for (let i = 0; i < period; i++) average += samples[i] / period;
+        for (let i = 0; i < period; i++) samples[i] -= average;
+        samples[period] = samples[0];
+        for (let i = period + 1; i < length; i++) samples[i] = (samples[i - period] + samples[i - period - 1]) * 0.49825;
+        normalize(samples, 1200);
+        return sound;
       },
-      taiko: () => skin(0.8, 64, 74, 0.028, 0.18, 0.6, 2.6, 0.014, 1.7, 12e3, 5.4, 0.75, 0.05),
-      tom: () => skin(0.42, 122, 90, 0.02, 0.09, 0.6, 2, 0.01, 1.6, 12e3, 3.6, 0.7, 0.04),
-      shime: () => skin(0.17, 472, 190, 0.012, 0.036, 0.6, 1.8, 9e-3, 1.4, 24e3),
+      taiko: () => makeSkin(0.8, 64, 74, 0.028, 0.18, 0.6, 2.6, 0.014, 1.7, 12e3, 5.4, 0.75, 0.05),
+      tom: () => makeSkin(0.42, 122, 90, 0.02, 0.09, 0.6, 2, 0.01, 1.6, 12e3, 3.6, 0.7, 0.04),
+      shime: () => makeSkin(0.17, 472, 190, 0.012, 0.036, 0.6, 1.8, 9e-3, 1.4, 24e3),
       snr: () => {
-        const b = skin(0.26, 182, 160, 8e-3, 0.034, 0.3, 0.8, 0.02, 1.3, 24e3), d = b.getChannelData(0), w = W, n = d.length;
-        let l = 0, m = 0, e = 1.1, f = 0.3;
-        for (let i = 0; i < n; i++) {
-          const x = w[i * 5 + 9 & 32767];
-          l += (x - l) * 0.22;
-          m += (x - m) * 0.85;
-          d[i] = d[i] * 0.6 + (m - l) * (e + f);
-          e *= 0.99907;
-          f *= 0.99962;
+        const sound = makeSkin(0.26, 182, 160, 8e-3, 0.034, 0.3, 0.8, 0.02, 1.3, 24e3), samples = sound.getChannelData(0), length = samples.length;
+        let lowPart = 0, highPart = 0, snapLevel = 1.1, rattleLevel = 0.3;
+        for (let i = 0; i < length; i++) {
+          const white = noise[i * 5 + 9 & 32767];
+          lowPart += (white - lowPart) * 0.22;
+          highPart += (white - highPart) * 0.85;
+          samples[i] = samples[i] * 0.6 + (highPart - lowPart) * (snapLevel + rattleLevel);
+          snapLevel *= 0.99907;
+          rattleLevel *= 0.99962;
         }
-        norm(d, 300);
-        return b;
+        normalize(samples, 300);
+        return sound;
       },
       brush: () => {
-        const n = 6e3, b = mono(n, 24e3), d = b.getChannelData(0), w = W;
-        let l = 0, m = 0, e = 1;
-        for (let i = 0; i < n; i++) {
-          const x = w[i * 3 + 77 & 32767], u = (i - 3100) / 960;
-          l += (x - l) * 0.3;
-          m += (x - m) * 0.75;
-          d[i] = (m - l) * (Math.min(1, i / 336) * e + 0.16 * Math.exp(-u * u)) * (0.75 + 0.25 * w[i]);
-          e *= 0.99924;
+        const length = 6e3, sound = createSound(length, 24e3), samples = sound.getChannelData(0);
+        let lowPart = 0, highPart = 0, level = 1;
+        for (let i = 0; i < length; i++) {
+          const white = noise[i * 3 + 77 & 32767], swish = (i - 3100) / 960;
+          lowPart += (white - lowPart) * 0.3;
+          highPart += (white - highPart) * 0.75;
+          samples[i] = (highPart - lowPart) * (Math.min(1, i / 336) * level + 0.16 * Math.exp(-swish * swish)) * (0.75 + 0.25 * noise[i]);
+          level *= 0.99924;
         }
-        norm(d, 300);
-        return b;
+        normalize(samples, 300);
+        return sound;
       },
       hat: () => {
-        const n = 1500, b = mono(n, 24e3), d = b.getChannelData(0), w = W;
-        let l = 0, e = 1;
-        for (let i = 0; i < n; i++) {
-          const x = w[i * 3 + 7 & 32767];
-          l += (x - l) * 0.5;
-          d[i] = (x - l) * e * Math.min(1, i / 14);
-          e *= 0.99697;
+        const length = 1500, sound = createSound(length, 24e3), samples = sound.getChannelData(0);
+        let lowPart = 0, level = 1;
+        for (let i = 0; i < length; i++) {
+          const white = noise[i * 3 + 7 & 32767];
+          lowPart += (white - lowPart) * 0.5;
+          samples[i] = (white - lowPart) * level * Math.min(1, i / 14);
+          level *= 0.99697;
         }
-        norm(d);
-        return b;
+        normalize(samples);
+        return sound;
       }
     };
   };
-  var FIRST = ["pink", "white"];
-  var render = (SR, n, f) => new Promise((ok, no) => {
+  var FIRST_SOUNDS = ["pink", "white"];
+  var renderOffline = (sampleRate, length, build2) => new Promise((resolve, reject) => {
     try {
-      const O = new OfflineAudioContext(2, n, SR);
-      f(O, O.createChannelMerger(2));
-      O.oncomplete = (e) => ok(e.renderedBuffer);
-      O.startRendering().catch(no);
-    } catch (e) {
-      no(e);
+      const context2 = new OfflineAudioContext(2, length, sampleRate);
+      build2(context2, context2.createChannelMerger(2));
+      context2.oncomplete = (event) => resolve(event.renderedBuffer);
+      context2.startRendering().catch(reject);
+    } catch (error) {
+      reject(error);
     }
   });
-  var level = (b) => {
-    let e = 0, n = 0;
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c);
-      for (let i = 0; i < d.length; i += 29) {
-        e += d[i] * d[i];
-        n++;
+  var measurePower = (buffer) => {
+    let total = 0, count = 0;
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = buffer.getChannelData(channel);
+      for (let i = 0; i < samples.length; i += 29) {
+        total += samples[i] * samples[i];
+        count++;
       }
     }
-    return e / n;
+    return total / count;
   };
-  var makeRoom = (SR, white) => render(SR, 1.75 * SR | 0, (O, m) => {
-    const lp = O.createBiquadFilter(), w = O.createBuffer(2, 0.1 * SR | 0, SR), ws = O.createBufferSource(), wg = O.createGain(), tap = [0.0113, 0.5, 0.0191, -0.42, 0.0277, 0.36, 0.0369, -0.3, 0.0533, 0.26, 0.0713, -0.2];
-    lp.type = "lowpass";
-    lp.Q.value = -3;
-    lp.frequency.setValueAtTime(7800, 0);
-    lp.frequency.exponentialRampToValueAtTime(1500, 0.5);
-    lp.frequency.exponentialRampToValueAtTime(620, 1.7);
-    m.connect(lp);
-    for (let c = 0; c < 2; c++) {
-      const s = O.createBufferSource();
-      s.buffer = white;
-      s.loop = true;
-      s.playbackRate.value = c ? 1.031 : 0.977;
-      s.connect(m, 0, c);
-      s.start(0, c ? 0.41 : 0.02);
-      for (let i = 0; i < 12; i += 2) w.getChannelData(c)[tap[i] * (c ? 1.13 : 1) * SR | 0] = tap[i + 1];
+  var makeRoom = (sampleRate, white) => renderOffline(sampleRate, 1.75 * sampleRate | 0, (context2, merger) => {
+    const lowpass = context2.createBiquadFilter(), walls = context2.createBuffer(2, 0.1 * sampleRate | 0, sampleRate), wallSource = context2.createBufferSource(), wallGain = context2.createGain(), reflections = [0.0113, 0.5, 0.0191, -0.42, 0.0277, 0.36, 0.0369, -0.3, 0.0533, 0.26, 0.0713, -0.2];
+    lowpass.type = "lowpass";
+    lowpass.Q.value = -3;
+    lowpass.frequency.setValueAtTime(7800, 0);
+    lowpass.frequency.exponentialRampToValueAtTime(1500, 0.5);
+    lowpass.frequency.exponentialRampToValueAtTime(620, 1.7);
+    merger.connect(lowpass);
+    for (let channel = 0; channel < 2; channel++) {
+      const source = context2.createBufferSource();
+      source.buffer = white;
+      source.loop = true;
+      source.playbackRate.value = channel ? 1.031 : 0.977;
+      source.connect(merger, 0, channel);
+      source.start(0, channel ? 0.41 : 0.02);
+      for (let i = 0; i < 12; i += 2)
+        walls.getChannelData(channel)[reflections[i] * (channel ? 1.13 : 1) * sampleRate | 0] = reflections[i + 1];
     }
-    for (const [v, t] of [
+    for (const [level, duration] of [
       [0.55, 0.55],
       [0.45, 1.75]
     ]) {
-      const g = O.createGain(), p = g.gain;
-      p.setValueAtTime(0, 0);
-      p.setValueAtTime(0, 0.011);
-      p.linearRampToValueAtTime(v, 0.024);
-      p.exponentialRampToValueAtTime(v * 1e-3, 0.024 + t - 0.03);
-      lp.connect(g);
-      g.connect(O.destination);
+      const output = context2.createGain(), gain = output.gain;
+      gain.setValueAtTime(0, 0);
+      gain.setValueAtTime(0, 0.011);
+      gain.linearRampToValueAtTime(level, 0.024);
+      gain.exponentialRampToValueAtTime(level * 1e-3, 0.024 + duration - 0.03);
+      lowpass.connect(output);
+      output.connect(context2.destination);
     }
-    ws.buffer = w;
-    wg.gain.value = 13;
-    ws.connect(wg);
-    wg.connect(O.destination);
-    ws.start(0);
+    wallSource.buffer = walls;
+    wallGain.gain.value = 13;
+    wallSource.connect(wallGain);
+    wallGain.connect(context2.destination);
+    wallSource.start(0);
   });
   var LOOP = 98304;
   var LEAD = 6144;
-  var makeChoir = (SR) => render(SR, LEAD + LOOP, (O, m) => {
-    const k0 = Math.round(207.652 * LOOP / SR), lp = O.createBiquadFilter(), l2 = O.createBiquadFilter();
-    lp.type = l2.type = "lowpass";
-    lp.frequency.value = 1500;
-    l2.frequency.value = 4200;
-    lp.Q.value = -5;
-    l2.Q.value = -3;
-    m.connect(lp);
-    lp.connect(l2);
-    l2.connect(O.destination);
+  var makeChoir = (sampleRate) => renderOffline(sampleRate, LEAD + LOOP, (context2, merger) => {
+    const baseCycles = Math.round(207.652 * LOOP / sampleRate), lowpass = context2.createBiquadFilter(), secondLowpass = context2.createBiquadFilter();
+    lowpass.type = secondLowpass.type = "lowpass";
+    lowpass.frequency.value = 1500;
+    secondLowpass.frequency.value = 4200;
+    lowpass.Q.value = -5;
+    secondLowpass.Q.value = -3;
+    merger.connect(lowpass);
+    lowpass.connect(secondLowpass);
+    secondLowpass.connect(context2.destination);
     [
       [-7, 0.42],
       [-3, 0.6],
@@ -24883,34 +24890,34 @@ nNSssssccSSSSzNm
       [1, 1.15],
       [4, 0.6],
       [8, 0.38]
-    ].forEach(([d, v], i) => {
-      const o = O.createOscillator(), g = O.createGain();
-      o.type = "sawtooth";
-      o.frequency.value = (k0 + d) * SR / LOOP;
-      g.gain.value = v;
-      o.connect(g);
-      g.connect(m, 0, i > 4 ? 1 : 0);
-      o.start(i * 7919 % 1009 / 1009 * 0.05);
+    ].forEach(([cycles, level], i) => {
+      const oscillator = context2.createOscillator(), output = context2.createGain();
+      oscillator.type = "sawtooth";
+      oscillator.frequency.value = (baseCycles + cycles) * sampleRate / LOOP;
+      output.gain.value = level;
+      oscillator.connect(output);
+      output.connect(merger, 0, i > 4 ? 1 : 0);
+      oscillator.start(i * 7919 % 1009 / 1009 * 0.05);
     });
-  }).then((b) => {
-    b.f0 = Math.round(207.652 * LOOP / SR) * SR / LOOP;
-    b.k = 0.2 / Math.sqrt(level(b));
-    return b;
+  }).then((sound) => {
+    sound.baseHz = Math.round(207.652 * LOOP / sampleRate) * sampleRate / LOOP;
+    sound.levelScale = 0.2 / Math.sqrt(measurePower(sound));
+    return sound;
   });
 
   // src/view/audio/scores.ts
-  var prg = (...p) => Object.assign(p, { len: p.reduce((a, c) => a + c[0], 0) });
-  var ln = (len, ...e) => {
-    const r = Array.from({ length: len }, () => null);
-    for (let i = 0; i < e.length; i += 3) (r[e[i]] ??= []).push([e[i + 1], e[i + 2]]);
-    return Object.assign(r, { len });
+  var toProgression = (...chords) => Object.assign(chords, { ticks: chords.reduce((total, chord) => total + chord[0], 0) });
+  var toLine = (ticks, ...notes) => {
+    const moments = Array.from({ length: ticks }, () => null);
+    for (let i = 0; i < notes.length; i += 3) (moments[notes[i]] ??= []).push([notes[i + 1], notes[i + 2]]);
+    return Object.assign(moments, { ticks });
   };
-  var TD0 = 60 / 72 / 4;
-  var TDB = 60 / 144 / 4;
-  var TDC = 60 / 156 / 4;
-  var TDD = 60 / 84 / 4;
-  var M = [68, 73, 75, 80, 77, 75];
-  var PLZ = prg(
+  var PLACE_TICK = 60 / 72 / 4;
+  var BOSS_TICK = 60 / 144 / 4;
+  var BOSS_FAST_TICK = 60 / 156 / 4;
+  var DAWN_TICK = 60 / 84 / 4;
+  var MOTIF = [68, 73, 75, 80, 77, 75];
+  var PLAZA_CHORDS = toProgression(
     [32, 42, 49, 56, 58, 65],
     [16, 44, 49, 56, 58, 66],
     [16, 41, 48, 56, 63, 68],
@@ -24926,7 +24933,7 @@ nNSssssccSSSSzNm
     [16, 48, 53, 56, 58, 63],
     [32, 49, 54, 58, 61, 65]
   );
-  var PLZ_EP = ln(
+  var PLAZA_PIANO = toLine(
     256,
     6,
     68,
@@ -24977,10 +24984,30 @@ nNSssssccSSSSzNm
     73,
     0.6
   );
-  var M_VAR = [M, M, [68, 73, 75, 82, 80, 77], [73, 75, 80, 84, 82, 80]];
-  var M_AT = [6, 8, 10, 14, 19, 22];
-  var PLZ_EP2 = ln(256, 54, 68, 0.45, 56, 75, 0.5, 58, 80, 0.6, 62, 84, 0.74, 67, 82, 0.56, 70, 80, 0.5);
-  var PLZ_EP3 = ln(
+  var MOTIF_VARIATIONS = [MOTIF, MOTIF, [68, 73, 75, 82, 80, 77], [73, 75, 80, 84, 82, 80]];
+  var MOTIF_TICKS = [6, 8, 10, 14, 19, 22];
+  var PLAZA_PIANO_SECOND = toLine(
+    256,
+    54,
+    68,
+    0.45,
+    56,
+    75,
+    0.5,
+    58,
+    80,
+    0.6,
+    62,
+    84,
+    0.74,
+    67,
+    82,
+    0.56,
+    70,
+    80,
+    0.5
+  );
+  var PLAZA_PIANO_THIRD = toLine(
     256,
     130,
     77,
@@ -25013,7 +25040,7 @@ nNSssssccSSSSzNm
     75,
     0.48
   );
-  var PLZ_BEL = ln(
+  var PLAZA_BELLS = toLine(
     256,
     34,
     82,
@@ -25082,7 +25109,7 @@ nNSssssccSSSSzNm
     92,
     0.5
   );
-  var PLZ_AIR = prg(
+  var PLAZA_AIR = toProgression(
     [64, 0, 92],
     [32, 0, 96],
     [16, 0, 97],
@@ -25095,7 +25122,7 @@ nNSssssccSSSSzNm
     [16, 0, 94],
     [32, 0, 97]
   );
-  var PLZ_BAS = ln(
+  var PLAZA_BASS = toLine(
     256,
     0,
     42,
@@ -25203,7 +25230,7 @@ nNSssssccSSSSzNm
     44,
     0.6
   );
-  var DWN = prg(
+  var DAWN_CHORDS = toProgression(
     [32, 42, 49, 56, 58, 65],
     [16, 41, 49, 56, 61, 68],
     [8, 42, 49, 58, 61, 65],
@@ -25220,16 +25247,16 @@ nNSssssccSSSSzNm
     [8, 44, 49, 54, 58, 63],
     [8, 44, 48, 54, 58, 63]
   );
-  DWN.once = 1;
-  var DWN_IN = prg([16, 42, 49, 56, 58, 65]);
-  DWN_IN.once = 1;
-  var CODA = prg(
+  DAWN_CHORDS.once = 1;
+  var DAWN_INTRO = toProgression([16, 42, 49, 56, 58, 65]);
+  DAWN_INTRO.once = 1;
+  var CODA_CHORDS = toProgression(
     [32, 37, 49, 53, 56, 63],
     [32, 37, 49, 54, 58, 65],
     [32, 37, 48, 53, 56, 63],
     [32, 37, 49, 54, 58, 63]
   );
-  var DWN_EP = ln(
+  var DAWN_PIANO = toLine(
     208,
     6,
     68,
@@ -25355,7 +25382,7 @@ nNSssssccSSSSzNm
     84,
     0.8
   );
-  var CODA_EP = ln(
+  var CODA_PIANO = toLine(
     128,
     0,
     85,
@@ -25397,7 +25424,7 @@ nNSssssccSSSSzNm
     73,
     0.55
   );
-  var DWN_BEL = ln(
+  var DAWN_BELLS = toLine(
     208,
     26,
     82,
@@ -25469,7 +25496,7 @@ nNSssssccSSSSzNm
     90,
     0.5
   );
-  var CODA_BEL = ln(
+  var CODA_BELLS = toLine(
     128,
     1,
     89,
@@ -25496,7 +25523,7 @@ nNSssssccSSSSzNm
     92,
     0.4
   );
-  var DWN_BAS = ln(
+  var DAWN_BASS = toLine(
     208,
     32,
     41,
@@ -25586,7 +25613,7 @@ nNSssssccSSSSzNm
     48,
     0.7
   );
-  var CODA_BAS = ln(
+  var CODA_BASS = toLine(
     128,
     0,
     37,
@@ -25613,8 +25640,13 @@ nNSssssccSSSSzNm
     49,
     0.45
   );
-  var TWN = prg([40, 46, 53, 60, 65], [40, 42, 53, 60, 65], [40, 39, 54, 58, 65], [40, 41, 54, 58, 63]);
-  var TWN_STR = ln(
+  var TOWN_CHORDS = toProgression(
+    [40, 46, 53, 60, 65],
+    [40, 42, 53, 60, 65],
+    [40, 39, 54, 58, 65],
+    [40, 41, 54, 58, 63]
+  );
+  var TOWN_STRINGS = toLine(
     320,
     0,
     46,
@@ -25707,7 +25739,7 @@ nNSssssccSSSSzNm
     60,
     0.45
   );
-  var TWN_KAL = ln(
+  var TOWN_PIANO = toLine(
     320,
     13,
     73,
@@ -25803,7 +25835,7 @@ nNSssssccSSSSzNm
     65,
     0.55
   );
-  var AQU = prg(
+  var AQUEDUCT_CHORDS = toProgression(
     [24, 42, 61, 68, 75, 82],
     [24, 42, 60, 68, 75, 82],
     [24, 42, 61, 68, 77, 82],
@@ -25813,7 +25845,7 @@ nNSssssccSSSSzNm
     [24, 46, 61, 68, 77, 84],
     [24, 44, 63, 70, 77, 84]
   );
-  var AQU_EP = ln(
+  var AQUEDUCT_PIANO = toLine(
     192,
     4,
     87,
@@ -25882,7 +25914,7 @@ nNSssssccSSSSzNm
     82,
     0.4
   );
-  var AQU_KAL = ln(
+  var AQUEDUCT_KALIMBA = toLine(
     96,
     0,
     73,
@@ -25915,13 +25947,13 @@ nNSssssccSSSSzNm
     84,
     0.4
   );
-  var WRK = prg(
+  var WATERWORKS_CHORDS = toProgression(
     [28, 39, 54, 58, 61, 65],
     [28, 39, 54, 56, 60, 63],
     [28, 42, 53, 56, 58, 61],
     [28, 44, 54, 56, 58, 63]
   );
-  var WRK_MAR = ln(
+  var WATERWORKS_MARIMBA = toLine(
     112,
     0,
     51,
@@ -26020,7 +26052,7 @@ nNSssssccSSSSzNm
     61,
     0.5
   );
-  var WRK_EP = ln(
+  var WATERWORKS_PIANO = toLine(
     224,
     17,
     82,
@@ -26086,31 +26118,51 @@ nNSssssccSSSSzNm
     73,
     0.5
   );
-  var CAN = prg([64, 34, 41, 53, 60], [48, 34, 42, 54, 61], [64, 34, 41, 56, 63], [48, 34, 42, 58, 60]);
-  var CALLS = [
+  var CANYON_CHORDS = toProgression(
+    [64, 34, 41, 53, 60],
+    [48, 34, 42, 54, 61],
+    [64, 34, 41, 56, 63],
+    [48, 34, 42, 58, 60]
+  );
+  var CANYON_CALLS = [
     [12, [65, 5, 68, 4, 63, 9]],
     [58, [60, 4, 65, 10]],
     [92, [70, 3, 68, 3, 65, 3, 63, 9]],
     [146, [58, 4, 63, 3, 60, 10]],
     [188, [72, 4, 70, 9]]
   ];
-  var CAV = prg([112, 34, 41, 53], [80, 29, 41, 48], [64, 34, 42, 53]);
-  var CIS = prg([48, 44, 51, 58, 61], [48, 44, 54, 58, 63], [48, 44, 53, 61, 65], [48, 44, 54, 58, 65]);
-  var CIS_DROPS = [
+  var CAVE_CHORDS = toProgression([112, 34, 41, 53], [80, 29, 41, 48], [64, 34, 42, 53]);
+  var CISTERN_CHORDS = toProgression(
+    [48, 44, 51, 58, 61],
+    [48, 44, 54, 58, 63],
+    [48, 44, 53, 61, 65],
+    [48, 44, 54, 58, 65]
+  );
+  var CISTERN_DROPS = [
     [4, [80, 87, 82, 85, 75]],
     [52, [78, 82, 75, 73]],
     [97, [89, 85, 80, 77, 73, 68]],
     [146, [82, 77, 75, 70]]
   ];
-  var TOW = prg([32, 41, 51, 56, 60], [32, 41, 54, 58, 61], [32, 41, 56, 61, 65], [32, 41, 58, 63, 66]);
-  var TOW_CELL = [
+  var TOWER_CHORDS = toProgression(
+    [32, 41, 51, 56, 60],
+    [32, 41, 54, 58, 61],
+    [32, 41, 56, 61, 65],
+    [32, 41, 58, 63, 66]
+  );
+  var TOWER_CELLS = [
     [53, 60, 63, 68, 60],
     [54, 61, 65, 70, 61],
     [53, 61, 68, 73, 61],
     [54, 63, 70, 75, 66]
   ];
-  var ROF = prg([80, 41, 54, 58, 60], [64, 41, 54, 58, 61], [80, 41, 53, 58, 60], [64, 41, 51, 58, 61]);
-  var BOS = prg(
+  var ROOF_CHORDS = toProgression(
+    [80, 41, 54, 58, 60],
+    [64, 41, 54, 58, 61],
+    [80, 41, 53, 58, 60],
+    [64, 41, 51, 58, 61]
+  );
+  var BOSS_CHORDS = toProgression(
     [32, 0, 58, 61, 65, 72],
     [32, 0, 58, 61, 65, 70],
     [32, 0, 58, 61, 66, 73],
@@ -26122,7 +26174,7 @@ nNSssssccSSSSzNm
     [16, 0, 58, 61, 66, 70],
     [16, 0, 57, 60, 63, 66]
   );
-  var BOS_ROOT = [
+  var BOSS_ROOTS = [
     [34, 32],
     [34, 37],
     [30, 37],
@@ -26140,7 +26192,7 @@ nNSssssccSSSSzNm
     [39, 37],
     [29, 33]
   ];
-  var BOS_L1 = [
+  var BOSS_LEAD_FIRST = [
     0,
     65,
     3,
@@ -26205,7 +26257,7 @@ nNSssssccSSSSzNm
     69,
     4
   ];
-  var BOS_L2 = [
+  var BOSS_LEAD_SECOND = [
     128,
     77,
     10,
@@ -26255,9 +26307,9 @@ nNSssssccSSSSzNm
     69,
     4
   ];
-  var PLZ_AIR_LO = [87, 87, 89, 87, 87, 85, 87, 89];
-  var TIT = prg([96, 0, 54, 61, 68], [48, 0, 53, 60, 68], [48, 0, 51, 58, 66]);
-  var TIT_EP = ln(
+  var PLAZA_AIR_LOW = [87, 87, 89, 87, 87, 85, 87, 89];
+  var TITLE_CHORDS = toProgression([96, 0, 54, 61, 68], [48, 0, 53, 60, 68], [48, 0, 51, 58, 66]);
+  var TITLE_PIANO = toLine(
     192,
     10,
     68,
@@ -26296,7 +26348,7 @@ nNSssssccSSSSzNm
     75,
     0.5
   );
-  var DWN_AIR = prg(
+  var DAWN_AIR = toProgression(
     [48, 0, 92],
     [16, 0, 97],
     [16, 0, 94],
@@ -26307,1270 +26359,1577 @@ nNSssssccSSSSzNm
     [16, 0, 101],
     [16, 0, 99]
   );
-  var CODA_AIR = prg([64, 0, 97], [32, 0, 96], [32, 0, 94]);
-  DWN_AIR.once = 1;
-  var BOS_LD = ln(256, ...BOS_L1, ...BOS_L2);
+  var CODA_AIR = toProgression([64, 0, 97], [32, 0, 96], [32, 0, 94]);
+  DAWN_AIR.once = 1;
+  var BOSS_LEAD = toLine(256, ...BOSS_LEAD_FIRST, ...BOSS_LEAD_SECOND);
 
   // src/view/audio/mixer.ts
-  var createMixer = (C, opt) => {
+  var createMixer = (context2, options) => {
     const playing = {
-      TD: TD0,
+      tickSeconds: PLACE_TICK,
       quiet: 0,
       warm: null,
       made: 0
     };
-    if (opt.seed) seedRandom(opt.seed);
-    const SR = C.sampleRate, mkr = makers(C), offline = "startRendering" in C, B = {}, buf = (k) => B[k] ??= mkr[k]();
-    for (const k of FIRST) buf(k);
-    const queue = Object.keys(mkr).filter((k) => !B[k]);
-    const E2 = { log: null, ctx: C };
-    const G = (v, to) => {
+    if (options.seed) seedRandom(options.seed);
+    const sampleRate = context2.sampleRate, soundMakers = createSoundMakers(context2), offline = "startRendering" in context2, sounds = {}, soundOf = (name) => sounds[name] ??= soundMakers[name]();
+    for (const name of FIRST_SOUNDS) soundOf(name);
+    const queue = Object.keys(soundMakers).filter((name) => !sounds[name]);
+    const engine = { log: null, context: context2 };
+    const createGain = (value, to) => {
       playing.made++;
-      const g = C.createGain();
-      g.gain.value = v;
-      if (to instanceof AudioParam) g.connect(to);
-      else if (to) g.connect(to);
-      return g;
+      const node = context2.createGain();
+      node.gain.value = value;
+      if (to instanceof AudioParam) node.connect(to);
+      else if (to) node.connect(to);
+      return node;
     };
-    const BQ = (type, f, q, to) => {
+    const createFilter = (type, frequency, resonance, to) => {
       playing.made++;
-      const b = C.createBiquadFilter();
-      b.type = type;
+      const filter = context2.createBiquadFilter();
+      filter.type = type;
       try {
-        b.frequency.automationRate = "k-rate";
+        filter.frequency.automationRate = "k-rate";
       } catch {
       }
-      b.frequency.value = f;
-      b.Q.value = q;
-      if (to) b.connect(to);
-      return b;
+      filter.frequency.value = frequency;
+      filter.Q.value = resonance;
+      if (to) filter.connect(to);
+      return filter;
     };
-    const PAN = (v, to) => {
+    const createPanner = (pan, to) => {
       playing.made++;
-      const p = C.createStereoPanner();
-      p.pan.value = v;
-      p.connect(to);
-      return p;
+      const panner = context2.createStereoPanner();
+      panner.pan.value = pan;
+      panner.connect(to);
+      return panner;
     };
-    const OSC = (type, f) => {
+    const createOscillator = (type, frequency) => {
       playing.made++;
-      const o = C.createOscillator();
-      if (typeof type === "string") o.type = type;
-      else o.setPeriodicWave(type);
-      o.frequency.value = f;
-      return o;
+      const oscillator = context2.createOscillator();
+      if (typeof type === "string") oscillator.type = type;
+      else oscillator.setPeriodicWave(type);
+      oscillator.frequency.value = frequency;
+      return oscillator;
     };
-    const SRC = (k, r) => {
+    const createSource = (sound, rate) => {
       playing.made++;
-      const s = C.createBufferSource();
-      s.buffer = typeof k === "string" ? buf(k) : k;
-      s.playbackRate.value = r;
-      return s;
+      const source = context2.createBufferSource();
+      source.buffer = typeof sound === "string" ? soundOf(sound) : sound;
+      source.playbackRate.value = rate;
+      return source;
     };
-    const shape = (f) => {
-      const c = new Float32Array(2049);
-      for (let i = 0; i < 2049; i++) c[i] = f(i / 1024 - 1);
-      const w = C.createWaveShaper();
-      w.curve = c;
-      return w;
+    const createShaper = (curve) => {
+      const samples = new Float32Array(2049);
+      for (let i = 0; i < 2049; i++) samples[i] = curve(i / 1024 - 1);
+      const shaper = context2.createWaveShaper();
+      shaper.curve = samples;
+      return shaper;
     };
-    const knob = (p, v) => {
-      p.value = v;
+    const createKnob = (param, value) => {
+      param.value = value;
       return {
-        v,
-        to(x, tau) {
-          if (Math.abs(x - this.v) < 0.015 * Math.abs(this.v) + 2e-4) return;
-          this.v = x;
-          p.setTargetAtTime(x, C.currentTime, tau);
+        value,
+        moveTo(target, tau) {
+          if (Math.abs(target - this.value) < 0.015 * Math.abs(this.value) + 2e-4) return;
+          this.value = target;
+          param.setTargetAtTime(target, context2.currentTime, tau);
         }
       };
     };
-    const pw = (h) => {
-      const re = new Float32Array(h.length), im = new Float32Array(h);
-      return C.createPeriodicWave(re, im);
+    const createWave = (harmonics) => {
+      const cosines = new Float32Array(harmonics.length), sines = new Float32Array(harmonics);
+      return context2.createPeriodicWave(cosines, sines);
     };
-    const lid = shape((x) => {
-      const a = Math.abs(x);
-      return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.26 * Math.tanh((a - 0.7) / 0.26));
+    const ceiling = createShaper((input2) => {
+      const amount = Math.abs(input2);
+      return Math.sign(input2) * (amount < 0.7 ? amount : 0.7 + 0.26 * Math.tanh((amount - 0.7) / 0.26));
     });
-    lid.connect(C.destination);
-    const comp = C.createDynamicsCompressor();
-    comp.threshold.value = -10;
-    comp.knee.value = 8;
-    comp.ratio.value = 12;
-    comp.attack.value = 3e-3;
-    comp.release.value = 0.16;
-    comp.connect(lid);
-    const master = G(1, opt.raw ? C.destination : comp), sVol = G(1, master), mVol = G(1, master);
-    const drive = shape((x) => 0.92 * Math.tanh(2.4 * x)), cBus = G(0.42, sVol);
-    drive.connect(cBus);
-    const sBus = G(0.5, drive);
-    const room = G(0.8, master), conv = C.createConvolver();
-    conv.normalize = false;
-    const rG = G(0, room);
-    conv.connect(rG);
-    const rIn = BQ("highpass", 170, -3, conv), sRev = G(1, rIn), mRev = G(1, rIn), kRoom = knob(room.gain, 0.8);
-    E2.ready = Promise.all([
-      makeRoom(SR, buf("white")).then((b) => {
-        conv.buffer = b;
-        rG.gain.value = 1 / Math.sqrt(level(b) * b.length);
+    ceiling.connect(context2.destination);
+    const compressor = context2.createDynamicsCompressor();
+    compressor.threshold.value = -10;
+    compressor.knee.value = 8;
+    compressor.ratio.value = 12;
+    compressor.attack.value = 3e-3;
+    compressor.release.value = 0.16;
+    compressor.connect(ceiling);
+    const master = createGain(1, options.raw ? context2.destination : compressor), effectOutput = createGain(1, master), musicOutput = createGain(1, master);
+    const drive = createShaper((input2) => 0.92 * Math.tanh(2.4 * input2)), cleanBus = createGain(0.42, effectOutput);
+    drive.connect(cleanBus);
+    const blowBus = createGain(0.5, drive);
+    const room = createGain(0.8, master), convolver = context2.createConvolver();
+    convolver.normalize = false;
+    const roomGain = createGain(0, room);
+    convolver.connect(roomGain);
+    const roomInput = createFilter("highpass", 170, -3, convolver), effectReverb = createGain(1, roomInput), musicReverb = createGain(1, roomInput), roomKnob = createKnob(room.gain, 0.8);
+    engine.ready = Promise.all([
+      makeRoom(sampleRate, soundOf("white")).then((echo) => {
+        convolver.buffer = echo;
+        roomGain.gain.value = 1 / Math.sqrt(measurePower(echo) * echo.length);
       }),
-      makeChoir(SR).then((b) => {
-        playing.warm = b;
+      makeChoir(sampleRate).then((choir) => {
+        playing.warm = choir;
       })
     ]).then(
       () => {
       },
-      (e) => {
-        E2.fail = String(e);
+      (error) => {
+        engine.fail = String(error);
       }
     );
-    const mSt = G(1, mVol), mDuck = G(1, mSt), mLP = BQ("lowpass", 15e3, -2, mDuck), tape = C.createDelay(1.2), mus = G(1, tape);
+    const musicGain = createGain(1, musicOutput), duckGain = createGain(1, musicGain), musicFilter = createFilter("lowpass", 15e3, -2, duckGain), tape = context2.createDelay(1.2), musicInput = createGain(1, tape);
     tape.delayTime.value = 0.024;
-    tape.connect(mLP);
-    const kLP = knob(mLP.frequency, 15e3), kSt = knob(mSt.gain, 1);
-    for (const [f, d] of [
+    tape.connect(musicFilter);
+    const musicFilterKnob = createKnob(musicFilter.frequency, 15e3), musicGainKnob = createKnob(musicGain.gain, 1);
+    for (const [frequency, depth] of [
       [0.31, 115e-5],
       [0.83, 32e-5],
       [5.3, 18e-6]
     ]) {
-      const o = OSC("sine", f);
-      o.connect(G(d, tape.delayTime));
-      o.start();
+      const oscillator = createOscillator("sine", frequency);
+      oscillator.connect(createGain(depth, tape.delayTime));
+      oscillator.start();
     }
-    const dIn = G(1), dL = C.createDelay(1.6), dR = C.createDelay(1.6), dLP = BQ("lowpass", 2500, -3), dHP = BQ("highpass", 230, -3, dLP), dFb = G(0.5, dL), dO = G(1, mus), dX = G(0.7, dR);
-    dIn.connect(dL);
-    dL.connect(PAN(-0.72, dO));
-    dL.connect(dX);
-    dR.connect(PAN(0.72, dO));
-    dR.connect(dHP);
-    dLP.connect(dFb);
-    dO.connect(G(0.3, mRev));
-    dL.delayTime.value = dR.delayTime.value = 0.625;
-    const dry = G(1, mDuck), amb = G(0.11, mDuck), loop = (k, r, to) => {
-      const s = SRC(k, r);
-      s.loop = true;
-      s.connect(to);
-      s.start(0, r1() * buf(k).duration * 0.9);
-      return s;
+    const delayInput = createGain(1), delayLeft = context2.createDelay(1.6), delayRight = context2.createDelay(1.6), delayLowpass = createFilter("lowpass", 2500, -3), delayHighpass = createFilter("highpass", 230, -3, delayLowpass), delayFeedback = createGain(0.5, delayLeft), delayOutput = createGain(1, musicInput), delayCross = createGain(0.7, delayRight);
+    delayInput.connect(delayLeft);
+    delayLeft.connect(createPanner(-0.72, delayOutput));
+    delayLeft.connect(delayCross);
+    delayRight.connect(createPanner(0.72, delayOutput));
+    delayRight.connect(delayHighpass);
+    delayLowpass.connect(delayFeedback);
+    delayOutput.connect(createGain(0.3, musicReverb));
+    delayLeft.delayTime.value = delayRight.delayTime.value = 0.625;
+    const dryInput = createGain(1, duckGain), ambience = createGain(0.11, duckGain), loop = (sound, rate, to) => {
+      const source = createSource(sound, rate);
+      source.loop = true;
+      source.connect(to);
+      source.start(0, randomUnit() * soundOf(sound).duration * 0.9);
+      return source;
     };
-    const wB = BQ("bandpass", 420, 0.8), wH = BQ("bandpass", 1100, 11), aB = BQ("bandpass", 1300, 0.5), gW = G(0, amb), gH = G(0, amb), gA = G(0, amb);
-    wB.connect(gW);
-    wH.connect(gH);
-    aB.connect(gA);
+    const windFilter = createFilter("bandpass", 420, 0.8), whistleFilter = createFilter("bandpass", 1100, 11), waterFilter = createFilter("bandpass", 1300, 0.5), windGain = createGain(0, ambience), whistleGain = createGain(0, ambience), waterGain = createGain(0, ambience);
+    windFilter.connect(windGain);
+    whistleFilter.connect(whistleGain);
+    waterFilter.connect(waterGain);
     {
-      const l = PAN(-0.75, wB), r = PAN(0.75, wB);
-      loop("pink", 0.71, l);
-      loop("pink", 0.86, r);
-      l.connect(wH);
-      r.connect(wH);
-      l.connect(aB);
-      const x = PAN(0.8, aB);
-      loop("pink", 1.21, x);
+      const left = createPanner(-0.75, windFilter), right = createPanner(0.75, windFilter);
+      loop("pink", 0.71, left);
+      loop("pink", 0.86, right);
+      left.connect(whistleFilter);
+      right.connect(whistleFilter);
+      left.connect(waterFilter);
+      const water = createPanner(0.8, waterFilter);
+      loop("pink", 1.21, water);
     }
-    const kW = knob(gW.gain, 0), kWf = knob(wB.frequency, 420), kH = knob(gH.gain, 0), kHf = knob(wH.frequency, 1100), kA = knob(gA.gain, 0), kAf = knob(aB.frequency, 1300);
-    const dng = G(0, mDuck), kD = knob(dng.gain, 0);
-    let duckT = -1, duckV = 1;
-    const duck = (v, hold, rel) => {
-      const t = C.currentTime;
-      if (t < duckT && v > duckV) return;
-      duckT = t + hold;
-      duckV = v;
-      const p = mDuck.gain;
-      p.cancelScheduledValues(t);
-      p.setTargetAtTime(v, t, 0.02);
-      p.setTargetAtTime(1, t + hold, rel);
+    const windKnob = createKnob(windGain.gain, 0), windFrequencyKnob = createKnob(windFilter.frequency, 420), whistleKnob = createKnob(whistleGain.gain, 0), whistleFrequencyKnob = createKnob(whistleFilter.frequency, 1100), waterKnob = createKnob(waterGain.gain, 0), waterFrequencyKnob = createKnob(waterFilter.frequency, 1300);
+    const dangerGain = createGain(0, duckGain), dangerKnob = createKnob(dangerGain.gain, 0);
+    let duckUntil = -1, duckLevel = 1;
+    const duck = (level, hold, release2) => {
+      const time = context2.currentTime;
+      if (time < duckUntil && level > duckLevel) return;
+      duckUntil = time + hold;
+      duckLevel = level;
+      const gain = duckGain.gain;
+      gain.cancelScheduledValues(time);
+      gain.setTargetAtTime(level, time, 0.02);
+      gain.setTargetAtTime(1, time + hold, release2);
     };
-    let vols = [1, 1, 1];
-    const out = (v, tau) => {
-      E2.mute = !v;
-      const t = C.currentTime;
-      master.gain.cancelScheduledValues(t);
-      master.gain.setTargetAtTime(v ? vols[0] : 0, t, tau);
+    let volumes = [1, 1, 1];
+    const fadeMaster = (volume, tau) => {
+      engine.mute = !volume;
+      const time = context2.currentTime;
+      master.gain.cancelScheduledValues(time);
+      master.gain.setTargetAtTime(volume ? volumes[0] : 0, time, tau);
     };
-    const setVolume = (m, u, s) => {
-      vols = [m, u, s].map((v, i) => clamp(v ?? vols[i], 0, 1));
-      const t = C.currentTime;
-      master.gain.setTargetAtTime(vols[0], t, 0.03);
-      mVol.gain.setTargetAtTime(vols[1], t, 0.03);
-      mRev.gain.setTargetAtTime(vols[1], t, 0.03);
-      sVol.gain.setTargetAtTime(vols[2], t, 0.03);
-      sRev.gain.setTargetAtTime(vols[2], t, 0.03);
+    const setVolume = (all, music, effects) => {
+      volumes = [all, music, effects].map((volume, i) => clamp(volume ?? volumes[i], 0, 1));
+      const time = context2.currentTime;
+      master.gain.setTargetAtTime(volumes[0], time, 0.03);
+      musicOutput.gain.setTargetAtTime(volumes[1], time, 0.03);
+      musicReverb.gain.setTargetAtTime(volumes[1], time, 0.03);
+      effectOutput.gain.setTargetAtTime(volumes[2], time, 0.03);
+      effectReverb.gain.setTargetAtTime(volumes[2], time, 0.03);
     };
-    const S = {
+    const gameMood = {
       cuts: {},
-      n: 0,
+      shortcutCount: 0,
       lamp: 0,
       danger: 0,
       boss: 0,
-      hp: 1
+      health: 1
     };
     return {
-      C,
-      pw,
-      E: E2,
-      SRC,
-      SR,
-      G,
-      OSC,
-      BQ,
-      PAN,
-      buf,
-      S,
-      gA,
-      aB,
-      mus,
-      dry,
-      mRev,
-      dIn,
-      knob,
-      dL,
-      dR,
-      dng,
+      context: context2,
+      createWave,
+      engine,
+      createSource,
+      sampleRate,
+      createGain,
+      createOscillator,
+      createFilter,
+      createPanner,
+      soundOf,
+      gameMood,
+      waterGain,
+      waterFilter,
+      musicInput,
+      dryInput,
+      musicReverb,
+      delayInput,
+      createKnob,
+      delayLeft,
+      delayRight,
+      dangerGain,
       queue,
       offline,
       tape,
-      mSt,
-      kSt,
-      kD,
-      kLP,
-      kWf,
-      kHf,
-      kW,
-      kH,
-      kA,
-      kAf,
-      kRoom,
-      sRev,
-      sBus,
-      cBus,
+      musicGain,
+      musicGainKnob,
+      dangerKnob,
+      musicFilterKnob,
+      windFrequencyKnob,
+      whistleFrequencyKnob,
+      windKnob,
+      whistleKnob,
+      waterKnob,
+      waterFrequencyKnob,
+      roomKnob,
+      effectReverb,
+      blowBus,
+      cleanBus,
       duck,
       playing,
-      out,
+      fadeMaster,
       setVolume
     };
   };
 
   // src/view/audio/instruments.ts
   var createInstruments = (mixer) => {
-    const { playing, pw, E: E2, SRC, SR, G, OSC, BQ, PAN, buf } = mixer;
-    const W = {
-      bass: pw([0, 1, 0.62, 0.4, 0.26, 0.15, 0.1, 0.07, 0.05, 0.035]),
-      soft: pw([0, 1, 0.22, 0.12, 0.05, 0.03])
+    const {
+      playing,
+      createWave,
+      engine,
+      createSource,
+      sampleRate,
+      createGain,
+      createOscillator,
+      createFilter,
+      createPanner,
+      soundOf
+    } = mixer;
+    const waves = {
+      bass: createWave([0, 1, 0.62, 0.4, 0.26, 0.15, 0.1, 0.07, 0.05, 0.035]),
+      soft: createWave([0, 1, 0.22, 0.12, 0.05, 0.03])
     };
     const live = [];
-    const L = (k, T, t, m, d, v) => {
-      if (E2.log) E2.log.push({ k, tr: T.name, t: +t.toFixed(3), m, d: +d.toFixed(3), v: +v.toFixed(3) });
+    const logNote = (instrument, bus, time, pitch, duration, level) => {
+      if (engine.log)
+        engine.log.push({
+          instrument,
+          track: bus.name,
+          time: +time.toFixed(3),
+          pitch,
+          duration: +duration.toFixed(3),
+          level: +level.toFixed(3)
+        });
     };
-    const keep = (T, n, t0, t1) => {
-      n.start(t0);
-      n.stop(t1);
-      T.src.push({ n, end: t1 });
-      return n;
+    const schedule = (bus, node, start, end) => {
+      node.start(start);
+      node.stop(end);
+      bus.sources.push({ node, end });
+      return node;
     };
-    const held = (w, m) => {
-      const s = SRC(w, mf(m) / w.f0);
-      s.loop = true;
-      s.loopStart = LEAD / SR;
-      s.loopEnd = (LEAD + LOOP) / SR;
-      return s;
+    const createHeldSource = (sound, pitch) => {
+      const source = createSource(sound, midiToHz(pitch) / sound.baseHz);
+      source.loop = true;
+      source.loopStart = LEAD / sampleRate;
+      source.loopEnd = (LEAD + LOOP) / sampleRate;
+      return source;
     };
-    const pad = (T, t, d, m, v, o = {}) => {
+    const playPad = (bus, time, duration, pitch, level, options = {}) => {
       if (!playing.warm) return;
-      const s = held(playing.warm, m), g = G(0, o.to || T.pad), a = Math.min(o.a ?? 1.5, d * 0.7), r = o.r ?? 2.2;
-      v *= playing.warm.k;
-      const p = g.gain;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v, t + a);
-      p.setValueAtTime(v, t + d);
-      p.setTargetAtTime(0, t + d, r / 4.5);
-      s.connect(g);
-      s.start(t, (LEAD + r1() * LOOP) / SR);
-      s.stop(t + d + r * 1.4);
-      T.src.push({ n: s, end: t + d + r * 1.4 });
-      L("pad", T, t, m, d, v / playing.warm.k);
+      const source = createHeldSource(playing.warm, pitch), output = createGain(0, options.to || bus.padInput), attack = Math.min(options.attack ?? 1.5, duration * 0.7), release2 = options.release ?? 2.2;
+      level *= playing.warm.levelScale;
+      const gain = output.gain;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level, time + attack);
+      gain.setValueAtTime(level, time + duration);
+      gain.setTargetAtTime(0, time + duration, release2 / 4.5);
+      source.connect(output);
+      source.start(time, (LEAD + randomUnit() * LOOP) / sampleRate);
+      source.stop(time + duration + release2 * 1.4);
+      bus.sources.push({ node: source, end: time + duration + release2 * 1.4 });
+      logNote("pad", bus, time, pitch, duration, level / playing.warm.levelScale);
     };
-    const rise = (T, t, d, m, v) => {
-      const f = mf(m), c = OSC("sine", f), b = OSC("sine", f + 0.3), i = G(0, c.frequency), g = G(0, T.plk), p = g.gain, e = t + d + 0.05;
-      p.setValueAtTime(v * 3e-3, t);
-      p.exponentialRampToValueAtTime(v * 0.4, t + d);
-      p.linearRampToValueAtTime(0, t + d + 0.035);
-      i.gain.setValueAtTime(f * 0.08, t);
-      i.gain.exponentialRampToValueAtTime(f * (0.5 + v), t + d);
-      b.connect(i);
-      c.connect(g);
-      keep(T, c, t, e);
-      keep(T, b, t, e);
-      L("rise", T, t, m, d, v);
+    const playRise = (track, time, duration, pitch, level) => {
+      const frequency = midiToHz(pitch), carrier = createOscillator("sine", frequency), modulator = createOscillator("sine", frequency + 0.3), modulation = createGain(0, carrier.frequency), output = createGain(0, track.pluckInput), gain = output.gain, end = time + duration + 0.05;
+      gain.setValueAtTime(level * 3e-3, time);
+      gain.exponentialRampToValueAtTime(level * 0.4, time + duration);
+      gain.linearRampToValueAtTime(0, time + duration + 0.035);
+      modulation.gain.setValueAtTime(frequency * 0.08, time);
+      modulation.gain.exponentialRampToValueAtTime(frequency * (0.5 + level), time + duration);
+      modulator.connect(modulation);
+      carrier.connect(output);
+      schedule(track, carrier, time, end);
+      schedule(track, modulator, time, end);
+      logNote("rise", track, time, pitch, duration, level);
     };
-    const vowel = (to, thru) => {
-      const m = G(1);
-      for (const [f, q, v] of [
+    const createVowel = (to, direct) => {
+      const input2 = createGain(1);
+      for (const [frequency, resonance, level] of [
         [560, 3.2, 1.5],
         [1020, 4.5, 1.6],
         [2500, 6, 0.9]
       ])
-        m.connect(BQ("bandpass", f, q, G(v, to)));
-      m.connect(G(0.35, thru));
-      return m;
-    }, vox = (T) => T.vx || (T.vx = vowel(T.air, T.pad)), far = (T) => T.fr || (T.fr = BQ("lowpass", 620, -2, T.plk));
-    const hum = (T, t, a, q, v, end = 1e9) => {
-      const e = a[q];
-      if (!e) return;
-      let g = 1;
-      while (g < 14 && q + g < end && !a[(q + g) % a.len]) g++;
-      for (const [m, w] of e)
-        pad(T, t, (g - 0.4) * playing.TD, m >= 80 ? m - 12 : m, v * w, { a: 0.1, r: 0.55, to: vox(T) });
+        input2.connect(createFilter("bandpass", frequency, resonance, createGain(level, to)));
+      input2.connect(createGain(0.35, direct));
+      return input2;
+    }, vowelOf = (track) => track.vowel || (track.vowel = createVowel(track.airInput, track.padInput)), distantOf = (track) => track.distant || (track.distant = createFilter("lowpass", 620, -2, track.pluckInput));
+    const playHum = (track, time, line, tick, level, end = 1e9) => {
+      const notes = line[tick];
+      if (!notes) return;
+      let gap = 1;
+      while (gap < 14 && tick + gap < end && !line[(tick + gap) % line.ticks]) gap++;
+      for (const [pitch, share] of notes)
+        playPad(track, time, (gap - 0.4) * playing.tickSeconds, pitch >= 80 ? pitch - 12 : pitch, level * share, {
+          attack: 0.1,
+          release: 0.55,
+          to: vowelOf(track)
+        });
     };
-    const glass = (T, t, d, m, v, o = {}) => {
-      const f = mf(m), g = G(0, o.to || T.pad), p = g.gain, a = Math.min(o.a ?? 1.5, d * 0.7), r = o.r ?? 2.2, e = t + d + r * 1.4;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v, t + a);
-      p.setValueAtTime(v, t + d);
-      p.setTargetAtTime(0, t + d, r / 4.5);
-      keep(T, OSC("sine", f), t, e).connect(PAN(-0.35, g));
-      keep(T, OSC("sine", f * 1.0006 + 0.25), t, e).connect(G(0.42, PAN(0.8, g)));
-      keep(T, OSC("sine", f * 2.001), t, e).connect(G(0.16, g));
-      L("pad", T, t, m, d, v);
+    const playGlass = (bus, time, duration, pitch, level, options = {}) => {
+      const frequency = midiToHz(pitch), output = createGain(0, options.to || bus.padInput), gain = output.gain, attack = Math.min(options.attack ?? 1.5, duration * 0.7), release2 = options.release ?? 2.2, end = time + duration + release2 * 1.4;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level, time + attack);
+      gain.setValueAtTime(level, time + duration);
+      gain.setTargetAtTime(0, time + duration, release2 / 4.5);
+      schedule(bus, createOscillator("sine", frequency), time, end).connect(createPanner(-0.35, output));
+      schedule(bus, createOscillator("sine", frequency * 1.0006 + 0.25), time, end).connect(
+        createGain(0.42, createPanner(0.8, output))
+      );
+      schedule(bus, createOscillator("sine", frequency * 2.001), time, end).connect(createGain(0.16, output));
+      logNote("pad", bus, time, pitch, duration, level);
     };
-    const ep = (T, t, m, v, o = {}) => {
-      const f = mf(m), c = OSC("sine", f), b = OSC("sine", f + 0.4), x = OSC("sine", f * 7), i = G(0, c.frequency), y = G(0, c.frequency), g = G(0, o.to || T.plk), q = o.len || 2.4, id = o.ln || "a", pr = T.ln[id], e = t + 0.3 + q * 1.5;
-      const s0 = pr && t - pr.t < 1.6 ? clamp(Math.pow(pr.f / f, 0.14), 0.955, 1.047) : 0.974;
-      for (const [n, k] of [
-        [c, 1],
-        [b, 1],
-        [x, 7]
+    const playPiano = (track, time, pitch, level, options = {}) => {
+      const frequency = midiToHz(pitch), carrier = createOscillator("sine", frequency), modulator = createOscillator("sine", frequency + 0.4), tine = createOscillator("sine", frequency * 7), modulation = createGain(0, carrier.frequency), tineDepth = createGain(0, carrier.frequency), output = createGain(0, options.to || track.pluckInput), length = options.length || 2.4, part = options.part || "a", previous = track.lastNotes[part], end = time + 0.3 + length * 1.5;
+      const startScale = previous && time - previous.time < 1.6 ? clamp(Math.pow(previous.frequency / frequency, 0.14), 0.955, 1.047) : 0.974;
+      for (const [oscillator, ratio] of [
+        [carrier, 1],
+        [modulator, 1],
+        [tine, 7]
       ]) {
-        n.frequency.setValueAtTime(f * k * s0, t);
-        n.frequency.setTargetAtTime(f * k + (n === b ? 0.4 : 0), t + 3e-3, 0.017);
+        oscillator.frequency.setValueAtTime(frequency * ratio * startScale, time);
+        oscillator.frequency.setTargetAtTime(
+          frequency * ratio + (oscillator === modulator ? 0.4 : 0),
+          time + 3e-3,
+          0.017
+        );
       }
-      i.gain.setValueAtTime(f * (0.35 + 1.5 * v) * (o.br || 1), t);
-      i.gain.setTargetAtTime(f * 0.3, t, 0.13);
-      y.gain.setValueAtTime(f * 0.7 * v * (o.br || 1), t);
-      y.gain.setTargetAtTime(0, t, 0.014);
-      const p = g.gain, A = v * 0.5;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(A, t + 6e-3);
-      p.setTargetAtTime(A * 0.5, t + 6e-3, 0.14);
-      p.setTargetAtTime(0, t + 0.3, q / 4.2);
-      if (pr && pr.e > t) pr.p.setTargetAtTime(0, t, 0.1);
-      T.ln[id] = { p, f, t, e };
-      b.connect(i);
-      x.connect(y);
-      c.connect(g);
-      keep(T, c, t, e);
-      keep(T, b, t, e);
-      keep(T, x, t, t + 0.12);
-      L("ep", T, t, m, q, v);
+      modulation.gain.setValueAtTime(frequency * (0.35 + 1.5 * level) * (options.brightness || 1), time);
+      modulation.gain.setTargetAtTime(frequency * 0.3, time, 0.13);
+      tineDepth.gain.setValueAtTime(frequency * 0.7 * level * (options.brightness || 1), time);
+      tineDepth.gain.setTargetAtTime(0, time, 0.014);
+      const gain = output.gain, peak = level * 0.5;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(peak, time + 6e-3);
+      gain.setTargetAtTime(peak * 0.5, time + 6e-3, 0.14);
+      gain.setTargetAtTime(0, time + 0.3, length / 4.2);
+      if (previous && previous.end > time) previous.gain.setTargetAtTime(0, time, 0.1);
+      track.lastNotes[part] = { gain, frequency, time, end };
+      modulator.connect(modulation);
+      tine.connect(tineDepth);
+      carrier.connect(output);
+      schedule(track, carrier, time, end);
+      schedule(track, modulator, time, end);
+      schedule(track, tine, time, time + 0.12);
+      logNote("ep", track, time, pitch, length, level);
     };
-    const side = (T, to, p) => {
-      const q = T.pn ??= {}, k = (to === T.prc) + ":" + p;
-      return q[k] || (q[k] = PAN(p, to));
+    const pannerOf = (bus, to, pan) => {
+      const panners = bus.panners ??= {}, key = (to === bus.drumInput) + ":" + pan;
+      return panners[key] || (panners[key] = createPanner(pan, to));
     };
-    const smp = (k, T, t, m, v, o = {}) => {
-      const b = buf(k), s = SRC(b, 1), g = G(v, o.pan ? side(T, T.plk, o.pan) : o.to || T.plk), r = mf(m) / b.f0, e = t + b.duration / r;
-      if (o.bend) {
-        s.playbackRate.setValueAtTime(r * o.bend, t);
-        s.playbackRate.setTargetAtTime(r, t, o.bt || 0.03);
-      } else s.playbackRate.value = r;
-      if (o.damp) {
-        g.gain.setValueAtTime(v, t);
-        g.gain.setTargetAtTime(0, t + o.damp, 0.06);
+    const playSample = (sound, track, time, pitch, level, options = {}) => {
+      const buffer = soundOf(sound), source = createSource(buffer, 1), output = createGain(
+        level,
+        options.pan ? pannerOf(track, track.pluckInput, options.pan) : options.to || track.pluckInput
+      ), rate = midiToHz(pitch) / buffer.baseHz, end = time + buffer.duration / rate;
+      if (options.bend) {
+        source.playbackRate.setValueAtTime(rate * options.bend, time);
+        source.playbackRate.setTargetAtTime(rate, time, options.bendTime || 0.03);
+      } else source.playbackRate.value = rate;
+      if (options.damp) {
+        output.gain.setValueAtTime(level, time);
+        output.gain.setTargetAtTime(0, time + options.damp, 0.06);
       }
-      s.connect(g);
-      keep(T, s, t, o.damp ? Math.min(e, t + o.damp + 0.4) : e);
-      L(k, T, t, m, 0.4, v);
+      source.connect(output);
+      schedule(track, source, time, options.damp ? Math.min(end, time + options.damp + 0.4) : end);
+      logNote(sound, track, time, pitch, 0.4, level);
     };
-    const drum = (k, T, t, v, r = 1, o = {}) => {
-      const s = SRC(k, r), g = G(v, o.pan ? side(T, T.prc, o.pan) : o.to || T.prc);
-      s.connect(o.f ? BQ("lowpass", o.f, 0, g) : g);
-      keep(T, s, t, t + s.buffer.duration / r);
-      if (E2.log && o.log !== 0) L(k, T, t, 0, 0.1, v);
+    const playDrum = (sound, bus, time, level, rate = 1, options = {}) => {
+      const source = createSource(sound, rate), output = createGain(level, options.pan ? pannerOf(bus, bus.drumInput, options.pan) : options.to || bus.drumInput);
+      source.connect(options.cutoff ? createFilter("lowpass", options.cutoff, 0, output) : output);
+      schedule(bus, source, time, time + source.buffer.duration / rate);
+      if (engine.log && options.log !== 0) logNote(sound, bus, time, 0, 0.1, level);
     };
-    const bass = (T, t, m, d, v, o = {}) => {
-      const f = mf(m), l = BQ("lowpass", 900, o.saw ? 6 : 1), g = G(0, T.low), k = o.c || 520, os = o.saw ? [OSC("sawtooth", f), OSC("square", f * 2.004)] : [OSC(W.bass, f)];
-      os.forEach((c, i) => {
-        if (T.bf) {
-          const x = i ? 2.004 : 1;
-          c.frequency.setValueAtTime(clamp(T.bf, f * 0.75, f * 1.33) * x, t);
-          c.frequency.setTargetAtTime(f * x, t, 0.018);
+    const playBass = (track, time, pitch, duration, level, options = {}) => {
+      const frequency = midiToHz(pitch), filter = createFilter("lowpass", 900, options.saw ? 6 : 1), output = createGain(0, track.bassInput), cutoff = options.cutoff || 520, oscillators = options.saw ? [createOscillator("sawtooth", frequency), createOscillator("square", frequency * 2.004)] : [createOscillator(waves.bass, frequency)];
+      oscillators.forEach((oscillator, i) => {
+        if (track.bassFrequency) {
+          const ratio = i ? 2.004 : 1;
+          oscillator.frequency.setValueAtTime(
+            clamp(track.bassFrequency, frequency * 0.75, frequency * 1.33) * ratio,
+            time
+          );
+          oscillator.frequency.setTargetAtTime(frequency * ratio, time, 0.018);
         }
-        c.connect(i ? G(0.4, l) : l);
-        keep(T, c, t, t + d + (o.saw ? 0.2 : 0.4));
+        oscillator.connect(i ? createGain(0.4, filter) : filter);
+        schedule(track, oscillator, time, time + duration + (options.saw ? 0.2 : 0.4));
       });
-      T.bf = f;
-      l.frequency.setValueAtTime(k * (1.3 + Math.min(v, 1.2) * (o.saw ? 2.4 : 1)), t);
-      l.frequency.setTargetAtTime(k, t, o.saw ? 0.07 : 0.12);
-      const p = g.gain;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v * 0.5, t + (o.saw ? 4e-3 : 0.012));
-      p.setTargetAtTime(v * 0.34, t + 0.012, 0.2);
-      p.setTargetAtTime(0, t + d, o.saw ? 0.032 : 0.06);
-      l.connect(g);
-      L("bass", T, t, m, d, v);
+      track.bassFrequency = frequency;
+      filter.frequency.setValueAtTime(cutoff * (1.3 + Math.min(level, 1.2) * (options.saw ? 2.4 : 1)), time);
+      filter.frequency.setTargetAtTime(cutoff, time, options.saw ? 0.07 : 0.12);
+      const gain = output.gain;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level * 0.5, time + (options.saw ? 4e-3 : 0.012));
+      gain.setTargetAtTime(level * 0.34, time + 0.012, 0.2);
+      gain.setTargetAtTime(0, time + duration, options.saw ? 0.032 : 0.06);
+      filter.connect(output);
+      logNote("bass", track, time, pitch, duration, level);
     };
-    const ember = (T, t, v) => {
-      const s = SRC("crk", rr(0.6, 1.3)), f = BQ("bandpass", rr(1100, 3200), 0.9), g = G(v, PAN(rr(-0.4, 0.4), T.prc));
-      s.connect(f);
-      f.connect(g);
-      s.start(t, r1() * 0.85, rr(0.03, 0.16));
-      T.src.push({ n: s, end: t + 0.3 });
+    const playEmber = (track, time, level) => {
+      const source = createSource("crk", randomBetween(0.6, 1.3)), filter = createFilter("bandpass", randomBetween(1100, 3200), 0.9), output = createGain(level, createPanner(randomBetween(-0.4, 0.4), track.drumInput));
+      source.connect(filter);
+      filter.connect(output);
+      source.start(time, randomUnit() * 0.85, randomBetween(0.03, 0.16));
+      track.sources.push({ node: source, end: time + 0.3 });
     };
-    const breeze = (T, t, d, m, v) => {
-      const s = SRC("pink", rr(0.8, 1.1)), f = BQ("bandpass", mf(m), 55), g = G(0, T.pad), p = g.gain;
-      s.loop = true;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v, t + d * 0.45);
-      p.linearRampToValueAtTime(0, t + d);
-      s.connect(f);
-      f.connect(g);
-      s.start(t, r1() * 1.1);
-      s.stop(t + d);
-      T.src.push({ n: s, end: t + d });
-      L("air", T, t, m, d, v);
+    const playBreeze = (track, time, duration, pitch, level) => {
+      const source = createSource("pink", randomBetween(0.8, 1.1)), filter = createFilter("bandpass", midiToHz(pitch), 55), output = createGain(0, track.padInput), gain = output.gain;
+      source.loop = true;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level, time + duration * 0.45);
+      gain.linearRampToValueAtTime(0, time + duration);
+      source.connect(filter);
+      filter.connect(output);
+      source.start(time, randomUnit() * 1.1);
+      source.stop(time + duration);
+      track.sources.push({ node: source, end: time + duration });
+      logNote("air", track, time, pitch, duration, level);
     };
-    const lead = (T, t, m, d, v) => {
-      const f = mf(m), l = BQ("lowpass", 500, 4), k = BQ("peaking", 1e3, 1.3, l), g = G(0, T.plk), vb = OSC("sine", 5.3), vg = G(0);
-      k.gain.value = 7;
-      l.connect(g);
-      vb.connect(vg);
-      vg.gain.setValueAtTime(0, t + 0.16);
-      vg.gain.linearRampToValueAtTime(f * 85e-4, t + 0.5);
-      for (const q of [0.9962, 1.0041]) {
-        const a = OSC("sawtooth", f);
-        a.frequency.setValueAtTime(f * q * 0.93, t);
-        a.frequency.setTargetAtTime(f * q, t, 0.02);
-        vg.connect(a.frequency);
-        a.connect(k);
-        keep(T, a, t, t + d + 0.4);
+    const playLead = (track, time, pitch, duration, level) => {
+      const frequency = midiToHz(pitch), lowpass = createFilter("lowpass", 500, 4), formant = createFilter("peaking", 1e3, 1.3, lowpass), output = createGain(0, track.pluckInput), vibrato = createOscillator("sine", 5.3), vibratoDepth = createGain(0);
+      formant.gain.value = 7;
+      lowpass.connect(output);
+      vibrato.connect(vibratoDepth);
+      vibratoDepth.gain.setValueAtTime(0, time + 0.16);
+      vibratoDepth.gain.linearRampToValueAtTime(frequency * 85e-4, time + 0.5);
+      for (const detune of [0.9962, 1.0041]) {
+        const oscillator = createOscillator("sawtooth", frequency);
+        oscillator.frequency.setValueAtTime(frequency * detune * 0.93, time);
+        oscillator.frequency.setTargetAtTime(frequency * detune, time, 0.02);
+        vibratoDepth.connect(oscillator.frequency);
+        oscillator.connect(formant);
+        schedule(track, oscillator, time, time + duration + 0.4);
       }
-      keep(T, vb, t, t + d + 0.4);
-      l.frequency.setValueAtTime(420, t);
-      l.frequency.linearRampToValueAtTime(1500 + 1500 * v, t + 0.06);
-      l.frequency.setTargetAtTime(1250 + 500 * v, t + 0.06, 0.16);
-      const p = g.gain;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v * 0.26, t + 0.026);
-      p.setTargetAtTime(v * 0.19, t + 0.03, 0.12);
-      p.setTargetAtTime(0, t + d, 0.055);
-      L("lead", T, t, m, d, v);
+      schedule(track, vibrato, time, time + duration + 0.4);
+      lowpass.frequency.setValueAtTime(420, time);
+      lowpass.frequency.linearRampToValueAtTime(1500 + 1500 * level, time + 0.06);
+      lowpass.frequency.setTargetAtTime(1250 + 500 * level, time + 0.06, 0.16);
+      const gain = output.gain;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level * 0.26, time + 0.026);
+      gain.setTargetAtTime(level * 0.19, time + 0.03, 0.12);
+      gain.setTargetAtTime(0, time + duration, 0.055);
+      logNote("lead", track, time, pitch, duration, level);
     };
-    const call = (T, t, e, v) => {
-      const c = OSC("triangle", 1), h2 = OSC("sine", 1), f = BQ("bandpass", 620, 1.1), g = G(0, T.plk), q = G(0.35, f), p = g.gain;
-      let u = t;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v, t + 0.5);
-      const n = SRC("pink", 1), nf = BQ("bandpass", 900, 14, g);
-      n.loop = true;
-      for (let i = 0; i < e.length; i += 2) {
-        const x = mf(e[i]);
-        for (const [o, k] of [
-          [c, 1],
-          [h2, 2.003]
+    const playCall = (track, time, notes, level) => {
+      const tone = createOscillator("triangle", 1), overtone = createOscillator("sine", 1), bandpass = createFilter("bandpass", 620, 1.1), output = createGain(0, track.pluckInput), overtoneLevel = createGain(0.35, bandpass), gain = output.gain;
+      let noteTime = time;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level, time + 0.5);
+      const breath = createSource("pink", 1), breathFilter = createFilter("bandpass", 900, 14, output);
+      breath.loop = true;
+      for (let i = 0; i < notes.length; i += 2) {
+        const frequency = midiToHz(notes[i]);
+        for (const [oscillator, ratio] of [
+          [tone, 1],
+          [overtone, 2.003]
         ]) {
-          if (i) o.frequency.setTargetAtTime(x * k, u, 0.07);
+          if (i) oscillator.frequency.setTargetAtTime(frequency * ratio, noteTime, 0.07);
           else {
-            o.frequency.setValueAtTime(x * k * 0.94, t);
-            o.frequency.setTargetAtTime(x * k, t, 0.12);
+            oscillator.frequency.setValueAtTime(frequency * ratio * 0.94, time);
+            oscillator.frequency.setTargetAtTime(frequency * ratio, time, 0.12);
           }
         }
-        nf.frequency.setTargetAtTime(x * 2, u, 0.1);
-        L("call", T, u, e[i], e[i + 1] * playing.TD, v);
-        u += e[i + 1] * playing.TD;
+        breathFilter.frequency.setTargetAtTime(frequency * 2, noteTime, 0.1);
+        logNote("call", track, noteTime, notes[i], notes[i + 1] * playing.tickSeconds, level);
+        noteTime += notes[i + 1] * playing.tickSeconds;
       }
-      p.setTargetAtTime(0, u - 0.7, 0.35);
-      c.connect(f);
-      h2.connect(q);
-      f.connect(g);
-      n.connect(nf);
-      keep(T, c, t, u + 1);
-      keep(T, h2, t, u + 1);
-      keep(T, n, t, u + 1);
+      gain.setTargetAtTime(0, noteTime - 0.7, 0.35);
+      tone.connect(bandpass);
+      overtone.connect(overtoneLevel);
+      bandpass.connect(output);
+      breath.connect(breathFilter);
+      schedule(track, tone, time, noteTime + 1);
+      schedule(track, overtone, time, noteTime + 1);
+      schedule(track, breath, time, noteTime + 1);
     };
-    const drip = (T, t, m, v) => {
-      const f = mf(m), c = OSC("sine", f), g = G(0, T.plk), p = g.gain;
-      c.frequency.setValueAtTime(f * 0.72, t);
-      c.frequency.exponentialRampToValueAtTime(f, t + 0.035);
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(v, t + 4e-3);
-      p.exponentialRampToValueAtTime(v * 1e-3, t + 0.22);
-      c.connect(g);
-      keep(T, c, t, t + 0.24);
-      L("drip", T, t, m, 0.1, v);
+    const playDrip = (track, time, pitch, level) => {
+      const frequency = midiToHz(pitch), oscillator = createOscillator("sine", frequency), output = createGain(0, track.pluckInput), gain = output.gain;
+      oscillator.frequency.setValueAtTime(frequency * 0.72, time);
+      oscillator.frequency.exponentialRampToValueAtTime(frequency, time + 0.035);
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level, time + 4e-3);
+      gain.exponentialRampToValueAtTime(level * 1e-3, time + 0.22);
+      oscillator.connect(output);
+      schedule(track, oscillator, time, time + 0.24);
+      logNote("drip", track, time, pitch, 0.1, level);
     };
-    const prog = (T, P, n, t, o) => {
-      let at = n % P.len, i = 0;
-      while (at >= P[i][0]) {
-        at -= P[i][0];
+    const playProgression = (track, progression, tick, time, voicing) => {
+      let offset = tick % progression.ticks, i = 0;
+      while (offset >= progression[i][0]) {
+        offset -= progression[i][0];
         i++;
       }
-      if (at && !T.fresh && at > T.skip) return;
-      const c = P[i], pv = P[(i + P.length - 1) % P.length];
-      for (let j = 1; j < c.length; j++) {
-        const m = c[j], still = P.every((q) => q[j] === m);
-        if (!m || !T.fresh && pv[j] === m && !((still || P.once) && !i)) continue;
-        let d = c[0] - at;
-        const ins = o.tab === "glass" ? glass : pad;
-        for (let k = 1; k < P.length && !((still || P.once) && i + k >= P.length); k++) {
-          const q = P[(i + k) % P.length];
-          if (q[j] !== m) break;
-          d += q[0];
+      if (offset && !track.fresh && offset > track.skip) return;
+      const chord = progression[i], previous = progression[(i + progression.length - 1) % progression.length];
+      for (let j = 1; j < chord.length; j++) {
+        const pitch = chord[j], still = progression.every((other) => other[j] === pitch);
+        if (!pitch || !track.fresh && previous[j] === pitch && !((still || progression.once) && !i)) continue;
+        let length = chord[0] - offset;
+        const play = voicing.timbre === "glass" ? playGlass : playPad;
+        for (let ahead = 1; ahead < progression.length && !((still || progression.once) && i + ahead >= progression.length); ahead++) {
+          const other = progression[(i + ahead) % progression.length];
+          if (other[j] !== pitch) break;
+          length += other[0];
         }
-        ins(T, t + (j > 1 ? j * 0.03 : 0), d * playing.TD, m, j === 1 ? o.b : o.g * (o.v ? o.v[j - 2] : 1), o);
+        play(
+          track,
+          time + (j > 1 ? j * 0.03 : 0),
+          length * playing.tickSeconds,
+          pitch,
+          j === 1 ? voicing.bassLevel : voicing.upperLevel * (voicing.voiceShares ? voicing.voiceShares[j - 2] : 1),
+          voicing
+        );
       }
     };
-    const chordAt = (P, n) => {
-      let at = n % P.len, i = 0;
-      while (at >= P[i][0]) {
-        at -= P[i][0];
+    const chordAt = (progression, tick) => {
+      let offset = tick % progression.ticks, i = 0;
+      while (offset >= progression[i][0]) {
+        offset -= progression[i][0];
         i++;
       }
-      return P[i];
+      return progression[i];
     };
-    const line = (a, n, f) => {
-      const e = a[n % a.len];
-      if (e) for (const [m, v] of e) f(m, v);
+    const playLine = (line, tick, play) => {
+      const notes = line[tick % line.ticks];
+      if (notes) for (const [pitch, level] of notes) play(pitch, level);
     };
-    const pump = (T, t, d) => {
-      const p = T.pmp.gain;
-      p.setTargetAtTime(d, t, 6e-3);
-      p.setTargetAtTime(1, t + 0.07, 0.11);
+    const pump = (track, time, depth) => {
+      const gain = track.pump.gain;
+      gain.setTargetAtTime(depth, time, 6e-3);
+      gain.setTargetAtTime(1, time + 0.07, 0.11);
     };
-    const h = (a = 0.012) => r1() * a;
+    const humanDelay = (spread = 0.012) => randomUnit() * spread;
     return {
-      breeze,
-      glass,
-      prog,
-      line,
-      ep,
-      h,
+      playBreeze,
+      playGlass,
+      playProgression,
+      playLine,
+      playPiano,
+      humanDelay,
       chordAt,
-      bass,
-      smp,
-      hum,
-      rise,
-      ember,
-      pad,
+      playBass,
+      playSample,
+      playHum,
+      playRise,
+      playEmber,
+      playPad,
       pump,
-      vox,
-      drum,
-      call,
-      drip,
-      far,
-      lead,
-      keep,
+      vowelOf,
+      playDrum,
+      playCall,
+      playDrip,
+      distantOf,
+      playLead,
+      schedule,
       live,
-      vowel,
-      held,
-      W
+      createVowel,
+      createHeldSource,
+      waves
     };
   };
 
   // src/view/audio/tracks.ts
   var createTracks = (mixer, instruments) => {
-    const { playing, S, gA, aB, SRC, BQ, G } = mixer;
+    const { playing, gameMood, waterGain, waterFilter, createSource, createFilter, createGain } = mixer;
     const {
-      breeze,
-      glass,
-      prog,
-      line,
-      ep,
-      h,
+      playBreeze,
+      playGlass,
+      playProgression,
+      playLine,
+      playPiano,
+      humanDelay,
       chordAt,
-      bass,
-      smp,
-      hum,
-      rise,
-      ember,
-      pad,
+      playBass,
+      playSample,
+      playHum,
+      playRise,
+      playEmber,
+      playPad,
       pump,
-      vox,
-      drum,
-      call,
-      drip,
-      far,
-      lead,
-      keep
+      vowelOf,
+      playDrum,
+      playCall,
+      playDrip,
+      distantOf,
+      playLead,
+      schedule
     } = instruments;
-    const TRK = {
+    const TUNES = {
       dusk: {
-        v: 0.278,
-        g: [0.5, 0.5, 0],
-        lp: 1800,
-        rev: 0.6,
-        dly: 0.3,
-        amb: [0.3, 360, 0.1, 0, 900],
+        volume: 0.278,
+        balance: [0.5, 0.5, 0],
+        padCutoff: 1800,
+        reverbSend: 0.6,
+        delaySend: 0.3,
+        ambience: [0.3, 360, 0.1, 0, 900],
         room: 0.8,
-        f(T, n, t) {
-          const q = n % 128;
-          if (q === 0) {
-            breeze(T, t, 60 * playing.TD, 75, 0.5);
-            breeze(T, t + 1.2, 52 * playing.TD, 68, 0.6);
+        playTick(track, tick, time) {
+          const position = tick % 128;
+          if (position === 0) {
+            playBreeze(track, time, 60 * playing.tickSeconds, 75, 0.5);
+            playBreeze(track, time + 1.2, 52 * playing.tickSeconds, 68, 0.6);
           }
-          if (q === 40) breeze(T, t, 60 * playing.TD, 70, 0.4);
-          if (q === 70) {
-            breeze(T, t, 56 * playing.TD, 68, 0.6);
-            breeze(T, t + 1.5, 50 * playing.TD, 63, 0.45);
+          if (position === 40) playBreeze(track, time, 60 * playing.tickSeconds, 70, 0.4);
+          if (position === 70) {
+            playBreeze(track, time, 56 * playing.tickSeconds, 68, 0.6);
+            playBreeze(track, time + 1.5, 50 * playing.tickSeconds, 63, 0.45);
           }
-          if (q % 64 === 0) glass(T, t, 60 * playing.TD, q ? 56 : 63, 0.1, { a: 5, r: 6 });
+          if (position % 64 === 0)
+            playGlass(track, time, 60 * playing.tickSeconds, position ? 56 : 63, 0.1, { attack: 5, release: 6 });
         }
       },
       title: {
-        v: 0.125,
-        g: [0.55, 0.75, 0],
-        lp: 1700,
-        rev: 0.7,
-        dly: 0.5,
-        amb: [0.24, 420, 0.09, 0, 900],
+        volume: 0.125,
+        balance: [0.55, 0.75, 0],
+        padCutoff: 1700,
+        reverbSend: 0.7,
+        delaySend: 0.5,
+        ambience: [0.24, 420, 0.09, 0, 900],
         room: 0.9,
-        f(T, n, t) {
-          const q = n % 192;
-          prog(T, TIT, n, t, { g: 0.13, b: 0, a: 3.5, r: 5, tab: "glass" });
-          line(TIT_EP, q, (m, v) => ep(T, t + h(), m, v * 1.25, { len: 3.4 }));
-          if (q === 0) breeze(T, t, 70 * playing.TD, 73, 0.4);
-          if (q === 90) breeze(T, t, 80 * playing.TD, 68, 0.45);
+        playTick(track, tick, time) {
+          const position = tick % 192;
+          playProgression(track, TITLE_CHORDS, tick, time, {
+            upperLevel: 0.13,
+            bassLevel: 0,
+            attack: 3.5,
+            release: 5,
+            timbre: "glass"
+          });
+          playLine(
+            TITLE_PIANO,
+            position,
+            (pitch, level) => playPiano(track, time + humanDelay(), pitch, level * 1.25, { length: 3.4 })
+          );
+          if (position === 0) playBreeze(track, time, 70 * playing.tickSeconds, 73, 0.4);
+          if (position === 90) playBreeze(track, time, 80 * playing.tickSeconds, 68, 0.45);
         }
       },
       plaza: {
-        v: 0.285,
-        g: [0.62, 0.6, 0.6],
-        lp: 1500,
-        rev: 0.5,
-        dly: 0.42,
-        amb: [0.13, 400, 0.05, 0, 900],
+        volume: 0.285,
+        balance: [0.62, 0.6, 0.6],
+        padCutoff: 1500,
+        reverbSend: 0.5,
+        delaySend: 0.42,
+        ambience: [0.13, 400, 0.05, 0, 900],
         room: 0.8,
-        mix: (T) => {
-          T.knob(0.74 + 0.24 * S.lamp + 0.03 * S.n, 1150 + 900 * S.lamp + 190 * S.n);
+        mix: (track) => {
+          track.setDynamics(
+            0.74 + 0.24 * gameMood.lamp + 0.03 * gameMood.shortcutCount,
+            1150 + 900 * gameMood.lamp + 190 * gameMood.shortcutCount
+          );
         },
-        f(T, n, t) {
-          const q = n & 255, k = q & 15, bar = q >> 4, c = S.cuts;
-          prog(T, PLZ, n, t, { g: 0.23, b: 0.2, v: [0.9, 0.85, 0.8, 1], a: 1.7, r: 2.6 });
-          if (q === 0 || q === 50 || q === 96 || q === 128 || q === 160 || q === 192) T.ok = t + 1.2 > playing.quiet;
-          if (T.ok) {
-            const w = M_AT.indexOf(q), mv = M_VAR[n >> 8 & 3];
-            line(PLZ_EP, n, (m, v) => ep(T, t + h(), w < 0 ? m : mv[w], v));
-            if (S.n > 0) line(PLZ_EP2, n, (m, v) => ep(T, t + h(), m, v));
-            if (S.n > 1) line(PLZ_EP3, n, (m, v) => ep(T, t + h(), m, v));
+        playTick(track, tick, time) {
+          const position = tick & 255, step = position & 15, bar = position >> 4, cuts = gameMood.cuts;
+          playProgression(track, PLAZA_CHORDS, tick, time, {
+            upperLevel: 0.23,
+            bassLevel: 0.2,
+            voiceShares: [0.9, 0.85, 0.8, 1],
+            attack: 1.7,
+            release: 2.6
+          });
+          if (position === 0 || position === 50 || position === 96 || position === 128 || position === 160 || position === 192)
+            track.isSinging = time + 1.2 > playing.quiet;
+          if (track.isSinging) {
+            const motifIndex = MOTIF_TICKS.indexOf(position), variation = MOTIF_VARIATIONS[tick >> 8 & 3];
+            playLine(
+              PLAZA_PIANO,
+              tick,
+              (pitch, level) => playPiano(track, time + humanDelay(), motifIndex < 0 ? pitch : variation[motifIndex], level)
+            );
+            if (gameMood.shortcutCount > 0)
+              playLine(PLAZA_PIANO_SECOND, tick, (pitch, level) => playPiano(track, time + humanDelay(), pitch, level));
+            if (gameMood.shortcutCount > 1)
+              playLine(PLAZA_PIANO_THIRD, tick, (pitch, level) => playPiano(track, time + humanDelay(), pitch, level));
           }
-          if (c.s1) arp(T, chordAt(PLZ, q), k, bar, t, 0.4);
-          if (c.s2) line(PLZ_BAS, n, (m, v) => bass(T, t + h(6e-3), m, (v > 0.7 ? 5.5 : 2.2) * playing.TD, v * 0.82));
-          if (c.s3) line(PLZ_BEL, n, (m, v) => smp("bel", T, t + h(), m, v * 0.8, { pan: 0.25 }));
-          if (c.s4) {
-            const f = T.fresh;
-            if (!T.s4) T.fresh = T.s4 = true;
-            prog(T, PLZ_AIR, n, t, { g: 0.056, b: 0, a: 3, r: 4, tab: "glass", to: T.air });
-            T.fresh = f;
-            if (k === 0 && bar & 1)
-              glass(T, t + 1, 14 * playing.TD, PLZ_AIR_LO[bar >> 1], 0.03, { a: 1.6, r: 2.5, to: T.air });
+          if (cuts.s1) playArpeggio(track, chordAt(PLAZA_CHORDS, position), step, bar, time, 0.4);
+          if (cuts.s2)
+            playLine(
+              PLAZA_BASS,
+              tick,
+              (pitch, level) => playBass(
+                track,
+                time + humanDelay(6e-3),
+                pitch,
+                (level > 0.7 ? 5.5 : 2.2) * playing.tickSeconds,
+                level * 0.82
+              )
+            );
+          if (cuts.s3)
+            playLine(
+              PLAZA_BELLS,
+              tick,
+              (pitch, level) => playSample("bel", track, time + humanDelay(), pitch, level * 0.8, { pan: 0.25 })
+            );
+          if (cuts.s4) {
+            const wasFresh = track.fresh;
+            if (!track.hasAir) track.fresh = track.hasAir = true;
+            playProgression(track, PLAZA_AIR, tick, time, {
+              upperLevel: 0.056,
+              bassLevel: 0,
+              attack: 3,
+              release: 4,
+              timbre: "glass",
+              to: track.airInput
+            });
+            track.fresh = wasFresh;
+            if (step === 0 && bar & 1)
+              playGlass(track, time + 1, 14 * playing.tickSeconds, PLAZA_AIR_LOW[bar >> 1], 0.03, {
+                attack: 1.6,
+                release: 2.5,
+                to: track.airInput
+              });
           }
-          if (S.n > 4 && q >= 196 && q < 230) hum(T, t, PLZ_EP, q, 0.5);
-          if (S.n && T.ok && q === 9) rise(T, t, 5 * playing.TD, M_VAR[n >> 8 & 3][3], 0.3);
-          if (S.n > 1 && q === 194) rise(T, t, 6 * playing.TD, 80, 0.24);
-          if (c.s5) pulse(T, k, bar, t, 1.1);
-          if (r1() < 0.22 * S.lamp) ember(T, t + r1() * 0.2, 0.5 * S.lamp * S.lamp * rr(0.4, 1));
+          if (gameMood.shortcutCount > 4 && position >= 196 && position < 230)
+            playHum(track, time, PLAZA_PIANO, position, 0.5);
+          if (gameMood.shortcutCount && track.isSinging && position === 9)
+            playRise(track, time, 5 * playing.tickSeconds, MOTIF_VARIATIONS[tick >> 8 & 3][3], 0.3);
+          if (gameMood.shortcutCount > 1 && position === 194) playRise(track, time, 6 * playing.tickSeconds, 80, 0.24);
+          if (cuts.s5) playPulse(track, step, bar, time, 1.1);
+          if (randomUnit() < 0.22 * gameMood.lamp)
+            playEmber(track, time + randomUnit() * 0.2, 0.5 * gameMood.lamp * gameMood.lamp * randomBetween(0.4, 1));
         }
       },
       dawn: {
-        v: 0.289,
-        g: [0.8, 0.72, 0.8],
-        lp: 2600,
-        rev: 0.5,
-        dly: 0.42,
-        amb: [0.12, 520, 0.04, 0, 900],
+        volume: 0.289,
+        balance: [0.8, 0.72, 0.8],
+        padCutoff: 2600,
+        reverbSend: 0.5,
+        delaySend: 0.42,
+        ambience: [0.12, 520, 0.04, 0, 900],
         room: 0.95,
-        mix: (T) => {
-          T.knob(1, T.n < 96 ? 1400 + T.n * 15 : 3400);
+        mix: (track) => {
+          track.setDynamics(1, track.tick < 96 ? 1400 + track.tick * 15 : 3400);
         },
-        f(T, n0, t) {
-          const n = n0 - 16;
-          if (n < 0) {
-            if (!n0) prog(T, DWN_IN, 0, t, { g: 0.25, b: 0.24, a: 1.6, r: 1.6 });
+        playTick(track, totalTick, time) {
+          const tick = totalTick - 16;
+          if (tick < 0) {
+            if (!totalTick)
+              playProgression(track, DAWN_INTRO, 0, time, {
+                upperLevel: 0.25,
+                bassLevel: 0.24,
+                attack: 1.6,
+                release: 1.6
+              });
             return;
           }
-          if (n === 0 || n === 208) T.fresh = true;
-          const main = n < 208, q = main ? n : (n - 208) % 128, k = n & 15, bar = n >> 4, P = main ? DWN : CODA, big = n >= 80 && main, late = Math.max(0, n - 336);
-          prog(T, P, q, t, { g: big ? 0.3 : 0.25, b: 0.24, a: big ? 0.5 : 1.4, r: 2.4 });
-          if (big) {
-            const c = chordAt(P, q);
-            if (q % 16 === 0 || q === 200)
-              for (const m of c.slice(3))
-                pad(T, t, (q >= 192 ? 7.5 : 15.5) * playing.TD, m + 12, 0.085, { a: 0.25, r: 1.2, to: T.air });
+          if (tick === 0 || tick === 208) track.fresh = true;
+          const main = tick < 208, position = main ? tick : (tick - 208) % 128, step = tick & 15, bar = tick >> 4, progression = main ? DAWN_CHORDS : CODA_CHORDS, isGrand = tick >= 80 && main, late = Math.max(0, tick - 336);
+          playProgression(track, progression, position, time, {
+            upperLevel: isGrand ? 0.3 : 0.25,
+            bassLevel: 0.24,
+            attack: isGrand ? 0.5 : 1.4,
+            release: 2.4
+          });
+          if (isGrand) {
+            const chord = chordAt(progression, position);
+            if (position % 16 === 0 || position === 200)
+              for (const pitch of chord.slice(3))
+                playPad(track, time, (position >= 192 ? 7.5 : 15.5) * playing.tickSeconds, pitch + 12, 0.085, {
+                  attack: 0.25,
+                  release: 1.2,
+                  to: track.airInput
+                });
           }
-          const v0 = main ? 1 : Math.max(0.55, 1 - late / 700);
-          line(main ? DWN_EP : CODA_EP, q, (m, v) => ep(T, t + h(), m, v * v0, { len: 2.8 }));
-          line(main ? DWN_BEL : CODA_BEL, q, (m, v) => smp("bel", T, t + h(), m, v * 0.56 * v0, { pan: 0.25 }));
-          line(main ? DWN_BAS : CODA_BAS, q, (m, v) => bass(T, t, m, (v > 0.7 ? 6 : 2.4) * playing.TD, v * 0.66));
-          if (n >= 32) arp(T, chordAt(P, q), k, bar, t, (big ? 0.34 : 0.26) * v0);
-          prog(T, main ? DWN_AIR : CODA_AIR, q, t, { g: 0.05, b: 0, a: 2.4, r: 4, tab: "glass", to: T.air });
-          if (big) {
-            pulse(T, k, bar, t, 1.1);
-            if (k === 0 || k === 10) pump(T, t, 0.55);
-          } else if (n >= 48 && n < 464) pulse(T, k, bar, t, main ? 0.6 : 0.5);
-          if (main && n >= 86) hum(T, t, DWN_EP, q, 0.62, 208);
-          if (n === 208) pad(T, t, 26 * playing.TD, 73, 0.5, { a: 0.1, r: 3, to: vox(T) });
-          if (main && (n === 9 || n === 89)) rise(T, t, 5 * playing.TD, 80, 0.34);
-          if (n === 159) rise(T, t, 5 * playing.TD, 89, 0.3);
-          if (n === 72) swell(T, t, 8 * playing.TD, 0.5);
-          if (n === 200) swell(T, t, 8 * playing.TD, 0.6);
+          const fade = main ? 1 : Math.max(0.55, 1 - late / 700);
+          playLine(
+            main ? DAWN_PIANO : CODA_PIANO,
+            position,
+            (pitch, level) => playPiano(track, time + humanDelay(), pitch, level * fade, { length: 2.8 })
+          );
+          playLine(
+            main ? DAWN_BELLS : CODA_BELLS,
+            position,
+            (pitch, level) => playSample("bel", track, time + humanDelay(), pitch, level * 0.56 * fade, { pan: 0.25 })
+          );
+          playLine(
+            main ? DAWN_BASS : CODA_BASS,
+            position,
+            (pitch, level) => playBass(track, time, pitch, (level > 0.7 ? 6 : 2.4) * playing.tickSeconds, level * 0.66)
+          );
+          if (tick >= 32)
+            playArpeggio(track, chordAt(progression, position), step, bar, time, (isGrand ? 0.34 : 0.26) * fade);
+          playProgression(track, main ? DAWN_AIR : CODA_AIR, position, time, {
+            upperLevel: 0.05,
+            bassLevel: 0,
+            attack: 2.4,
+            release: 4,
+            timbre: "glass",
+            to: track.airInput
+          });
+          if (isGrand) {
+            playPulse(track, step, bar, time, 1.1);
+            if (step === 0 || step === 10) pump(track, time, 0.55);
+          } else if (tick >= 48 && tick < 464) playPulse(track, step, bar, time, main ? 0.6 : 0.5);
+          if (main && tick >= 86) playHum(track, time, DAWN_PIANO, position, 0.62, 208);
+          if (tick === 208)
+            playPad(track, time, 26 * playing.tickSeconds, 73, 0.5, { attack: 0.1, release: 3, to: vowelOf(track) });
+          if (main && (tick === 9 || tick === 89)) playRise(track, time, 5 * playing.tickSeconds, 80, 0.34);
+          if (tick === 159) playRise(track, time, 5 * playing.tickSeconds, 89, 0.3);
+          if (tick === 72) playSwell(track, time, 8 * playing.tickSeconds, 0.5);
+          if (tick === 200) playSwell(track, time, 8 * playing.tickSeconds, 0.6);
         }
       },
       town: {
-        v: 0.323,
-        bar: 20,
-        g: [0.42, 0.7, 0.5],
-        lp: 900,
-        rev: 0.55,
-        dly: 0.36,
-        amb: [0.1, 330, 0.05, 0, 900],
+        volume: 0.323,
+        barTicks: 20,
+        balance: [0.42, 0.7, 0.5],
+        padCutoff: 900,
+        reverbSend: 0.55,
+        delaySend: 0.36,
+        ambience: [0.1, 330, 0.05, 0, 900],
         room: 0.7,
-        f(T, n, t) {
-          prog(T, TWN, n, t, { g: 0.2, b: 0.16, v: [0.8, 1, 0.55], a: 3, r: 3.5 });
-          line(TWN_STR, n, (m, v) => {
-            if (v > 0.7 || r1() > 0.12) smp("str", T, t + h(0.018), m, v * 0.46);
+        playTick(track, tick, time) {
+          playProgression(track, TOWN_CHORDS, tick, time, {
+            upperLevel: 0.2,
+            bassLevel: 0.16,
+            voiceShares: [0.8, 1, 0.55],
+            attack: 3,
+            release: 3.5
           });
-          line(TWN_KAL, n, (m, v) => ep(T, t + h(0.02), m, v * 0.8, { len: 1.5, br: 0.7 }));
+          playLine(TOWN_STRINGS, tick, (pitch, level) => {
+            if (level > 0.7 || randomUnit() > 0.12)
+              playSample("str", track, time + humanDelay(0.018), pitch, level * 0.46);
+          });
+          playLine(
+            TOWN_PIANO,
+            tick,
+            (pitch, level) => playPiano(track, time + humanDelay(0.02), pitch, level * 0.8, { length: 1.5, brightness: 0.7 })
+          );
         }
       },
       aqua: {
-        v: 0.236,
-        bar: 12,
-        g: [0.5, 0.6, 0.5],
-        lp: 2600,
-        rev: 0.75,
-        dly: 0.5,
-        amb: [0.34, 620, 0.12, 0.03, 1500],
+        volume: 0.236,
+        barTicks: 12,
+        balance: [0.5, 0.6, 0.5],
+        padCutoff: 2600,
+        reverbSend: 0.75,
+        delaySend: 0.5,
+        ambience: [0.34, 620, 0.12, 0.03, 1500],
         room: 1,
-        f(T, n, t) {
-          prog(T, AQU, n, t, { g: 0.15, b: 0.13, v: [1, 0.9, 0.7, 0.55], a: 2.6, r: 3.6 });
-          if (n % 24 === 0 || T.fresh) {
-            const c = chordAt(AQU, n);
-            glass(T, t + 0.4, 20 * playing.TD, c[4] + 12, 0.055, { a: 2.4, r: 3, to: T.air });
+        playTick(track, tick, time) {
+          playProgression(track, AQUEDUCT_CHORDS, tick, time, {
+            upperLevel: 0.15,
+            bassLevel: 0.13,
+            voiceShares: [1, 0.9, 0.7, 0.55],
+            attack: 2.6,
+            release: 3.6
+          });
+          if (tick % 24 === 0 || track.fresh) {
+            const chord = chordAt(AQUEDUCT_CHORDS, tick);
+            playGlass(track, time + 0.4, 20 * playing.tickSeconds, chord[4] + 12, 0.055, {
+              attack: 2.4,
+              release: 3,
+              to: track.airInput
+            });
           }
-          const q = n % 192, see = q > 53 && q < 71 ? 1 + 0.5 * S.lamp : 1;
-          line(AQU_EP, n, (m, v) => ep(T, t + h(), m, v * 0.8 * see, { len: 3, br: 0.8 }));
-          line(AQU_KAL, n, (m, v) => smp("kal", T, t + h(), m, v * 0.3, { pan: -0.3 }));
+          const position = tick % 192, emphasis = position > 53 && position < 71 ? 1 + 0.5 * gameMood.lamp : 1;
+          playLine(
+            AQUEDUCT_PIANO,
+            tick,
+            (pitch, level) => playPiano(track, time + humanDelay(), pitch, level * 0.8 * emphasis, { length: 3, brightness: 0.8 })
+          );
+          playLine(
+            AQUEDUCT_KALIMBA,
+            tick,
+            (pitch, level) => playSample("kal", track, time + humanDelay(), pitch, level * 0.3, { pan: -0.3 })
+          );
         }
       },
       works: {
-        v: 0.466,
-        bar: 14,
-        g: [0.42, 0.6, 0.75],
-        lp: 1e3,
-        rev: 0.4,
-        dly: 0.3,
-        amb: [0.06, 300, 0.03, -1, 950],
+        volume: 0.466,
+        barTicks: 14,
+        balance: [0.42, 0.6, 0.75],
+        padCutoff: 1e3,
+        reverbSend: 0.4,
+        delaySend: 0.3,
+        ambience: [0.06, 300, 0.03, -1, 950],
         room: 0.75,
-        f(T, n, t) {
-          const k = n % 14, bar = (n / 14 | 0) % 16;
-          prog(T, WRK, n, t, { g: 0.19, b: 0.2, v: [0.9, 0.9, 0.8, 0.8], a: 2, r: 2.5 });
-          line(WRK_MAR, n, (m, v) => smp("mar", T, t + h(0.01), m, v * 0.4));
-          line(WRK_EP, n, (m, v) => ep(T, t + h(), m, v * 0.75, { len: 1.8 }));
-          if (k === 0) {
-            drum("wood2", T, t, 0.5, 0.42);
-            drum("taiko", T, t, 0.2, 0.9, { f: 500 });
-            const p = gA.gain;
-            p.setTargetAtTime(0.36, t, 0.22);
-            p.setTargetAtTime(0.15, t + 0.8, 0.5);
-            aB.frequency.setTargetAtTime(1100, t, 0.3);
-            aB.frequency.setTargetAtTime(700, t + 0.9, 0.6);
+        playTick(track, tick, time) {
+          const step = tick % 14, bar = (tick / 14 | 0) % 16;
+          playProgression(track, WATERWORKS_CHORDS, tick, time, {
+            upperLevel: 0.19,
+            bassLevel: 0.2,
+            voiceShares: [0.9, 0.9, 0.8, 0.8],
+            attack: 2,
+            release: 2.5
+          });
+          playLine(
+            WATERWORKS_MARIMBA,
+            tick,
+            (pitch, level) => playSample("mar", track, time + humanDelay(0.01), pitch, level * 0.4)
+          );
+          playLine(
+            WATERWORKS_PIANO,
+            tick,
+            (pitch, level) => playPiano(track, time + humanDelay(), pitch, level * 0.75, { length: 1.8 })
+          );
+          if (step === 0) {
+            playDrum("wood2", track, time, 0.5, 0.42);
+            playDrum("taiko", track, time, 0.2, 0.9, { cutoff: 500 });
+            const gain = waterGain.gain;
+            gain.setTargetAtTime(0.36, time, 0.22);
+            gain.setTargetAtTime(0.15, time + 0.8, 0.5);
+            waterFilter.frequency.setTargetAtTime(1100, time, 0.3);
+            waterFilter.frequency.setTargetAtTime(700, time + 0.9, 0.6);
           }
-          if (k === 4) drum("wood", T, t, 0.24, 0.62, { pan: -0.3 });
-          if (k === 8) drum("wood", T, t, 0.3, 0.55, { pan: 0.3 });
-          if (k === 11 && bar & 1) drum("wood2", T, t + 0.03, 0.16, 0.8, { pan: -0.2 });
+          if (step === 4) playDrum("wood", track, time, 0.24, 0.62, { pan: -0.3 });
+          if (step === 8) playDrum("wood", track, time, 0.3, 0.55, { pan: 0.3 });
+          if (step === 11 && bar & 1) playDrum("wood2", track, time + 0.03, 0.16, 0.8, { pan: -0.2 });
         }
       },
       canyon: {
-        v: 0.206,
-        g: [0.75, 0.5, 0.4],
-        lp: 620,
-        rev: 0.8,
-        dly: 0.4,
-        amb: [0.2, 210, 0.07, 0.05, 700],
+        volume: 0.206,
+        balance: [0.75, 0.5, 0.4],
+        padCutoff: 620,
+        reverbSend: 0.8,
+        delaySend: 0.4,
+        ambience: [0.2, 210, 0.07, 0.05, 700],
         room: 1.25,
-        f(T, n, t) {
-          prog(T, CAN, n, t, { g: 0.24, b: 0.34, v: [1, 0.8, 0.6], a: 4, r: 5 });
-          for (const [at, e] of CALLS) if (n % 224 === at) call(T, t, e, 0.22);
-          if (n % 224 === 128) drum("taiko", T, t, 0.22, 0.5, { f: 220, to: T.plk });
+        playTick(track, tick, time) {
+          playProgression(track, CANYON_CHORDS, tick, time, {
+            upperLevel: 0.24,
+            bassLevel: 0.34,
+            voiceShares: [1, 0.8, 0.6],
+            attack: 4,
+            release: 5
+          });
+          for (const [start, notes] of CANYON_CALLS) if (tick % 224 === start) playCall(track, time, notes, 0.22);
+          if (tick % 224 === 128) playDrum("taiko", track, time, 0.22, 0.5, { cutoff: 220, to: track.pluckInput });
         }
       },
       cave: {
-        v: 0.189,
-        g: [0.6, 0.5, 0.3],
-        lp: 380,
-        rev: 0.9,
-        dly: 0.5,
-        amb: [0.05, 150, 0.015, 0.012, 600],
+        volume: 0.189,
+        balance: [0.6, 0.5, 0.3],
+        padCutoff: 380,
+        reverbSend: 0.9,
+        delaySend: 0.5,
+        ambience: [0.05, 150, 0.015, 0.012, 600],
         room: 1.7,
-        f(T, n, t) {
-          prog(T, CAV, n, t, { g: 0.16, b: 0.36, v: [1, 0.7], a: 5, r: 6 });
-          const q = n % 256;
-          if (r1() < 0.045) drip(T, t + r1() * 0.2, [77, 80, 84, 85, 89, 92, 96][r1() * 7 | 0], rr(0.12, 0.32));
-          const i = [120, 124, 128, 136, 146, 152].indexOf(q);
-          if (i >= 0 && (i + (n >> 8)) % 4 !== 1) ep(T, t, M[i] - 12, 0.24, { to: far(T), len: 4, br: 0.3 });
+        playTick(track, tick, time) {
+          playProgression(track, CAVE_CHORDS, tick, time, {
+            upperLevel: 0.16,
+            bassLevel: 0.36,
+            voiceShares: [1, 0.7],
+            attack: 5,
+            release: 6
+          });
+          const position = tick % 256;
+          if (randomUnit() < 0.045)
+            playDrip(
+              track,
+              time + randomUnit() * 0.2,
+              [77, 80, 84, 85, 89, 92, 96][randomUnit() * 7 | 0],
+              randomBetween(0.12, 0.32)
+            );
+          const i = [120, 124, 128, 136, 146, 152].indexOf(position);
+          if (i >= 0 && (i + (tick >> 8)) % 4 !== 1)
+            playPiano(track, time, MOTIF[i] - 12, 0.24, { to: distantOf(track), length: 4, brightness: 0.3 });
         }
       },
       // the graves of the lanterns: hardly anything, so that the notes of the lanterns stand alone
       grave: {
-        v: 0.15,
-        g: [0.5, 0.4, 0.3],
-        lp: 320,
-        rev: 0.95,
-        dly: 0.5,
-        amb: [0.04, 130, 0.012, 8e-3, 520],
+        volume: 0.15,
+        balance: [0.5, 0.4, 0.3],
+        padCutoff: 320,
+        reverbSend: 0.95,
+        delaySend: 0.5,
+        ambience: [0.04, 130, 0.012, 8e-3, 520],
         room: 1.9,
-        f(T, n, t) {
-          prog(T, CAV, n, t, { g: 0.09, b: 0.32, v: [0.8, 0.5], a: 7, r: 8 });
-          if (r1() < 0.01) drip(T, t + r1() * 0.2, [77, 80, 84, 85][r1() * 4 | 0], rr(0.06, 0.16));
+        playTick(track, tick, time) {
+          playProgression(track, CAVE_CHORDS, tick, time, {
+            upperLevel: 0.09,
+            bassLevel: 0.32,
+            voiceShares: [0.8, 0.5],
+            attack: 7,
+            release: 8
+          });
+          if (randomUnit() < 0.01)
+            playDrip(
+              track,
+              time + randomUnit() * 0.2,
+              [77, 80, 84, 85][randomUnit() * 4 | 0],
+              randomBetween(0.06, 0.16)
+            );
         }
       },
       cist: {
-        v: 0.214,
-        g: [0.55, 0.62, 0.4],
-        lp: 800,
-        rev: 0.85,
-        dly: 0.5,
-        amb: [0.03, 200, 0.02, 0.09, 520],
+        volume: 0.214,
+        balance: [0.55, 0.62, 0.4],
+        padCutoff: 800,
+        reverbSend: 0.85,
+        delaySend: 0.5,
+        ambience: [0.03, 200, 0.02, 0.09, 520],
         room: 1.6,
-        f(T, n, t) {
-          prog(T, CIS, n, t, { g: 0.18, b: 0.26, v: [1, 0.9, 0.8], a: 3.5, r: 4.5 });
-          const q = n % 192;
-          for (const [at, e] of CIS_DROPS) {
-            let a = at;
-            for (let i = 0; i < e.length; i++) {
-              if (q === a)
-                smp("bel", T, t + h(0.03), e[i], 0.24 - i * 0.025, {
+        playTick(track, tick, time) {
+          playProgression(track, CISTERN_CHORDS, tick, time, {
+            upperLevel: 0.18,
+            bassLevel: 0.26,
+            voiceShares: [1, 0.9, 0.8],
+            attack: 3.5,
+            release: 4.5
+          });
+          const position = tick % 192;
+          for (const [start, notes] of CISTERN_DROPS) {
+            let noteTick = start;
+            for (let i = 0; i < notes.length; i++) {
+              if (position === noteTick)
+                playSample("bel", track, time + humanDelay(0.03), notes[i], 0.24 - i * 0.025, {
                   bend: i & 1 ? 1.07 : 0.93,
-                  bt: 0.045,
+                  bendTime: 0.045,
                   pan: (i % 3 - 1) * 0.5
                 });
-              a += 3 + i * 2;
+              noteTick += 3 + i * 2;
             }
           }
-          if (r1() < 0.03) drip(T, t + r1() * 0.2, [80, 82, 87, 92, 94][r1() * 5 | 0], 0.12);
+          if (randomUnit() < 0.03)
+            playDrip(track, time + randomUnit() * 0.2, [80, 82, 87, 92, 94][randomUnit() * 5 | 0], 0.12);
         }
       },
       tower: {
-        v: 0.31,
-        g: [0.5, 0.55, 0.7],
-        lp: 1300,
-        rev: 0.45,
-        dly: 0.26,
-        amb: [0.05, 260, 0.03, 0, 900],
+        volume: 0.31,
+        balance: [0.5, 0.55, 0.7],
+        padCutoff: 1300,
+        reverbSend: 0.45,
+        delaySend: 0.26,
+        ambience: [0.05, 260, 0.03, 0, 900],
         room: 1.1,
-        mix: (T) => {
-          T.knob(1, 900 + Math.min(1, T.n / 320) * 1500);
+        mix: (track) => {
+          track.setDynamics(1, 900 + Math.min(1, track.tick / 320) * 1500);
         },
-        f(T, n, t) {
-          const u = Math.min(1, n / 256), q = n % 128, k = n & 3, cell = TOW_CELL[q >> 5];
-          prog(T, TOW, n, t, { g: 0.12 + 0.1 * u, b: 0.3, v: [0.8, 0.9, 1], a: 1.6, r: 2.2 });
-          if ((q & 31) === 0) bass(T, t, 29, 12 * playing.TD, 0.45, { c: 360 });
-          drum("tile", T, t, k === 0 ? 0.2 : k === 2 ? 0.14 : 0.05, k === 0 ? 1.02 : k === 2 ? 0.82 : 1.3, {
-            pan: k === 2 ? 0.3 : -0.3,
-            log: 0
+        playTick(track, tick, time) {
+          const tension = Math.min(1, tick / 256), position = tick % 128, step = tick & 3, cell = TOWER_CELLS[position >> 5];
+          playProgression(track, TOWER_CHORDS, tick, time, {
+            upperLevel: 0.12 + 0.1 * tension,
+            bassLevel: 0.3,
+            voiceShares: [0.8, 0.9, 1],
+            attack: 1.6,
+            release: 2.2
           });
-          if (n % 16 === 8) drum("metal", T, t, 0.05, 0.74, { f: 2600 });
-          if (n >= 64) {
-            const i = n % 5, a = n % 15;
-            ep(T, t + h(6e-3), cell[i], (i === 0 ? 0.42 : 0.26) + (a === 0 ? 0.1 : 0), {
-              len: 0.55,
-              br: 0.6 + u * 0.6,
-              ln: "c"
+          if ((position & 31) === 0) playBass(track, time, 29, 12 * playing.tickSeconds, 0.45, { cutoff: 360 });
+          playDrum(
+            "tile",
+            track,
+            time,
+            step === 0 ? 0.2 : step === 2 ? 0.14 : 0.05,
+            step === 0 ? 1.02 : step === 2 ? 0.82 : 1.3,
+            {
+              pan: step === 2 ? 0.3 : -0.3,
+              log: 0
+            }
+          );
+          if (tick % 16 === 8) playDrum("metal", track, time, 0.05, 0.74, { cutoff: 2600 });
+          if (tick >= 64) {
+            const i = tick % 5, phase = tick % 15;
+            playPiano(track, time + humanDelay(6e-3), cell[i], (i === 0 ? 0.42 : 0.26) + (phase === 0 ? 0.1 : 0), {
+              length: 0.55,
+              brightness: 0.6 + tension * 0.6,
+              part: "c"
             });
           }
-          if (n >= 128 && n % 3 === 0) smp("kal", T, t, cell[(n / 3 | 0) % 5] + 24, 0.09 + 0.05 * u, { pan: 0.45 });
-          if (n >= 192) {
-            if (n % 8 === 0) drum("taiko", T, t, 0.3, 0.8, { f: 380 });
-            if (n % 8 === 3) drum("taiko", T, t, 0.16, 0.8, { f: 300 });
+          if (tick >= 128 && tick % 3 === 0)
+            playSample("kal", track, time, cell[(tick / 3 | 0) % 5] + 24, 0.09 + 0.05 * tension, { pan: 0.45 });
+          if (tick >= 192) {
+            if (tick % 8 === 0) playDrum("taiko", track, time, 0.3, 0.8, { cutoff: 380 });
+            if (tick % 8 === 3) playDrum("taiko", track, time, 0.16, 0.8, { cutoff: 300 });
           }
         }
       },
       roof: {
-        v: 0.192,
-        g: [0.6, 0.5, 0.4],
-        lp: 1100,
-        rev: 0.8,
-        dly: 0.4,
-        amb: [0.62, 480, 0.2, 0, 900],
+        volume: 0.192,
+        balance: [0.6, 0.5, 0.4],
+        padCutoff: 1100,
+        reverbSend: 0.8,
+        delaySend: 0.4,
+        ambience: [0.62, 480, 0.2, 0, 900],
         room: 0.9,
-        f(T, n, t) {
-          prog(T, ROF, n, t, { g: 0.17, b: 0.3, v: [1, 0.9, 1], a: 5, r: 5 });
-          const q = n % 144;
-          if (q === 20) glass(T, t, 60 * playing.TD, 84, 0.06, { a: 5, r: 5, to: T.air });
-          if (q === 88) glass(T, t, 44 * playing.TD, 89, 0.05, { a: 4, r: 5, to: T.air });
-          if (q === 64) drum("taiko", T, t, 0.3, 0.5, { f: 200, to: T.plk });
+        playTick(track, tick, time) {
+          playProgression(track, ROOF_CHORDS, tick, time, {
+            upperLevel: 0.17,
+            bassLevel: 0.3,
+            voiceShares: [1, 0.9, 1],
+            attack: 5,
+            release: 5
+          });
+          const position = tick % 144;
+          if (position === 20)
+            playGlass(track, time, 60 * playing.tickSeconds, 84, 0.06, { attack: 5, release: 5, to: track.airInput });
+          if (position === 88)
+            playGlass(track, time, 44 * playing.tickSeconds, 89, 0.05, { attack: 4, release: 5, to: track.airInput });
+          if (position === 64) playDrum("taiko", track, time, 0.3, 0.5, { cutoff: 200, to: track.pluckInput });
         }
       },
       boss: {
-        v: 0.187,
-        g: [0.62, 0.62, 0.9],
-        lp: 2400,
-        rev: 0.3,
-        dly: 0.2,
-        amb: [0.16, 420, 0.05, 0, 900],
+        volume: 0.187,
+        balance: [0.62, 0.62, 0.9],
+        padCutoff: 2400,
+        reverbSend: 0.3,
+        delaySend: 0.2,
+        ambience: [0.16, 420, 0.05, 0, 900],
         room: 0.8,
-        mix: (T) => {
-          T.knob(1, S.boss === 2 ? 3200 : 2300);
+        mix: (track) => {
+          track.setDynamics(1, gameMood.boss === 2 ? 3200 : 2300);
         },
-        f(T, n, t) {
-          const p2 = S.boss === 2;
-          if (n < 32) {
-            const e2 = { 0: 1, 12: 0.5, 16: 0.9, 22: 0.6, 26: 0.7, 28: 0.5, 29: 0.4, 30: 0.8, 31: 0.6 }[n];
-            if (e2) drum("taiko", T, t, e2, n > 26 ? 1.12 : 0.86);
-            if (n === 0) {
-              pad(T, t, 30 * playing.TD, 34, 0.5, { a: 1.6, r: 0.4 });
-              pad(T, t, 30 * playing.TD, 41, 0.34, { a: 2.4, r: 0.4 });
-              pad(T, t + 0.8, 22 * playing.TD, 57, 0.2, { a: 2, r: 0.3, to: vox(T) });
+        playTick(track, tick, time) {
+          const isSecondPhase = gameMood.boss === 2;
+          if (tick < 32) {
+            const level = { 0: 1, 12: 0.5, 16: 0.9, 22: 0.6, 26: 0.7, 28: 0.5, 29: 0.4, 30: 0.8, 31: 0.6 }[tick];
+            if (level) playDrum("taiko", track, time, level, tick > 26 ? 1.12 : 0.86);
+            if (tick === 0) {
+              playPad(track, time, 30 * playing.tickSeconds, 34, 0.5, { attack: 1.6, release: 0.4 });
+              playPad(track, time, 30 * playing.tickSeconds, 41, 0.34, { attack: 2.4, release: 0.4 });
+              playPad(track, time + 0.8, 22 * playing.tickSeconds, 57, 0.2, {
+                attack: 2,
+                release: 0.3,
+                to: vowelOf(track)
+              });
             }
-            if (n >= 16 && n % 2 === 0) drum("shime", T, t, 0.1 + (n - 16) * 0.018);
-            if (n === 20) swell(T, t, 12 * playing.TD, 0.7);
+            if (tick >= 16 && tick % 2 === 0) playDrum("shime", track, time, 0.1 + (tick - 16) * 0.018);
+            if (tick === 20) playSwell(track, time, 12 * playing.tickSeconds, 0.7);
             return;
           }
-          const q = n - 32 & 255, bar = q >> 4, k = q & 15, e = k >> 1, cyc = n - 32 >> 8, fill = (bar & 3) === 3, [r, x] = BOS_ROOT[bar], acc = k === 0 || k === 6 || k === 12;
-          if (acc) {
-            drum("taiko", T, t, k ? 0.62 : 0.78, k === 12 ? 1.08 : 0.96);
-            pump(T, t, 0.5);
+          const position = tick - 32 & 255, bar = position >> 4, step = position & 15, eighth = step >> 1, cycle = tick - 32 >> 8, fill = (bar & 3) === 3, [root, turn] = BOSS_ROOTS[bar], isAccent = step === 0 || step === 6 || step === 12;
+          if (isAccent) {
+            playDrum("taiko", track, time, step ? 0.62 : 0.78, step === 12 ? 1.08 : 0.96);
+            pump(track, time, 0.5);
           }
-          if (k === 0 && (bar & 7) === 0) {
-            drum("taiko", T, t, 0.8, 0.55);
-            drum("snr", T, t, 0.5, 0.5);
+          if (step === 0 && (bar & 7) === 0) {
+            playDrum("taiko", track, time, 0.8, 0.55);
+            playDrum("snr", track, time, 0.5, 0.5);
           }
-          if ((bar & 1 || p2) && (k === 3 || k === 9)) drum("tom", T, t, 0.3, k === 3 ? 0.8 : 0.95, { pan: -0.35 });
-          if (k === 14 && bar & 1) drum("tom", T, t, 0.42, 1.12, { pan: 0.35 });
-          if (p2 ? k === 4 || k === 12 : k === 8) {
-            drum("snr", T, t, 0.95, 0.92);
-            drum("tom", T, t, 0.4, 1.3);
+          if ((bar & 1 || isSecondPhase) && (step === 3 || step === 9))
+            playDrum("tom", track, time, 0.3, step === 3 ? 0.8 : 0.95, { pan: -0.35 });
+          if (step === 14 && bar & 1) playDrum("tom", track, time, 0.42, 1.12, { pan: 0.35 });
+          if (isSecondPhase ? step === 4 || step === 12 : step === 8) {
+            playDrum("snr", track, time, 0.95, 0.92);
+            playDrum("tom", track, time, 0.4, 1.3);
           }
-          if (fill && k > 11) {
-            drum("snr", T, t, 0.3 + (k - 12) * 0.13, 1.05);
-            drum("tom", T, t, 0.3 + (k - 12) * 0.08, 0.7 + (k - 12) * 0.13, { pan: (k - 13.5) * 0.3 });
+          if (fill && step > 11) {
+            playDrum("snr", track, time, 0.3 + (step - 12) * 0.13, 1.05);
+            playDrum("tom", track, time, 0.3 + (step - 12) * 0.08, 0.7 + (step - 12) * 0.13, {
+              pan: (step - 13.5) * 0.3
+            });
           }
-          const s = [0.5, 0, 0.26, 0.4, 0, 0.24, 0.5, 0, 0.26, 0.4, 0, 0.24, 0.5, 0, 0.34, 0.22][k];
-          if (s) drum("shime", T, t, s * 0.8, 1 + k % 3 * 0.05, { pan: 0.4 });
-          drum("hat", T, t, (k & 1 ? 0.16 : k & 2 ? 0.42 : 0.24) * (p2 ? 1.4 : 1), k & 1 ? 1.15 : 1, {
-            pan: -0.2,
-            log: 0
-          });
-          if (!(k & 1))
-            bass(
-              T,
-              t,
-              e >= 6 ? x : e === 2 ? r + 12 : e === 5 ? r + 7 : r,
-              (acc ? 1.6 : 1.05) * playing.TD,
-              acc ? 1.7 : 1.05,
+          const shimeLevel = [0.5, 0, 0.26, 0.4, 0, 0.24, 0.5, 0, 0.26, 0.4, 0, 0.24, 0.5, 0, 0.34, 0.22][step];
+          if (shimeLevel) playDrum("shime", track, time, shimeLevel * 0.8, 1 + step % 3 * 0.05, { pan: 0.4 });
+          playDrum(
+            "hat",
+            track,
+            time,
+            (step & 1 ? 0.16 : step & 2 ? 0.42 : 0.24) * (isSecondPhase ? 1.4 : 1),
+            step & 1 ? 1.15 : 1,
+            {
+              pan: -0.2,
+              log: 0
+            }
+          );
+          if (!(step & 1))
+            playBass(
+              track,
+              time,
+              eighth >= 6 ? turn : eighth === 2 ? root + 12 : eighth === 5 ? root + 7 : root,
+              (isAccent ? 1.6 : 1.05) * playing.tickSeconds,
+              isAccent ? 1.7 : 1.05,
               {
                 saw: 1,
-                c: p2 ? 600 : 460
+                cutoff: isSecondPhase ? 600 : 460
               }
             );
-          else if (p2 && k !== 13) bass(T, t, r + 12, 0.7 * playing.TD, 0.7, { saw: 1, c: 540 });
-          const c = chordAt(BOS, q), sing = q < 128 || p2 || cyc & 1;
-          prog(T, BOS, q, t, { g: p2 ? 0.36 : 0.3, b: 0, v: [1, 0.9, 0.9, 0.7], a: 0.3, r: 0.6, to: vox(T) });
-          if (sing)
-            line(BOS_LD, q, (m, d) => {
-              lead(T, t, m, d * playing.TD * 0.92, q < 128 ? 0.9 : 0.82);
-              if (p2) lead(T, t, m + 12, d * playing.TD * 0.9, 0.3);
+          else if (isSecondPhase && step !== 13)
+            playBass(track, time, root + 12, 0.7 * playing.tickSeconds, 0.7, { saw: 1, cutoff: 540 });
+          const chord = chordAt(BOSS_CHORDS, position), isSinging = position < 128 || isSecondPhase || cycle & 1;
+          playProgression(track, BOSS_CHORDS, position, time, {
+            upperLevel: isSecondPhase ? 0.36 : 0.3,
+            bassLevel: 0,
+            voiceShares: [1, 0.9, 0.9, 0.7],
+            attack: 0.3,
+            release: 0.6,
+            to: vowelOf(track)
+          });
+          if (isSinging)
+            playLine(BOSS_LEAD, position, (pitch, length) => {
+              playLead(track, time, pitch, length * playing.tickSeconds * 0.92, position < 128 ? 0.9 : 0.82);
+              if (isSecondPhase) playLead(track, time, pitch + 12, length * playing.tickSeconds * 0.9, 0.3);
             });
-          else if (acc && bar & 1) for (const m of c.slice(2, 5)) lead(T, t, m, (k === 12 ? 3 : 1.8) * playing.TD, 0.5);
-          if (p2 || q >= 128 && sing) {
-            const i = [0, 2, 1, 3, 2, 1][n % 6];
-            if (p2 || !(n & 1))
-              smp("kal", T, t, c[2 + i] + 12, (n % 3 ? 0.2 : 0.34) * (p2 ? 1.1 : 0.9), { pan: n & 1 ? -0.3 : 0.3 });
+          else if (isAccent && bar & 1)
+            for (const pitch of chord.slice(2, 5))
+              playLead(track, time, pitch, (step === 12 ? 3 : 1.8) * playing.tickSeconds, 0.5);
+          if (isSecondPhase || position >= 128 && isSinging) {
+            const i = [0, 2, 1, 3, 2, 1][tick % 6];
+            if (isSecondPhase || !(tick & 1))
+              playSample("kal", track, time, chord[2 + i] + 12, (tick % 3 ? 0.2 : 0.34) * (isSecondPhase ? 1.1 : 0.9), {
+                pan: tick & 1 ? -0.3 : 0.3
+              });
           }
-          if (q === 244) swell(T, t, 12 * playing.TD, p2 ? 0.8 : 0.5);
+          if (position === 244) playSwell(track, time, 12 * playing.tickSeconds, isSecondPhase ? 0.8 : 0.5);
         }
       }
     };
-    const arp = (T, c, k, bar, t, v) => {
-      const i = (bar & 1 ? [0, -1, -1, 2, -1, 4, -1, -1, 3, -1, 5, -1, -1, 4, -1, -1] : [1, -1, -1, 3, -1, -1, 4, -1, 2, -1, -1, 5, -1, -1, 6, -1])[k];
+    const playArpeggio = (track, chord, step, bar, time, level) => {
+      const i = (bar & 1 ? [0, -1, -1, 2, -1, 4, -1, -1, 3, -1, 5, -1, -1, 4, -1, -1] : [1, -1, -1, 3, -1, -1, 4, -1, 2, -1, -1, 5, -1, -1, 6, -1])[step];
       if (i < 0) return;
-      const p = [c[3], c[4], c[5], c[2] + 12, c[3] + 12, c[4] + 12, c[5] + 12, c[2] + 24].filter((m) => !c.some((q, j) => j && Math.abs(q - m) === 1)).sort((a, b) => a - b);
-      smp("kal", T, t + h(0.014), p[Math.min(i, p.length - 1)], v * (k === 0 ? 1 : k & 1 ? 0.72 : 0.86), {
-        pan: -0.28
-      });
-      if (k > 7 && r1() < 0.06)
+      const pitches = [
+        chord[3],
+        chord[4],
+        chord[5],
+        chord[2] + 12,
+        chord[3] + 12,
+        chord[4] + 12,
+        chord[5] + 12,
+        chord[2] + 24
+      ].filter((pitch) => !chord.some((other, j) => j && Math.abs(other - pitch) === 1)).sort((first, second) => first - second);
+      playSample(
+        "kal",
+        track,
+        time + humanDelay(0.014),
+        pitches[Math.min(i, pitches.length - 1)],
+        level * (step === 0 ? 1 : step & 1 ? 0.72 : 0.86),
+        {
+          pan: -0.28
+        }
+      );
+      if (step > 7 && randomUnit() < 0.06)
         for (let j = 1; j < 4; j++)
-          smp("kal", T, t + j * playing.TD / 3, p[Math.min(i, p.length - 1)] + (j > 1 ? 12 : 0), v * 0.5 / j, {
-            pan: j * 0.25,
-            damp: 0.05
-          });
+          playSample(
+            "kal",
+            track,
+            time + j * playing.tickSeconds / 3,
+            pitches[Math.min(i, pitches.length - 1)] + (j > 1 ? 12 : 0),
+            level * 0.5 / j,
+            {
+              pan: j * 0.25,
+              damp: 0.05
+            }
+          );
     };
-    const pulse = (T, k, bar, t, v) => {
-      const sw = k & 1 ? 0.032 : 0;
-      if (k === 0 || k === 10 || k === 7 && bar % 4 === 3) drum("taiko", T, t, (k ? 0.2 : 0.27) * v, 0.92, { f: 620 });
-      if (k === 4 || k === 12) drum("brush", T, t + 8e-3, 0.3 * v, k === 4 ? 1 : 0.94, { pan: 0.15 });
-      if (k === 15 || k === 9 && bar & 1) drum("brush", T, t + sw, 0.1 * v, 1.25, { pan: 0.15 });
-      const s = [0, 0, 0.5, 0.2, 0, 0, 0.5, 0.24, 0, 0.2, 0.5, 0, 0, 0.22, 0.5, 0.3][k];
-      if (s) drum("hat", T, t + sw, s * 0.16 * v, 0.9, { pan: -0.3, log: 0 });
+    const playPulse = (track, step, bar, time, level) => {
+      const swingDelay = step & 1 ? 0.032 : 0;
+      if (step === 0 || step === 10 || step === 7 && bar % 4 === 3)
+        playDrum("taiko", track, time, (step ? 0.2 : 0.27) * level, 0.92, { cutoff: 620 });
+      if (step === 4 || step === 12)
+        playDrum("brush", track, time + 8e-3, 0.3 * level, step === 4 ? 1 : 0.94, { pan: 0.15 });
+      if (step === 15 || step === 9 && bar & 1)
+        playDrum("brush", track, time + swingDelay, 0.1 * level, 1.25, { pan: 0.15 });
+      const hatLevel = [0, 0, 0.5, 0.2, 0, 0, 0.5, 0.24, 0, 0.2, 0.5, 0, 0, 0.22, 0.5, 0.3][step];
+      if (hatLevel) playDrum("hat", track, time + swingDelay, hatLevel * 0.16 * level, 0.9, { pan: -0.3, log: 0 });
     };
-    const swell = (T, t, d, v) => {
-      const s = SRC("white", 1), f = BQ("bandpass", 900, 0.8), g = G(0, T.plk), p = g.gain;
-      s.loop = true;
-      f.frequency.setValueAtTime(700, t);
-      f.frequency.exponentialRampToValueAtTime(5200, t + d);
-      p.setValueAtTime(5e-4, t);
-      p.exponentialRampToValueAtTime(v * 0.22, t + d - 0.01);
-      p.linearRampToValueAtTime(0, t + d + 0.04);
-      s.connect(f);
-      f.connect(g);
-      keep(T, s, t, t + d + 0.1);
+    const playSwell = (track, time, duration, level) => {
+      const source = createSource("white", 1), filter = createFilter("bandpass", 900, 0.8), output = createGain(0, track.pluckInput), gain = output.gain;
+      source.loop = true;
+      filter.frequency.setValueAtTime(700, time);
+      filter.frequency.exponentialRampToValueAtTime(5200, time + duration);
+      gain.setValueAtTime(5e-4, time);
+      gain.exponentialRampToValueAtTime(level * 0.22, time + duration - 0.01);
+      gain.linearRampToValueAtTime(0, time + duration + 0.04);
+      source.connect(filter);
+      filter.connect(output);
+      schedule(track, source, time, time + duration + 0.1);
     };
-    return { TRK };
+    return { TUNES };
   };
 
   // src/view/audio/music.ts
   var createMusic = (mixer, instruments, tracks) => {
     const {
-      C,
+      context: context2,
       playing,
-      G,
-      mus,
-      dry,
-      BQ,
-      mRev,
-      dIn,
-      knob,
-      dL,
-      dR,
-      dng,
-      S,
+      createGain,
+      musicInput,
+      dryInput,
+      createFilter,
+      musicReverb,
+      delayInput,
+      createKnob,
+      delayLeft,
+      delayRight,
+      dangerGain,
+      gameMood,
       queue,
-      buf,
+      soundOf,
       offline,
       tape,
-      mSt,
-      kSt,
-      kD,
-      kLP,
-      kWf,
-      kHf,
-      kW,
-      kH,
-      kA,
-      kAf,
-      kRoom,
-      E: E2
+      musicGain,
+      musicGainKnob,
+      dangerKnob,
+      musicFilterKnob,
+      windFrequencyKnob,
+      whistleFrequencyKnob,
+      windKnob,
+      whistleKnob,
+      waterKnob,
+      waterFrequencyKnob,
+      roomKnob,
+      engine
     } = mixer;
-    const { live, pad, drum } = instruments;
-    const { TRK } = tracks;
-    let cur = "", lit = false, tk = 0, tkT = 0;
-    const open = (name, t, tau) => {
-      const d = TRK[name], f = [G(0, mus), G(0, mus), G(0, dry)], pmp = G(1, f[0]), pad2 = BQ("lowpass", d.lp, -1, pmp), air = G(1, pmp), low = G(1, f[0]), plk = BQ("highpass", 115, -3, f[1]), prc = G(1, f[2]), r = G(d.rev, mRev), q = G(d.rev * 0.4, mRev), e = G(d.dly, dIn);
-      f[0].connect(r);
-      f[1].connect(r);
-      f[2].connect(q);
-      f[1].connect(e);
-      const T = {
+    const { live, playPad, playDrum } = instruments;
+    const { TUNES } = tracks;
+    let currentName = "", lit = false, tick = 0, tickTime = 0;
+    const openTrack = (name, time, tau) => {
+      const tune = TUNES[name], outputs = [createGain(0, musicInput), createGain(0, musicInput), createGain(0, dryInput)], pump = createGain(1, outputs[0]), padInput = createFilter("lowpass", tune.padCutoff, -1, pump), airInput = createGain(1, pump), bassInput = createGain(1, outputs[0]), pluckInput = createFilter("highpass", 115, -3, outputs[1]), drumInput = createGain(1, outputs[2]), reverbSend = createGain(tune.reverbSend, musicReverb), drumReverbSend = createGain(tune.reverbSend * 0.4, musicReverb), delaySend = createGain(tune.delaySend, delayInput);
+      outputs[0].connect(reverbSend);
+      outputs[1].connect(reverbSend);
+      outputs[2].connect(drumReverbSend);
+      outputs[1].connect(delaySend);
+      const track = {
         name,
-        d,
-        n: 0,
+        tune,
+        tick: 0,
         fresh: true,
         skip: 0,
-        src: [],
-        ln: {},
-        bf: 0,
-        die: 0,
+        sources: [],
+        lastNotes: {},
+        bassFrequency: 0,
+        stopTime: 0,
         end: 0,
-        lev: 1,
-        m: 1,
-        fq: d.lp,
+        level: 1,
+        dynamics: 1,
+        cutoff: tune.padCutoff,
         tau,
-        ft: t + 4,
-        f,
-        pmp,
-        pad: pad2,
-        air,
-        low,
-        plk,
-        prc,
-        x: [r, q, e],
-        k: f.map((g) => knob(g.gain, 0)),
-        kf: knob(pad2.frequency, d.lp),
-        knob: (g, f2) => {
-          T.m = g;
-          T.fq = f2;
+        fadeUntil: time + 4,
+        outputs,
+        pump,
+        padInput,
+        airInput,
+        bassInput,
+        pluckInput,
+        drumInput,
+        sends: [reverbSend, drumReverbSend, delaySend],
+        outputKnobs: outputs.map((output) => createKnob(output.gain, 0)),
+        cutoffKnob: createKnob(padInput.frequency, tune.padCutoff),
+        setDynamics: (dynamics, cutoff) => {
+          track.dynamics = dynamics;
+          track.cutoff = cutoff;
         }
       };
-      live.push(T);
-      return T;
+      live.push(track);
+      return track;
     };
-    const retire = (T, t, tau, hold) => {
-      if (T.lev || t + hold < T.die) {
-        T.lev = 0;
-        T.tau = tau;
-        T.ft = t + 60;
-        T.die = t + hold;
-        T.end = t + hold + tau * 6;
+    const retire = (track, time, tau, hold) => {
+      if (track.level || time + hold < track.stopTime) {
+        track.level = 0;
+        track.tau = tau;
+        track.fadeUntil = time + 60;
+        track.stopTime = time + hold;
+        track.end = time + hold + tau * 6;
       }
     };
-    const close = (T, t) => {
-      for (const { n, end } of T.src)
-        if (end > t)
+    const closeTrack = (track, time) => {
+      for (const { node, end } of track.sources)
+        if (end > time)
           try {
-            n.stop(t);
+            node.stop(time);
           } catch {
           }
-      for (const g of [...T.f, ...T.x]) g.disconnect();
-      T.src.length = 0;
+      for (const node of [...track.outputs, ...track.sends]) node.disconnect();
+      track.sources.length = 0;
     };
-    const go = (name, t) => {
-      const was = cur;
-      cur = name;
-      const bos = name === "boss", wb = was === "boss";
-      for (const T2 of live)
-        if (T2.name !== name)
+    const changeTune = (name, time) => {
+      const previousName = currentName;
+      currentName = name;
+      const toBoss = name === "boss", fromBoss = previousName === "boss";
+      for (const track2 of live)
+        if (track2.name !== name)
           retire(
-            T2,
-            t,
-            bos ? 0.3 : wb ? 0.35 : name === "dawn" ? 0.7 : 1.1,
-            bos || wb || name === "dawn" || was === "dawn" ? 0 : 2.2
+            track2,
+            time,
+            toBoss ? 0.3 : fromBoss ? 0.35 : name === "dawn" ? 0.7 : 1.1,
+            toBoss || fromBoss || name === "dawn" || previousName === "dawn" ? 0 : 2.2
           );
-      const T = live.find((q) => q.name === name && !bos);
-      if (T) {
-        T.lev = 1;
-        T.die = 0;
-        T.end = 0;
-        T.tau = 0.8;
-        T.ft = t + 3;
+      const track = live.find((other) => other.name === name && !toBoss);
+      if (track) {
+        track.level = 1;
+        track.stopTime = 0;
+        track.end = 0;
+        track.tau = 0.8;
+        track.fadeUntil = time + 3;
       } else {
-        const N = open(name, t, bos ? 0.02 : wb ? 2 : name === "dawn" ? 0.5 : was ? 1 : 0.8);
-        if (was === "dusk" && name === "plaza") N.n = 232;
+        const opened = openTrack(
+          name,
+          time,
+          toBoss ? 0.02 : fromBoss ? 2 : name === "dawn" ? 0.5 : previousName ? 1 : 0.8
+        );
+        if (previousName === "dusk" && name === "plaza") opened.tick = 232;
       }
-      const td = bos ? TDB : name === "dawn" ? TDD : TD0;
-      if (bos || wb) {
-        tk = 0;
-        tkT = t + (bos ? 0.05 : 0.4);
+      const tickSeconds = toBoss ? BOSS_TICK : name === "dawn" ? DAWN_TICK : PLACE_TICK;
+      if (toBoss || fromBoss) {
+        tick = 0;
+        tickTime = time + (toBoss ? 0.05 : 0.4);
       }
-      if (td !== playing.TD) {
-        playing.TD = td;
-        for (const d of [dL, dR]) d.delayTime.setTargetAtTime(playing.TD * 3, t, 0.06);
-      }
-    };
-    const DGR = { name: "danger", src: [], pad: dng, prc: dng }, HRT = { name: "heart", src: [], prc: dry };
-    let dg = 0, dead = false, gT = 0, gu = 1;
-    const threat = (t, k, B) => {
-      const v = clamp(dg * 1.15, 0, 1);
-      if (k === 0) {
-        pad(DGR, t, (B - 1) * playing.TD, 41, 0.5, { a: 0.5, r: 0.8 });
-        pad(DGR, t, (B - 1) * playing.TD, 54, 0.13, { a: 0.9, r: 0.8 });
-      }
-      const e = { 0: 0.95, 3: 0.42, 6: 0.7, 8: 0.3, 11: 0.5, 12: 0.6, 14: v > 0.6 ? 0.4 : 0, 16: 0.75, 19: 0.4 }[k];
-      if (e) drum("taiko", DGR, t, e * 0.62, k === 0 ? 0.92 : 1.04);
-      if (v > 0.45) {
-        if (k % 2 === 0) drum("hat", DGR, t, k % 4 === 2 ? 0.16 : 0.08, 0.8, { pan: 0.3, log: 0 });
-        if (k === 4 || k === 12 || k === 10) drum("tom", DGR, t, 0.26, 0.8, { pan: -0.3 });
-        if (k === 7 || k === 15) drum("shime", DGR, t, 0.12, 0.82, { pan: 0.3 });
+      if (tickSeconds !== playing.tickSeconds) {
+        playing.tickSeconds = tickSeconds;
+        for (const delay of [delayLeft, delayRight]) delay.delayTime.setTargetAtTime(playing.tickSeconds * 3, time, 0.06);
       }
     };
-    const run = (t) => {
-      if (!tkT) tkT = t + 0.06;
-      else if (tkT < t + 0.01) {
-        const k = Math.ceil((t + 0.05 - tkT) / playing.TD);
-        tkT += k * playing.TD;
-        tk += k;
-        if (k > 10) {
-          for (const T of live) retire(T, t, 0.15, 0);
-          open(cur, t, 0.5);
+    const dangerBus = { name: "danger", sources: [], padInput: dangerGain, drumInput: dangerGain }, heartBus = { name: "heart", sources: [], drumInput: dryInput };
+    let danger = 0, dead = false, gustTime = 0, gust = 1;
+    const playDanger = (time, step, barTicks) => {
+      const intensity = clamp(danger * 1.15, 0, 1);
+      if (step === 0) {
+        playPad(dangerBus, time, (barTicks - 1) * playing.tickSeconds, 41, 0.5, { attack: 0.5, release: 0.8 });
+        playPad(dangerBus, time, (barTicks - 1) * playing.tickSeconds, 54, 0.13, { attack: 0.9, release: 0.8 });
+      }
+      const level = {
+        0: 0.95,
+        3: 0.42,
+        6: 0.7,
+        8: 0.3,
+        11: 0.5,
+        12: 0.6,
+        14: intensity > 0.6 ? 0.4 : 0,
+        16: 0.75,
+        19: 0.4
+      }[step];
+      if (level) playDrum("taiko", dangerBus, time, level * 0.62, step === 0 ? 0.92 : 1.04);
+      if (intensity > 0.45) {
+        if (step % 2 === 0) playDrum("hat", dangerBus, time, step % 4 === 2 ? 0.16 : 0.08, 0.8, { pan: 0.3, log: 0 });
+        if (step === 4 || step === 12 || step === 10) playDrum("tom", dangerBus, time, 0.26, 0.8, { pan: -0.3 });
+        if (step === 7 || step === 15) playDrum("shime", dangerBus, time, 0.12, 0.82, { pan: 0.3 });
+      }
+    };
+    const scheduleTicks = (time) => {
+      if (!tickTime) tickTime = time + 0.06;
+      else if (tickTime < time + 0.01) {
+        const missed = Math.ceil((time + 0.05 - tickTime) / playing.tickSeconds);
+        tickTime += missed * playing.tickSeconds;
+        tick += missed;
+        if (missed > 10) {
+          for (const track of live) retire(track, time, 0.15, 0);
+          openTrack(currentName, time, 0.5);
         } else
-          for (const T of live) {
-            T.n += k;
-            T.skip = k;
+          for (const track of live) {
+            track.tick += missed;
+            track.skip = missed;
           }
       }
-      for (let i = 0; tkT < t + 0.3 && i < 16; i++) {
-        if (cur === "boss" && (tk & 15) === 0) playing.TD = S.boss === 2 ? TDC : TDB;
-        const here = live.find((T) => T.name === cur), B = here && here.d.bar || 16;
-        if (cur !== "boss" && dg > 0.06) threat(tkT, here ? here.n % B : tk & 15, B);
-        for (const T of live)
-          if (!T.die || tkT < T.die) {
-            T.d.f(T, T.n, tkT);
-            T.n++;
-            T.fresh = false;
-            T.skip = 0;
+      for (let i = 0; tickTime < time + 0.3 && i < 16; i++) {
+        if (currentName === "boss" && (tick & 15) === 0)
+          playing.tickSeconds = gameMood.boss === 2 ? BOSS_FAST_TICK : BOSS_TICK;
+        const here = live.find((track) => track.name === currentName), barTicks = here && here.tune.barTicks || 16;
+        if (currentName !== "boss" && danger > 0.06)
+          playDanger(tickTime, here ? here.tick % barTicks : tick & 15, barTicks);
+        for (const track of live)
+          if (!track.stopTime || tickTime < track.stopTime) {
+            track.tune.playTick(track, track.tick, tickTime);
+            track.tick++;
+            track.fresh = false;
+            track.skip = 0;
           }
-        if (S.hp < 0.28 && !dead && cur !== "title" && (tk & 7) === 0) {
-          drum("tom", HRT, tkT, 0.15, 0.6, { f: 700 });
-          drum("tom", HRT, tkT + 0.17, 0.09, 0.55, { f: 600 });
+        if (gameMood.health < 0.28 && !dead && currentName !== "title" && (tick & 7) === 0) {
+          playDrum("tom", heartBus, tickTime, 0.15, 0.6, { cutoff: 700 });
+          playDrum("tom", heartBus, tickTime + 0.17, 0.09, 0.55, { cutoff: 600 });
         }
-        tk++;
-        tkT += playing.TD;
+        tick++;
+        tickTime += playing.tickSeconds;
       }
     };
-    const update = (dt, s) => {
+    const update = (dt, mood) => {
       dt = dt > 0 && dt < 1 ? dt : 0.016;
       const next = queue.shift();
-      if (next) buf(next);
-      if (C.state !== "running" && !offline) return;
-      const t = C.currentTime;
-      S.cuts = s.cuts || {};
-      S.n = 0;
-      for (const on of Object.values(S.cuts)) if (on) S.n++;
-      S.lamp = clamp(s.lamp || 0, 0, 1);
-      S.danger = clamp(s.danger || 0, 0, 1);
-      S.boss = s.boss || 0;
-      S.hp = s.hp ?? 1;
-      if (s.title) lit = false;
-      else if (s.lit !== void 0) lit = !!s.lit;
-      else if (S.lamp > 1e-3) lit = true;
-      const want = s.title ? "title" : s.dawn ? "dawn" : S.boss ? "boss" : !s.zone || !TRK[s.zone] || s.zone === "plaza" ? lit ? "plaza" : "dusk" : s.zone;
-      if (want !== cur) go(want, t);
-      if (!!s.dead !== dead) {
-        dead = !!s.dead;
-        const d = tape.delayTime, g = mSt.gain;
-        g.cancelScheduledValues(t);
+      if (next) soundOf(next);
+      if (context2.state !== "running" && !offline) return;
+      const time = context2.currentTime;
+      gameMood.cuts = mood.cuts || {};
+      gameMood.shortcutCount = 0;
+      for (const isOpen of Object.values(gameMood.cuts)) if (isOpen) gameMood.shortcutCount++;
+      gameMood.lamp = clamp(mood.lamp || 0, 0, 1);
+      gameMood.danger = clamp(mood.danger || 0, 0, 1);
+      gameMood.boss = mood.boss || 0;
+      gameMood.health = mood.health ?? 1;
+      if (mood.title) lit = false;
+      else if (mood.lit !== void 0) lit = !!mood.lit;
+      else if (gameMood.lamp > 1e-3) lit = true;
+      const wanted = mood.title ? "title" : mood.dawn ? "dawn" : gameMood.boss ? "boss" : !mood.zone || !TUNES[mood.zone] || mood.zone === "plaza" ? lit ? "plaza" : "dusk" : mood.zone;
+      if (wanted !== currentName) changeTune(wanted, time);
+      if (!!mood.dead !== dead) {
+        dead = !!mood.dead;
+        const delayTime = tape.delayTime, gain = musicGain.gain;
+        gain.cancelScheduledValues(time);
         if (dead) {
-          d.setValueAtTime(0.024, t);
-          d.linearRampToValueAtTime(0.6, t + 3.2);
-          g.setTargetAtTime(0, t + 0.35, 0.85);
+          delayTime.setValueAtTime(0.024, time);
+          delayTime.linearRampToValueAtTime(0.6, time + 3.2);
+          gain.setTargetAtTime(0, time + 0.35, 0.85);
         } else {
-          d.cancelScheduledValues(t);
-          g.setTargetAtTime(0, t, 0.025);
-          d.setValueAtTime(0.024, t + 0.16);
-          g.setTargetAtTime(1, t + 0.2, 0.6);
-          kSt.v = 1;
+          delayTime.cancelScheduledValues(time);
+          gain.setTargetAtTime(0, time, 0.025);
+          delayTime.setValueAtTime(0.024, time + 0.16);
+          gain.setTargetAtTime(1, time + 0.2, 0.6);
+          musicGainKnob.value = 1;
         }
       }
-      dg += ((dead || cur === "boss" || cur === "title" || cur === "dawn" ? 0 : S.danger) - dg) * (1 - Math.exp(-dt * (S.danger > dg ? 2.6 : 0.55)));
-      if (dg < 4e-3) dg = 0;
-      kD.to(dg * 0.2, 0.25);
-      if (!dead) kSt.to(s.paused ? 0.5 : 1, 0.25);
-      kLP.to(
-        dead ? 170 : s.paused ? 750 : Math.min(S.hp < 0.28 ? 5200 : 15e3, 15e3 * Math.pow(0.2, dg)),
+      danger += ((dead || currentName === "boss" || currentName === "title" || currentName === "dawn" ? 0 : gameMood.danger) - danger) * (1 - Math.exp(-dt * (gameMood.danger > danger ? 2.6 : 0.55)));
+      if (danger < 4e-3) danger = 0;
+      dangerKnob.moveTo(danger * 0.2, 0.25);
+      if (!dead) musicGainKnob.moveTo(mood.paused ? 0.5 : 1, 0.25);
+      musicFilterKnob.moveTo(
+        dead ? 170 : mood.paused ? 750 : Math.min(gameMood.health < 0.28 ? 5200 : 15e3, 15e3 * Math.pow(0.2, danger)),
         dead ? 0.6 : 0.35
       );
       for (let i = live.length - 1; i >= 0; i--) {
-        const T = live[i];
-        if (T.end && t > T.end) {
+        const track = live[i];
+        if (track.end && time > track.end) {
           live.splice(i, 1);
-          close(T, t);
+          closeTrack(track, time);
           continue;
         }
-        if (T.d.mix) T.d.mix(T);
-        const a2 = t < T.ft ? T.tau : 0.35;
-        for (let j = 0; j < 3; j++) T.k[j].to(T.lev * T.m * T.d.v * T.d.g[j], a2);
-        T.kf.to(T.fq, 0.5);
+        if (track.tune.mix) track.tune.mix(track);
+        const tau = time < track.fadeUntil ? track.tau : 0.35;
+        for (let j = 0; j < 3; j++)
+          track.outputKnobs[j].moveTo(track.level * track.dynamics * track.tune.volume * track.tune.balance[j], tau);
+        track.cutoffKnob.moveTo(track.cutoff, 0.5);
       }
-      const a = TRK[cur].amb;
-      if ((gT -= dt) <= 0) {
-        gT = rr(0.8, 2.4);
-        gu = rr(0.55, 1.05);
-        kWf.to(a[1] * rr(0.78, 1.3), 0.9);
-        kHf.to(a[1] * rr(2.1, 3.2), 1.1);
+      const ambience = TUNES[currentName].ambience;
+      if ((gustTime -= dt) <= 0) {
+        gustTime = randomBetween(0.8, 2.4);
+        gust = randomBetween(0.55, 1.05);
+        windFrequencyKnob.moveTo(ambience[1] * randomBetween(0.78, 1.3), 0.9);
+        whistleFrequencyKnob.moveTo(ambience[1] * randomBetween(2.1, 3.2), 1.1);
       }
-      kW.to(a[0] * gu, 1.1);
-      kH.to(a[2] * (gu * 1.6 - 0.7), 1);
-      if (a[3] >= 0) {
-        const w = (s.fall || 0) * 0.1;
-        kA.to(Math.max(a[3], w), 0.7);
-        kAf.to(w > a[3] ? 1150 : a[4], 0.7);
-      } else kA.v = -1;
-      kRoom.to(TRK[cur].room, 0.8);
-      if (playing.warm || E2.fail) run(t);
-      if ((tk & 31) === 0)
-        for (const T of [...live, DGR, HRT]) {
-          const q = T.src;
+      windKnob.moveTo(ambience[0] * gust, 1.1);
+      whistleKnob.moveTo(ambience[2] * (gust * 1.6 - 0.7), 1);
+      if (ambience[3] >= 0) {
+        const waterfall = (mood.fall || 0) * 0.1;
+        waterKnob.moveTo(Math.max(ambience[3], waterfall), 0.7);
+        waterFrequencyKnob.moveTo(waterfall > ambience[3] ? 1150 : ambience[4], 0.7);
+      } else waterKnob.value = -1;
+      roomKnob.moveTo(TUNES[currentName].room, 0.8);
+      if (playing.warm || engine.fail) scheduleTicks(time);
+      if ((tick & 31) === 0)
+        for (const bus of [...live, dangerBus, heartBus]) {
+          const sources = bus.sources;
           let j = 0;
-          for (const s2 of q) if (s2.end > t) q[j++] = s2;
-          q.length = j;
+          for (const source of sources) if (source.end > time) sources[j++] = source;
+          sources.length = j;
         }
     };
     return { update, live };
@@ -27578,118 +27937,135 @@ nNSssssccSSSSzNm
 
   // src/view/audio/effect_voices.ts
   var createEffectVoices = (mixer, instruments) => {
-    const { playing, G, SRC, BQ, OSC, PAN, SR } = mixer;
-    const { vowel, held } = instruments;
-    const voice = {};
-    const vs = [], lastT = {}, flips = {};
-    const flip = (k) => flips[k] = !flips[k];
-    const fin = (n, t1) => {
-      n.stop(t1);
-      voice.V.src.push(n);
-      if (t1 > voice.V.end) {
-        voice.V.end = t1;
-        voice.V.last = n;
+    const { playing, createGain, createSource, createFilter, createOscillator, createPanner, sampleRate } = mixer;
+    const { createVowel, createHeldSource } = instruments;
+    const current2 = {};
+    const voices = [], lastPlayed = {}, flips = {};
+    const flip = (name) => flips[name] = !flips[name];
+    const stopAt = (node, end) => {
+      node.stop(end);
+      current2.voice.sources.push(node);
+      if (end > current2.voice.end) {
+        current2.voice.end = end;
+        current2.voice.last = node;
       }
-      return n;
+      return node;
     };
-    const env2 = (t, a, d, g, hold = 0, to) => {
-      const n = G(0, to || voice.V.out), p = n.gain;
-      g *= voice.V.l;
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(g, t + a);
-      if (hold) p.setValueAtTime(g, t + a + hold);
-      p.exponentialRampToValueAtTime(g * 1e-3 + 1e-7, t + a + hold + d);
-      return n;
+    const createEnvelope = (time, attack, decay, level, hold = 0, to) => {
+      const output = createGain(0, to || current2.voice.output), gain = output.gain;
+      level *= current2.voice.levelScale;
+      gain.setValueAtTime(0, time);
+      gain.linearRampToValueAtTime(level, time + attack);
+      if (hold) gain.setValueAtTime(level, time + attack + hold);
+      gain.exponentialRampToValueAtTime(level * 1e-3 + 1e-7, time + attack + hold + decay);
+      return output;
     };
-    const nz = (k, t, a, d, g, type, f0, f1 = f0, q = 0.8, o = {}) => {
-      if (type === "bandpass" && k !== "white") g *= 2.2;
-      const s = SRC(k, (o.r || 1) * rr(0.93, 1.07)), f = BQ(type, f0 * voice.V.p, q, env2(t, a, d, g, o.h, o.to)), p = f.frequency, h = o.h || 0;
-      s.loop = true;
-      if (o.m || f1 !== f0) {
-        p.setValueAtTime(f0 * voice.V.p, t);
-        if (o.m) p.exponentialRampToValueAtTime(o.m * voice.V.p, t + a);
-        if (h) p.setValueAtTime((o.m || f0) * voice.V.p, t + a + h);
-        p.exponentialRampToValueAtTime(f1 * voice.V.p, t + a + h + d * (o.k || 0.75));
+    const noise = (sound, time, attack, decay, level, type, fromHz, toHz = fromHz, resonance = 0.8, options = {}) => {
+      if (type === "bandpass" && sound !== "white") level *= 2.2;
+      const source = createSource(sound, (options.rate || 1) * randomBetween(0.93, 1.07)), filter = createFilter(
+        type,
+        fromHz * current2.voice.pitchScale,
+        resonance,
+        createEnvelope(time, attack, decay, level, options.hold, options.to)
+      ), frequency = filter.frequency, hold = options.hold || 0;
+      source.loop = true;
+      if (options.peakHz || toHz !== fromHz) {
+        frequency.setValueAtTime(fromHz * current2.voice.pitchScale, time);
+        if (options.peakHz)
+          frequency.exponentialRampToValueAtTime(options.peakHz * current2.voice.pitchScale, time + attack);
+        if (hold) frequency.setValueAtTime((options.peakHz || fromHz) * current2.voice.pitchScale, time + attack + hold);
+        frequency.exponentialRampToValueAtTime(
+          toHz * current2.voice.pitchScale,
+          time + attack + hold + decay * (options.glideShare || 0.75)
+        );
       }
-      s.connect(f);
-      s.start(t, r1() * s.buffer.duration * 0.95);
-      fin(s, t + a + h + d + 0.01);
+      source.connect(filter);
+      source.start(time, randomUnit() * source.buffer.duration * 0.95);
+      stopAt(source, time + attack + hold + decay + 0.01);
     };
-    const tn = (w, t, a, d, g, f0, f1 = f0, o = {}) => {
-      const n = OSC(w, f0 * voice.V.p), p = n.frequency, h = o.h || 0;
-      if (f1 !== f0) {
-        p.setValueAtTime(f0 * voice.V.p, t);
-        if (o.u) p.setTargetAtTime(f1 * voice.V.p, t, o.u);
-        else p.exponentialRampToValueAtTime(f1 * voice.V.p, t + (o.s || a + h + d));
+    const tone = (wave, time, attack, decay, level, fromHz, toHz = fromHz, options = {}) => {
+      const oscillator = createOscillator(wave, fromHz * current2.voice.pitchScale), frequency = oscillator.frequency, hold = options.hold || 0;
+      if (toHz !== fromHz) {
+        frequency.setValueAtTime(fromHz * current2.voice.pitchScale, time);
+        if (options.fall) frequency.setTargetAtTime(toHz * current2.voice.pitchScale, time, options.fall);
+        else
+          frequency.exponentialRampToValueAtTime(
+            toHz * current2.voice.pitchScale,
+            time + (options.slide || attack + hold + decay)
+          );
       }
-      n.connect(env2(t, a, d, g, h, o.to));
-      n.start(t);
-      fin(n, t + a + h + d + 0.01);
-      return n;
+      oscillator.connect(createEnvelope(time, attack, decay, level, hold, options.to));
+      oscillator.start(time);
+      stopAt(oscillator, time + attack + hold + decay + 0.01);
+      return oscillator;
     };
-    const nt = (w, t, a, d, g, m, o) => tn(w, t, a, d, g, mf(m), void 0, o);
-    const sh = (k, t, g, r = 1, o = {}) => {
-      const s = SRC(k, r * voice.V.p), e = G(g * voice.V.l, voice.V.out);
-      s.connect(o.f ? BQ(o.ft || "lowpass", o.f, 0, e) : e);
-      s.start(t);
-      fin(s, t + s.buffer.duration / (r * voice.V.p));
-      if (o.d) {
-        e.gain.setValueAtTime(g * voice.V.l, t);
-        e.gain.setTargetAtTime(0, t + 0.01, o.d);
+    const note = (wave, time, attack, decay, level, pitch, options) => tone(wave, time, attack, decay, level, midiToHz(pitch), void 0, options);
+    const strike = (sound, time, level, rate = 1, options = {}) => {
+      const source = createSource(sound, rate * current2.voice.pitchScale), output = createGain(level * current2.voice.levelScale, current2.voice.output);
+      source.connect(options.cutoff ? createFilter(options.filterType || "lowpass", options.cutoff, 0, output) : output);
+      source.start(time);
+      stopAt(source, time + source.buffer.duration / (rate * current2.voice.pitchScale));
+      if (options.damping) {
+        output.gain.setValueAtTime(level * current2.voice.levelScale, time);
+        output.gain.setTargetAtTime(0, time + 0.01, options.damping);
       }
     };
-    const click = (t, g, f = 2600) => nz("white", t, 4e-4, 0.013, g, "highpass", f);
-    const chime = (t, m, g, o) => sh("bel", t, g, mf(m) / 1108.73, o);
-    const bub = (t, f, g) => tn("sine", t, 4e-3, 0.075, g, f, f * 1.9, { s: 0.06 });
-    const trem = (t, f, depth, dur, type = "sine") => {
-      const g = G(1 - depth / 2, voice.V.out), o = OSC(type, f), k = G(depth / 2, g.gain);
-      o.connect(k);
-      o.start(t);
-      fin(o, t + dur);
-      return g;
+    const click = (time, level, cutoff = 2600) => noise("white", time, 4e-4, 0.013, level, "highpass", cutoff);
+    const chime = (time, pitch, level, options) => strike("bel", time, level, midiToHz(pitch) / 1108.73, options);
+    const bubble = (time, frequency, level) => tone("sine", time, 4e-3, 0.075, level, frequency, frequency * 1.9, { slide: 0.06 });
+    const addTremolo = (time, rate, depth, duration, type = "sine") => {
+      const output = createGain(1 - depth / 2, current2.voice.output), oscillator = createOscillator(type, rate), depthGain = createGain(depth / 2, output.gain);
+      oscillator.connect(depthGain);
+      oscillator.start(time);
+      stopAt(oscillator, time + duration);
+      return output;
     };
-    const bpf = (t, f0, f1, s, q, to) => {
-      const f = BQ("bandpass", f0 * voice.V.p, q, to || voice.V.out);
-      if (f1 !== f0) {
-        f.frequency.setValueAtTime(f0 * voice.V.p, t);
-        f.frequency.exponentialRampToValueAtTime(f1 * voice.V.p, t + s);
+    const addBandpass = (time, fromHz, toHz, slide, resonance, to) => {
+      const filter = createFilter("bandpass", fromHz * current2.voice.pitchScale, resonance, to || current2.voice.output);
+      if (toHz !== fromHz) {
+        filter.frequency.setValueAtTime(fromHz * current2.voice.pitchScale, time);
+        filter.frequency.exponentialRampToValueAtTime(toHz * current2.voice.pitchScale, time + slide);
       }
-      return f;
+      return filter;
     };
-    const chord = (tab, t, a, h, d, g, ...ms) => {
-      if (tab === "glass") {
-        for (const m of ms) {
-          const f = mf(m), e = env2(t, a, d, g, h);
-          for (const [k, x, v] of [
+    const chord = (timbre, time, attack, hold, decay, level, ...pitches) => {
+      if (timbre === "glass") {
+        for (const pitch of pitches) {
+          const frequency = midiToHz(pitch), envelope = createEnvelope(time, attack, decay, level, hold);
+          for (const [ratio, pan, share] of [
             [1, -0.35, 1],
             [1.0009, 0.8, 0.42],
             [2.001, 0, 0.16]
           ]) {
-            const o = OSC("sine", f * k);
-            o.connect(PAN(x, G(v, e)));
-            o.start(t);
-            fin(o, t + a + h + d + 0.01);
+            const oscillator = createOscillator("sine", frequency * ratio);
+            oscillator.connect(createPanner(pan, createGain(share, envelope)));
+            oscillator.start(time);
+            stopAt(oscillator, time + attack + hold + decay + 0.01);
           }
         }
         return;
       }
       if (!playing.warm) return;
-      const to = tab === "vox" ? vowel(voice.V.out, voice.V.out) : voice.V.out;
-      for (const m of ms) {
-        const s = held(playing.warm, m);
-        s.connect(env2(t, a, d, g * playing.warm.k, h, to));
-        s.start(t, (LEAD + r1() * LOOP) / SR);
-        fin(s, t + a + h + d + 0.01);
+      const to = timbre === "vox" ? createVowel(current2.voice.output, current2.voice.output) : current2.voice.output;
+      for (const pitch of pitches) {
+        const source = createHeldSource(playing.warm, pitch);
+        source.connect(createEnvelope(time, attack, decay, level * playing.warm.levelScale, hold, to));
+        source.start(time, (LEAD + randomUnit() * LOOP) / sampleRate);
+        stopAt(source, time + attack + hold + decay + 0.01);
       }
     };
-    const groan = (t, d, f0, f1, g, c = 420) => {
-      const am = trem(t, rr(13, 19), 0.5, d + 0.1), b = bpf(t, c, c * 1.3, d, 3.2, am), o = tn("sawtooth", t, d * 0.3, d * 0.5, g * 3, f0, f1, { s: d, h: d * 0.2, to: b }), n = SRC("pink", 0.5), k = G(f0 * 0.16, o.frequency);
-      n.loop = true;
-      n.connect(k);
-      n.start(t, r1());
-      fin(n, t + d + 0.05);
+    const groan = (time, duration, fromHz, toHz, level, formantHz = 420) => {
+      const tremolo = addTremolo(time, randomBetween(13, 19), 0.5, duration + 0.1), bandpass = addBandpass(time, formantHz, formantHz * 1.3, duration, 3.2, tremolo), oscillator = tone("sawtooth", time, duration * 0.3, duration * 0.5, level * 3, fromHz, toHz, {
+        slide: duration,
+        hold: duration * 0.2,
+        to: bandpass
+      }), noiseSource = createSource("pink", 0.5), noiseDepth = createGain(fromHz * 0.16, oscillator.frequency);
+      noiseSource.loop = true;
+      noiseSource.connect(noiseDepth);
+      noiseSource.start(time, randomUnit());
+      stopAt(noiseSource, time + duration + 0.05);
     };
-    const HEFT = {
+    const GROUND_LOUDNESS = {
       grass: 1.9,
       tile: 1.5,
       metal: 1.4,
@@ -27698,370 +28074,413 @@ nNSssssccSSSSzNm
       mud: 0.85,
       wood: 0.9
     };
-    const foot = (t, m, k) => {
-      k *= HEFT[m ?? ""] || 1;
-      switch (m) {
+    const footstep = (time, ground, weight) => {
+      weight *= GROUND_LOUDNESS[ground ?? ""] || 1;
+      switch (ground) {
         case "wood":
-          sh("wood2", t, 0.55 * k, rr(0.72, 0.88));
-          sh("wood", t + 2e-3, 0.4 * k, rr(0.95, 1.2));
-          tn("sine", t, 2e-3, 0.07, 0.3 * k, 155, 90, { u: 0.015 });
-          nz("pink", t, 1e-3, 0.03, 0.6 * k, "bandpass", 1300, 800, 0.8);
+          strike("wood2", time, 0.55 * weight, randomBetween(0.72, 0.88));
+          strike("wood", time + 2e-3, 0.4 * weight, randomBetween(0.95, 1.2));
+          tone("sine", time, 2e-3, 0.07, 0.3 * weight, 155, 90, { fall: 0.015 });
+          noise("pink", time, 1e-3, 0.03, 0.6 * weight, "bandpass", 1300, 800, 0.8);
           break;
         case "metal":
-          sh("metal", t, 0.16 * k, rr(0.66, 0.8), { d: 0.05 });
-          tn("sine", t, 2e-3, 0.06, 0.4 * k, 190, 110, { u: 0.012 });
-          nz("pink", t, 1e-3, 0.025, 0.5 * k, "bandpass", 2400, 1800, 1);
+          strike("metal", time, 0.16 * weight, randomBetween(0.66, 0.8), { damping: 0.05 });
+          tone("sine", time, 2e-3, 0.06, 0.4 * weight, 190, 110, { fall: 0.012 });
+          noise("pink", time, 1e-3, 0.025, 0.5 * weight, "bandpass", 2400, 1800, 1);
           break;
         case "grass":
-          nz("white", t, 0.014, 0.08, 0.34 * k, "bandpass", 3600, 2500, 0.7);
-          nz("crk", t + 8e-3, 0.01, 0.06, 0.5 * k, "bandpass", 4600, 3600, 0.7);
-          tn("sine", t, 4e-3, 0.05, 0.25 * k, 130, 80, { u: 0.015 });
+          noise("white", time, 0.014, 0.08, 0.34 * weight, "bandpass", 3600, 2500, 0.7);
+          noise("crk", time + 8e-3, 0.01, 0.06, 0.5 * weight, "bandpass", 4600, 3600, 0.7);
+          tone("sine", time, 4e-3, 0.05, 0.25 * weight, 130, 80, { fall: 0.015 });
           break;
         case "dirt":
-          nz("pink", t, 3e-3, 0.065, 1.4 * k, "lowpass", 1e3, 380);
-          nz("crk", t, 2e-3, 0.07, 1.3 * k, "bandpass", 2300, 1700);
-          nz("pink", t, 3e-3, 0.05, 0.4 * k, "bandpass", 1200, 700, 0.8);
-          tn("sine", t, 3e-3, 0.06, 0.4 * k, 130, 74, { u: 0.015 });
+          noise("pink", time, 3e-3, 0.065, 1.4 * weight, "lowpass", 1e3, 380);
+          noise("crk", time, 2e-3, 0.07, 1.3 * weight, "bandpass", 2300, 1700);
+          noise("pink", time, 3e-3, 0.05, 0.4 * weight, "bandpass", 1200, 700, 0.8);
+          tone("sine", time, 3e-3, 0.06, 0.4 * weight, 130, 74, { fall: 0.015 });
           break;
         case "water":
-          nz("white", t, 0.01, 0.15, 0.5 * k, "bandpass", 1700, 850, 0.8);
-          bub(t + rr(0.02, 0.05), rr(420, 760), 0.3 * k);
-          bub(t + rr(0.06, 0.1), rr(600, 1050), 0.2 * k);
-          tn("sine", t, 3e-3, 0.06, 0.3 * k, 140, 84, { u: 0.015 });
+          noise("white", time, 0.01, 0.15, 0.5 * weight, "bandpass", 1700, 850, 0.8);
+          bubble(time + randomBetween(0.02, 0.05), randomBetween(420, 760), 0.3 * weight);
+          bubble(time + randomBetween(0.06, 0.1), randomBetween(600, 1050), 0.2 * weight);
+          tone("sine", time, 3e-3, 0.06, 0.3 * weight, 140, 84, { fall: 0.015 });
           break;
         case "tile":
-          sh("tile", t, 0.3 * k, rr(0.72, 0.92));
-          nz("pink", t, 1e-3, 0.03, 0.7 * k, "bandpass", 1900, 1300, 0.9);
-          tn("sine", t, 2e-3, 0.05, 0.35 * k, 210, 120, { u: 0.01 });
+          strike("tile", time, 0.3 * weight, randomBetween(0.72, 0.92));
+          noise("pink", time, 1e-3, 0.03, 0.7 * weight, "bandpass", 1900, 1300, 0.9);
+          tone("sine", time, 2e-3, 0.05, 0.35 * weight, 210, 120, { fall: 0.01 });
           break;
         case "mud":
-          nz("pink", t, 0.02, 0.1, 1.5 * k, "bandpass", 240, 640, 2.6);
-          nz("white", t + 0.03, 0.01, 0.05, 0.16 * k, "bandpass", 1500, 2300, 1.4);
-          bub(t + 0.06, 230, 0.4 * k);
+          noise("pink", time, 0.02, 0.1, 1.5 * weight, "bandpass", 240, 640, 2.6);
+          noise("white", time + 0.03, 0.01, 0.05, 0.16 * weight, "bandpass", 1500, 2300, 1.4);
+          bubble(time + 0.06, 230, 0.4 * weight);
           break;
         default:
-          nz("pink", t, 12e-4, 0.035, 1.2 * k, "bandpass", 1500, 950, 0.8);
-          tn("sine", t, 2e-3, 0.055, 0.5 * k, 165, 88, { u: 0.011 });
-          sh("stone", t, 0.16 * k, rr(0.85, 1.15));
+          noise("pink", time, 12e-4, 0.035, 1.2 * weight, "bandpass", 1500, 950, 0.8);
+          tone("sine", time, 2e-3, 0.055, 0.5 * weight, 165, 88, { fall: 0.011 });
+          strike("stone", time, 0.16 * weight, randomBetween(0.85, 1.15));
       }
     };
-    const blow = (t, k, f) => {
-      click(t, 0.75 * k);
-      tn("sine", t, 8e-4, 0.17 * f, 0.8 * k, 240 / Math.sqrt(f), 66 / Math.sqrt(f), { u: 0.017 * f });
-      tn("triangle", t, 8e-4, 0.09 * f, 0.5 * k, 470 / Math.sqrt(f), 170 / Math.sqrt(f), { u: 0.013 * f });
+    const blow = (time, level, size) => {
+      click(time, 0.75 * level);
+      tone("sine", time, 8e-4, 0.17 * size, 0.8 * level, 240 / Math.sqrt(size), 66 / Math.sqrt(size), {
+        fall: 0.017 * size
+      });
+      tone("triangle", time, 8e-4, 0.09 * size, 0.5 * level, 470 / Math.sqrt(size), 170 / Math.sqrt(size), {
+        fall: 0.013 * size
+      });
     };
-    const quake = (t, k, d) => {
-      tn("sine", t, 1e-3, d, 1.4 * k, 145, 34, { u: 0.05 });
-      tn("triangle", t, 1e-3, d * 0.3, 0.6 * k, 250, 68, { u: 0.03 });
-      nz("pink", t, 2e-3, d * 0.6, 2.3 * k, "lowpass", 3400, 130);
+    const quake = (time, level, decay) => {
+      tone("sine", time, 1e-3, decay, 1.4 * level, 145, 34, { fall: 0.05 });
+      tone("triangle", time, 1e-3, decay * 0.3, 0.6 * level, 250, 68, { fall: 0.03 });
+      noise("pink", time, 2e-3, decay * 0.6, 2.3 * level, "lowpass", 3400, 130);
     };
-    const links = (t, n, d, g, lo = 0.8, hi = 1.5) => {
-      for (let i = 0; i < n; i++)
-        sh("metal", t + d * i / n + r1() * d / n * 0.7, g * rr(0.5, 1), rr(lo, hi), { d: 0.05 });
+    const links = (time, count, duration, level, lowRate = 0.8, highRate = 1.5) => {
+      for (let i = 0; i < count; i++)
+        strike(
+          "metal",
+          time + duration * i / count + randomUnit() * duration / count * 0.7,
+          level * randomBetween(0.5, 1),
+          randomBetween(lowRate, highRate),
+          { damping: 0.05 }
+        );
     };
-    const rubble = (t, n, d, g, k = "stone") => {
-      for (let i = 0; i < n; i++) {
-        const u = r1();
-        sh(k, t + d * Math.pow(u, 1.4), g * (1.1 - u) * rr(0.5, 1), rr(0.6, 1.7));
+    const rubble = (time, count, duration, level, sound = "stone") => {
+      for (let i = 0; i < count; i++) {
+        const position = randomUnit();
+        strike(
+          sound,
+          time + duration * Math.pow(position, 1.4),
+          level * (1.1 - position) * randomBetween(0.5, 1),
+          randomBetween(0.6, 1.7)
+        );
       }
     };
-    const fire = (t, a, h, d, g, f = 1500) => {
-      nz("pink", t, a, d, g, "lowpass", f * 0.3, f * 0.16, 1, { m: f, h });
-      nz("crk", t + a * 0.5, a, d * 0.8, g * 0.5, "bandpass", 2300, 1700, 0.7, { h });
+    const fire = (time, attack, hold, decay, level, peakHz = 1500) => {
+      noise("pink", time, attack, decay, level, "lowpass", peakHz * 0.3, peakHz * 0.16, 1, { peakHz, hold });
+      noise("crk", time + attack * 0.5, attack, decay * 0.8, level * 0.5, "bandpass", 2300, 1700, 0.7, { hold });
     };
-    const key = (t, m, v, d) => {
-      const f = mf(m), c = OSC("sine", f), b = OSC("sine", f + 0.5), i = G(0, c.frequency), e = env2(t, 4e-3, d, v, 0, voice.V.hp || (voice.V.hp = BQ("highpass", 130, -3, voice.V.out)));
-      for (const n of [c, b]) {
-        n.frequency.setValueAtTime(f * 0.975, t);
-        n.frequency.setTargetAtTime(f, t + 2e-3, 0.015);
+    const key = (time, pitch, level, decay) => {
+      const frequency = midiToHz(pitch), carrier = createOscillator("sine", frequency), modulator = createOscillator("sine", frequency + 0.5), modulation = createGain(0, carrier.frequency), envelope = createEnvelope(
+        time,
+        4e-3,
+        decay,
+        level,
+        0,
+        current2.voice.highpass || (current2.voice.highpass = createFilter("highpass", 130, -3, current2.voice.output))
+      );
+      for (const oscillator of [carrier, modulator]) {
+        oscillator.frequency.setValueAtTime(frequency * 0.975, time);
+        oscillator.frequency.setTargetAtTime(frequency, time + 2e-3, 0.015);
       }
-      i.gain.setValueAtTime(f * (0.5 + v), t);
-      i.gain.setTargetAtTime(f * 0.15, t, 0.12);
-      b.connect(i);
-      c.connect(e);
-      c.start(t);
-      b.start(t);
-      fin(b, t + d);
-      fin(c, t + d);
+      modulation.gain.setValueAtTime(frequency * (0.5 + level), time);
+      modulation.gain.setTargetAtTime(frequency * 0.15, time, 0.12);
+      modulator.connect(modulation);
+      carrier.connect(envelope);
+      carrier.start(time);
+      modulator.start(time);
+      stopAt(modulator, time + decay);
+      stopAt(carrier, time + decay);
     };
-    const scream = (t, d, g, p) => {
-      const a = trem(t, 29, 0.4, d + 0.3, "triangle"), w = [bpf(t, 800, 1350, 0.13, 1.6, a), bpf(t, 1700, 2500, 0.15, 2.2, a)], lo = BQ("lowpass", 900, 0, a), n = SRC("pink", 1.3), k = G(30 * p), y = OSC("sine", 6.4), x = G(0);
-      w[0].frequency.exponentialRampToValueAtTime(760, t + d);
-      w[1].frequency.exponentialRampToValueAtTime(1500, t + d);
-      n.loop = true;
-      n.connect(k);
-      n.start(t, r1());
-      fin(n, t + d + 0.1);
-      x.gain.setValueAtTime(0, t + 0.12);
-      x.gain.linearRampToValueAtTime(34 * p, t + d * 0.6);
-      y.connect(x);
-      y.start(t);
-      fin(y, t + d + 0.1);
-      for (const [q, v, to] of [
-        [1, 2.4, w[0]],
-        [1.004, 2, w[1]],
-        [1.122, 1.7, w[0]],
-        [1.128, 1.5, w[1]],
-        [0.5, 1, lo]
+    const scream = (time, duration, level, pitchScale) => {
+      const tremolo = addTremolo(time, 29, 0.4, duration + 0.3, "triangle"), throats = [addBandpass(time, 800, 1350, 0.13, 1.6, tremolo), addBandpass(time, 1700, 2500, 0.15, 2.2, tremolo)], lowpass = createFilter("lowpass", 900, 0, tremolo), noiseSource = createSource("pink", 1.3), noiseDepth = createGain(30 * pitchScale), vibrato = createOscillator("sine", 6.4), vibratoDepth = createGain(0);
+      throats[0].frequency.exponentialRampToValueAtTime(760, time + duration);
+      throats[1].frequency.exponentialRampToValueAtTime(1500, time + duration);
+      noiseSource.loop = true;
+      noiseSource.connect(noiseDepth);
+      noiseSource.start(time, randomUnit());
+      stopAt(noiseSource, time + duration + 0.1);
+      vibratoDepth.gain.setValueAtTime(0, time + 0.12);
+      vibratoDepth.gain.linearRampToValueAtTime(34 * pitchScale, time + duration * 0.6);
+      vibrato.connect(vibratoDepth);
+      vibrato.start(time);
+      stopAt(vibrato, time + duration + 0.1);
+      for (const [ratio, share, to] of [
+        [1, 2.4, throats[0]],
+        [1.004, 2, throats[1]],
+        [1.122, 1.7, throats[0]],
+        [1.128, 1.5, throats[1]],
+        [0.5, 1, lowpass]
       ]) {
-        const o = OSC("sawtooth", 300), f = o.frequency, m = p * q;
-        f.setValueAtTime(330 * m, t);
-        f.exponentialRampToValueAtTime(930 * m, t + 0.12);
-        f.setTargetAtTime(800 * m, t + 0.12, 0.18);
-        f.setValueAtTime(805 * m, t + d * 0.5);
-        f.exponentialRampToValueAtTime(700 * m, t + d * 0.64);
-        f.exponentialRampToValueAtTime(230 * m, t + d);
-        k.connect(f);
-        x.connect(f);
-        o.connect(env2(t, 0.04, d * 0.5, v * g, d * 0.66, to));
-        o.start(t);
-        fin(o, t + d * 1.2 + 0.02);
+        const oscillator = createOscillator("sawtooth", 300), frequency = oscillator.frequency, scale = pitchScale * ratio;
+        frequency.setValueAtTime(330 * scale, time);
+        frequency.exponentialRampToValueAtTime(930 * scale, time + 0.12);
+        frequency.setTargetAtTime(800 * scale, time + 0.12, 0.18);
+        frequency.setValueAtTime(805 * scale, time + duration * 0.5);
+        frequency.exponentialRampToValueAtTime(700 * scale, time + duration * 0.64);
+        frequency.exponentialRampToValueAtTime(230 * scale, time + duration);
+        noiseDepth.connect(frequency);
+        vibratoDepth.connect(frequency);
+        oscillator.connect(createEnvelope(time, 0.04, duration * 0.5, share * level, duration * 0.66, to));
+        oscillator.start(time);
+        stopAt(oscillator, time + duration * 1.2 + 0.02);
       }
-      nz("pink", t, 0.05, d * 0.5, 0.5 * g, "bandpass", 1100, 800, 0.8, { m: 2400, h: d * 0.35, to: a });
-      tn("sine", t, 0.04, d * 0.7, 0.9 * g, 78 * p, 40 * p, { h: d * 0.3 });
-      tn("triangle", t, 0.04, d * 0.6, 0.5 * g, 118 * p, 62 * p, { h: d * 0.3, to: a });
-      quake(t + 0.02, 0.4 * g, 0.6);
+      noise("pink", time, 0.05, duration * 0.5, 0.5 * level, "bandpass", 1100, 800, 0.8, {
+        peakHz: 2400,
+        hold: duration * 0.35,
+        to: tremolo
+      });
+      tone("sine", time, 0.04, duration * 0.7, 0.9 * level, 78 * pitchScale, 40 * pitchScale, { hold: duration * 0.3 });
+      tone("triangle", time, 0.04, duration * 0.6, 0.5 * level, 118 * pitchScale, 62 * pitchScale, {
+        hold: duration * 0.3,
+        to: tremolo
+      });
+      quake(time + 0.02, 0.4 * level, 0.6);
     };
     return {
-      trem,
-      bpf,
-      nz,
-      tn,
-      sh,
-      bub,
+      addTremolo,
+      addBandpass,
+      noise,
+      tone,
+      strike,
+      bubble,
       flip,
       click,
       quake,
-      nt,
+      note,
       blow,
       fire,
       rubble,
-      foot,
+      footstep,
       links,
       groan,
       chime,
       chord,
-      fin,
+      stopAt,
       key,
       scream,
-      lastT,
-      vs,
-      voice
+      lastPlayed,
+      voices,
+      current: current2
     };
   };
 
   // src/view/audio/effects.ts
-  var createEffects = (mixer, instruments, voices) => {
-    const { C, playing, BQ, SRC, G, S, offline, sRev, sBus, cBus, PAN, duck } = mixer;
-    const { W } = instruments;
+  var createEffects = (mixer, instruments, effectVoices) => {
     const {
-      voice,
-      trem,
-      bpf,
-      nz,
-      tn,
-      sh,
-      bub,
+      context: context2,
+      playing,
+      createFilter,
+      createSource,
+      createGain,
+      gameMood,
+      offline,
+      effectReverb,
+      blowBus,
+      cleanBus,
+      createPanner,
+      duck
+    } = mixer;
+    const { waves } = instruments;
+    const {
+      current: current2,
+      addTremolo,
+      addBandpass,
+      noise,
+      tone,
+      strike,
+      bubble,
       flip,
       click,
       quake,
-      nt,
+      note,
       blow,
       fire,
       rubble,
-      foot,
+      footstep,
       links,
       groan,
       chime,
       chord,
-      fin,
+      stopAt,
       key,
       scream,
-      lastT,
-      vs
-    } = voices;
-    const WIND = {
+      lastPlayed,
+      voices
+    } = effectVoices;
+    const WINDUPS = {
       soldier: [
         0.865,
-        (t) => {
-          const a = trem(t, 37, 0.75, 0.36, "sawtooth"), b = bpf(t, 850, 1700, 0.26, 2, a);
-          nz("pink", t, 0.21, 0.08, 0.9, "bandpass", 900, 1900, 1.4, { m: 2100, to: a });
-          tn("sawtooth", t, 0.2, 0.08, 0.8, 233, 349, { s: 0.26, to: b });
-          nz("crk", t, 0.2, 0.08, 1, "bandpass", 2600, 3400, 0.8);
+        (time) => {
+          const tremolo = addTremolo(time, 37, 0.75, 0.36, "sawtooth"), bandpass = addBandpass(time, 850, 1700, 0.26, 2, tremolo);
+          noise("pink", time, 0.21, 0.08, 0.9, "bandpass", 900, 1900, 1.4, { peakHz: 2100, to: tremolo });
+          tone("sawtooth", time, 0.2, 0.08, 0.8, 233, 349, { slide: 0.26, to: bandpass });
+          noise("crk", time, 0.2, 0.08, 1, "bandpass", 2600, 3400, 0.8);
         }
       ],
       // paper rasp
       shield: [
         1.28,
-        (t) => {
-          const a = trem(t, 16, 0.7, 0.4, "sawtooth"), b = bpf(t, 310, 500, 0.3, 2.6, a);
-          tn("sawtooth", t, 0.2, 0.1, 2.2, 78, 117, { s: 0.3, to: b });
-          nz("pink", t, 0.2, 0.1, 0.35, "bandpass", 380, 600, 2, { to: a });
-          for (const [d, r, g] of [
+        (time) => {
+          const tremolo = addTremolo(time, 16, 0.7, 0.4, "sawtooth"), bandpass = addBandpass(time, 310, 500, 0.3, 2.6, tremolo);
+          tone("sawtooth", time, 0.2, 0.1, 2.2, 78, 117, { slide: 0.3, to: bandpass });
+          noise("pink", time, 0.2, 0.1, 0.35, "bandpass", 380, 600, 2, { to: tremolo });
+          for (const [delay, rate, level] of [
             [0.02, 0.66, 0.5],
             [0.14, 0.74, 0.75],
             [0.22, 0.82, 1]
           ])
-            sh("wood2", t + d, g, r);
+            strike("wood2", time + delay, level, rate);
         }
       ],
       // wood under strain
       watch: [
         0.579,
-        (t) => {
-          sh("metal", t, 0.3, 1.5, { d: 0.03 });
-          nz("white", t, 0.24, 0.07, 0.8, "bandpass", 2400, 5400, 5);
-          nz("pink", t, 0.22, 0.07, 0.5, "bandpass", 1500, 3e3, 4);
-          for (const [f, g] of [
+        (time) => {
+          strike("metal", time, 0.3, 1.5, { damping: 0.03 });
+          noise("white", time, 0.24, 0.07, 0.8, "bandpass", 2400, 5400, 5);
+          noise("pink", time, 0.22, 0.07, 0.5, "bandpass", 1500, 3e3, 4);
+          for (const [frequency, level] of [
             [1175, 0.3],
             [2380, 0.2],
             [3560, 0.1]
           ])
-            tn("sine", t, 0.22, 0.12, g, f, f * 1.19, { s: 0.28 });
+            tone("sine", time, 0.22, 0.12, level, frequency, frequency * 1.19, { slide: 0.28 });
         }
       ],
       // cold steel drawn
       golem: [
         0.757,
-        (t) => {
-          const a = trem(t, 11, 0.65, 0.5, "triangle");
-          nz("pink", t, 0.26, 0.12, 0.9, "lowpass", 150, 260, 3, { to: a });
-          nz("pink", t, 0.26, 0.12, 1.1, "bandpass", 420, 760, 1.2, { to: a });
-          tn("sine", t, 0.26, 0.12, 0.42, 46, 70, { s: 0.34 });
-          tn("triangle", t, 0.26, 0.12, 0.5, 92, 140, { s: 0.34, to: a });
-          sh("stone2", t + 0.03, 0.6, 0.5);
-          sh("stone", t + 0.17, 0.7, 0.56);
-          sh("stone2", t + 0.27, 0.9, 0.62);
+        (time) => {
+          const tremolo = addTremolo(time, 11, 0.65, 0.5, "triangle");
+          noise("pink", time, 0.26, 0.12, 0.9, "lowpass", 150, 260, 3, { to: tremolo });
+          noise("pink", time, 0.26, 0.12, 1.1, "bandpass", 420, 760, 1.2, { to: tremolo });
+          tone("sine", time, 0.26, 0.12, 0.42, 46, 70, { slide: 0.34 });
+          tone("triangle", time, 0.26, 0.12, 0.5, 92, 140, { slide: 0.34, to: tremolo });
+          strike("stone2", time + 0.03, 0.6, 0.5);
+          strike("stone", time + 0.17, 0.7, 0.56);
+          strike("stone2", time + 0.27, 0.9, 0.62);
         }
       ],
       // stone turning on stone
       angler: [
         1.09,
-        (t) => {
-          const a = trem(t, 24, 0.8, 0.42, "sawtooth"), b = bpf(t, 460, 1250, 0.28, 1.8, a);
-          for (const f of [82, 87]) tn("sawtooth", t, 0.2, 0.09, 1.6, f, f * 1.5, { s: 0.28, to: b });
-          nz("pink", t, 0.2, 0.09, 0.5, "bandpass", 500, 1100, 1.6, { to: a });
-          bub(t + 0.08, 300, 0.5);
-          bub(t + 0.16, 390, 0.6);
-          bub(t + 0.23, 500, 0.7);
+        (time) => {
+          const tremolo = addTremolo(time, 24, 0.8, 0.42, "sawtooth"), bandpass = addBandpass(time, 460, 1250, 0.28, 1.8, tremolo);
+          for (const frequency of [82, 87])
+            tone("sawtooth", time, 0.2, 0.09, 1.6, frequency, frequency * 1.5, { slide: 0.28, to: bandpass });
+          noise("pink", time, 0.2, 0.09, 0.5, "bandpass", 500, 1100, 1.6, { to: tremolo });
+          bubble(time + 0.08, 300, 0.5);
+          bubble(time + 0.16, 390, 0.6);
+          bubble(time + 0.23, 500, 0.7);
         }
       ],
       // wet throat
       moth: [
         0.699,
-        (t) => {
-          const a = trem(t, 52, 0.95, 0.4, "triangle");
-          nz("pink", t, 0.2, 0.08, 1.4, "bandpass", 2500, 4200, 2, { to: a });
-          tn("triangle", t, 0.2, 0.08, 0.16, 1397, 1865, { s: 0.27, to: a });
+        (time) => {
+          const tremolo = addTremolo(time, 52, 0.95, 0.4, "triangle");
+          noise("pink", time, 0.2, 0.08, 1.4, "bandpass", 2500, 4200, 2, { to: tremolo });
+          tone("triangle", time, 0.2, 0.08, 0.16, 1397, 1865, { slide: 0.27, to: tremolo });
         }
       ],
       // wings speeding up
       archer: [
         0.951,
-        (t) => {
-          const a = trem(t, 29, 0.6, 0.42, "sawtooth"), b = bpf(t, 1200, 2200, 0.3, 3.4, a);
-          tn("sawtooth", t, 0.24, 0.06, 2.4, 262, 440, { s: 0.3, to: b });
-          tn("triangle", t, 0.24, 0.06, 0.1, 262, 440, { s: 0.3 });
-          nz("crk", t, 0.22, 0.07, 0.7, "bandpass", 1700, 2500, 2);
-          sh("wood", t, 0.3, 1.5);
+        (time) => {
+          const tremolo = addTremolo(time, 29, 0.6, 0.42, "sawtooth"), bandpass = addBandpass(time, 1200, 2200, 0.3, 3.4, tremolo);
+          tone("sawtooth", time, 0.24, 0.06, 2.4, 262, 440, { slide: 0.3, to: bandpass });
+          tone("triangle", time, 0.24, 0.06, 0.1, 262, 440, { slide: 0.3 });
+          noise("crk", time, 0.22, 0.07, 0.7, "bandpass", 1700, 2500, 2);
+          strike("wood", time, 0.3, 1.5);
         }
       ],
       // a string drawn tight
       thrower: [
         1.34,
-        (t) => {
-          for (const [d, r, g] of [
+        (time) => {
+          for (const [delay, rate, level] of [
             [0, 0.5, 0.45],
             [0.085, 0.56, 0.55],
             [0.155, 0.62, 0.7],
             [0.21, 0.7, 0.85],
             [0.255, 0.78, 1]
           ]) {
-            sh("tile", t + d, g, r);
-            tn("triangle", t + d, 1e-3, 0.05, 0.3 * g, 990 * r, 900 * r);
+            strike("tile", time + delay, level, rate);
+            tone("triangle", time + delay, 1e-3, 0.05, 0.3 * level, 990 * rate, 900 * rate);
           }
-          nz("crk", t, 0.2, 0.08, 0.8, "bandpass", 1500, 2200, 1);
+          noise("crk", time, 0.2, 0.08, 0.8, "bandpass", 1500, 2200, 1);
         }
       ]
       // clay rattling in a hand
     };
-    const SFX = {
+    const EFFECTS = {
       dash: [
         0.246,
         0.1,
         0.07,
-        (t) => {
-          nz("pink", t, 0.03, 0.19, 1.5, "bandpass", 480, 620, 0.9, { m: 2500 });
-          nz("white", t + 0.01, 0.02, 0.1, 0.1, "highpass", 5e3);
-          tn("sine", t, 4e-3, 0.1, 0.5, 165, 58, { u: 0.03 });
+        (time) => {
+          noise("pink", time, 0.03, 0.19, 1.5, "bandpass", 480, 620, 0.9, { peakHz: 2500 });
+          noise("white", time + 0.01, 0.02, 0.1, 0.1, "highpass", 5e3);
+          tone("sine", time, 4e-3, 0.1, 0.5, 165, 58, { fall: 0.03 });
         }
       ],
       swing: [
         0.275,
         0.06,
         0.08,
-        (t) => {
-          const u = flip("sw");
-          nz("pink", t, 0.042, 0.1, 1.7, "bandpass", u ? 950 : 1250, u ? 1500 : 850, 2.2, { m: 3500 });
-          nz("pink", t, 0.035, 0.11, 0.8, "bandpass", 330, 240, 0.9, { m: 720 });
-          nz("white", t + 0.025, 0.012, 0.05, 0.13, "highpass", 6200);
+        (time) => {
+          const isOdd = flip("sw");
+          noise("pink", time, 0.042, 0.1, 1.7, "bandpass", isOdd ? 950 : 1250, isOdd ? 1500 : 850, 2.2, { peakHz: 3500 });
+          noise("pink", time, 0.035, 0.11, 0.8, "bandpass", 330, 240, 0.9, { peakHz: 720 });
+          noise("white", time + 0.025, 0.012, 0.05, 0.13, "highpass", 6200);
         }
       ],
       swing3: [
         0.242,
         0.1,
         0.06,
-        (t) => {
-          nz("pink", t, 0.06, 0.17, 1.9, "bandpass", 500, 620, 1.9, { m: 2900 });
-          nz("pink", t, 0.05, 0.16, 1, "bandpass", 210, 150, 0.9, { m: 520 });
-          nz("white", t + 0.035, 0.018, 0.08, 0.15, "highpass", 5600);
-          tn("sine", t + 0.01, 0.02, 0.16, 0.6, 120, 52, { s: 0.16 });
+        (time) => {
+          noise("pink", time, 0.06, 0.17, 1.9, "bandpass", 500, 620, 1.9, { peakHz: 2900 });
+          noise("pink", time, 0.05, 0.16, 1, "bandpass", 210, 150, 0.9, { peakHz: 520 });
+          noise("white", time + 0.035, 0.018, 0.08, 0.15, "highpass", 5600);
+          tone("sine", time + 0.01, 0.02, 0.16, 0.6, 120, 52, { slide: 0.16 });
         }
       ],
       swingH: [
         0.28,
         0.18,
         0.05,
-        (t) => {
-          nz("pink", t, 0.075, 0.3, 2.2, "bandpass", 260, 300, 1.5, { m: 2100 });
-          nz("pink", t, 0.07, 0.3, 1.3, "lowpass", 160, 120, 2, { m: 620 });
-          nz("white", t + 0.05, 0.025, 0.13, 0.2, "highpass", 5e3, 4200);
-          tn("sine", t, 0.04, 0.32, 0.9, 96, 40, { s: 0.3 });
-          tn("triangle", t + 0.02, 0.04, 0.2, 0.24, 240, 84, { s: 0.22 });
+        (time) => {
+          noise("pink", time, 0.075, 0.3, 2.2, "bandpass", 260, 300, 1.5, { peakHz: 2100 });
+          noise("pink", time, 0.07, 0.3, 1.3, "lowpass", 160, 120, 2, { peakHz: 620 });
+          noise("white", time + 0.05, 0.025, 0.13, 0.2, "highpass", 5e3, 4200);
+          tone("sine", time, 0.04, 0.32, 0.9, 96, 40, { slide: 0.3 });
+          tone("triangle", time + 0.02, 0.04, 0.2, 0.24, 240, 84, { slide: 0.22 });
         }
       ],
       thrust: [
         0.464,
         0.08,
         0.07,
-        (t) => {
-          nz("pink", t, 0.014, 0.1, 1.9, "bandpass", 1300, 5200, 2.4, { k: 0.7 });
-          nz("pink", t, 0.012, 0.09, 1, "bandpass", 420, 900, 1);
-          nz("white", t + 0.012, 8e-3, 0.06, 0.16, "highpass", 6800);
-          tn("triangle", t, 3e-3, 0.05, 0.24, 300, 640, { s: 0.05 });
+        (time) => {
+          noise("pink", time, 0.014, 0.1, 1.9, "bandpass", 1300, 5200, 2.4, { glideShare: 0.7 });
+          noise("pink", time, 0.012, 0.09, 1, "bandpass", 420, 900, 1);
+          noise("white", time + 0.012, 8e-3, 0.06, 0.16, "highpass", 6800);
+          tone("triangle", time, 3e-3, 0.05, 0.24, 300, 640, { slide: 0.05 });
         }
       ],
       plunge: [
         0.172,
         0.15,
         0.04,
-        (t) => {
-          tn("sine", t, 0.05, 0.4, 0.3, 1560, 380, { s: 0.5, h: 0.08 });
-          tn("triangle", t, 0.05, 0.36, 0.1, 1572, 384, { s: 0.5, h: 0.08 });
-          nz("pink", t, 0.3, 0.16, 1.4, "bandpass", 500, 1400, 1.1, { m: 2400 });
+        (time) => {
+          tone("sine", time, 0.05, 0.4, 0.3, 1560, 380, { slide: 0.5, hold: 0.08 });
+          tone("triangle", time, 0.05, 0.36, 0.1, 1572, 384, { slide: 0.5, hold: 0.08 });
+          noise("pink", time, 0.3, 0.16, 1.4, "bandpass", 500, 1400, 1.1, { peakHz: 2400 });
         }
       ],
       plungeHit: [
         1.31,
         0.3,
         0.04,
-        (t) => {
-          click(t, 0.9);
-          quake(t, 1, 0.8);
-          sh("stone", t, 0.9, 0.55);
-          sh("stone2", t + 0.014, 0.7, 0.8);
-          sh("debris", t + 0.03, 0.5, 0.9);
-          nz("pink", t + 0.02, 0.03, 0.42, 1, "bandpass", 1500, 240, 1.2);
+        (time) => {
+          click(time, 0.9);
+          quake(time, 1, 0.8);
+          strike("stone", time, 0.9, 0.55);
+          strike("stone2", time + 0.014, 0.7, 0.8);
+          strike("debris", time + 0.03, 0.5, 0.9);
+          noise("pink", time + 0.02, 0.03, 0.42, 1, "bandpass", 1500, 240, 1.2);
         },
         [0.5, 0.16, 0.28]
       ],
@@ -28069,37 +28488,37 @@ nNSssssccSSSSzNm
         0.644,
         0.22,
         0,
-        (t) => {
-          nt("sine", t, 2e-3, 0.45, 0.42, 80);
-          nt("sine", t + 0.05, 2e-3, 0.7, 0.42, 87);
-          nt("sine", t + 0.05, 2e-3, 0.3, 0.1, 99);
-          nt("triangle", t, 2e-3, 0.16, 0.16, 68);
-          click(t, 0.14, 5e3);
+        (time) => {
+          note("sine", time, 2e-3, 0.45, 0.42, 80);
+          note("sine", time + 0.05, 2e-3, 0.7, 0.42, 87);
+          note("sine", time + 0.05, 2e-3, 0.3, 0.1, 99);
+          note("triangle", time, 2e-3, 0.16, 0.16, 68);
+          click(time, 0.14, 5e3);
         }
       ],
       hit: [
         0.937,
         0.1,
         0.07,
-        (t) => {
-          blow(t, 1, 1);
-          nz("pink", t, 1e-3, 0.1, 2, "bandpass", 2400, 780, 0.8);
-          nz("white", t, 8e-4, 0.045, 0.5, "bandpass", 4300, 3e3, 0.7);
-          sh("wood", t, 0.6, 1.25);
-          nz("crk", t + 8e-3, 2e-3, 0.12, 1.4, "bandpass", 2700, 2e3, 0.7);
+        (time) => {
+          blow(time, 1, 1);
+          noise("pink", time, 1e-3, 0.1, 2, "bandpass", 2400, 780, 0.8);
+          noise("white", time, 8e-4, 0.045, 0.5, "bandpass", 4300, 3e3, 0.7);
+          strike("wood", time, 0.6, 1.25);
+          noise("crk", time + 8e-3, 2e-3, 0.12, 1.4, "bandpass", 2700, 2e3, 0.7);
         }
       ],
       hitH: [
         0.909,
         0.2,
         0.05,
-        (t) => {
-          blow(t, 1.1, 1.9);
-          nz("pink", t, 1e-3, 0.19, 2.5, "bandpass", 2100, 460, 0.75);
-          nz("white", t, 8e-4, 0.07, 0.6, "bandpass", 3800, 2400, 0.7);
-          sh("wood", t, 0.85, 0.84);
-          sh("stone2", t + 0.01, 0.7, 0.78);
-          nz("crk", t + 0.012, 2e-3, 0.24, 1.6, "bandpass", 2300, 1500, 0.7);
+        (time) => {
+          blow(time, 1.1, 1.9);
+          noise("pink", time, 1e-3, 0.19, 2.5, "bandpass", 2100, 460, 0.75);
+          noise("white", time, 8e-4, 0.07, 0.6, "bandpass", 3800, 2400, 0.7);
+          strike("wood", time, 0.85, 0.84);
+          strike("stone2", time + 0.01, 0.7, 0.78);
+          noise("crk", time + 0.012, 2e-3, 0.24, 1.6, "bandpass", 2300, 1500, 0.7);
         },
         [0.8, 0.05, 0.12]
       ],
@@ -28107,44 +28526,44 @@ nNSssssccSSSSzNm
         1.35,
         0.1,
         0.08,
-        (t) => {
-          click(t, 0.3, 3600);
-          tn("triangle", t, 1e-3, 0.075, 0.5, 1500, 400, { u: 0.014 });
-          tn("sine", t, 1e-3, 0.1, 0.6, 260, 100, { u: 0.015 });
-          nz("crk", t, 1e-3, 0.09, 0.9, "bandpass", 3400, 2600, 0.8);
+        (time) => {
+          click(time, 0.3, 3600);
+          tone("triangle", time, 1e-3, 0.075, 0.5, 1500, 400, { fall: 0.014 });
+          tone("sine", time, 1e-3, 0.1, 0.6, 260, 100, { fall: 0.015 });
+          noise("crk", time, 1e-3, 0.09, 0.9, "bandpass", 3400, 2600, 0.8);
         }
       ],
       kill: [
         0.721,
         0.22,
         0.07,
-        (t) => {
-          blow(t, 0.7, 1.2);
-          sh("paper", t + 0.01, 0.95, rr(0.9, 1.15));
-          nz("pink", t + 0.06, 0.03, 0.42, 1.8, "lowpass", 1900, 130, 1.5);
-          tn("sine", t + 0.05, 0.02, 0.34, 0.2, 520, 124, { s: 0.32 });
-          sh("wood", t + 0.11, 0.3, 1.5);
-          sh("tile", t + 0.15, 0.14, 1.4);
+        (time) => {
+          blow(time, 0.7, 1.2);
+          strike("paper", time + 0.01, 0.95, randomBetween(0.9, 1.15));
+          noise("pink", time + 0.06, 0.03, 0.42, 1.8, "lowpass", 1900, 130, 1.5);
+          tone("sine", time + 0.05, 0.02, 0.34, 0.2, 520, 124, { slide: 0.32 });
+          strike("wood", time + 0.11, 0.3, 1.5);
+          strike("tile", time + 0.15, 0.14, 1.4);
         }
       ],
       killBig: [
         0.728,
         0.35,
         0.05,
-        (t) => {
-          blow(t, 1.1, 2.4);
-          sh("paper", t + 0.01, 0.9, 0.72);
-          sh("paper", t + 0.13, 0.6, 0.9);
-          quake(t + 0.02, 0.6, 0.9);
-          fire(t + 0.08, 0.06, 0.15, 0.8, 1.7, 2200);
-          sh("debris", t + 0.1, 0.5, 0.8);
-          for (const [d, r] of [
+        (time) => {
+          blow(time, 1.1, 2.4);
+          strike("paper", time + 0.01, 0.9, 0.72);
+          strike("paper", time + 0.13, 0.6, 0.9);
+          quake(time + 0.02, 0.6, 0.9);
+          fire(time + 0.08, 0.06, 0.15, 0.8, 1.7, 2200);
+          strike("debris", time + 0.1, 0.5, 0.8);
+          for (const [delay, rate] of [
             [0.34, 0.5],
             [0.47, 0.72],
             [0.58, 0.62]
           ])
-            sh("metal", t + d, 0.4, r, { d: 0.09 });
-          tn("sine", t + 0.08, 0.03, 0.8, 0.24, 390, 70, { s: 0.75 });
+            strike("metal", time + delay, 0.4, rate, { damping: 0.09 });
+          tone("sine", time + 0.08, 0.03, 0.8, 0.24, 390, 70, { slide: 0.75 });
         },
         [0.7, 0.3, 0.5]
       ],
@@ -28152,14 +28571,14 @@ nNSssssccSSSSzNm
         1.05,
         0.3,
         1e-3,
-        (t) => {
-          blow(t, 1.05, 1.6);
-          nt("sine", t + 4e-3, 1e-3, 0.55, 0.3, 92);
-          nt("sine", t + 4e-3, 1e-3, 0.45, 0.22, 99);
-          nt("sine", t + 0.03, 1e-3, 0.3, 0.1, 104);
-          nz("white", t, 2e-3, 0.16, 0.5, "bandpass", 6200, 5200, 3);
-          nz("pink", t, 1e-3, 0.12, 1.6, "bandpass", 2600, 700, 0.9);
-          sh("paper", t + 0.02, 0.4, 1.3);
+        (time) => {
+          blow(time, 1.05, 1.6);
+          note("sine", time + 4e-3, 1e-3, 0.55, 0.3, 92);
+          note("sine", time + 4e-3, 1e-3, 0.45, 0.22, 99);
+          note("sine", time + 0.03, 1e-3, 0.3, 0.1, 104);
+          noise("white", time, 2e-3, 0.16, 0.5, "bandpass", 6200, 5200, 3);
+          noise("pink", time, 1e-3, 0.12, 1.6, "bandpass", 2600, 700, 0.9);
+          strike("paper", time + 0.02, 0.4, 1.3);
         },
         [0.7, 0.08, 0.2]
       ],
@@ -28167,27 +28586,27 @@ nNSssssccSSSSzNm
         0.936,
         0.22,
         0.05,
-        (t) => {
-          sh("metal", t, 0.95, rr(0.9, 1.05), { d: 0.13 });
-          sh("metal", t + 3e-3, 0.4, 1.52, { d: 0.07 });
-          sh("wood2", t, 0.8, 0.7);
-          tn("sine", t, 1e-3, 0.13, 0.8, 200, 92, { u: 0.02 });
-          click(t, 0.5, 3400);
+        (time) => {
+          strike("metal", time, 0.95, randomBetween(0.9, 1.05), { damping: 0.13 });
+          strike("metal", time + 3e-3, 0.4, 1.52, { damping: 0.07 });
+          strike("wood2", time, 0.8, 0.7);
+          tone("sine", time, 1e-3, 0.13, 0.8, 200, 92, { fall: 0.02 });
+          click(time, 0.5, 3400);
         }
       ],
       guardbreak: [
         0.854,
         0.28,
         0.05,
-        (t) => {
-          blow(t, 1.1, 2);
-          sh("wood2", t, 1, 0.66);
-          sh("wood", t + 0.02, 0.8, 1.05);
-          sh("metal", t, 0.7, 0.62, { d: 0.16 });
-          nz("pink", t, 1e-3, 0.24, 2, "bandpass", 2500, 380, 0.8);
-          rubble(t + 0.06, 6, 0.34, 0.7, "wood");
-          sh("debris", t + 0.03, 0.3, 1.3);
-          tn("triangle", t + 0.01, 0.01, 0.3, 0.2, 900, 210, { s: 0.28 });
+        (time) => {
+          blow(time, 1.1, 2);
+          strike("wood2", time, 1, 0.66);
+          strike("wood", time + 0.02, 0.8, 1.05);
+          strike("metal", time, 0.7, 0.62, { damping: 0.16 });
+          noise("pink", time, 1e-3, 0.24, 2, "bandpass", 2500, 380, 0.8);
+          rubble(time + 0.06, 6, 0.34, 0.7, "wood");
+          strike("debris", time + 0.03, 0.3, 1.3);
+          tone("triangle", time + 0.01, 0.01, 0.3, 0.2, 900, 210, { slide: 0.28 });
         },
         [0.65, 0.1, 0.25]
       ],
@@ -28195,18 +28614,18 @@ nNSssssccSSSSzNm
         0.582,
         0.42,
         0,
-        (t) => {
-          click(t, 0.35, 4200);
-          for (const [f, g, d] of [
+        (time) => {
+          click(time, 0.35, 4200);
+          for (const [frequency, level, decay] of [
             [1661.2, 0.34, 1.5],
             [1664.3, 0.22, 1.6],
             [2489, 0.26, 1.1],
             [3734, 0.1, 0.6],
             [5590, 0.05, 0.3]
           ])
-            tn("sine", t, 1e-3, d, g, f * 0.985, f, { s: 0.012 });
-          sh("wood", t, 0.3, 1.7);
-          nz("white", t, 1e-3, 0.09, 0.22, "bandpass", 7e3, 6e3, 2.5);
+            tone("sine", time, 1e-3, decay, level, frequency * 0.985, frequency, { slide: 0.012 });
+          strike("wood", time, 0.3, 1.7);
+          noise("white", time, 1e-3, 0.09, 0.22, "bandpass", 7e3, 6e3, 2.5);
         },
         [0.75, 0.1, 0.25]
       ],
@@ -28214,23 +28633,23 @@ nNSssssccSSSSzNm
         0.366,
         0.5,
         0,
-        (t) => {
-          nz("pink", t, 0.1, 0.035, 1.5, "bandpass", 700, 2600, 1.3, { m: 3e3 });
-          nz("white", t + 0.02, 0.08, 0.03, 0.3, "highpass", 5200);
-          const q = t + 0.095;
-          for (const [f, g, d] of [
+        (time) => {
+          noise("pink", time, 0.1, 0.035, 1.5, "bandpass", 700, 2600, 1.3, { peakHz: 3e3 });
+          noise("white", time + 0.02, 0.08, 0.03, 0.3, "highpass", 5200);
+          const flashTime = time + 0.095;
+          for (const [frequency, level, decay] of [
             [1864.7, 0.3, 0.62],
             [1867.6, 0.3, 0.66],
             [3730, 0.05, 0.3],
             [932.3, 0.1, 0.4]
           ])
-            tn("sine", q, 8e-3, d, g, f);
-          for (const [d, g] of [
+            tone("sine", flashTime, 8e-3, decay, level, frequency);
+          for (const [delay, level] of [
             [0, 1],
             [0.17, 0.62]
           ]) {
-            tn("sine", t + d, 3e-3, 0.16, 0.95 * g, 104, 50, { u: 0.03 });
-            tn("triangle", t + d, 3e-3, 0.08, 0.34 * g, 208, 116, { u: 0.02 });
+            tone("sine", time + delay, 3e-3, 0.16, 0.95 * level, 104, 50, { fall: 0.03 });
+            tone("triangle", time + delay, 3e-3, 0.08, 0.34 * level, 208, 116, { fall: 0.02 });
           }
         },
         [0.5, 0.2, 0.25]
@@ -28239,17 +28658,17 @@ nNSssssccSSSSzNm
         1.3,
         0.16,
         0.05,
-        (t) => {
-          click(t, 0.55);
-          tn("sine", t, 8e-4, 0.24, 0.95, 175, 50, { u: 0.028 });
-          tn("triangle", t, 8e-4, 0.1, 0.4, 330, 130, { u: 0.018 });
-          nz("pink", t, 1e-3, 0.13, 2.1, "bandpass", 1250, 420, 0.8);
-          const b = BQ("lowpass", 1900, 3, voice.V.out);
-          b.frequency.setValueAtTime(1900, t);
-          b.frequency.exponentialRampToValueAtTime(500, t + 0.22);
-          tn("sawtooth", t, 3e-3, 0.24, 0.62, 233, 140, { s: 0.2, to: b });
-          tn("sawtooth", t, 3e-3, 0.22, 0.56, 247, 149, { s: 0.2, to: b });
-          nz("crk", t, 1e-3, 0.1, 1.6, "bandpass", 2300, 1500, 0.8);
+        (time) => {
+          click(time, 0.55);
+          tone("sine", time, 8e-4, 0.24, 0.95, 175, 50, { fall: 0.028 });
+          tone("triangle", time, 8e-4, 0.1, 0.4, 330, 130, { fall: 0.018 });
+          noise("pink", time, 1e-3, 0.13, 2.1, "bandpass", 1250, 420, 0.8);
+          const filter = createFilter("lowpass", 1900, 3, current2.voice.output);
+          filter.frequency.setValueAtTime(1900, time);
+          filter.frequency.exponentialRampToValueAtTime(500, time + 0.22);
+          tone("sawtooth", time, 3e-3, 0.24, 0.62, 233, 140, { slide: 0.2, to: filter });
+          tone("sawtooth", time, 3e-3, 0.22, 0.56, 247, 149, { slide: 0.2, to: filter });
+          noise("crk", time, 1e-3, 0.1, 1.6, "bandpass", 2300, 1500, 0.8);
         },
         [0.55, 0.12, 0.3]
       ],
@@ -28257,130 +28676,131 @@ nNSssssccSSSSzNm
         0.887,
         0.45,
         1e-3,
-        (t) => {
-          blow(t, 1, 2.2);
-          nz("pink", t, 2e-3, 0.3, 1.8, "lowpass", 1500, 120);
-          const b = BQ("lowpass", 900, 2, voice.V.out);
-          b.frequency.setValueAtTime(900, t);
-          b.frequency.exponentialRampToValueAtTime(90, t + 1.9);
-          tn("triangle", t, 0.03, 1.7, 0.5, 220, 43, { s: 1.7, h: 0.2, to: b });
-          tn("triangle", t, 0.03, 1.7, 0.4, 233, 45, { s: 1.7, h: 0.2, to: b });
-          sh("wood2", t + 0.33, 0.6, 0.5);
-          tn("sine", t + 0.33, 2e-3, 0.3, 0.9, 110, 42, { u: 0.03 });
-          sh("wood", t + 0.5, 0.3, 0.7);
-          const f = trem(t + 0.7, 11, 0.8, 1.4);
-          nz("pink", t + 0.7, 0.1, 0.8, 1.4, "lowpass", 1300, 160, 2, { to: f, h: 0.12 });
-          nz("crk", t + 0.7, 0.1, 0.7, 0.7, "bandpass", 2400, 1500, 0.8);
-          nt("sine", t + 0.6, 0.01, 1.5, 0.1, 68);
-          tn("sine", t + 1.62, 4e-3, 0.12, 0.22, 340, 120, { s: 0.1 });
+        (time) => {
+          blow(time, 1, 2.2);
+          noise("pink", time, 2e-3, 0.3, 1.8, "lowpass", 1500, 120);
+          const filter = createFilter("lowpass", 900, 2, current2.voice.output);
+          filter.frequency.setValueAtTime(900, time);
+          filter.frequency.exponentialRampToValueAtTime(90, time + 1.9);
+          tone("triangle", time, 0.03, 1.7, 0.5, 220, 43, { slide: 1.7, hold: 0.2, to: filter });
+          tone("triangle", time, 0.03, 1.7, 0.4, 233, 45, { slide: 1.7, hold: 0.2, to: filter });
+          strike("wood2", time + 0.33, 0.6, 0.5);
+          tone("sine", time + 0.33, 2e-3, 0.3, 0.9, 110, 42, { fall: 0.03 });
+          strike("wood", time + 0.5, 0.3, 0.7);
+          const tremolo = addTremolo(time + 0.7, 11, 0.8, 1.4);
+          noise("pink", time + 0.7, 0.1, 0.8, 1.4, "lowpass", 1300, 160, 2, { to: tremolo, hold: 0.12 });
+          noise("crk", time + 0.7, 0.1, 0.7, 0.7, "bandpass", 2400, 1500, 0.8);
+          note("sine", time + 0.6, 0.01, 1.5, 0.1, 68);
+          tone("sine", time + 1.62, 4e-3, 0.12, 0.22, 340, 120, { slide: 0.1 });
         },
         [0.3, 1.6, 0.9]
       ],
-      step: [0.54, 0.05, 0.12, (t, o) => foot(t, o.mat, 0.34)],
+      step: [0.54, 0.05, 0.12, (time, options) => footstep(time, options.variant, 0.34)],
       fstep: [
         0.194,
         0.06,
         0.14,
-        (t) => {
-          nz("pink", t, 0.012, 0.07, 1, "bandpass", 620, 420, 0.8);
-          tn("sine", t, 4e-3, 0.07, 0.4, 105, 66, { u: 0.02 });
-          nz("crk", t + 0.02, 0.01, 0.06, 0.5, "bandpass", 3200, 2600, 1);
-          if (r1() < 0.5) sh("wood", t + 0.03, 0.07, 1.9);
+        (time) => {
+          noise("pink", time, 0.012, 0.07, 1, "bandpass", 620, 420, 0.8);
+          tone("sine", time, 4e-3, 0.07, 0.4, 105, 66, { fall: 0.02 });
+          noise("crk", time + 0.02, 0.01, 0.06, 0.5, "bandpass", 3200, 2600, 1);
+          if (randomUnit() < 0.5) strike("wood", time + 0.03, 0.07, 1.9);
         }
       ],
       land: [
         0.32,
         0.1,
         0.08,
-        (t, o) => {
-          foot(t, o.mat, 1.2);
-          tn("sine", t, 1e-3, 0.11, 0.5, 160, 62, { u: 0.018 });
-          nz("pink", t, 1e-3, 0.075, 0.9, "bandpass", 760, 330, 0.7);
+        (time, options) => {
+          footstep(time, options.variant, 1.2);
+          tone("sine", time, 1e-3, 0.11, 0.5, 160, 62, { fall: 0.018 });
+          noise("pink", time, 1e-3, 0.075, 0.9, "bandpass", 760, 330, 0.7);
         }
       ],
       landH: [
         0.434,
         0.2,
         0.06,
-        (t, o) => {
-          foot(t, o.mat, 1.6);
-          tn("sine", t, 1e-3, 0.28, 0.9, 160, 44, { u: 0.028 });
-          tn("triangle", t, 1e-3, 0.1, 0.45, 300, 110, { u: 0.018 });
-          nz("pink", t, 1e-3, 0.18, 1.7, "bandpass", 1e3, 300, 0.7);
-          sh("stone2", t, 0.8, 0.64);
-          sh("debris", t + 0.02, 0.4, 1.2);
-          click(t, 0.4);
+        (time, options) => {
+          footstep(time, options.variant, 1.6);
+          tone("sine", time, 1e-3, 0.28, 0.9, 160, 44, { fall: 0.028 });
+          tone("triangle", time, 1e-3, 0.1, 0.45, 300, 110, { fall: 0.018 });
+          noise("pink", time, 1e-3, 0.18, 1.7, "bandpass", 1e3, 300, 0.7);
+          strike("stone2", time, 0.8, 0.64);
+          strike("debris", time + 0.02, 0.4, 1.2);
+          click(time, 0.4);
         }
       ],
       hop: [
         0.234,
         0.04,
         0.08,
-        (t) => {
-          nz("pink", t, 0.02, 0.09, 1, "bandpass", 500, 900, 1, { m: 1500 });
-          foot(t, "stone", 0.3);
+        (time) => {
+          noise("pink", time, 0.02, 0.09, 1, "bandpass", 500, 900, 1, { peakHz: 1500 });
+          footstep(time, "stone", 0.3);
         }
       ],
       splash: [
         0.628,
         0.2,
         0.07,
-        (t) => {
-          tn("sine", t, 2e-3, 0.16, 0.7, 170, 68, { u: 0.03 });
-          nz("white", t, 8e-3, 0.42, 0.9, "bandpass", 1500, 650, 0.6);
-          nz("white", t + 0.02, 0.03, 0.3, 0.22, "highpass", 3600);
-          for (let i = 0; i < 6; i++) bub(t + 0.06 + r1() * 0.4, rr(380, 1200), rr(0.1, 0.3));
+        (time) => {
+          tone("sine", time, 2e-3, 0.16, 0.7, 170, 68, { fall: 0.03 });
+          noise("white", time, 8e-3, 0.42, 0.9, "bandpass", 1500, 650, 0.6);
+          noise("white", time + 0.02, 0.03, 0.3, 0.22, "highpass", 3600);
+          for (let i = 0; i < 6; i++)
+            bubble(time + 0.06 + randomUnit() * 0.4, randomBetween(380, 1200), randomBetween(0.1, 0.3));
         }
       ],
       mud: [
         0.57,
         0.08,
         0.08,
-        (t) => {
-          nz("pink", t, 0.05, 0.15, 1.2, "bandpass", 230, 900, 2.4);
-          nz("white", t + 0.07, 0.02, 0.09, 0.8, "bandpass", 1300, 2600, 1.4);
-          nz("crk", t + 0.03, 0.03, 0.1, 0.8, "bandpass", 1500, 2100, 1);
-          bub(t + 0.1, 260, 0.5);
-          bub(t + 0.16, 340, 0.4);
+        (time) => {
+          noise("pink", time, 0.05, 0.15, 1.2, "bandpass", 230, 900, 2.4);
+          noise("white", time + 0.07, 0.02, 0.09, 0.8, "bandpass", 1300, 2600, 1.4);
+          noise("crk", time + 0.03, 0.03, 0.1, 0.8, "bandpass", 1500, 2100, 1);
+          bubble(time + 0.1, 260, 0.5);
+          bubble(time + 0.16, 340, 0.4);
         }
       ],
       grab: [
         0.472,
         0.06,
         0.1,
-        (t) => {
-          sh("wood2", t, 0.4, 0.9);
-          nz("pink", t, 6e-3, 0.06, 0.9, "bandpass", 800, 1300, 1);
+        (time) => {
+          strike("wood2", time, 0.4, 0.9);
+          noise("pink", time, 6e-3, 0.06, 0.9, "bandpass", 800, 1300, 1);
         }
       ],
       rung: [
         0.618,
         0.06,
         0.09,
-        (t) => {
-          const u = flip("ru");
-          sh("wood", t, 0.42, u ? 1.08 : 0.92);
-          tn("sine", t, 2e-3, 0.05, 0.3, u ? 210 : 186, 130, { u: 0.012 });
+        (time) => {
+          const isOdd = flip("ru");
+          strike("wood", time, 0.42, isOdd ? 1.08 : 0.92);
+          tone("sine", time, 2e-3, 0.05, 0.3, isOdd ? 210 : 186, 130, { fall: 0.012 });
         }
       ],
       ladder: [
         0.815,
         0.24,
         0.04,
-        (t) => {
+        (time) => {
           for (let i = 0; i < 9; i++)
-            sh(i & 1 ? "wood" : "wood2", t + 0.46 * Math.pow(i / 9, 0.8), 0.3 + 0.05 * i, rr(0.9, 1.5));
-          nz("pink", t, 0.34, 0.12, 0.9, "bandpass", 420, 900, 1, { m: 1500 });
-          const q = t + 0.5;
-          click(q, 0.6);
-          sh("wood2", q, 1.1, 0.46);
-          sh("wood", q + 6e-3, 0.9, 0.7);
-          sh("stone", q, 0.9, 0.7);
-          tn("sine", q, 1e-3, 0.4, 1.3, 130, 42, { u: 0.03 });
-          nz("pink", q, 2e-3, 0.22, 1.8, "lowpass", 2600, 200);
-          sh("wood2", q + 0.14, 0.55, 0.58);
-          sh("wood", q + 0.23, 0.34, 0.64);
-          sh("debris", q + 0.01, 0.3, 1.1);
+            strike(i & 1 ? "wood" : "wood2", time + 0.46 * Math.pow(i / 9, 0.8), 0.3 + 0.05 * i, randomBetween(0.9, 1.5));
+          noise("pink", time, 0.34, 0.12, 0.9, "bandpass", 420, 900, 1, { peakHz: 1500 });
+          const hitTime = time + 0.5;
+          click(hitTime, 0.6);
+          strike("wood2", hitTime, 1.1, 0.46);
+          strike("wood", hitTime + 6e-3, 0.9, 0.7);
+          strike("stone", hitTime, 0.9, 0.7);
+          tone("sine", hitTime, 1e-3, 0.4, 1.3, 130, 42, { fall: 0.03 });
+          noise("pink", hitTime, 2e-3, 0.22, 1.8, "lowpass", 2600, 200);
+          strike("wood2", hitTime + 0.14, 0.55, 0.58);
+          strike("wood", hitTime + 0.23, 0.34, 0.64);
+          strike("debris", hitTime + 0.01, 0.3, 1.1);
         },
         [0.75, 0.6, 0.3]
       ],
@@ -28388,16 +28808,16 @@ nNSssssccSSSSzNm
         0.904,
         0.24,
         0.05,
-        (t) => {
-          click(t, 0.6);
-          sh("wood2", t, 1.1, 0.5);
-          sh("wood", t + 6e-3, 1, 0.74);
-          tn("sine", t, 1e-3, 0.34, 1, 135, 44, { u: 0.03 });
-          nz("pink", t, 1e-3, 0.16, 1.2, "bandpass", 1300, 420, 0.7);
-          links(t + 0.05, 5, 0.4, 0.4, 0.8, 1.3);
-          groan(t + 0.1, 0.4, 90, 122, 0.7, 620);
-          sh("wood2", t + 0.16, 0.5, 0.62);
-          sh("wood", t + 0.25, 0.3, 0.7);
+        (time) => {
+          click(time, 0.6);
+          strike("wood2", time, 1.1, 0.5);
+          strike("wood", time + 6e-3, 1, 0.74);
+          tone("sine", time, 1e-3, 0.34, 1, 135, 44, { fall: 0.03 });
+          noise("pink", time, 1e-3, 0.16, 1.2, "bandpass", 1300, 420, 0.7);
+          links(time + 0.05, 5, 0.4, 0.4, 0.8, 1.3);
+          groan(time + 0.1, 0.4, 90, 122, 0.7, 620);
+          strike("wood2", time + 0.16, 0.5, 0.62);
+          strike("wood", time + 0.25, 0.3, 0.7);
         },
         [0.75, 0.1, 0.3]
       ],
@@ -28405,51 +28825,51 @@ nNSssssccSSSSzNm
         0.635,
         0.12,
         0.05,
-        (t) => {
-          nz("pink", t, 0.02, 0.05, 0.5, "bandpass", 700, 1500, 1.2);
-          blow(t + 0.03, 0.7, 1.3);
-          sh("wood2", t + 0.03, 1, 0.9);
-          sh("wood", t + 0.036, 0.9, 0.72);
-          nz("pink", t + 0.03, 1e-3, 0.08, 1.3, "bandpass", 1300, 560, 0.8);
-          groan(t + 0.06, 0.18, 130, 190, 0.9, 900);
+        (time) => {
+          noise("pink", time, 0.02, 0.05, 0.5, "bandpass", 700, 1500, 1.2);
+          blow(time + 0.03, 0.7, 1.3);
+          strike("wood2", time + 0.03, 1, 0.9);
+          strike("wood", time + 0.036, 0.9, 0.72);
+          noise("pink", time + 0.03, 1e-3, 0.08, 1.3, "bandpass", 1300, 560, 0.8);
+          groan(time + 0.06, 0.18, 130, 190, 0.9, 900);
         }
       ],
       shot: [
         0.848,
         0.16,
         0.05,
-        (t) => {
-          click(t, 0.3, 4e3);
-          tn("triangle", t, 1e-3, 0.13, 0.6, 1480, 420, { u: 0.028 });
-          tn("sine", t, 1e-3, 0.11, 0.3, 2960, 840, { u: 0.028 });
-          tn("sine", t, 1e-3, 0.12, 0.8, 190, 62, { u: 0.018 });
-          nz("white", t, 1e-3, 0.1, 0.5, "bandpass", 3600, 1500, 1);
-          chime(t + 0.01, 80, 0.07, { d: 0.12 });
+        (time) => {
+          click(time, 0.3, 4e3);
+          tone("triangle", time, 1e-3, 0.13, 0.6, 1480, 420, { fall: 0.028 });
+          tone("sine", time, 1e-3, 0.11, 0.3, 2960, 840, { fall: 0.028 });
+          tone("sine", time, 1e-3, 0.12, 0.8, 190, 62, { fall: 0.018 });
+          noise("white", time, 1e-3, 0.1, 0.5, "bandpass", 3600, 1500, 1);
+          chime(time + 0.01, 80, 0.07, { damping: 0.12 });
         }
       ],
       empty: [
         1.35,
         0.04,
         0.05,
-        (t) => {
-          sh("wood", t, 0.34, 2.1);
-          sh("tile", t + 0.055, 0.2, 1.4);
+        (time) => {
+          strike("wood", time, 0.34, 2.1);
+          strike("tile", time + 0.055, 0.2, 1.4);
         }
       ],
       drink: [
         0.515,
         0.08,
         0.05,
-        (t) => {
-          sh("wood", t, 0.3, 1.7);
-          tn("sine", t, 2e-3, 0.06, 0.3, 420, 760, { s: 0.05 });
-          for (const [d, f] of [
+        (time) => {
+          strike("wood", time, 0.3, 1.7);
+          tone("sine", time, 2e-3, 0.06, 0.3, 420, 760, { slide: 0.05 });
+          for (const [delay, frequency] of [
             [0.14, 250],
             [0.31, 285],
             [0.47, 325]
           ]) {
-            tn("sine", t + d, 0.02, 0.1, 0.55, f, f * 1.75, { s: 0.1 });
-            nz("pink", t + d, 0.02, 0.08, 0.6, "bandpass", f * 2, f * 3.4, 3);
+            tone("sine", time + delay, 0.02, 0.1, 0.55, frequency, frequency * 1.75, { slide: 0.1 });
+            noise("pink", time + delay, 0.02, 0.08, 0.6, "bandpass", frequency * 2, frequency * 3.4, 3);
           }
         }
       ],
@@ -28457,45 +28877,45 @@ nNSssssccSSSSzNm
         0.407,
         0.4,
         0,
-        (t) => {
-          chord("warm", t, 0.14, 0.25, 1.1, 0.5, 58, 61, 65, 68);
-          nz("pink", t, 0.18, 0.7, 0.7, "bandpass", 700, 900, 1.2, { m: 2200 });
-          chime(t + 0.06, 80, 0.2);
-          chime(t + 0.15, 85, 0.2);
-          chime(t + 0.25, 89, 0.18);
-          tn("sine", t, 0.06, 0.5, 0.5, 92.5, 116.5, { s: 0.4 });
+        (time) => {
+          chord("warm", time, 0.14, 0.25, 1.1, 0.5, 58, 61, 65, 68);
+          noise("pink", time, 0.18, 0.7, 0.7, "bandpass", 700, 900, 1.2, { peakHz: 2200 });
+          chime(time + 0.06, 80, 0.2);
+          chime(time + 0.15, 85, 0.2);
+          chime(time + 0.25, 89, 0.18);
+          tone("sine", time, 0.06, 0.5, 0.5, 92.5, 116.5, { slide: 0.4 });
         }
       ],
       notice: [
         0.94,
         0.18,
         0.05,
-        (t) => {
-          const a = trem(t, 52, 0.75, 0.5), b = bpf(t, 700, 2100, 0.2, 2.2, a);
-          tn("sawtooth", t, 0.05, 0.22, 0.5, 174.6, 330, { s: 0.2, h: 0.04, to: b });
-          tn("sawtooth", t, 0.05, 0.22, 0.42, 185, 349, { s: 0.2, h: 0.04, to: b });
-          nz("pink", t + 0.12, 0.02, 0.16, 0.75, "bandpass", 520, 900, 1);
-          nz("crk", t + 0.1, 0.01, 0.2, 0.7, "bandpass", 3300, 2600, 0.9);
-          nt("sine", t + 0.17, 4e-3, 0.2, 0.16, 78);
+        (time) => {
+          const tremolo = addTremolo(time, 52, 0.75, 0.5), bandpass = addBandpass(time, 700, 2100, 0.2, 2.2, tremolo);
+          tone("sawtooth", time, 0.05, 0.22, 0.5, 174.6, 330, { slide: 0.2, hold: 0.04, to: bandpass });
+          tone("sawtooth", time, 0.05, 0.22, 0.42, 185, 349, { slide: 0.2, hold: 0.04, to: bandpass });
+          noise("pink", time + 0.12, 0.02, 0.16, 0.75, "bandpass", 520, 900, 1);
+          noise("crk", time + 0.1, 0.01, 0.2, 0.7, "bandpass", 3300, 2600, 0.9);
+          note("sine", time + 0.17, 4e-3, 0.2, 0.16, 78);
         }
       ],
       headfall: [
         0.48,
         0.14,
         0.08,
-        (t) => {
-          for (const [d, g] of [
+        (time) => {
+          for (const [delay, level] of [
             [0, 1],
             [0.105, 0.34],
             [0.165, 0.15]
           ]) {
-            const q = t + d;
-            sh("wood", q, 0.5 * g, 1.3 + d);
-            tn("triangle", q, 1e-3, 0.075, 0.5 * g, 430 + 300 * d, 385 + 300 * d);
-            nz("crk", q, 1e-3, 0.05, 0.9 * g, "bandpass", 3200, 2600, 0.8);
-            sh("stone", q, 0.14 * g, 1.7);
+            const hitTime = time + delay;
+            strike("wood", hitTime, 0.5 * level, 1.3 + delay);
+            tone("triangle", hitTime, 1e-3, 0.075, 0.5 * level, 430 + 300 * delay, 385 + 300 * delay);
+            noise("crk", hitTime, 1e-3, 0.05, 0.9 * level, "bandpass", 3200, 2600, 0.8);
+            strike("stone", hitTime, 0.14 * level, 1.7);
           }
-          nz("crk", t + 0.05, 0.04, 0.16, 0.3, "bandpass", 2600, 2e3, 1);
+          noise("crk", time + 0.05, 0.04, 0.16, 0.3, "bandpass", 2600, 2e3, 1);
         }
       ],
       // paper and thin wood on stone, one bounce a call
@@ -28503,14 +28923,14 @@ nNSssssccSSSSzNm
         0.483,
         0.2,
         0.05,
-        (t) => {
-          nz("pink", t, 0.06, 0.12, 2, "bandpass", 600, 1800, 1.4, { m: 3600 });
-          const a = trem(t, 34, 0.8, 0.5), b = bpf(t, 700, 420, 0.4, 1.8, a);
-          tn("sawtooth", t + 0.02, 0.03, 0.32, 1, 118, 74, { s: 0.35, h: 0.05, to: b });
-          tn("sine", t + 0.05, 2e-3, 0.16, 0.8, 170, 70, { u: 0.02 });
-          sh("wood", t + 0.05, 0.4, 1.1);
-          nt("sine", t + 0.07, 4e-3, 0.18, 0.18, 78);
-          nt("sine", t + 0.07, 4e-3, 0.18, 0.16, 77);
+        (time) => {
+          noise("pink", time, 0.06, 0.12, 2, "bandpass", 600, 1800, 1.4, { peakHz: 3600 });
+          const tremolo = addTremolo(time, 34, 0.8, 0.5), bandpass = addBandpass(time, 700, 420, 0.4, 1.8, tremolo);
+          tone("sawtooth", time + 0.02, 0.03, 0.32, 1, 118, 74, { slide: 0.35, hold: 0.05, to: bandpass });
+          tone("sine", time + 0.05, 2e-3, 0.16, 0.8, 170, 70, { fall: 0.02 });
+          strike("wood", time + 0.05, 0.4, 1.1);
+          note("sine", time + 0.07, 4e-3, 0.18, 0.18, 78);
+          note("sine", time + 0.07, 4e-3, 0.18, 0.16, 77);
         },
         [0.75, 0.1, 0.25]
       ],
@@ -28518,10 +28938,10 @@ nNSssssccSSSSzNm
         1,
         0.12,
         0.03,
-        (t, o) => {
-          const w = WIND[o.mat ?? ""] || WIND.soldier;
-          voice.V.l = w[0] * rr(0.95, 1.05);
-          w[1](t);
+        (time, options) => {
+          const windup = WINDUPS[options.variant ?? ""] || WINDUPS.soldier;
+          current2.voice.levelScale = windup[0] * randomBetween(0.95, 1.05);
+          windup[1](time);
         },
         [0.82, 0.16, 0.2]
       ],
@@ -28529,11 +28949,11 @@ nNSssssccSSSSzNm
         0.783,
         0.3,
         0.02,
-        (t) => {
-          tn("sine", t, 15e-4, 0.24, 0.4, 3400, 3560, { s: 0.03 });
-          tn("sine", t, 15e-4, 0.18, 0.26, 5070, 5310, { s: 0.03 });
-          tn("sine", t, 1e-3, 0.09, 0.12, 7300, 7600, { s: 0.02 });
-          nz("white", t, 1e-3, 0.05, 0.2, "bandpass", 6400, 7400, 3);
+        (time) => {
+          tone("sine", time, 15e-4, 0.24, 0.4, 3400, 3560, { slide: 0.03 });
+          tone("sine", time, 15e-4, 0.18, 0.26, 5070, 5310, { slide: 0.03 });
+          tone("sine", time, 1e-3, 0.09, 0.12, 7300, 7600, { slide: 0.02 });
+          noise("white", time, 1e-3, 0.05, 0.2, "bandpass", 6400, 7400, 3);
         },
         [0.86, 0.04, 0.1]
       ],
@@ -28541,14 +28961,14 @@ nNSssssccSSSSzNm
         1,
         0.12,
         0,
-        (t) => {
-          for (const [d, f] of [
+        (time) => {
+          for (const [delay, frequency] of [
             [0, 2350],
             [0.075, 2794]
           ]) {
-            tn("triangle", t + d, 1e-3, 0.05, 0.5, f);
-            tn("sine", t + d, 1e-3, 0.03, 0.2, f * 2.01);
-            click(t + d, 0.16, 5e3);
+            tone("triangle", time + delay, 1e-3, 0.05, 0.5, frequency);
+            tone("sine", time + delay, 1e-3, 0.03, 0.2, frequency * 2.01);
+            click(time + delay, 0.16, 5e3);
           }
         }
       ],
@@ -28556,55 +28976,55 @@ nNSssssccSSSSzNm
         0.543,
         0.1,
         0.07,
-        (t) => {
-          sh("str", t, 0.5, rr(1.5, 1.7), { d: 0.05 });
-          tn("triangle", t, 1e-3, 0.06, 0.4, 320, 180, { u: 0.01 });
-          nz("pink", t, 0.012, 0.2, 1.4, "bandpass", 3400, 1100, 3.2);
-          click(t, 0.2, 3e3);
+        (time) => {
+          strike("str", time, 0.5, randomBetween(1.5, 1.7), { damping: 0.05 });
+          tone("triangle", time, 1e-3, 0.06, 0.4, 320, 180, { fall: 0.01 });
+          noise("pink", time, 0.012, 0.2, 1.4, "bandpass", 3400, 1100, 3.2);
+          click(time, 0.2, 3e3);
         }
       ],
       throw: [
         0.24,
         0.08,
         0.07,
-        (t) => {
-          nz("pink", t, 0.06, 0.14, 1.6, "bandpass", 380, 420, 1.3, { m: 1300 });
-          tn("sine", t, 0.02, 0.1, 0.3, 170, 240, { s: 0.08 });
+        (time) => {
+          noise("pink", time, 0.06, 0.14, 1.6, "bandpass", 380, 420, 1.3, { peakHz: 1300 });
+          tone("sine", time, 0.02, 0.1, 0.3, 170, 240, { slide: 0.08 });
         }
       ],
       eswing: [
         0.256,
         0.1,
         0.08,
-        (t) => {
-          nz("pink", t, 0.055, 0.14, 2, "bandpass", 380, 460, 1.6, { m: 1650 });
-          nz("pink", t, 0.05, 0.12, 0.9, "bandpass", 180, 160, 1, { m: 400 });
-          nz("crk", t + 0.02, 0.03, 0.1, 0.4, "bandpass", 2600, 2e3, 1);
+        (time) => {
+          noise("pink", time, 0.055, 0.14, 2, "bandpass", 380, 460, 1.6, { peakHz: 1650 });
+          noise("pink", time, 0.05, 0.12, 0.9, "bandpass", 180, 160, 1, { peakHz: 400 });
+          noise("crk", time + 0.02, 0.03, 0.1, 0.4, "bandpass", 2600, 2e3, 1);
         }
       ],
       golemSwing: [
         0.298,
         0.22,
         0.05,
-        (t) => {
-          nz("pink", t, 0.11, 0.28, 2.6, "bandpass", 170, 190, 1.2, { m: 1050 });
-          nz("pink", t, 0.1, 0.26, 1.6, "lowpass", 120, 90, 2, { m: 420 });
-          tn("sine", t, 0.07, 0.3, 0.8, 84, 38, { s: 0.34 });
-          nz("crk", t, 0.1, 0.2, 0.6, "bandpass", 1200, 800, 1);
+        (time) => {
+          noise("pink", time, 0.11, 0.28, 2.6, "bandpass", 170, 190, 1.2, { peakHz: 1050 });
+          noise("pink", time, 0.1, 0.26, 1.6, "lowpass", 120, 90, 2, { peakHz: 420 });
+          tone("sine", time, 0.07, 0.3, 0.8, 84, 38, { slide: 0.34 });
+          noise("crk", time, 0.1, 0.2, 0.6, "bandpass", 1200, 800, 1);
         }
       ],
       slam: [
         0.909,
         0.4,
         0.04,
-        (t) => {
-          click(t, 0.9, 2e3);
-          quake(t, 1.25, 1.1);
-          sh("stone", t, 1, 0.42);
-          sh("stone2", t + 0.012, 0.9, 0.6);
-          sh("stone", t + 0.05, 0.5, 0.8);
-          sh("debris", t + 0.03, 0.7, 0.75);
-          sh("debris", t + 0.09, 0.35, 1.15);
+        (time) => {
+          click(time, 0.9, 2e3);
+          quake(time, 1.25, 1.1);
+          strike("stone", time, 1, 0.42);
+          strike("stone2", time + 0.012, 0.9, 0.6);
+          strike("stone", time + 0.05, 0.5, 0.8);
+          strike("debris", time + 0.03, 0.7, 0.75);
+          strike("debris", time + 0.09, 0.35, 1.15);
         },
         [0.4, 0.2, 0.35]
       ],
@@ -28612,30 +29032,30 @@ nNSssssccSSSSzNm
         0.898,
         0.18,
         0.08,
-        (t) => {
-          tn("sine", t, 1e-3, 0.22, 0.9, 125, 40, { u: 0.022 });
-          tn("triangle", t, 1e-3, 0.09, 0.5, 290, 110, { u: 0.016 });
-          nz("pink", t, 1e-3, 0.12, 1, "bandpass", 900, 320, 0.7);
-          sh("stone2", t, 0.8, 0.62);
-          sh("stone", t + 0.014, 0.5, 1.3);
-          nz("crk", t + 0.01, 2e-3, 0.1, 0.9, "bandpass", 2100, 1500, 0.8);
+        (time) => {
+          tone("sine", time, 1e-3, 0.22, 0.9, 125, 40, { fall: 0.022 });
+          tone("triangle", time, 1e-3, 0.09, 0.5, 290, 110, { fall: 0.016 });
+          noise("pink", time, 1e-3, 0.12, 1, "bandpass", 900, 320, 0.7);
+          strike("stone2", time, 0.8, 0.62);
+          strike("stone", time + 0.014, 0.5, 1.3);
+          noise("crk", time + 0.01, 2e-3, 0.1, 0.9, "bandpass", 2100, 1500, 0.8);
         }
       ],
       golemUp: [
         0.554,
         0.4,
         0.03,
-        (t) => {
-          const a = trem(t, 12, 0.8, 1.7, "triangle"), b = trem(t, 7.3, 0.7, 1.7, "sawtooth");
-          nz("pink", t, 0.4, 0.5, 1.3, "bandpass", 210, 380, 1.2, { h: 0.6, to: a });
-          nz("pink", t + 0.1, 0.4, 0.5, 1.1, "bandpass", 900, 1500, 1.4, { h: 0.5, to: b });
-          tn("sine", t, 0.5, 0.6, 0.4, 36, 58, { s: 1.4, h: 0.4 });
-          groan(t + 0.2, 1, 58, 84, 1.8, 380);
-          rubble(t + 0.1, 14, 1.3, 0.9, "stone2");
-          sh("debris", t + 0.5, 0.7, 0.8);
-          quake(t + 1.18, 0.55, 0.6);
-          sh("stone", t + 1.18, 1, 0.55);
-          fire(t + 1.2, 0.06, 0.1, 0.5, 0.8, 1800);
+        (time) => {
+          const slowTremolo = addTremolo(time, 12, 0.8, 1.7, "triangle"), fastTremolo = addTremolo(time, 7.3, 0.7, 1.7, "sawtooth");
+          noise("pink", time, 0.4, 0.5, 1.3, "bandpass", 210, 380, 1.2, { hold: 0.6, to: slowTremolo });
+          noise("pink", time + 0.1, 0.4, 0.5, 1.1, "bandpass", 900, 1500, 1.4, { hold: 0.5, to: fastTremolo });
+          tone("sine", time, 0.5, 0.6, 0.4, 36, 58, { slide: 1.4, hold: 0.4 });
+          groan(time + 0.2, 1, 58, 84, 1.8, 380);
+          rubble(time + 0.1, 14, 1.3, 0.9, "stone2");
+          strike("debris", time + 0.5, 0.7, 0.8);
+          quake(time + 1.18, 0.55, 0.6);
+          strike("stone", time + 1.18, 1, 0.55);
+          fire(time + 1.2, 0.06, 0.1, 0.5, 0.8, 1800);
         },
         [0.5, 1.3, 0.5]
       ],
@@ -28643,21 +29063,21 @@ nNSssssccSSSSzNm
         0.849,
         0.4,
         0.04,
-        (t) => {
-          click(t, 1, 2e3);
-          quake(t, 0.9, 0.7);
-          for (const [d, r, g] of [
+        (time) => {
+          click(time, 1, 2e3);
+          quake(time, 0.9, 0.7);
+          for (const [delay, rate, level] of [
             [0, 0.8, 1],
             [0.022, 1.1, 0.8],
             [0.05, 0.62, 0.9],
             [0.085, 1.3, 0.5]
           ])
-            sh("stone", t + d, g, r);
-          sh("tile", t + 0.01, 0.5, 0.7);
-          sh("debris", t + 0.02, 0.9, 1.1);
-          sh("debris", t + 0.1, 0.6, 0.75);
-          nz("pink", t, 1e-3, 0.26, 2.2, "bandpass", 3e3, 600, 0.7);
-          for (const f of [622, 933]) tn("sine", t, 1e-3, 0.5, 0.16, f);
+            strike("stone", time + delay, level, rate);
+          strike("tile", time + 0.01, 0.5, 0.7);
+          strike("debris", time + 0.02, 0.9, 1.1);
+          strike("debris", time + 0.1, 0.6, 0.75);
+          noise("pink", time, 1e-3, 0.26, 2.2, "bandpass", 3e3, 600, 0.7);
+          for (const frequency of [622, 933]) tone("sine", time, 1e-3, 0.5, 0.16, frequency);
         },
         [0.4, 0.2, 0.4]
       ],
@@ -28665,22 +29085,27 @@ nNSssssccSSSSzNm
         0.649,
         0.25,
         0.06,
-        (t) => {
-          const a = trem(t, 25, 0.85, 0.8, "sawtooth"), b = bpf(t, 480, 1050, 0.2, 2, a), c = bpf(t, 1500, 2300, 0.3, 2.6, a), lo = BQ("lowpass", 380, 2, a);
-          for (const [f, v, to] of [
-            [92, 3.2, b],
-            [97, 3, c],
-            [92.5, 1, lo]
+        (time) => {
+          const tremolo = addTremolo(time, 25, 0.85, 0.8, "sawtooth"), bandpass = addBandpass(time, 480, 1050, 0.2, 2, tremolo), upperBandpass = addBandpass(time, 1500, 2300, 0.3, 2.6, tremolo), lowpass = createFilter("lowpass", 380, 2, tremolo);
+          for (const [frequency, level, to] of [
+            [92, 3.2, bandpass],
+            [97, 3, upperBandpass],
+            [92.5, 1, lowpass]
           ]) {
-            const o = tn("sawtooth", t, 0.05, 0.4, v, f, f * 0.7, { s: 0.5, h: 0.14, to }), n = SRC("pink", 0.8), k = G(9, o.frequency);
-            n.loop = true;
-            n.connect(k);
-            n.start(t, r1());
-            fin(n, t + 0.65);
+            const oscillator = tone("sawtooth", time, 0.05, 0.4, level, frequency, frequency * 0.7, {
+              slide: 0.5,
+              hold: 0.14,
+              to
+            }), noiseSource = createSource("pink", 0.8), noiseDepth = createGain(9, oscillator.frequency);
+            noiseSource.loop = true;
+            noiseSource.connect(noiseDepth);
+            noiseSource.start(time, randomUnit());
+            stopAt(noiseSource, time + 0.65);
           }
-          nz("pink", t, 0.04, 0.36, 0.6, "bandpass", 620, 480, 1.6, { m: 1500, h: 0.08, to: a });
-          nz("white", t, 0.03, 0.3, 0.12, "highpass", 3e3, 3e3, 0, { to: a });
-          for (let i = 0; i < 6; i++) bub(t + 0.05 + r1() * 0.4, rr(240, 700), rr(0.3, 0.6));
+          noise("pink", time, 0.04, 0.36, 0.6, "bandpass", 620, 480, 1.6, { peakHz: 1500, hold: 0.08, to: tremolo });
+          noise("white", time, 0.03, 0.3, 0.12, "highpass", 3e3, 3e3, 0, { to: tremolo });
+          for (let i = 0; i < 6; i++)
+            bubble(time + 0.05 + randomUnit() * 0.4, randomBetween(240, 700), randomBetween(0.3, 0.6));
         },
         [0.8, 0.15, 0.3]
       ],
@@ -28688,23 +29113,23 @@ nNSssssccSSSSzNm
         0.12,
         0.12,
         0.12,
-        (t) => {
-          const a = trem(t, rr(36, 46), 0.95, 0.5, "triangle");
-          nz("pink", t, 0.04, 0.18, 2, "bandpass", 1500, 1300, 1.2, { m: 2300, h: 0.08, to: a });
-          nz("crk", t, 0.03, 0.2, 0.8, "bandpass", 4200, 3400, 1, { to: a });
+        (time) => {
+          const tremolo = addTremolo(time, randomBetween(36, 46), 0.95, 0.5, "triangle");
+          noise("pink", time, 0.04, 0.18, 2, "bandpass", 1500, 1300, 1.2, { peakHz: 2300, hold: 0.08, to: tremolo });
+          noise("crk", time, 0.03, 0.2, 0.8, "bandpass", 4200, 3400, 1, { to: tremolo });
         }
       ],
       boom: [
         0.713,
         0.4,
         0.05,
-        (t) => {
-          click(t, 0.8, 1600);
-          quake(t, 1.2, 1);
-          nz("pink", t, 3e-3, 0.7, 2.6, "lowpass", 5200, 160);
-          fire(t + 0.02, 0.02, 0.06, 0.6, 1.4, 2600);
-          sh("debris", t + 0.04, 0.5, 0.9);
-          sh("wood", t, 0.7, 0.5);
+        (time) => {
+          click(time, 0.8, 1600);
+          quake(time, 1.2, 1);
+          noise("pink", time, 3e-3, 0.7, 2.6, "lowpass", 5200, 160);
+          fire(time + 0.02, 0.02, 0.06, 0.6, 1.4, 2600);
+          strike("debris", time + 0.04, 0.5, 0.9);
+          strike("wood", time, 0.7, 0.5);
         },
         [0.45, 0.2, 0.4]
       ],
@@ -28712,68 +29137,71 @@ nNSssssccSSSSzNm
         0.947,
         0.16,
         0.07,
-        (t) => {
-          sh("wood2", t, 1, 0.78);
-          sh("wood", t + 6e-3, 0.9, 0.7);
-          tn("sine", t, 1e-3, 0.16, 0.55, 150, 96, { u: 0.03 });
-          tn("triangle", t, 1e-3, 0.1, 0.4, 330, 236, { u: 0.02 });
-          nz("pink", t, 1e-3, 0.07, 0.9, "bandpass", 1100, 500, 0.8);
-          sh("metal", t + 0.01, 0.2, 0.9, { d: 0.04 });
-          click(t, 0.4, 2e3);
+        (time) => {
+          strike("wood2", time, 1, 0.78);
+          strike("wood", time + 6e-3, 0.9, 0.7);
+          tone("sine", time, 1e-3, 0.16, 0.55, 150, 96, { fall: 0.03 });
+          tone("triangle", time, 1e-3, 0.1, 0.4, 330, 236, { fall: 0.02 });
+          noise("pink", time, 1e-3, 0.07, 0.9, "bandpass", 1100, 500, 0.8);
+          strike("metal", time + 0.01, 0.2, 0.9, { damping: 0.04 });
+          click(time, 0.4, 2e3);
         }
       ],
       roll: [
         0.29,
         0.08,
         0.1,
-        (t) => {
-          nz("pink", t, 0.07, 0.17, 1.1, "lowpass", 330, 240, 2, { h: 0.06 });
-          nz("pink", t, 0.07, 0.17, 0.9, "bandpass", 560, 420, 1.1, { h: 0.06, to: trem(t, rr(15, 21), 0.7, 0.35) });
-          sh("wood2", t + rr(0.02, 0.1), 0.6, rr(0.6, 0.74));
-          nz("crk", t, 0.05, 0.15, 0.8, "bandpass", 1500, 1200, 1, { h: 0.06 });
+        (time) => {
+          noise("pink", time, 0.07, 0.17, 1.1, "lowpass", 330, 240, 2, { hold: 0.06 });
+          noise("pink", time, 0.07, 0.17, 0.9, "bandpass", 560, 420, 1.1, {
+            hold: 0.06,
+            to: addTremolo(time, randomBetween(15, 21), 0.7, 0.35)
+          });
+          strike("wood2", time + randomBetween(0.02, 0.1), 0.6, randomBetween(0.6, 0.74));
+          noise("crk", time, 0.05, 0.15, 0.8, "bandpass", 1500, 1200, 1, { hold: 0.06 });
         }
       ],
       jar: [
         1.12,
         0.18,
         0.07,
-        (t) => {
-          sh("tile", t, 0.9, 0.7);
-          sh("tile", t + 8e-3, 0.7, 1.05);
-          tn("sine", t, 1e-3, 0.07, 0.5, 390, 280, { u: 0.02 });
+        (time) => {
+          strike("tile", time, 0.9, 0.7);
+          strike("tile", time + 8e-3, 0.7, 1.05);
+          tone("sine", time, 1e-3, 0.07, 0.5, 390, 280, { fall: 0.02 });
           for (let i = 0; i < 8; i++) {
-            const u = r1();
-            sh("tile", t + 0.03 + u * 0.3, 0.55 * (1.1 - u), rr(0.8, 1.7));
+            const position = randomUnit();
+            strike("tile", time + 0.03 + position * 0.3, 0.55 * (1.1 - position), randomBetween(0.8, 1.7));
           }
-          nz("crk", t, 1e-3, 0.14, 1.4, "bandpass", 3e3, 2200, 0.7);
-          nz("white", t, 1e-3, 0.05, 0.4, "bandpass", 4200, 3e3, 1);
+          noise("crk", time, 1e-3, 0.14, 1.4, "bandpass", 3e3, 2200, 0.7);
+          noise("white", time, 1e-3, 0.05, 0.4, "bandpass", 4200, 3e3, 1);
         }
       ],
       crate: [
         0.835,
         0.16,
         0.07,
-        (t) => {
-          blow(t, 0.6, 1.2);
-          sh("wood", t, 1, 0.8);
-          sh("wood2", t + 0.015, 0.8, 1.02);
-          rubble(t + 0.04, 6, 0.32, 0.75, "wood");
-          nz("crk", t, 1e-3, 0.2, 1.8, "bandpass", 1500, 1e3, 0.7);
-          nz("pink", t, 1e-3, 0.1, 1.1, "bandpass", 1300, 500, 0.8);
+        (time) => {
+          blow(time, 0.6, 1.2);
+          strike("wood", time, 1, 0.8);
+          strike("wood2", time + 0.015, 0.8, 1.02);
+          rubble(time + 0.04, 6, 0.32, 0.75, "wood");
+          noise("crk", time, 1e-3, 0.2, 1.8, "bandpass", 1500, 1e3, 0.7);
+          noise("pink", time, 1e-3, 0.1, 1.1, "bandpass", 1300, 500, 0.8);
         }
       ],
       wallbreak: [
         0.692,
         0.4,
         0.05,
-        (t) => {
-          click(t, 0.7);
-          quake(t, 1, 0.9);
-          rubble(t, 10, 0.7, 0.9);
-          rubble(t + 0.1, 6, 0.8, 0.7, "stone2");
-          sh("debris", t + 0.02, 0.9, 0.8);
-          sh("debris", t + 0.2, 0.6, 1.1);
-          nz("pink", t + 0.05, 0.1, 0.8, 1.5, "lowpass", 1300, 200);
+        (time) => {
+          click(time, 0.7);
+          quake(time, 1, 0.9);
+          rubble(time, 10, 0.7, 0.9);
+          rubble(time + 0.1, 6, 0.8, 0.7, "stone2");
+          strike("debris", time + 0.02, 0.9, 0.8);
+          strike("debris", time + 0.2, 0.6, 1.1);
+          noise("pink", time + 0.05, 0.1, 0.8, 1.5, "lowpass", 1300, 200);
         },
         [0.5, 0.3, 0.4]
       ],
@@ -28781,44 +29209,44 @@ nNSssssccSSSSzNm
         1.19,
         0.2,
         0.06,
-        (t) => {
-          blow(t, 0.7, 1.1);
-          sh("stone", t, 0.9, 0.9);
-          sh("stone2", t + 0.01, 0.6, 1.2);
-          sh("debris", t + 0.02, 0.4, 1.4);
+        (time) => {
+          blow(time, 0.7, 1.1);
+          strike("stone", time, 0.9, 0.9);
+          strike("stone2", time + 0.01, 0.6, 1.2);
+          strike("debris", time + 0.02, 0.4, 1.4);
         }
       ],
       tick: [
         1.03,
         0.1,
         0.1,
-        (t) => {
-          sh("wood", t, 0.5, 1.8);
-          click(t, 0.24, 3400);
-          tn("triangle", t, 1e-3, 0.04, 0.2, 980, 760, { s: 0.03 });
+        (time) => {
+          strike("wood", time, 0.5, 1.8);
+          click(time, 0.24, 3400);
+          tone("triangle", time, 1e-3, 0.04, 0.2, 980, 760, { slide: 0.03 });
         }
       ],
       chain: [
         0.658,
         0.22,
         0.04,
-        (t) => {
-          links(t, 10, 0.5, 0.5);
-          sh("metal", t + 0.5, 0.6, 0.6, { d: 0.12 });
-          tn("sine", t + 0.5, 2e-3, 0.14, 0.5, 140, 78, { u: 0.02 });
+        (time) => {
+          links(time, 10, 0.5, 0.5);
+          strike("metal", time + 0.5, 0.6, 0.6, { damping: 0.12 });
+          tone("sine", time + 0.5, 2e-3, 0.14, 0.5, 140, 78, { fall: 0.02 });
         }
       ],
       bell: [
         0.934,
         0.55,
         6e-3,
-        (t) => {
-          sh("bell", t, 1.5, 1);
-          sh("bell", t, 0.5, 1.0005, { ft: "highpass", f: 420 });
-          sh("metal", t, 0.8, 0.42, { d: 0.12 });
-          sh("wood2", t, 0.9, 0.62);
-          tn("sine", t, 1e-3, 0.22, 0.6, 125, 58, { u: 0.03 });
-          nz("pink", t, 1e-3, 0.1, 1, "bandpass", 1500, 700, 0.8);
+        (time) => {
+          strike("bell", time, 1.5, 1);
+          strike("bell", time, 0.5, 1.0005, { filterType: "highpass", cutoff: 420 });
+          strike("metal", time, 0.8, 0.42, { damping: 0.12 });
+          strike("wood2", time, 0.9, 0.62);
+          tone("sine", time, 1e-3, 0.22, 0.6, 125, 58, { fall: 0.03 });
+          noise("pink", time, 1e-3, 0.1, 1, "bandpass", 1500, 700, 0.8);
         },
         [0.35, 1.2, 1.6]
       ],
@@ -28826,13 +29254,13 @@ nNSssssccSSSSzNm
         1.01,
         0.5,
         6e-3,
-        (t) => {
-          sh("bell", t, 1.2, 0.8, { ft: "lowpass", f: 1500, d: 1.4 });
-          sh("bell", t + 4e-3, 0.6, 0.846, { ft: "lowpass", f: 900, d: 1 });
-          sh("metal", t, 0.9, 0.34, { d: 0.2 });
-          nz("crk", t + 0.01, 2e-3, 0.34, 1, "bandpass", 760, 430, 2.4);
-          sh("wood2", t, 0.9, 0.56);
-          tn("sine", t, 1e-3, 0.22, 0.7, 108, 50, { u: 0.03 });
+        (time) => {
+          strike("bell", time, 1.2, 0.8, { filterType: "lowpass", cutoff: 1500, damping: 1.4 });
+          strike("bell", time + 4e-3, 0.6, 0.846, { filterType: "lowpass", cutoff: 900, damping: 1 });
+          strike("metal", time, 0.9, 0.34, { damping: 0.2 });
+          noise("crk", time + 0.01, 2e-3, 0.34, 1, "bandpass", 760, 430, 2.4);
+          strike("wood2", time, 0.9, 0.56);
+          tone("sine", time, 1e-3, 0.22, 0.7, 108, 50, { fall: 0.03 });
         },
         [0.35, 1.2, 1.6]
       ],
@@ -28841,52 +29269,52 @@ nNSssssccSSSSzNm
         0.95,
         0.5,
         0.01,
-        (t) => {
-          sh("bell", t, 0.5, 1.002, { ft: "highpass", f: 200, d: 0.7 });
-          sh("metal", t, 0.2, 1.1, { d: 0.06 });
+        (time) => {
+          strike("bell", time, 0.5, 1.002, { filterType: "highpass", cutoff: 200, damping: 0.7 });
+          strike("metal", time, 0.2, 1.1, { damping: 0.06 });
         }
       ],
       lever: [
         0.664,
         0.2,
         0.04,
-        (t) => {
-          groan(t, 0.2, 150, 210, 1.3, 800);
-          sh("metal", t, 0.4, 0.72, { d: 0.04 });
-          const q = t + 0.17;
-          sh("wood2", q, 1, 0.8);
-          sh("wood", q + 4e-3, 0.8, 0.66);
-          sh("metal", q, 0.9, 0.56, { d: 0.1 });
-          tn("sine", q, 1e-3, 0.16, 0.6, 160, 58, { u: 0.02 });
-          nz("pink", q, 1e-3, 0.06, 1, "bandpass", 1500, 700, 0.8);
-          click(q, 0.5);
+        (time) => {
+          groan(time, 0.2, 150, 210, 1.3, 800);
+          strike("metal", time, 0.4, 0.72, { damping: 0.04 });
+          const hitTime = time + 0.17;
+          strike("wood2", hitTime, 1, 0.8);
+          strike("wood", hitTime + 4e-3, 0.8, 0.66);
+          strike("metal", hitTime, 0.9, 0.56, { damping: 0.1 });
+          tone("sine", hitTime, 1e-3, 0.16, 0.6, 160, 58, { fall: 0.02 });
+          noise("pink", hitTime, 1e-3, 0.06, 1, "bandpass", 1500, 700, 0.8);
+          click(hitTime, 0.5);
         }
       ],
       gate: [
         0.579,
         0.5,
         0.02,
-        (t) => {
-          links(t, 8, 0.5, 0.7, 0.5, 0.95);
-          quake(t + 0.06, 0.35, 0.5);
-          const a = trem(t, 10.5, 0.55, 3.1, "triangle"), b = trem(t, 6.7, 0.75, 3.1, "sawtooth");
-          nz("pink", t + 0.1, 0.5, 0.5, 1.6, "lowpass", 105, 95, 3, { h: 2, to: a });
-          nz("pink", t + 0.15, 0.5, 0.5, 1.5, "bandpass", 330, 460, 1.1, { h: 1.9, to: b });
-          nz("pink", t + 0.2, 0.5, 0.5, 0.8, "bandpass", 1050, 1500, 1.6, { h: 1.8, to: b });
-          nz("crk", t + 0.3, 0.5, 0.6, 0.7, "bandpass", 2400, 1900, 0.9, { h: 1.6 });
-          groan(t + 0.3, 1.1, 66, 92, 1.8, 420);
-          groan(t + 1.4, 1.3, 58, 80, 2, 380);
-          groan(t + 0.9, 0.8, 170, 215, 1, 900);
-          links(t + 0.6, 11, 2.2, 0.4, 0.6, 1.2);
-          const q = t + 3;
-          quake(q, 0.9, 1.1);
-          click(q, 0.8, 1600);
-          sh("stone", q, 1, 0.4);
-          sh("wood2", q + 8e-3, 1.1, 0.4);
-          sh("stone2", q + 0.02, 0.8, 0.62);
-          sh("debris", q + 0.04, 0.7, 0.8);
-          links(q + 0.08, 5, 0.5, 0.34, 0.6, 1);
-          tn("sine", t + 0.2, 0.8, 0.8, 0.3, 41, 47, { s: 2.6, h: 1.4 });
+        (time) => {
+          links(time, 8, 0.5, 0.7, 0.5, 0.95);
+          quake(time + 0.06, 0.35, 0.5);
+          const slowTremolo = addTremolo(time, 10.5, 0.55, 3.1, "triangle"), fastTremolo = addTremolo(time, 6.7, 0.75, 3.1, "sawtooth");
+          noise("pink", time + 0.1, 0.5, 0.5, 1.6, "lowpass", 105, 95, 3, { hold: 2, to: slowTremolo });
+          noise("pink", time + 0.15, 0.5, 0.5, 1.5, "bandpass", 330, 460, 1.1, { hold: 1.9, to: fastTremolo });
+          noise("pink", time + 0.2, 0.5, 0.5, 0.8, "bandpass", 1050, 1500, 1.6, { hold: 1.8, to: fastTremolo });
+          noise("crk", time + 0.3, 0.5, 0.6, 0.7, "bandpass", 2400, 1900, 0.9, { hold: 1.6 });
+          groan(time + 0.3, 1.1, 66, 92, 1.8, 420);
+          groan(time + 1.4, 1.3, 58, 80, 2, 380);
+          groan(time + 0.9, 0.8, 170, 215, 1, 900);
+          links(time + 0.6, 11, 2.2, 0.4, 0.6, 1.2);
+          const closeTime = time + 3;
+          quake(closeTime, 0.9, 1.1);
+          click(closeTime, 0.8, 1600);
+          strike("stone", closeTime, 1, 0.4);
+          strike("wood2", closeTime + 8e-3, 1.1, 0.4);
+          strike("stone2", closeTime + 0.02, 0.8, 0.62);
+          strike("debris", closeTime + 0.04, 0.7, 0.8);
+          links(closeTime + 0.08, 5, 0.5, 0.34, 0.6, 1);
+          tone("sine", time + 0.2, 0.8, 0.8, 0.3, 41, 47, { slide: 2.6, hold: 1.4 });
         },
         [0.35, 3.3, 0.9]
       ],
@@ -28894,17 +29322,17 @@ nNSssssccSSSSzNm
         0.461,
         0.35,
         0.03,
-        (t) => {
-          sh("metal", t, 0.6, 0.5, { d: 0.1 });
-          const a = trem(t, 23, 0.8, 1.2, "sawtooth");
-          nz("pink", t + 0.05, 0.2, 0.2, 2, "bandpass", 1500, 2300, 3, { h: 0.65, to: a });
-          nz("pink", t + 0.05, 0.2, 0.2, 1.8, "bandpass", 320, 420, 2, { h: 0.65, to: a });
-          links(t + 0.1, 9, 0.95, 0.3, 0.9, 1.3);
-          const q = t + 1.1;
-          sh("metal", q, 1, 0.4, { d: 0.2 });
-          sh("metal", q + 0.01, 0.5, 0.61, { d: 0.15 });
-          tn("sine", q, 1e-3, 0.3, 1, 130, 48, { u: 0.03 });
-          sh("stone", q, 0.5, 0.7);
+        (time) => {
+          strike("metal", time, 0.6, 0.5, { damping: 0.1 });
+          const tremolo = addTremolo(time, 23, 0.8, 1.2, "sawtooth");
+          noise("pink", time + 0.05, 0.2, 0.2, 2, "bandpass", 1500, 2300, 3, { hold: 0.65, to: tremolo });
+          noise("pink", time + 0.05, 0.2, 0.2, 1.8, "bandpass", 320, 420, 2, { hold: 0.65, to: tremolo });
+          links(time + 0.1, 9, 0.95, 0.3, 0.9, 1.3);
+          const hitTime = time + 1.1;
+          strike("metal", hitTime, 1, 0.4, { damping: 0.2 });
+          strike("metal", hitTime + 0.01, 0.5, 0.61, { damping: 0.15 });
+          tone("sine", hitTime, 1e-3, 0.3, 1, 130, 48, { fall: 0.03 });
+          strike("stone", hitTime, 0.5, 0.7);
         },
         [0.6, 1, 0.4]
       ],
@@ -28912,33 +29340,33 @@ nNSssssccSSSSzNm
         0.373,
         0.22,
         0.04,
-        (t) => {
-          nz("pink", t, 0.04, 0.08, 1.8, "bandpass", 1500, 2700, 4, { h: 0.12 });
-          nz("pink", t, 0.04, 0.08, 1, "bandpass", 480, 640, 2, { h: 0.12 });
-          const q = t + 0.24;
-          sh("metal", q, 0.8, 0.55, { d: 0.08 });
-          sh("wood2", q, 0.8, 0.7);
-          tn("sine", q, 1e-3, 0.14, 0.8, 170, 74, { u: 0.02 });
-          groan(t + 0.36, 0.62, 96, 150, 1.3, 620);
-          sh("wood2", t + 1.02, 0.7, 0.42);
-          tn("sine", t + 1.02, 1e-3, 0.2, 0.7, 110, 52, { u: 0.02 });
+        (time) => {
+          noise("pink", time, 0.04, 0.08, 1.8, "bandpass", 1500, 2700, 4, { hold: 0.12 });
+          noise("pink", time, 0.04, 0.08, 1, "bandpass", 480, 640, 2, { hold: 0.12 });
+          const hitTime = time + 0.24;
+          strike("metal", hitTime, 0.8, 0.55, { damping: 0.08 });
+          strike("wood2", hitTime, 0.8, 0.7);
+          tone("sine", hitTime, 1e-3, 0.14, 0.8, 170, 74, { fall: 0.02 });
+          groan(time + 0.36, 0.62, 96, 150, 1.3, 620);
+          strike("wood2", time + 1.02, 0.7, 0.42);
+          tone("sine", time + 1.02, 1e-3, 0.2, 0.7, 110, 52, { fall: 0.02 });
         }
       ],
       locked: [
         0.882,
         0.16,
         0.04,
-        (t) => {
-          for (const [d, g] of [
+        (time) => {
+          for (const [delay, level] of [
             [0, 1],
             [0.12, 0.8],
             [0.2, 0.4]
           ]) {
-            sh("wood2", t + d, 0.8 * g, 0.74);
-            sh("wood", t + d + 4e-3, 0.7 * g, 0.62);
-            sh("metal", t + d + 6e-3, 0.5 * g, 0.84, { d: 0.035 });
-            tn("sine", t + d, 1e-3, 0.09, 0.45 * g, 150, 84, { u: 0.02 });
-            nz("pink", t + d, 1e-3, 0.05, 0.6 * g, "bandpass", 900, 500, 0.9);
+            strike("wood2", time + delay, 0.8 * level, 0.74);
+            strike("wood", time + delay + 4e-3, 0.7 * level, 0.62);
+            strike("metal", time + delay + 6e-3, 0.5 * level, 0.84, { damping: 0.035 });
+            tone("sine", time + delay, 1e-3, 0.09, 0.45 * level, 150, 84, { fall: 0.02 });
+            noise("pink", time + delay, 1e-3, 0.05, 0.6 * level, "bandpass", 900, 500, 0.9);
           }
         }
       ],
@@ -28946,18 +29374,18 @@ nNSssssccSSSSzNm
         0.327,
         0.4,
         0.03,
-        (t) => {
-          sh("stone", t, 0.5, 0.5);
-          const a = trem(t, 9, 0.6, 1.7, "triangle"), b = trem(t, 17, 0.7, 1.7, "sawtooth");
-          nz("pink", t, 0.2, 0.2, 3, "bandpass", 210, 300, 1.4, { h: 1.15, to: a });
-          nz("pink", t, 0.2, 0.2, 1.6, "bandpass", 760, 1050, 1.3, { h: 1.15, to: b });
-          nz("crk", t, 0.2, 0.3, 0.8, "bandpass", 2100, 1700, 0.9, { h: 1.1 });
-          tn("sine", t, 0.3, 0.4, 0.6, 44, 50, { h: 0.9 });
-          const q = t + 1.55;
-          quake(q, 0.85, 0.7);
-          sh("stone", q, 0.9, 0.46);
-          sh("stone2", q + 0.012, 0.6, 0.7);
-          sh("debris", q + 0.03, 0.3, 1);
+        (time) => {
+          strike("stone", time, 0.5, 0.5);
+          const slowTremolo = addTremolo(time, 9, 0.6, 1.7, "triangle"), fastTremolo = addTremolo(time, 17, 0.7, 1.7, "sawtooth");
+          noise("pink", time, 0.2, 0.2, 3, "bandpass", 210, 300, 1.4, { hold: 1.15, to: slowTremolo });
+          noise("pink", time, 0.2, 0.2, 1.6, "bandpass", 760, 1050, 1.3, { hold: 1.15, to: fastTremolo });
+          noise("crk", time, 0.2, 0.3, 0.8, "bandpass", 2100, 1700, 0.9, { hold: 1.1 });
+          tone("sine", time, 0.3, 0.4, 0.6, 44, 50, { hold: 0.9 });
+          const closeTime = time + 1.55;
+          quake(closeTime, 0.85, 0.7);
+          strike("stone", closeTime, 0.9, 0.46);
+          strike("stone2", closeTime + 0.012, 0.6, 0.7);
+          strike("debris", closeTime + 0.03, 0.3, 1);
         },
         [0.55, 1.5, 0.5]
       ],
@@ -28965,85 +29393,93 @@ nNSssssccSSSSzNm
         0.377,
         0.3,
         0.04,
-        (t) => {
-          sh("wood2", t, 1, 0.7);
-          sh("metal", t, 0.5, 0.5, { d: 0.08 });
-          tn("sine", t, 1e-3, 0.16, 0.6, 130, 58, { u: 0.025 });
+        (time) => {
+          strike("wood2", time, 1, 0.7);
+          strike("metal", time, 0.5, 0.5, { damping: 0.08 });
+          tone("sine", time, 1e-3, 0.16, 0.6, 130, 58, { fall: 0.025 });
           for (let i = 0; i < 9; i++) {
-            const q = t + 0.12 + 1.05 * Math.pow(i / 9, 0.8);
-            sh("metal", q, 0.55, rr(0.8, 0.95), { d: 0.035 });
-            sh("wood", q + 6e-3, 0.5, 0.9);
+            const hitTime = time + 0.12 + 1.05 * Math.pow(i / 9, 0.8);
+            strike("metal", hitTime, 0.55, randomBetween(0.8, 0.95), { damping: 0.035 });
+            strike("wood", hitTime + 6e-3, 0.5, 0.9);
           }
-          groan(t + 0.08, 0.95, 74, 118, 1.8, 560);
-          nz("pink", t, 0.4, 0.5, 0.7, "lowpass", 260, 320, 2, { h: 0.3 });
-          nz("pink", t, 0.3, 0.5, 0.5, "bandpass", 620, 820, 1.4, { h: 0.4 });
+          groan(time + 0.08, 0.95, 74, 118, 1.8, 560);
+          noise("pink", time, 0.4, 0.5, 0.7, "lowpass", 260, 320, 2, { hold: 0.3 });
+          noise("pink", time, 0.3, 0.5, 0.5, "bandpass", 620, 820, 1.4, { hold: 0.4 });
         }
       ],
       liftGo: [
         0.545,
         0.3,
         0.03,
-        (t) => {
-          sh("metal", t, 0.9, 0.52, { d: 0.1 });
-          sh("wood2", t + 8e-3, 0.9, 0.66);
-          sh("wood", t, 0.7, 0.9);
-          tn("sine", t, 1e-3, 0.2, 0.7, 140, 50, { u: 0.025 });
-          click(t, 0.4);
-          nz("pink", t + 0.05, 0.4, 0.5, 0.9, "bandpass", 210, 360, 1.6, { h: 0.2 });
-          nz("pink", t + 0.05, 0.4, 0.5, 0.5, "bandpass", 700, 1e3, 2, {
-            h: 0.2,
-            to: trem(t, 14, 0.7, 1.2, "sawtooth")
+        (time) => {
+          strike("metal", time, 0.9, 0.52, { damping: 0.1 });
+          strike("wood2", time + 8e-3, 0.9, 0.66);
+          strike("wood", time, 0.7, 0.9);
+          tone("sine", time, 1e-3, 0.2, 0.7, 140, 50, { fall: 0.025 });
+          click(time, 0.4);
+          noise("pink", time + 0.05, 0.4, 0.5, 0.9, "bandpass", 210, 360, 1.6, { hold: 0.2 });
+          noise("pink", time + 0.05, 0.4, 0.5, 0.5, "bandpass", 700, 1e3, 2, {
+            hold: 0.2,
+            to: addTremolo(time, 14, 0.7, 1.2, "sawtooth")
           });
-          tn("triangle", t + 0.06, 0.3, 0.55, 0.22, 104, 156, { s: 0.8, h: 0.1 });
-          links(t + 0.12, 6, 0.6, 0.4, 0.8, 1.2);
+          tone("triangle", time + 0.06, 0.3, 0.55, 0.22, 104, 156, { slide: 0.8, hold: 0.1 });
+          links(time + 0.12, 6, 0.6, 0.4, 0.8, 1.2);
         }
       ],
       ratchet: [
         0.697,
         0.12,
         0.08,
-        (t) => {
-          sh("wood", t, 0.3, 1.15, { f: 2600 });
-          sh("metal", t + 4e-3, 0.07, 1.2, { d: 0.02 });
-          tn("sine", t, 2e-3, 0.05, 0.24, 160, 104, { u: 0.012 });
+        (time) => {
+          strike("wood", time, 0.3, 1.15, { cutoff: 2600 });
+          strike("metal", time + 4e-3, 0.07, 1.2, { damping: 0.02 });
+          tone("sine", time, 2e-3, 0.05, 0.24, 160, 104, { fall: 0.012 });
         }
       ],
       liftStop: [
         0.619,
         0.32,
         0.04,
-        (t) => {
-          quake(t, 0.6, 0.5);
-          sh("metal", t, 0.8, 0.4, { d: 0.14 });
-          sh("wood2", t + 8e-3, 0.9, 0.42);
-          links(t + 0.08, 6, 0.4, 0.26, 0.8, 1.3);
-          sh("debris", t + 0.03, 0.2, 1.2);
+        (time) => {
+          quake(time, 0.6, 0.5);
+          strike("metal", time, 0.8, 0.4, { damping: 0.14 });
+          strike("wood2", time + 8e-3, 0.9, 0.42);
+          links(time + 0.08, 6, 0.4, 0.26, 0.8, 1.3);
+          strike("debris", time + 0.03, 0.2, 1.2);
         }
       ],
       valve: [
         0.486,
         0.35,
         0.03,
-        (t) => {
-          for (const [d, f] of [
+        (time) => {
+          for (const [delay, pitchScale] of [
             [0, 1],
             [0.52, 1.09],
             [1.04, 1.17]
           ]) {
-            const a = trem(t + d, 38, 0.45, 0.45, "triangle"), b = bpf(t + d, 1100 * f, 1500 * f, 0.35, 2, a), o = tn("sawtooth", t + d, 0.1, 0.14, 1.5, 296 * f, 372 * f, { s: 0.32, h: 0.12, to: b });
-            const n = SRC("pink", 1), k = G(14, o.frequency);
-            n.loop = true;
-            n.connect(k);
-            n.start(t + d, r1());
-            fin(n, t + d + 0.4);
-            tn("triangle", t + d, 0.1, 0.14, 0.2, 592 * f, 744 * f, { s: 0.32, h: 0.12, to: a });
-            nz("pink", t + d, 0.08, 0.14, 0.5, "bandpass", 420, 560, 1.6, { h: 0.14 });
-            sh("metal", t + d + 0.36, 0.7, 0.6, { d: 0.05 });
+            const tremolo = addTremolo(time + delay, 38, 0.45, 0.45, "triangle"), bandpass = addBandpass(time + delay, 1100 * pitchScale, 1500 * pitchScale, 0.35, 2, tremolo), oscillator = tone("sawtooth", time + delay, 0.1, 0.14, 1.5, 296 * pitchScale, 372 * pitchScale, {
+              slide: 0.32,
+              hold: 0.12,
+              to: bandpass
+            });
+            const noiseSource = createSource("pink", 1), noiseDepth = createGain(14, oscillator.frequency);
+            noiseSource.loop = true;
+            noiseSource.connect(noiseDepth);
+            noiseSource.start(time + delay, randomUnit());
+            stopAt(noiseSource, time + delay + 0.4);
+            tone("triangle", time + delay, 0.1, 0.14, 0.2, 592 * pitchScale, 744 * pitchScale, {
+              slide: 0.32,
+              hold: 0.12,
+              to: tremolo
+            });
+            noise("pink", time + delay, 0.08, 0.14, 0.5, "bandpass", 420, 560, 1.6, { hold: 0.14 });
+            strike("metal", time + delay + 0.36, 0.7, 0.6, { damping: 0.05 });
           }
-          sh("metal", t + 1.5, 1, 0.42, { d: 0.16 });
-          sh("wood2", t + 1.5, 0.8, 0.6);
-          tn("sine", t + 1.5, 1e-3, 0.24, 0.8, 130, 50, { u: 0.025 });
-          nz("pink", t + 1, 0.5, 0.4, 0.55, "bandpass", 500, 900, 0.8, { h: 0.1 });
+          strike("metal", time + 1.5, 1, 0.42, { damping: 0.16 });
+          strike("wood2", time + 1.5, 0.8, 0.6);
+          tone("sine", time + 1.5, 1e-3, 0.24, 0.8, 130, 50, { fall: 0.025 });
+          noise("pink", time + 1, 0.5, 0.4, 0.55, "bandpass", 500, 900, 0.8, { hold: 0.1 });
         },
         [0.6, 1.4, 0.5]
       ],
@@ -29051,15 +29487,15 @@ nNSssssccSSSSzNm
         0.495,
         0.4,
         1e-3,
-        (t) => {
-          quake(t, 0.5, 0.5);
-          nz("pink", t, 0.06, 0.9, 1.4, "lowpass", 240, 260, 1, { m: 1300, h: 0.8 });
-          nz("white", t + 0.04, 0.08, 1.1, 1, "bandpass", 1500, 620, 0.5, { h: 0.7 });
-          nz("white", t + 0.1, 0.12, 0.9, 0.22, "highpass", 3800, 3e3, 0, { h: 0.6 });
-          nz("pink", t + 0.3, 0.4, 1, 0.7, "bandpass", 420, 210, 3, { h: 0.5 });
+        (time) => {
+          quake(time, 0.5, 0.5);
+          noise("pink", time, 0.06, 0.9, 1.4, "lowpass", 240, 260, 1, { peakHz: 1300, hold: 0.8 });
+          noise("white", time + 0.04, 0.08, 1.1, 1, "bandpass", 1500, 620, 0.5, { hold: 0.7 });
+          noise("white", time + 0.1, 0.12, 0.9, 0.22, "highpass", 3800, 3e3, 0, { hold: 0.6 });
+          noise("pink", time + 0.3, 0.4, 1, 0.7, "bandpass", 420, 210, 3, { hold: 0.5 });
           for (let i = 0; i < 11; i++) {
-            const u = i / 11;
-            bub(t + 0.5 + 1.7 * u, 760 - 380 * u + rr(-60, 60), 0.3);
+            const progress = i / 11;
+            bubble(time + 0.5 + 1.7 * progress, 760 - 380 * progress + randomBetween(-60, 60), 0.3);
           }
         },
         [0.5, 1.8, 0.5]
@@ -29068,19 +29504,23 @@ nNSssssccSSSSzNm
         0.577,
         0.45,
         1e-3,
-        (t) => {
-          const a = trem(t, 1.7, 0.4, 5.2), b = trem(t, 2.9, 0.5, 5.2);
-          nz("pink", t, 0.5, 1.3, 1, "lowpass", 520, 210, 1, { h: 3, to: a });
-          nz("white", t, 0.6, 1.4, 1, "bandpass", 1150, 560, 0.5, { h: 2.6, to: b });
-          nz("pink", t, 0.5, 1.3, 0.7, "bandpass", 640, 420, 0.8, { h: 2.8, to: a });
-          nz("white", t, 0.5, 1.2, 0.2, "highpass", 4200, 3e3, 0, { h: 2.2, to: b });
-          nz("pink", t, 0.4, 1, 0.6, "lowpass", 70, 58, 5, { h: 3 });
-          nz("pink", t + 1.4, 1.2, 1, 0.8, "bandpass", 300, 150, 6, { m: 620, h: 0.8 });
+        (time) => {
+          const slowTremolo = addTremolo(time, 1.7, 0.4, 5.2), fastTremolo = addTremolo(time, 2.9, 0.5, 5.2);
+          noise("pink", time, 0.5, 1.3, 1, "lowpass", 520, 210, 1, { hold: 3, to: slowTremolo });
+          noise("white", time, 0.6, 1.4, 1, "bandpass", 1150, 560, 0.5, { hold: 2.6, to: fastTremolo });
+          noise("pink", time, 0.5, 1.3, 0.7, "bandpass", 640, 420, 0.8, { hold: 2.8, to: slowTremolo });
+          noise("white", time, 0.5, 1.2, 0.2, "highpass", 4200, 3e3, 0, { hold: 2.2, to: fastTremolo });
+          noise("pink", time, 0.4, 1, 0.6, "lowpass", 70, 58, 5, { hold: 3 });
+          noise("pink", time + 1.4, 1.2, 1, 0.8, "bandpass", 300, 150, 6, { peakHz: 620, hold: 0.8 });
           for (let i = 0; i < 13; i++) {
-            const u = i / 13;
-            bub(t + 3.2 + 1.7 * Math.pow(u, 0.85), 520 - 300 * u + rr(-30, 30), 0.3 + 0.3 * u);
+            const progress = i / 13;
+            bubble(
+              time + 3.2 + 1.7 * Math.pow(progress, 0.85),
+              520 - 300 * progress + randomBetween(-30, 30),
+              0.3 + 0.3 * progress
+            );
           }
-          nz("pink", t + 4.5, 0.16, 0.34, 1.2, "bandpass", 300, 130, 4, { m: 560 });
+          noise("pink", time + 4.5, 0.16, 0.34, 1.2, "bandpass", 300, 130, 4, { peakHz: 560 });
         },
         [0.45, 4, 0.9]
       ],
@@ -29088,15 +29528,15 @@ nNSssssccSSSSzNm
         0.469,
         0.6,
         0,
-        (t) => {
-          [73, 75, 80, 82, 85, 87, 92, 94, 97, 99].forEach((m, i) => {
-            const q = t + 0.06 + i * 0.17;
-            tn("sine", q, 0.05, 0.8, 0.16 - i * 8e-3, mf(m));
-            tn("sine", q, 0.04, 0.4, 0.05 - i * 3e-3, mf(m) * 2.003);
+        (time) => {
+          [73, 75, 80, 82, 85, 87, 92, 94, 97, 99].forEach((pitch, i) => {
+            const noteTime = time + 0.06 + i * 0.17;
+            tone("sine", noteTime, 0.05, 0.8, 0.16 - i * 8e-3, midiToHz(pitch));
+            tone("sine", noteTime, 0.04, 0.4, 0.05 - i * 3e-3, midiToHz(pitch) * 2.003);
           });
-          const b = bpf(t, 750, 5200, 1.8, 5);
-          nz("pink", t, 0.3, 0.5, 1.6, "highpass", 300, 300, 0, { h: 1.1, to: b });
-          tn("sine", t, 0.4, 0.9, 0.3, 46.25, 92.5, { s: 1.8, h: 0.7 });
+          const bandpass = addBandpass(time, 750, 5200, 1.8, 5);
+          noise("pink", time, 0.3, 0.5, 1.6, "highpass", 300, 300, 0, { hold: 1.1, to: bandpass });
+          tone("sine", time, 0.4, 0.9, 0.3, 46.25, 92.5, { slide: 1.8, hold: 0.7 });
         },
         [0.7, 1.4, 0.8]
       ],
@@ -29105,20 +29545,20 @@ nNSssssccSSSSzNm
         0.574,
         0.55,
         0,
-        (t) => {
-          const T0 = [0, 0.15, 0.3, 0.52, 0.8, 0.98];
-          M.forEach((m, i) => {
-            const q = t + 0.05 + T0[i], v = [0.6, 0.66, 0.74, 1, 0.8, 0.86][i];
-            key(q, m, v * 0.55, i > 4 ? 2.6 : 1.5);
-            chime(q, m + 12, v * (0.1 + 0.02 * S.n));
-            if (S.n > 2) nt("sine", q, 3e-3, 0.9, 0.07, m + 24);
+        (time) => {
+          const NOTE_TIMES = [0, 0.15, 0.3, 0.52, 0.8, 0.98];
+          MOTIF.forEach((pitch, i) => {
+            const noteTime = time + 0.05 + NOTE_TIMES[i], level = [0.6, 0.66, 0.74, 1, 0.8, 0.86][i];
+            key(noteTime, pitch, level * 0.55, i > 4 ? 2.6 : 1.5);
+            chime(noteTime, pitch + 12, level * (0.1 + 0.02 * gameMood.shortcutCount));
+            if (gameMood.shortcutCount > 2) note("sine", noteTime, 3e-3, 0.9, 0.07, pitch + 24);
           });
-          chord("warm", t, 0.3, 1.3, 2.2, 0.3, 49, 56, 58, 65);
-          chord("warm", t + 0.9, 0.5, 0.5, 2, 0.2, 70, 75);
-          chord("glass", t + 0.5, 0.8, 0.6, 2, 0.13, 80, 87);
-          tn(W.bass, t, 0.03, 2.2, 0.34, mf(42), void 0, { h: 0.7 });
-          if (S.n > 1)
-            for (const [i, m] of [
+          chord("warm", time, 0.3, 1.3, 2.2, 0.3, 49, 56, 58, 65);
+          chord("warm", time + 0.9, 0.5, 0.5, 2, 0.2, 70, 75);
+          chord("glass", time + 0.5, 0.8, 0.6, 2, 0.13, 80, 87);
+          tone(waves.bass, time, 0.03, 2.2, 0.34, midiToHz(42), void 0, { hold: 0.7 });
+          if (gameMood.shortcutCount > 1)
+            for (const [i, pitch] of [
               [0, 61],
               [1, 65],
               [2, 68],
@@ -29126,9 +29566,9 @@ nNSssssccSSSSzNm
               [4, 77],
               [5, 80]
             ])
-              sh("kal", t + 1.25 + i * 0.11, 0.2 - i * 0.015, mf(m) / 415.305);
-          chime(t + 1.5, 99, 0.09);
-          chime(t + 1.66, 104, 0.06);
+              strike("kal", time + 1.25 + i * 0.11, 0.2 - i * 0.015, midiToHz(pitch) / 415.305);
+          chime(time + 1.5, 99, 0.09);
+          chime(time + 1.66, 104, 0.06);
         },
         [0.25, 2.1, 1.2]
       ],
@@ -29136,21 +29576,21 @@ nNSssssccSSSSzNm
         0.441,
         0.5,
         0,
-        (t) => {
-          sh("tile", t, 0.5, 1.3);
-          click(t, 0.4, 4e3);
-          sh("tile", t + 0.09, 0.3, 1.5);
-          const q = t + 0.16;
-          nz("pink", q, 0.1, 0.8, 2.6, "lowpass", 200, 240, 1, { m: 1900 });
-          tn("sine", q, 0.06, 0.6, 0.9, 58, 96, { s: 0.3 });
-          fire(q + 0.1, 0.2, 0.7, 1.4, 0.9, 1300);
-          chord("warm", q + 0.1, 0.6, 1.4, 2.4, 0.34, 49, 56, 58, 65);
-          chord("warm", q + 0.5, 0.8, 0.8, 2.4, 0.2, 68, 73);
-          chord("glass", q + 0.8, 0.9, 0.4, 2.2, 0.12, 80, 87);
-          tn(W.bass, q + 0.05, 0.12, 2.6, 0.36, mf(42), void 0, { h: 1.1 });
-          [68, 73, 75, 80].forEach((m, i) => key(q + 0.55 + i * 0.24, m, 0.3 + i * 0.05, 2.4));
-          chime(q + 1.55, 92, 0.12);
-          chime(q + 1.8, 87, 0.1);
+        (time) => {
+          strike("tile", time, 0.5, 1.3);
+          click(time, 0.4, 4e3);
+          strike("tile", time + 0.09, 0.3, 1.5);
+          const lightTime = time + 0.16;
+          noise("pink", lightTime, 0.1, 0.8, 2.6, "lowpass", 200, 240, 1, { peakHz: 1900 });
+          tone("sine", lightTime, 0.06, 0.6, 0.9, 58, 96, { slide: 0.3 });
+          fire(lightTime + 0.1, 0.2, 0.7, 1.4, 0.9, 1300);
+          chord("warm", lightTime + 0.1, 0.6, 1.4, 2.4, 0.34, 49, 56, 58, 65);
+          chord("warm", lightTime + 0.5, 0.8, 0.8, 2.4, 0.2, 68, 73);
+          chord("glass", lightTime + 0.8, 0.9, 0.4, 2.2, 0.12, 80, 87);
+          tone(waves.bass, lightTime + 0.05, 0.12, 2.6, 0.36, midiToHz(42), void 0, { hold: 1.1 });
+          [68, 73, 75, 80].forEach((pitch, i) => key(lightTime + 0.55 + i * 0.24, pitch, 0.3 + i * 0.05, 2.4));
+          chime(lightTime + 1.55, 92, 0.12);
+          chime(lightTime + 1.8, 87, 0.1);
         },
         [0.2, 2.2, 1.6]
       ],
@@ -29158,15 +29598,15 @@ nNSssssccSSSSzNm
         0.443,
         0.42,
         0.01,
-        (t, o) => {
-          click(t, 0.3, 4200);
-          sh("tile", t, 0.22, 1.5);
-          const q = t + 0.06, n = M[(((Number(o.mat) | 0) - 1) % 6 + 6) % 6];
-          nz("pink", q, 0.05, 0.5, 1.7, "lowpass", 220, 240, 1, { m: 1700 });
-          fire(q, 0.1, 0.3, 0.8, 0.7, 1200);
-          chord("warm", q, 0.2, 0.5, 1.6, 0.34, 49, 56, n - 12);
-          key(q + 0.1, n, 0.5, 2.2);
-          chime(q + 0.1, n + 12, 0.12);
+        (time, options) => {
+          click(time, 0.3, 4200);
+          strike("tile", time, 0.22, 1.5);
+          const lightTime = time + 0.06, pitch = MOTIF[(((Number(options.variant) | 0) - 1) % 6 + 6) % 6];
+          noise("pink", lightTime, 0.05, 0.5, 1.7, "lowpass", 220, 240, 1, { peakHz: 1700 });
+          fire(lightTime, 0.1, 0.3, 0.8, 0.7, 1200);
+          chord("warm", lightTime, 0.2, 0.5, 1.6, 0.34, 49, 56, pitch - 12);
+          key(lightTime + 0.1, pitch, 0.5, 2.2);
+          chime(lightTime + 0.1, pitch + 12, 0.12);
         },
         [0.6, 0.5, 0.6]
       ],
@@ -29175,53 +29615,53 @@ nNSssssccSSSSzNm
         0.443,
         0.45,
         0,
-        (t) => {
-          chord("warm", t, 0.25, 0.5, 1.6, 0.34, 49, 56, 63, 68);
-          fire(t, 0.12, 0.3, 0.8, 0.5, 900);
-          key(t + 0.1, 75, 0.34, 2.2);
-          key(t + 0.34, 80, 0.3, 2.4);
-          tn("sine", t, 0.05, 0.7, 0.3, 92, 104, { s: 0.4 });
-          nz("pink", t, 0.06, 0.2, 0.6, "bandpass", 700, 1100, 1);
+        (time) => {
+          chord("warm", time, 0.25, 0.5, 1.6, 0.34, 49, 56, 63, 68);
+          fire(time, 0.12, 0.3, 0.8, 0.5, 900);
+          key(time + 0.1, 75, 0.34, 2.2);
+          key(time + 0.34, 80, 0.3, 2.4);
+          tone("sine", time, 0.05, 0.7, 0.3, 92, 104, { slide: 0.4 });
+          noise("pink", time, 0.06, 0.2, 0.6, "bandpass", 700, 1100, 1);
         }
       ],
       level: [
         0.328,
         0.5,
         0,
-        (t) => {
-          [65, 70, 73, 77, 80, 84].forEach((m, i) => {
-            key(t + i * 0.075, m, 0.4 + i * 0.03, 1.5);
-            chime(t + i * 0.075, m + 12, 0.08);
+        (time) => {
+          [65, 70, 73, 77, 80, 84].forEach((pitch, i) => {
+            key(time + i * 0.075, pitch, 0.4 + i * 0.03, 1.5);
+            chime(time + i * 0.075, pitch + 12, 0.08);
           });
-          chord("warm", t + 0.1, 0.3, 0.5, 1.5, 0.3, 54, 61, 65, 68);
-          chord("glass", t + 0.4, 0.3, 0.3, 1.4, 0.14, 84, 89);
-          nz("pink", t, 0.4, 0.6, 1.1, "bandpass", 600, 1800, 1.2, { m: 4200 });
-          tn("sine", t, 0.02, 0.5, 0.7, 92.5, 185, { s: 0.45 });
+          chord("warm", time + 0.1, 0.3, 0.5, 1.5, 0.3, 54, 61, 65, 68);
+          chord("glass", time + 0.4, 0.3, 0.3, 1.4, 0.14, 84, 89);
+          noise("pink", time, 0.4, 0.6, 1.1, "bandpass", 600, 1800, 1.2, { peakHz: 4200 });
+          tone("sine", time, 0.02, 0.5, 0.7, 92.5, 185, { slide: 0.45 });
         }
       ],
       item: [
         0.569,
         0.3,
         0,
-        (t) => {
-          chime(t, 87, 0.4, { d: 0.12 });
-          chime(t + 0.07, 92, 0.44, { d: 0.2 });
-          nt("sine", t, 3e-3, 0.14, 0.22, 75);
-          nt("sine", t + 0.07, 3e-3, 0.3, 0.22, 80);
+        (time) => {
+          chime(time, 87, 0.4, { damping: 0.12 });
+          chime(time + 0.07, 92, 0.44, { damping: 0.2 });
+          note("sine", time, 3e-3, 0.14, 0.22, 75);
+          note("sine", time + 0.07, 3e-3, 0.3, 0.22, 80);
         }
       ],
       itemBig: [
         0.352,
         0.5,
         0,
-        (t) => {
-          [73, 80, 87, 89].forEach((m, i) => {
-            key(t + i * 0.095, m, 0.46, 1.9);
-            chime(t + i * 0.095, m + 12, 0.11);
+        (time) => {
+          [73, 80, 87, 89].forEach((pitch, i) => {
+            key(time + i * 0.095, pitch, 0.46, 1.9);
+            chime(time + i * 0.095, pitch + 12, 0.11);
           });
-          chord("warm", t + 0.1, 0.3, 0.6, 1.4, 0.3, 54, 61, 68);
-          chord("glass", t + 0.3, 0.3, 0.5, 1.4, 0.13, 80, 87);
-          tn(W.soft, t, 0.01, 1.1, 0.4, mf(42));
+          chord("warm", time + 0.1, 0.3, 0.6, 1.4, 0.3, 54, 61, 68);
+          chord("glass", time + 0.3, 0.3, 0.5, 1.4, 0.13, 80, 87);
+          tone(waves.soft, time, 0.01, 1.1, 0.4, midiToHz(42));
         },
         [0.6, 0.9, 0.7]
       ],
@@ -29231,56 +29671,56 @@ nNSssssccSSSSzNm
         0.297,
         0.75,
         0,
-        (t, o) => {
-          const m = [68, 73, 75, 80, 77, 75, 78, 77, 73, 75, 73, 75, 80, 77, 75, 73][(Number(o.mat) | 0) % 16];
-          key(t, m, 0.4, 2.2);
-          chime(t + 0.01, m + 12, 0.09);
-          tn("sine", t, 0.012, 0.9, 0.1, mf(m) * 2);
+        (time, options) => {
+          const pitch = [68, 73, 75, 80, 77, 75, 78, 77, 73, 75, 73, 75, 80, 77, 75, 73][(Number(options.variant) | 0) % 16];
+          key(time, pitch, 0.4, 2.2);
+          chime(time + 0.01, pitch + 12, 0.09);
+          tone("sine", time, 0.012, 0.9, 0.1, midiToHz(pitch) * 2);
         }
       ],
       mush: [
         0.478,
         0.25,
         0.05,
-        (t) => {
-          tn("sine", t, 4e-3, 0.3, 0.9, 140, 420, { s: 0.09 });
-          tn("triangle", t + 0.06, 0.01, 0.26, 0.34, 420, 240, { s: 0.24 });
-          nz("pink", t, 4e-3, 0.12, 1.4, "lowpass", 420, 160, 1.2);
-          nz("pink", t + 0.02, 0.03, 0.3, 0.4, "bandpass", 900, 1700, 1.2);
+        (time) => {
+          tone("sine", time, 4e-3, 0.3, 0.9, 140, 420, { slide: 0.09 });
+          tone("triangle", time + 0.06, 0.01, 0.26, 0.34, 420, 240, { slide: 0.24 });
+          noise("pink", time, 4e-3, 0.12, 1.4, "lowpass", 420, 160, 1.2);
+          noise("pink", time + 0.02, 0.03, 0.3, 0.4, "bandpass", 900, 1700, 1.2);
         }
       ],
       cat: [
         0.181,
         0.15,
         0.04,
-        (t) => {
-          tn("triangle", t, 0.05, 0.14, 0.5, 560, 850, { s: 0.13, h: 0.05 });
-          tn("sine", t + 0.2, 0.02, 0.2, 0.34, 850, 590, { s: 0.2 });
-          nz("pink", t, 0.05, 0.2, 0.2, "bandpass", 1500, 2100, 4);
-          const a = trem(t + 0.45, 25, 0.95, 1.7, "sawtooth");
-          nz("pink", t + 0.5, 0.14, 0.3, 1.8, "bandpass", 210, 190, 1.2, { h: 1, to: a });
-          nz("pink", t + 0.5, 0.14, 0.3, 1.2, "lowpass", 125, 115, 1, { h: 1, to: a });
+        (time) => {
+          tone("triangle", time, 0.05, 0.14, 0.5, 560, 850, { slide: 0.13, hold: 0.05 });
+          tone("sine", time + 0.2, 0.02, 0.2, 0.34, 850, 590, { slide: 0.2 });
+          noise("pink", time, 0.05, 0.2, 0.2, "bandpass", 1500, 2100, 4);
+          const tremolo = addTremolo(time + 0.45, 25, 0.95, 1.7, "sawtooth");
+          noise("pink", time + 0.5, 0.14, 0.3, 1.8, "bandpass", 210, 190, 1.2, { hold: 1, to: tremolo });
+          noise("pink", time + 0.5, 0.14, 0.3, 1.2, "lowpass", 125, 115, 1, { hold: 1, to: tremolo });
         }
       ],
       wave: [
         0.196,
         0.3,
         0.04,
-        (t) => {
-          nz("pink", t, 0.05, 0.42, 2.4, "bandpass", 380, 300, 1, { m: 1900 });
-          fire(t + 0.02, 0.06, 0.16, 0.3, 1.5, 2400);
-          tn("sine", t, 0.02, 0.34, 0.7, 130, 52, { s: 0.3 });
-          nz("white", t + 0.04, 0.05, 0.26, 0.2, "highpass", 4600, 3200);
+        (time) => {
+          noise("pink", time, 0.05, 0.42, 2.4, "bandpass", 380, 300, 1, { peakHz: 1900 });
+          fire(time + 0.02, 0.06, 0.16, 0.3, 1.5, 2400);
+          tone("sine", time, 0.02, 0.34, 0.7, 130, 52, { slide: 0.3 });
+          noise("white", time + 0.04, 0.05, 0.26, 0.2, "highpass", 4600, 3200);
         }
       ],
       breathe: [
         0.5,
         0.5,
         0.1,
-        (t) => {
-          nz("pink", t, 0.24, 0.34, 1.1, "bandpass", 520, 900, 2.2, { m: 1500 });
-          nz("pink", t + 0.5, 0.1, 0.42, 0.9, "bandpass", 700, 380, 2, { m: 1300 });
-          sh("wood", t + 0.46, 0.08, 0.7);
+        (time) => {
+          noise("pink", time, 0.24, 0.34, 1.1, "bandpass", 520, 900, 2.2, { peakHz: 1500 });
+          noise("pink", time + 0.5, 0.1, 0.42, 0.9, "bandpass", 700, 380, 2, { peakHz: 1300 });
+          strike("wood", time + 0.46, 0.08, 0.7);
         }
       ],
       // somebody waits here
@@ -29288,35 +29728,35 @@ nNSssssccSSSSzNm
         0.45,
         0.4,
         0,
-        (t) => {
-          sh("paper", t, 0.8, 0.8);
-          sh("wood", t + 0.03, 0.4, 0.8);
-          nz("pink", t, 0.12, 0.4, 1, "lowpass", 420, 180, 1);
-          chord("warm", t + 0.06, 0.1, 0.5, 1, 0.4, 46, 52, 58);
-          tn("sawtooth", t + 0.05, 0.1, 0.5, 0.16, 92, 87, { s: 0.5 });
+        (time) => {
+          strike("paper", time, 0.8, 0.8);
+          strike("wood", time + 0.03, 0.4, 0.8);
+          noise("pink", time, 0.12, 0.4, 1, "lowpass", 420, 180, 1);
+          chord("warm", time + 0.06, 0.1, 0.5, 1, 0.4, 46, 52, 58);
+          tone("sawtooth", time + 0.05, 0.1, 0.5, 0.16, 92, 87, { slide: 0.5 });
         }
       ],
       maskOff: [
         0.45,
         0.3,
         0,
-        (t) => {
-          sh("paper", t, 0.8, 1.15);
-          nz("pink", t, 0.03, 0.24, 0.8, "bandpass", 700, 1700, 1.2);
-          nt("sine", t + 0.04, 0.01, 0.3, 0.2, 80);
+        (time) => {
+          strike("paper", time, 0.8, 1.15);
+          noise("pink", time, 0.03, 0.24, 0.8, "bandpass", 700, 1700, 1.2);
+          note("sine", time + 0.04, 0.01, 0.3, 0.2, 80);
         }
       ],
       regain: [
         0.229,
         0.5,
         0,
-        (t) => {
-          nz("pink", t, 0.32, 0.16, 2, "bandpass", 500, 1500, 1.4, { m: 3400 });
-          chord("warm", t, 0.34, 0.2, 1.3, 0.5, 56, 63, 68);
-          tn("sine", t, 0.3, 0.5, 0.7, 70, 104, { s: 0.34 });
-          [68, 75, 80].forEach((m, i) => key(t + 0.3 + i * 0.08, m, 0.5, 1.7));
-          chime(t + 0.47, 92, 0.14);
-          fire(t + 0.28, 0.05, 0.1, 0.5, 0.8, 1700);
+        (time) => {
+          noise("pink", time, 0.32, 0.16, 2, "bandpass", 500, 1500, 1.4, { peakHz: 3400 });
+          chord("warm", time, 0.34, 0.2, 1.3, 0.5, 56, 63, 68);
+          tone("sine", time, 0.3, 0.5, 0.7, 70, 104, { slide: 0.34 });
+          [68, 75, 80].forEach((pitch, i) => key(time + 0.3 + i * 0.08, pitch, 0.5, 1.7));
+          chime(time + 0.47, 92, 0.14);
+          fire(time + 0.28, 0.05, 0.1, 0.5, 0.8, 1700);
         },
         [0.6, 0.6, 0.6]
       ],
@@ -29324,43 +29764,43 @@ nNSssssccSSSSzNm
         0.34,
         0.6,
         0,
-        (t) => {
-          nz("pink", t, 0.55, 0.9, 1.7, "bandpass", 340, 980, 1.1);
-          nz("white", t + 0.35, 0.6, 0.3, 1.5, "highpass", 2600, 4300, 0);
-          chime(t + 0.55, 80, 0.07);
-          chime(t + 0.85, 87, 0.06);
-          chime(t + 1.2, 92, 0.04);
+        (time) => {
+          noise("pink", time, 0.55, 0.9, 1.7, "bandpass", 340, 980, 1.1);
+          noise("white", time + 0.35, 0.6, 0.3, 1.5, "highpass", 2600, 4300, 0);
+          chime(time + 0.55, 80, 0.07);
+          chime(time + 0.85, 87, 0.06);
+          chime(time + 1.2, 92, 0.04);
         }
       ],
       zone: [
         0.314,
         0.7,
         0,
-        (t) => {
-          chord("warm", t, 0.9, 0.5, 2, 0.42, 46, 53, 58, 65);
-          chord("glass", t + 0.5, 0.9, 0.1, 1.8, 0.12, 77);
+        (time) => {
+          chord("warm", time, 0.9, 0.5, 2, 0.42, 46, 53, 58, 65);
+          chord("glass", time + 0.5, 0.9, 0.1, 1.8, 0.12, 77);
         }
       ],
       read: [
         0.246,
         0.12,
         0.06,
-        (t) => {
-          nz("pink", t, 0.03, 0.1, 0.8, "bandpass", 1900, 2600, 1);
-          sh("stone", t, 0.16, 1.5);
-          nz("crk", t + 0.02, 0.02, 0.1, 0.5, "bandpass", 3600, 3e3, 1);
-          nt("sine", t + 0.02, 0.01, 0.3, 0.1, 80);
+        (time) => {
+          noise("pink", time, 0.03, 0.1, 0.8, "bandpass", 1900, 2600, 1);
+          strike("stone", time, 0.16, 1.5);
+          noise("crk", time + 0.02, 0.02, 0.1, 0.5, "bandpass", 3600, 3e3, 1);
+          note("sine", time + 0.02, 0.01, 0.3, 0.1, 80);
         }
       ],
       fog: [
         0.154,
         0.7,
         0,
-        (t) => {
-          nz("pink", t, 0.45, 0.8, 2.2, "bandpass", 380, 420, 1.5, { m: 1250 });
-          nz("white", t + 0.1, 0.4, 0.7, 0.26, "bandpass", 3e3, 2e3, 1.2, { m: 5200 });
-          chord("vox", t + 0.1, 0.4, 0.1, 1, 0.34, 53, 60, 66);
-          tn("sine", t, 0.3, 0.9, 0.6, 62, 44);
+        (time) => {
+          noise("pink", time, 0.45, 0.8, 2.2, "bandpass", 380, 420, 1.5, { peakHz: 1250 });
+          noise("white", time + 0.1, 0.4, 0.7, 0.26, "bandpass", 3e3, 2e3, 1.2, { peakHz: 5200 });
+          chord("vox", time + 0.1, 0.4, 0.1, 1, 0.34, 53, 60, 66);
+          tone("sine", time, 0.3, 0.9, 0.6, 62, 44);
         },
         [0.6, 0.8, 0.6]
       ],
@@ -29368,48 +29808,58 @@ nNSssssccSSSSzNm
         0.202,
         0.14,
         0.08,
-        (t) => {
+        (time) => {
           for (let i = 0; i < 8; i++)
-            nz("pink", t + i * (0.062 + i * 4e-3), 0.014, 0.055, 2 * (1 - i * 0.1), "bandpass", 900, 700, 1.1, {
-              m: 1700 + 60 * i
+            noise("pink", time + i * (0.062 + i * 4e-3), 0.014, 0.055, 2 * (1 - i * 0.1), "bandpass", 900, 700, 1.1, {
+              peakHz: 1700 + 60 * i
             });
-          tn("sine", t, 0.01, 0.06, 0.12, 1900, 2500, { s: 0.05 });
+          tone("sine", time, 0.01, 0.06, 0.12, 1900, 2500, { slide: 0.05 });
         }
       ],
       feather: [
         0.344,
         0.22,
         0.04,
-        (t) => {
+        (time) => {
           for (let i = 0; i < 7; i++) {
-            nz("white", t + i * 0.014, 4e-3, 0.09, 0.6, "bandpass", rr(3400, 5200), rr(1800, 2400), 3);
+            noise(
+              "white",
+              time + i * 0.014,
+              4e-3,
+              0.09,
+              0.6,
+              "bandpass",
+              randomBetween(3400, 5200),
+              randomBetween(1800, 2400),
+              3
+            );
           }
-          nz("pink", t, 0.03, 0.22, 2, "bandpass", 700, 420, 1.2, { m: 2e3 });
-          tn("sine", t, 2e-3, 0.16, 0.14, 4186);
-          tn("sine", t, 2e-3, 0.16, 0.7, 170, 66, { u: 0.025 });
+          noise("pink", time, 0.03, 0.22, 2, "bandpass", 700, 420, 1.2, { peakHz: 2e3 });
+          tone("sine", time, 2e-3, 0.16, 0.14, 4186);
+          tone("sine", time, 2e-3, 0.16, 0.7, 170, 66, { fall: 0.025 });
         }
       ],
       flame: [
         0.276,
         0.14,
         0.1,
-        (t) => {
-          fire(t, 0.05, 0.05, 0.2, 1.5, 1900);
-          nz("pink", t, 0.05, 0.2, 1.6, "lowpass", 240, 200, 2, { h: 0.05 });
+        (time) => {
+          fire(time, 0.05, 0.05, 0.2, 1.5, 1900);
+          noise("pink", time, 0.05, 0.2, 1.6, "lowpass", 240, 200, 2, { hold: 0.05 });
         }
       ],
       peck: [
         1.44,
         0.26,
         0.05,
-        (t) => {
-          nz("pink", t, 0.012, 0.06, 1, "bandpass", 1800, 700, 1.2);
-          const q = t + 8e-3;
-          blow(q, 1.1, 1.5);
-          sh("stone", q, 1, 0.72);
-          sh("wood", q, 0.8, 1.45);
-          sh("stone2", q + 0.012, 0.6, 1);
-          sh("debris", q + 0.02, 0.36, 1.3);
+        (time) => {
+          noise("pink", time, 0.012, 0.06, 1, "bandpass", 1800, 700, 1.2);
+          const hitTime = time + 8e-3;
+          blow(hitTime, 1.1, 1.5);
+          strike("stone", hitTime, 1, 0.72);
+          strike("wood", hitTime, 0.8, 1.45);
+          strike("stone2", hitTime + 0.012, 0.6, 1);
+          strike("debris", hitTime + 0.02, 0.36, 1.3);
         },
         [0.8, 0.05, 0.15]
       ],
@@ -29417,44 +29867,44 @@ nNSssssccSSSSzNm
         0.445,
         0.3,
         0.04,
-        (t) => {
-          quake(t, 0.5, 0.4);
-          for (const [d, g] of [
+        (time) => {
+          quake(time, 0.5, 0.4);
+          for (const [delay, level] of [
             [0.02, 1],
             [0.2, 0.7]
           ]) {
-            nz("pink", t + d, 0.07, 0.2, 2.6 * g, "bandpass", 260, 260, 1.1, { m: 1e3 });
-            nz("pink", t + d, 0.06, 0.18, 2 * g, "lowpass", 130, 90, 3, { m: 300 });
+            noise("pink", time + delay, 0.07, 0.2, 2.6 * level, "bandpass", 260, 260, 1.1, { peakHz: 1e3 });
+            noise("pink", time + delay, 0.06, 0.18, 2 * level, "lowpass", 130, 90, 3, { peakHz: 300 });
           }
-          sh("debris", t, 0.24, 1.1);
+          strike("debris", time, 0.24, 1.1);
         }
       ],
       scrape: [
         0.218,
         0.16,
         0.1,
-        (t) => {
-          const a = trem(t, rr(58, 74), 0.85, 0.3, "sawtooth");
-          nz("pink", t, 0.025, 0.07, 2.6, "bandpass", 1250, 1750, 1.5, { h: 0.06, to: a });
-          nz("pink", t, 0.02, 0.07, 1.6, "bandpass", 360, 420, 1.4, { h: 0.06 });
-          sh("stone", t + 0.02, 0.24, 1.3);
+        (time) => {
+          const tremolo = addTremolo(time, randomBetween(58, 74), 0.85, 0.3, "sawtooth");
+          noise("pink", time, 0.025, 0.07, 2.6, "bandpass", 1250, 1750, 1.5, { hold: 0.06, to: tremolo });
+          noise("pink", time, 0.02, 0.07, 1.6, "bandpass", 360, 420, 1.4, { hold: 0.06 });
+          strike("stone", time + 0.02, 0.24, 1.3);
         }
       ],
       bossIntro: [
         0.523,
         0.5,
         1e-3,
-        (t) => {
-          nz("pink", t, 1, 0.25, 1.4, "lowpass", 60, 90, 3, { m: 260 });
-          nz("pink", t, 1, 0.2, 0.9, "bandpass", 240, 420, 0.9, { m: 900 });
-          nz("white", t + 0.2, 0.88, 0.12, 0.9, "bandpass", 700, 1500, 0.8, { m: 5200 });
-          tn("sine", t, 0.9, 0.4, 0.5, 34, 58, { s: 1.1 });
-          chord("vox", t, 0.95, 0.06, 0.4, 0.8, 41, 47, 53, 59);
-          quake(t, 0.7, 1);
-          sh("stone", t, 0.8, 0.5);
-          quake(t + 0.56, 0.6, 0.8);
-          sh("stone2", t + 0.56, 0.8, 0.55);
-          links(t + 0.3, 5, 0.7, 0.3, 0.5, 0.8);
+        (time) => {
+          noise("pink", time, 1, 0.25, 1.4, "lowpass", 60, 90, 3, { peakHz: 260 });
+          noise("pink", time, 1, 0.2, 0.9, "bandpass", 240, 420, 0.9, { peakHz: 900 });
+          noise("white", time + 0.2, 0.88, 0.12, 0.9, "bandpass", 700, 1500, 0.8, { peakHz: 5200 });
+          tone("sine", time, 0.9, 0.4, 0.5, 34, 58, { slide: 1.1 });
+          chord("vox", time, 0.95, 0.06, 0.4, 0.8, 41, 47, 53, 59);
+          quake(time, 0.7, 1);
+          strike("stone", time, 0.8, 0.5);
+          quake(time + 0.56, 0.6, 0.8);
+          strike("stone2", time + 0.56, 0.8, 0.55);
+          links(time + 0.3, 5, 0.7, 0.3, 0.5, 0.8);
         },
         [0.6, 1.6, 0.5]
       ],
@@ -29462,8 +29912,8 @@ nNSssssccSSSSzNm
         0.295,
         0.7,
         0.03,
-        (t) => {
-          scream(t, 1.45, 1, 1);
+        (time) => {
+          scream(time, 1.45, 1, 1);
         },
         [0.35, 1.1, 0.7]
       ],
@@ -29471,22 +29921,22 @@ nNSssssccSSSSzNm
         0.374,
         0.75,
         1e-3,
-        (t) => {
-          scream(t, 1.9, 1, 0.8);
-          quake(t, 0.8, 1.2);
+        (time) => {
+          scream(time, 1.9, 1, 0.8);
+          quake(time, 0.8, 1.2);
           for (let i = 0; i < 5; i++) {
-            const q = t + 0.55 + i * 0.34;
-            quake(q, 0.42 - i * 0.04, 0.6);
-            sh("debris", q, 0.6, 0.8 + i * 0.1);
-            sh("paper", q + 0.03, 0.6, 0.6 + i * 0.08);
+            const hitTime = time + 0.55 + i * 0.34;
+            quake(hitTime, 0.42 - i * 0.04, 0.6);
+            strike("debris", hitTime, 0.6, 0.8 + i * 0.1);
+            strike("paper", hitTime + 0.03, 0.6, 0.6 + i * 0.08);
           }
-          fire(t + 1.3, 0.5, 0.4, 1.3, 0.8, 2200);
-          tn("sine", t + 1.2, 0.3, 1.8, 0.6, 87, 34, { s: 2 });
-          chord("warm", t + 2, 0.8, 0.8, 2.2, 0.62, 42, 49, 56, 58, 65);
-          chord("glass", t + 2.2, 0.8, 0.6, 2, 0.2, 80, 87);
-          [68, 73, 75].forEach((m, i) => {
-            key(t + 2.6 + i * 0.3, m, 0.55, 2.4);
-            chime(t + 2.6 + i * 0.3, m + 12, 0.16);
+          fire(time + 1.3, 0.5, 0.4, 1.3, 0.8, 2200);
+          tone("sine", time + 1.2, 0.3, 1.8, 0.6, 87, 34, { slide: 2 });
+          chord("warm", time + 2, 0.8, 0.8, 2.2, 0.62, 42, 49, 56, 58, 65);
+          chord("glass", time + 2.2, 0.8, 0.6, 2, 0.2, 80, 87);
+          [68, 73, 75].forEach((pitch, i) => {
+            key(time + 2.6 + i * 0.3, pitch, 0.55, 2.4);
+            chime(time + 2.6 + i * 0.3, pitch + 12, 0.16);
           });
         },
         [0.15, 3, 1.4]
@@ -29495,61 +29945,61 @@ nNSssssccSSSSzNm
         0.514,
         0.06,
         0,
-        (t) => {
-          sh("kal", t, 0.3, mf(80) / 415.305, { d: 0.03 });
-          sh("wood", t, 0.1, 2.2);
+        (time) => {
+          strike("kal", time, 0.3, midiToHz(80) / 415.305, { damping: 0.03 });
+          strike("wood", time, 0.1, 2.2);
         }
       ],
       uiOk: [
         0.402,
         0.16,
         0,
-        (t) => {
-          sh("kal", t, 0.5, mf(73) / 415.305, { d: 0.1 });
-          sh("kal", t + 0.06, 0.55, mf(80) / 415.305, { d: 0.16 });
-          tn("sine", t, 2e-3, 0.08, 0.2, 139);
+        (time) => {
+          strike("kal", time, 0.5, midiToHz(73) / 415.305, { damping: 0.1 });
+          strike("kal", time + 0.06, 0.55, midiToHz(80) / 415.305, { damping: 0.16 });
+          tone("sine", time, 2e-3, 0.08, 0.2, 139);
         }
       ],
       uiBack: [
         0.299,
         0.12,
         0,
-        (t) => {
-          sh("kal", t, 0.5, mf(75) / 415.305, { d: 0.08 });
-          sh("kal", t + 0.06, 0.5, mf(68) / 415.305, { d: 0.12 });
+        (time) => {
+          strike("kal", time, 0.5, midiToHz(75) / 415.305, { damping: 0.08 });
+          strike("kal", time + 0.06, 0.5, midiToHz(68) / 415.305, { damping: 0.12 });
         }
       ],
       pause: [
         0.284,
         0.2,
         0,
-        (t) => {
-          sh("kal", t, 0.5, mf(68) / 415.305, { d: 0.12 });
-          sh("kal", t + 0.05, 0.4, mf(61) / 415.305, { d: 0.16 });
-          nz("pink", t, 0.02, 0.16, 1, "lowpass", 900, 200, 2);
+        (time) => {
+          strike("kal", time, 0.5, midiToHz(68) / 415.305, { damping: 0.12 });
+          strike("kal", time + 0.05, 0.4, midiToHz(61) / 415.305, { damping: 0.16 });
+          noise("pink", time, 0.02, 0.16, 1, "lowpass", 900, 200, 2);
         }
       ],
       ending: [
         0.553,
         0.75,
         0,
-        (t) => {
-          quake(t, 0.8, 1.4);
-          nz("pink", t, 0.9, 1.1, 1.1, "lowpass", 140, 300, 1, { m: 3800 });
-          nz("white", t + 0.2, 0.8, 0.7, 0.22, "bandpass", 1200, 2400, 0.8, { m: 6e3 });
-          tn("sine", t, 0.8, 1.6, 0.8, 46, 92, { s: 1.1, h: 0.3 });
-          fire(t + 0.7, 0.2, 1, 1.8, 0.5, 1800);
-          chord("warm", t + 0.7, 0.6, 1.8, 2.8, 0.7, 42, 49, 56, 61, 68);
-          chord("warm", t + 0.9, 0.7, 1.5, 2.8, 0.42, 73, 80);
-          chord("glass", t + 1, 0.8, 1.2, 2.8, 0.2, 85, 92);
-          tn(W.bass, t + 0.7, 0.5, 3, 0.5, mf(42), void 0, { h: 1.2 });
-          [68, 73, 75, 80, 85, 87, 92, 97].forEach((m, i) => chime(t + 0.95 + i * 0.12, m, 0.5 - i * 0.035));
+        (time) => {
+          quake(time, 0.8, 1.4);
+          noise("pink", time, 0.9, 1.1, 1.1, "lowpass", 140, 300, 1, { peakHz: 3800 });
+          noise("white", time + 0.2, 0.8, 0.7, 0.22, "bandpass", 1200, 2400, 0.8, { peakHz: 6e3 });
+          tone("sine", time, 0.8, 1.6, 0.8, 46, 92, { slide: 1.1, hold: 0.3 });
+          fire(time + 0.7, 0.2, 1, 1.8, 0.5, 1800);
+          chord("warm", time + 0.7, 0.6, 1.8, 2.8, 0.7, 42, 49, 56, 61, 68);
+          chord("warm", time + 0.9, 0.7, 1.5, 2.8, 0.42, 73, 80);
+          chord("glass", time + 1, 0.8, 1.2, 2.8, 0.2, 85, 92);
+          tone(waves.bass, time + 0.7, 0.5, 3, 0.5, midiToHz(42), void 0, { hold: 1.2 });
+          [68, 73, 75, 80, 85, 87, 92, 97].forEach((pitch, i) => chime(time + 0.95 + i * 0.12, pitch, 0.5 - i * 0.035));
         },
         [0.4, 1.6, 1.6]
       ]
     };
-    const DB = {};
-    for (const [d, l] of Object.entries({
+    const TARGET_LEVELS = {};
+    for (const [decibels, names] of Object.entries({
       9: "boom",
       10: "plungeHit slam crack",
       11: "bossDie ending",
@@ -29578,95 +30028,95 @@ nNSssssccSSSSzNm
       34: "fstep uiMove",
       36: "step"
     }))
-      for (const k of l.split(" ")) DB[k] = Math.pow(10, -Number(d) / 20);
-    for (const k of ["ewind", "glint", "lock", "hurt", "shortcut"]) DB[k] *= 6;
-    const sfx = (name, o = {}) => {
-      const R = SFX[name];
-      if (!R || C.state !== "running" && !offline) return;
-      const t = C.currentTime, vol = clamp(o.vol ?? 1, 0, 1.5), id = name === "ewind" ? name + o.mat : name;
-      if (vol < 0.012 || t - (lastT[id] ?? -9) < 0.035) return;
+      for (const name of names.split(" ")) TARGET_LEVELS[name] = Math.pow(10, -Number(decibels) / 20);
+    for (const name of ["ewind", "glint", "lock", "hurt", "shortcut"]) TARGET_LEVELS[name] *= 6;
+    const sfx = (name, options = {}) => {
+      const effect = EFFECTS[name];
+      if (!effect || context2.state !== "running" && !offline) return;
+      const time = context2.currentTime, volume = clamp(options.volume ?? 1, 0, 1.5), id = name === "ewind" ? name + options.variant : name;
+      if (volume < 0.012 || time - (lastPlayed[id] ?? -9) < 0.035) return;
       let load = 0;
-      for (let i = vs.length - 1; i >= 0; i--)
-        if (vs[i].end < t) vs.splice(i, 1);
-        else load += vs[i].src.length;
-      while (vs.length >= 24 || load > 190) {
-        let q = -1, m = vol * DB[name];
-        vs.forEach((v3, i) => {
-          const l = v3.lv * Math.exp(-3 * (t - v3.t0) / (v3.end - v3.t0));
-          if (l < m) {
-            m = l;
-            q = i;
+      for (let i = voices.length - 1; i >= 0; i--)
+        if (voices[i].end < time) voices.splice(i, 1);
+        else load += voices[i].sources.length;
+      while (voices.length >= 24 || load > 190) {
+        let quietest = -1, quietestLoudness = volume * TARGET_LEVELS[name];
+        voices.forEach((voice3, i) => {
+          const loudness = voice3.loudness * Math.exp(-3 * (time - voice3.start) / (voice3.end - voice3.start));
+          if (loudness < quietestLoudness) {
+            quietestLoudness = loudness;
+            quietest = i;
           }
         });
-        if (q < 0) return;
-        const v2 = vs.splice(q, 1)[0];
-        load -= v2.src.length;
-        v2.out.gain.setTargetAtTime(0, t, 8e-3);
-        for (const n2 of v2.src)
+        if (quietest < 0) return;
+        const voice2 = voices.splice(quietest, 1)[0];
+        load -= voice2.sources.length;
+        voice2.output.gain.setTargetAtTime(0, time, 8e-3);
+        for (const node2 of voice2.sources)
           try {
-            n2.stop(t + 0.05);
+            node2.stop(time + 0.05);
           } catch {
           }
       }
-      lastT[id] = t;
-      if (name === "shortcut" || name === "kindle") playing.quiet = t + 3.6;
-      const lp = clamp(o.lp ?? 0, 0, 1), pan = clamp(o.pan ?? 0, -1, 1) * 0.8, out = G(vol * R[0] * (1 - 0.3 * lp));
-      let n = out;
-      if (lp > 0.03) {
-        n = BQ("lowpass", 15e3 * Math.pow(0.022, lp), -2);
-        out.connect(n);
+      lastPlayed[id] = time;
+      if (name === "shortcut" || name === "kindle") playing.quiet = time + 3.6;
+      const muffle = clamp(options.muffle ?? 0, 0, 1), pan = clamp(options.pan ?? 0, -1, 1) * 0.8, output = createGain(volume * effect[0] * (1 - 0.3 * muffle));
+      let node = output;
+      if (muffle > 0.03) {
+        node = createFilter("lowpass", 15e3 * Math.pow(0.022, muffle), -2);
+        output.connect(node);
       }
-      const snd = G(R[1] * 0.42 * (1 + lp * 0.5), sRev);
-      n.connect(snd);
-      const bus = R[2] ? sBus : cBus;
+      const roomSend = createGain(effect[1] * 0.42 * (1 + muffle * 0.5), effectReverb);
+      node.connect(roomSend);
+      const bus = effect[2] ? blowBus : cleanBus;
       if (Math.abs(pan) > 0.02) {
-        const p = PAN(pan, bus);
-        n.connect(p);
-        n = p;
-      } else n.connect(bus);
-      const v = {
-        out,
-        src: [],
+        const panner = createPanner(pan, bus);
+        node.connect(panner);
+        node = panner;
+      } else node.connect(bus);
+      const voice = {
+        output,
+        sources: [],
         end: 0,
         last: null,
-        t0: t,
-        lv: vol * DB[name],
-        p: 1 + rn() * R[2],
-        l: rr(0.9, 1.06)
+        start: time,
+        loudness: volume * TARGET_LEVELS[name],
+        pitchScale: 1 + randomSigned() * effect[2],
+        levelScale: randomBetween(0.9, 1.06)
       };
-      voice.V = v;
-      R[3](t + 4e-3, o);
-      if (v.last)
-        v.last.onended = () => {
-          v.out.disconnect();
-          snd.disconnect();
-          n.disconnect();
+      current2.voice = voice;
+      effect[3](time + 4e-3, options);
+      if (voice.last)
+        voice.last.onended = () => {
+          voice.output.disconnect();
+          roomSend.disconnect();
+          node.disconnect();
         };
-      vs.push(v);
-      if (R[4] && vol > 0.25) duck(1 - (1 - R[4][0]) * Math.min(1, vol), R[4][1], R[4][2]);
+      voices.push(voice);
+      if (effect[4] && volume > 0.25) duck(1 - (1 - effect[4][0]) * Math.min(1, volume), effect[4][1], effect[4][2]);
     };
-    return { sfx, SFX };
+    return { sfx, EFFECTS };
   };
 
   // src/view/audio/engine.ts
-  var build = (C, opt = {}) => {
-    const mixer = createMixer(C, opt);
+  var build = (context2, options = {}) => {
+    const mixer = createMixer(context2, options);
     const instruments = createInstruments(mixer);
     const tracks = createTracks(mixer, instruments);
     const music = createMusic(mixer, instruments, tracks);
-    const voices = createEffectVoices(mixer, instruments);
-    const effects = createEffects(mixer, instruments, voices);
-    return Object.assign(mixer.E, {
-      ctx: C,
-      names: Object.keys(effects.SFX),
-      out: mixer.out,
+    const effectVoices = createEffectVoices(mixer, instruments);
+    const effects = createEffects(mixer, instruments, effectVoices);
+    return Object.assign(mixer.engine, {
+      context: context2,
+      names: Object.keys(effects.EFFECTS),
+      fadeMaster: mixer.fadeMaster,
       setVolume: mixer.setVolume,
       update: music.update,
       sfx: effects.sfx,
       stats: () => ({
-        voices: voices.vs.filter((v) => v.end > C.currentTime).length,
-        tracks: music.live.map((T) => T.name),
-        src: music.live.reduce((a, T) => a + T.src.length, 0),
+        voices: effectVoices.voices.filter((voice) => voice.end > context2.currentTime).length,
+        tracks: music.live.map((track) => track.name),
+        sources: music.live.reduce((total, track) => total + track.sources.length, 0),
         made: mixer.playing.made,
         warm: mixer.queue.length
       })
@@ -29674,63 +30124,63 @@ nNSssssccSSSSzNm
   };
 
   // src/view/audio/audio.ts
-  var E = null;
+  var current = null;
   var failed = false;
-  var safe = (f) => (...a) => {
-    if (!E) return void 0;
+  var safe = (action) => (...values) => {
+    if (!current) return void 0;
     try {
-      return f(E, ...a);
-    } catch (e) {
+      return action(current, ...values);
+    } catch (error) {
       if (!failed) {
         failed = true;
-        console.warn("audio", e);
+        console.warn("audio", error);
       }
       return void 0;
     }
   };
   var Audio = {
     init() {
-      if (E) {
+      if (current) {
         Audio.resume();
         return;
       }
       if (typeof AudioContext === "undefined") return;
       try {
-        const C = new AudioContext({ latencyHint: matchMedia("(pointer: coarse)").matches ? 0.028 : "interactive" });
-        E = build(C);
+        const context2 = new AudioContext({
+          latencyHint: matchMedia("(pointer: coarse)").matches ? 0.028 : "interactive"
+        });
+        current = build(context2);
         Audio.resume();
-        let on = false;
+        let wasRunning = false;
         document.addEventListener("visibilitychange", () => {
           if (document.hidden) {
-            on = C.state === "running";
+            wasRunning = context2.state === "running";
             Audio.suspend();
-          } else if (on) Audio.resume();
+          } else if (wasRunning) Audio.resume();
         });
       } catch {
-        E = null;
+        current = null;
       }
     },
-    sfx: safe((e, n, o) => e.sfx(n, o)),
-    update: safe((e, dt, s) => e.update(dt, s)),
-    setVolume: safe((e, m, u, s) => e.setVolume(m, u, s)),
-    suspend: safe((e) => {
-      clearTimeout(e.off);
-      e.out(0, 0.012);
-      e.off = setTimeout(() => {
-        e.ctx.suspend().catch(() => {
+    sfx: safe((engine, name, options) => engine.sfx(name, options)),
+    update: safe((engine, dt, mood) => engine.update(dt, mood)),
+    setVolume: safe((engine, master, music, effects) => engine.setVolume(master, music, effects)),
+    suspend: safe((engine) => {
+      clearTimeout(engine.suspendTimer);
+      engine.fadeMaster(0, 0.012);
+      engine.suspendTimer = setTimeout(() => {
+        engine.context.suspend().catch(() => {
         });
       }, 70);
     }),
-    resume: safe((e) => {
-      clearTimeout(e.off);
-      if (e.mute) e.out(1, 0.02);
-      if (e.ctx.state !== "running") e.ctx.resume().catch(() => {
+    resume: safe((engine) => {
+      clearTimeout(engine.suspendTimer);
+      if (engine.mute) engine.fadeMaster(1, 0.02);
+      if (engine.context.state !== "running") engine.context.resume().catch(() => {
       });
     }),
-    stats: safe((e) => e.stats()),
+    stats: safe((engine) => engine.stats()),
     _build: build,
-    _makers: makers,
-    _first: FIRST,
     _names: () => build(new OfflineAudioContext(2, 128, 48e3)).names
   };
 
@@ -29740,6 +30190,7 @@ nNSssssccSSSSzNm
   var remembered = {};
   var store = {
     isAvailable: true,
+    // oxlint-disable-next-line id-length -- 端末に残っている名前なので、変えられない
     get(key) {
       let stored = null;
       const kept = remembered[key] ? JSON.parse(remembered[key]) : null;
@@ -29976,44 +30427,53 @@ nNSssssccSSSSzNm
   };
 
   // src/view/audio/game_sound.ts
-  var near = /* @__PURE__ */ new Set(["ratchet", "fstep", "stomp", "roll", "step"]);
-  var playSoundAt = (n, x, y = 0, z = 0, mat) => {
+  var NEAR_SOUNDS = /* @__PURE__ */ new Set(["ratchet", "fstep", "stomp", "roll", "step"]);
+  var playSoundAt = (name, x, y = 0, z = 0, variant) => {
     if (x === void 0) {
-      Audio.sfx(n, { vol: 1, pan: 0, lp: 0 });
+      Audio.sfx(name, { volume: 1, pan: 0, muffle: 0 });
       return;
     }
-    const p = game.player, dx = x - p.x, dy = y - p.y, dz = z - p.z, d = Math.hypot(dx, dy, dz * 1.25);
-    if (d > 26) return;
-    const v = 1 / (1 + (d / (near.has(n) ? 4 : 7)) ** 2);
-    if (v < 0.05) return;
-    const other = Math.abs(dz) > 3.2 ? clamp01((Math.abs(dz) - 3) / 7) : 0;
-    Audio.sfx(n, { vol: v, pan: clamp(dx / 11, -0.8, 0.8), lp: Math.max(other * 0.8, d > 9 ? 0.35 : 0), mat });
+    const player = game.player, offsetX = x - player.x, offsetY = y - player.y, offsetZ = z - player.z, distance = Math.hypot(offsetX, offsetY, offsetZ * 1.25);
+    if (distance > 26) return;
+    const volume = 1 / (1 + (distance / (NEAR_SOUNDS.has(name) ? 4 : 7)) ** 2);
+    if (volume < 0.05) return;
+    const other = Math.abs(offsetZ) > 3.2 ? clamp01((Math.abs(offsetZ) - 3) / 7) : 0;
+    Audio.sfx(name, {
+      volume,
+      pan: clamp(offsetX / 11, -0.8, 0.8),
+      muffle: Math.max(other * 0.8, distance > 9 ? 0.35 : 0),
+      variant
+    });
   };
   var updateMusic = (dt) => {
-    const p = game.player, L = game.level.lamp, dl = Math.hypot(p.x - L.x, p.y - L.y) + Math.abs(p.z) * 1.4;
-    let dg = 0;
-    for (const f2 of game.foes)
-      if (f2.alert && !f2.dead && f2.state !== "return" && f2.type !== "boss") {
-        const d = Math.hypot(f2.x - p.x, f2.y - p.y);
-        if (d < 12) dg += f2.type === "golem" || f2.type === "watch" ? 1 : 0.4;
+    const player = game.player, lamp = game.level.lamp, lampDistance = Math.hypot(player.x - lamp.x, player.y - lamp.y) + Math.abs(player.z) * 1.4;
+    let danger = 0;
+    for (const foe of game.foes)
+      if (foe.alert && !foe.dead && foe.state !== "return" && foe.type !== "boss") {
+        const distance = Math.hypot(foe.x - player.x, foe.y - player.y);
+        if (distance < 12) danger += foe.type === "golem" || foe.type === "watch" ? 1 : 0.4;
       }
-    const f = game.flags, b = game.boss;
+    const flags = game.flags, boss = game.boss;
     let fall = 0;
-    for (const w of game.level.falls) {
-      if (w.void || w.width < 0.3 || w.gone && !game.fallFlow || w.flag && !game.water.filled[3] || game.region && game.region.name !== (w.region || "fallcave"))
+    for (const waterfall of game.level.falls) {
+      if (waterfall.void || waterfall.width < 0.3 || waterfall.gone && !game.fallFlow || waterfall.flag && !game.water.filled[3] || game.region && game.region.name !== (waterfall.region || "fallcave"))
         continue;
-      const d = Math.hypot(w.x - p.x, w.y - p.y, p.z - clamp(p.z, w.bottomZ, w.topZ));
-      fall = Math.max(fall, clamp01(1 - d / 13) * Math.min(1, 0.45 + w.width * 0.4));
+      const distance = Math.hypot(
+        waterfall.x - player.x,
+        waterfall.y - player.y,
+        player.z - clamp(player.z, waterfall.bottomZ, waterfall.topZ)
+      );
+      fall = Math.max(fall, clamp01(1 - distance / 13) * Math.min(1, 0.45 + waterfall.width * 0.4));
     }
     Audio.update(dt, {
       fall: game.flags.fallLook ? 0.75 * game.fallFlow : fall * fall,
       zone: game.zone || "plaza",
-      lamp: game.lampLit ? clamp01(1 - dl / 22) : 0,
+      lamp: game.lampLit ? clamp01(1 - lampDistance / 22) : 0,
       lit: !!game.lampLit,
-      cuts: { s1: !!f.s1, s2: !!f.s2, s3: !!f.s3, s4: !!f.s4, s5: !!f.s5 },
-      danger: clamp01(dg),
-      boss: game.bossOn && b && !b.dead ? b.secondPhase ? 2 : 1 : 0,
-      hp: p.health / p.maxHealth,
+      cuts: { s1: !!flags.s1, s2: !!flags.s2, s3: !!flags.s3, s4: !!flags.s4, s5: !!flags.s5 },
+      danger: clamp01(danger),
+      boss: game.bossOn && boss && !boss.dead ? boss.secondPhase ? 2 : 1 : 0,
+      health: player.health / player.maxHealth,
       dead: !!game.dead,
       dawn: !!game.dawn,
       title: ui.mode === "title",

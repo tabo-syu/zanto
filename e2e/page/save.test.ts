@@ -85,7 +85,7 @@ const everything = (game: GamePage) =>
         lines.push(`${name} = ${(value as Uint8Array).join()}`);
         return;
       }
-      for (const [key, child] of Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      for (const [key, child] of Object.entries(value).sort(([first], [second]) => (first < second ? -1 : 1)))
         if (key !== 'uid' && !/^e\d+$/.test(String(child))) write(child, `${name}.${key}`);
     };
     for (const [name, value] of Object.entries(zanto.game))

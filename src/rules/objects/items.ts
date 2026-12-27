@@ -146,7 +146,12 @@ export const stepMemory = (input: Input, player: Player, dt: number) => {
       if (memory.cameraStep === 1) game.cameraTarget = null;
       game.memory = null;
       if (memory.place.id === PLACES.lastMemory.id) {
-        burstParticles(...PLACES.lastMemory.at, 14, [0xff6a9c, 0xffc35e], { speed: 2, upSpeed: 3, life: 0.8, glow: 1 });
+        burstParticles(...PLACES.lastMemory.position, 14, [0xff6a9c, 0xffc35e], {
+          speed: 2,
+          upSpeed: 3,
+          life: 0.8,
+          glow: 1,
+        });
       }
       saveGame();
     }

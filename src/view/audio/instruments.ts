@@ -1,414 +1,491 @@
 // 楽器。どれも、曲、始まる時刻、高さ、大きさを受け取って、1 つの音を予約する
-import type { Track, Bus, Sound, PadBus, Sustain, Line, Prog, Voicing } from './types';
-import { mf, r1, rr } from './random';
+import type { Track, Bus, Sound, PadBus, Sustain, Line, Progression, Voicing } from './types';
+import { midiToHz, randomUnit, randomBetween } from './random';
 import { LEAD, LOOP } from './samples';
 import { clamp } from '../../math/numbers';
 import type { SoundName } from './samples';
 import type { Mixer } from './mixer';
 
 export const createInstruments = (mixer: Mixer) => {
-  const { playing, pw, E, SRC, SR, G, OSC, BQ, PAN, buf } = mixer;
+  const {
+    playing,
+    createWave,
+    engine,
+    createSource,
+    sampleRate,
+    createGain,
+    createOscillator,
+    createFilter,
+    createPanner,
+    soundOf,
+  } = mixer;
 
-  const W = {
-    bass: pw([0, 1, 0.62, 0.4, 0.26, 0.15, 0.1, 0.07, 0.05, 0.035]),
-    soft: pw([0, 1, 0.22, 0.12, 0.05, 0.03]),
+  const waves = {
+    bass: createWave([0, 1, 0.62, 0.4, 0.26, 0.15, 0.1, 0.07, 0.05, 0.035]),
+    soft: createWave([0, 1, 0.22, 0.12, 0.05, 0.03]),
   };
   const live: Track[] = [];
-  const L = (k: string, T: Bus, t: number, m: number, d: number, v: number) => {
-    if (E.log) E.log.push({ k, tr: T.name, t: +t.toFixed(3), m, d: +d.toFixed(3), v: +v.toFixed(3) });
+  const logNote = (instrument: string, bus: Bus, time: number, pitch: number, duration: number, level: number) => {
+    if (engine.log)
+      engine.log.push({
+        instrument,
+        track: bus.name,
+        time: +time.toFixed(3),
+        pitch,
+        duration: +duration.toFixed(3),
+        level: +level.toFixed(3),
+      });
   };
-  const keep = <N extends AudioScheduledSourceNode>(T: Bus, n: N, t0: number, t1: number) => {
-    n.start(t0);
-    n.stop(t1);
-    T.src.push({ n, end: t1 });
-    return n;
+  const schedule = <NodeType extends AudioScheduledSourceNode>(
+    bus: Bus,
+    node: NodeType,
+    start: number,
+    end: number,
+  ) => {
+    node.start(start);
+    node.stop(end);
+    bus.sources.push({ node, end });
+    return node;
   };
 
   // ---- instruments. Each takes the track, a start time, a midi pitch, a level
-  const held = (w: Sound, m: number) => {
-    const s = SRC(w, mf(m) / w.f0);
-    s.loop = true;
-    s.loopStart = LEAD / SR;
-    s.loopEnd = (LEAD + LOOP) / SR;
-    return s;
+  const createHeldSource = (sound: Sound, pitch: number) => {
+    const source = createSource(sound, midiToHz(pitch) / sound.baseHz);
+    source.loop = true;
+    source.loopStart = LEAD / sampleRate;
+    source.loopEnd = (LEAD + LOOP) / sampleRate;
+    return source;
   };
-  const pad = (T: PadBus, t: number, d: number, m: number, v: number, o: Sustain = {}) => {
+  const playPad = (
+    bus: PadBus,
+    time: number,
+    duration: number,
+    pitch: number,
+    level: number,
+    options: Sustain = {},
+  ) => {
     // sustained choir
     if (!playing.warm) return;
-    const s = held(playing.warm, m),
-      g = G(0, o.to || T.pad),
-      a = Math.min(o.a ?? 1.5, d * 0.7),
-      r = o.r ?? 2.2;
-    v *= playing.warm.k;
-    const p = g.gain;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v, t + a);
-    p.setValueAtTime(v, t + d);
-    p.setTargetAtTime(0, t + d, r / 4.5);
-    s.connect(g);
-    s.start(t, (LEAD + r1() * LOOP) / SR);
-    s.stop(t + d + r * 1.4);
-    T.src.push({ n: s, end: t + d + r * 1.4 });
-    L('pad', T, t, m, d, v / playing.warm.k);
+    const source = createHeldSource(playing.warm, pitch),
+      output = createGain(0, options.to || bus.padInput),
+      attack = Math.min(options.attack ?? 1.5, duration * 0.7),
+      release = options.release ?? 2.2;
+    level *= playing.warm.levelScale;
+    const gain = output.gain;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level, time + attack);
+    gain.setValueAtTime(level, time + duration);
+    gain.setTargetAtTime(0, time + duration, release / 4.5);
+    source.connect(output);
+    source.start(time, (LEAD + randomUnit() * LOOP) / sampleRate);
+    source.stop(time + duration + release * 1.4);
+    bus.sources.push({ node: source, end: time + duration + release * 1.4 });
+    logNote('pad', bus, time, pitch, duration, level / playing.warm.levelScale);
   };
-  const rise = (T: Track, t: number, d: number, m: number, v: number) => {
-    // a note played backwards, arriving at t + d
-    const f = mf(m),
-      c = OSC('sine', f),
-      b = OSC('sine', f + 0.3),
-      i = G(0, c.frequency),
-      g = G(0, T.plk),
-      p = g.gain,
-      e = t + d + 0.05;
-    p.setValueAtTime(v * 0.003, t);
-    p.exponentialRampToValueAtTime(v * 0.4, t + d);
-    p.linearRampToValueAtTime(0, t + d + 0.035);
-    i.gain.setValueAtTime(f * 0.08, t);
-    i.gain.exponentialRampToValueAtTime(f * (0.5 + v), t + d);
-    b.connect(i);
-    c.connect(g);
-    keep(T, c, t, e);
-    keep(T, b, t, e);
-    L('rise', T, t, m, d, v);
+  const playRise = (track: Track, time: number, duration: number, pitch: number, level: number) => {
+    // a note played backwards, arriving at time + duration
+    const frequency = midiToHz(pitch),
+      carrier = createOscillator('sine', frequency),
+      modulator = createOscillator('sine', frequency + 0.3),
+      modulation = createGain(0, carrier.frequency),
+      output = createGain(0, track.pluckInput),
+      gain = output.gain,
+      end = time + duration + 0.05;
+    gain.setValueAtTime(level * 0.003, time);
+    gain.exponentialRampToValueAtTime(level * 0.4, time + duration);
+    gain.linearRampToValueAtTime(0, time + duration + 0.035);
+    modulation.gain.setValueAtTime(frequency * 0.08, time);
+    modulation.gain.exponentialRampToValueAtTime(frequency * (0.5 + level), time + duration);
+    modulator.connect(modulation);
+    carrier.connect(output);
+    schedule(track, carrier, time, end);
+    schedule(track, modulator, time, end);
+    logNote('rise', track, time, pitch, duration, level);
   };
-  const vowel = (to: GainNode, thru: AudioNode) => {
-      const m = G(1);
-      for (const [f, q, v] of [
+  const createVowel = (to: GainNode, direct: AudioNode) => {
+      const input = createGain(1);
+      for (const [frequency, resonance, level] of [
         [560, 3.2, 1.5],
         [1020, 4.5, 1.6],
         [2500, 6, 0.9],
       ])
-        m.connect(BQ('bandpass', f, q, G(v, to)));
-      m.connect(G(0.35, thru));
-      return m;
+        input.connect(createFilter('bandpass', frequency, resonance, createGain(level, to)));
+      input.connect(createGain(0.35, direct));
+      return input;
     },
-    vox = (T: Track) => T.vx || (T.vx = vowel(T.air, T.pad)),
-    far = (T: Track) => T.fr || (T.fr = BQ('lowpass', 620, -2, T.plk)); // a mouth, and a long way off
-  const hum = (T: Track, t: number, a: Line, q: number, v: number, end = 1e9) => {
-    const e = a[q];
-    if (!e) return;
-    let g = 1;
-    while (g < 14 && q + g < end && !a[(q + g) % a.len]) g++;
-    for (const [m, w] of e)
-      pad(T, t, (g - 0.4) * playing.TD, m >= 80 ? m - 12 : m, v * w, { a: 0.1, r: 0.55, to: vox(T) });
+    vowelOf = (track: Track) => track.vowel || (track.vowel = createVowel(track.airInput, track.padInput)),
+    distantOf = (track: Track) => track.distant || (track.distant = createFilter('lowpass', 620, -2, track.pluckInput)); // a mouth, and a long way off
+  const playHum = (track: Track, time: number, line: Line, tick: number, level: number, end = 1e9) => {
+    const notes = line[tick];
+    if (!notes) return;
+    let gap = 1;
+    while (gap < 14 && tick + gap < end && !line[(tick + gap) % line.ticks]) gap++;
+    for (const [pitch, share] of notes)
+      playPad(track, time, (gap - 0.4) * playing.tickSeconds, pitch >= 80 ? pitch - 12 : pitch, level * share, {
+        attack: 0.1,
+        release: 0.55,
+        to: vowelOf(track),
+      });
   }; // the townsfolk hum along with a written line
-  const glass = (T: PadBus, t: number, d: number, m: number, v: number, o: Sustain = {}) => {
-    // glass: two sines drifting around each other, left and right, and a faint octave
-    const f = mf(m),
-      g = G(0, o.to || T.pad),
-      p = g.gain,
-      a = Math.min(o.a ?? 1.5, d * 0.7),
-      r = o.r ?? 2.2,
-      e = t + d + r * 1.4;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v, t + a);
-    p.setValueAtTime(v, t + d);
-    p.setTargetAtTime(0, t + d, r / 4.5);
-    keep(T, OSC('sine', f), t, e).connect(PAN(-0.35, g));
-    keep(T, OSC('sine', f * 1.0006 + 0.25), t, e).connect(G(0.42, PAN(0.8, g)));
-    keep(T, OSC('sine', f * 2.001), t, e).connect(G(0.16, g));
-    L('pad', T, t, m, d, v);
-  };
-  const ep = (
-    T: Track,
-    t: number,
-    m: number,
-    v: number,
-    o: { len?: number; br?: number; ln?: string; to?: AudioNode } = {},
+  const playGlass = (
+    bus: PadBus,
+    time: number,
+    duration: number,
+    pitch: number,
+    level: number,
+    options: Sustain = {},
   ) => {
-    // soft rubbery electric piano: starts a little flat and springs up; one line damps its own last note
-    const f = mf(m),
-      c = OSC('sine', f),
-      b = OSC('sine', f + 0.4),
-      x = OSC('sine', f * 7),
-      i = G(0, c.frequency),
-      y = G(0, c.frequency),
-      g = G(0, o.to || T.plk),
-      q = o.len || 2.4,
-      id = o.ln || 'a',
-      pr = T.ln[id],
-      e = t + 0.3 + q * 1.5;
-    const s0 = pr && t - pr.t < 1.6 ? clamp(Math.pow(pr.f / f, 0.14), 0.955, 1.047) : 0.974;
-    for (const [n, k] of [
-      [c, 1],
-      [b, 1],
-      [x, 7],
-    ] as const) {
-      n.frequency.setValueAtTime(f * k * s0, t);
-      n.frequency.setTargetAtTime(f * k + (n === b ? 0.4 : 0), t + 0.003, 0.017);
-    }
-    i.gain.setValueAtTime(f * (0.35 + 1.5 * v) * (o.br || 1), t);
-    i.gain.setTargetAtTime(f * 0.3, t, 0.13);
-    y.gain.setValueAtTime(f * 0.7 * v * (o.br || 1), t);
-    y.gain.setTargetAtTime(0, t, 0.014);
-    const p = g.gain,
-      A = v * 0.5;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(A, t + 0.006);
-    p.setTargetAtTime(A * 0.5, t + 0.006, 0.14);
-    p.setTargetAtTime(0, t + 0.3, q / 4.2);
-    if (pr && pr.e > t) pr.p.setTargetAtTime(0, t, 0.1);
-    T.ln[id] = { p, f, t, e };
-    b.connect(i);
-    x.connect(y);
-    c.connect(g);
-    keep(T, c, t, e);
-    keep(T, b, t, e);
-    keep(T, x, t, t + 0.12);
-    L('ep', T, t, m, q, v);
+    // glass: two sines drifting around each other, left and right, and a faint octave
+    const frequency = midiToHz(pitch),
+      output = createGain(0, options.to || bus.padInput),
+      gain = output.gain,
+      attack = Math.min(options.attack ?? 1.5, duration * 0.7),
+      release = options.release ?? 2.2,
+      end = time + duration + release * 1.4;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level, time + attack);
+    gain.setValueAtTime(level, time + duration);
+    gain.setTargetAtTime(0, time + duration, release / 4.5);
+    schedule(bus, createOscillator('sine', frequency), time, end).connect(createPanner(-0.35, output));
+    schedule(bus, createOscillator('sine', frequency * 1.0006 + 0.25), time, end).connect(
+      createGain(0.42, createPanner(0.8, output)),
+    );
+    schedule(bus, createOscillator('sine', frequency * 2.001), time, end).connect(createGain(0.16, output));
+    logNote('pad', bus, time, pitch, duration, level);
   };
-  const side = (T: Bus, to: AudioNode, p: number) => {
-    const q = (T.pn ??= {}),
-      k = (to === T.prc) + ':' + p;
-    return q[k] || (q[k] = PAN(p, to));
+  const playPiano = (
+    track: Track,
+    time: number,
+    pitch: number,
+    level: number,
+    options: { length?: number; brightness?: number; part?: string; to?: AudioNode } = {},
+  ) => {
+    // soft rubbery electric piano: starts a little flat and springs up; one part damps its own last note
+    const frequency = midiToHz(pitch),
+      carrier = createOscillator('sine', frequency),
+      modulator = createOscillator('sine', frequency + 0.4),
+      tine = createOscillator('sine', frequency * 7),
+      modulation = createGain(0, carrier.frequency),
+      tineDepth = createGain(0, carrier.frequency),
+      output = createGain(0, options.to || track.pluckInput),
+      length = options.length || 2.4,
+      part = options.part || 'a',
+      previous = track.lastNotes[part],
+      end = time + 0.3 + length * 1.5;
+    const startScale =
+      previous && time - previous.time < 1.6
+        ? clamp(Math.pow(previous.frequency / frequency, 0.14), 0.955, 1.047)
+        : 0.974;
+    for (const [oscillator, ratio] of [
+      [carrier, 1],
+      [modulator, 1],
+      [tine, 7],
+    ] as const) {
+      oscillator.frequency.setValueAtTime(frequency * ratio * startScale, time);
+      oscillator.frequency.setTargetAtTime(
+        frequency * ratio + (oscillator === modulator ? 0.4 : 0),
+        time + 0.003,
+        0.017,
+      );
+    }
+    modulation.gain.setValueAtTime(frequency * (0.35 + 1.5 * level) * (options.brightness || 1), time);
+    modulation.gain.setTargetAtTime(frequency * 0.3, time, 0.13);
+    tineDepth.gain.setValueAtTime(frequency * 0.7 * level * (options.brightness || 1), time);
+    tineDepth.gain.setTargetAtTime(0, time, 0.014);
+    const gain = output.gain,
+      peak = level * 0.5;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(peak, time + 0.006);
+    gain.setTargetAtTime(peak * 0.5, time + 0.006, 0.14);
+    gain.setTargetAtTime(0, time + 0.3, length / 4.2);
+    if (previous && previous.end > time) previous.gain.setTargetAtTime(0, time, 0.1);
+    track.lastNotes[part] = { gain, frequency, time, end };
+    modulator.connect(modulation);
+    tine.connect(tineDepth);
+    carrier.connect(output);
+    schedule(track, carrier, time, end);
+    schedule(track, modulator, time, end);
+    schedule(track, tine, time, time + 0.12);
+    logNote('ep', track, time, pitch, length, level);
+  };
+  const pannerOf = (bus: Bus, to: AudioNode, pan: number) => {
+    const panners = (bus.panners ??= {}),
+      key = (to === bus.drumInput) + ':' + pan;
+    return panners[key] || (panners[key] = createPanner(pan, to));
   }; // panners are shared: one per place and position
-  const smp = (
-    k: SoundName,
-    T: Track,
-    t: number,
-    m: number,
-    v: number,
-    o: { pan?: number; damp?: number; bend?: number; bt?: number; to?: AudioNode } = {},
+  const playSample = (
+    sound: SoundName,
+    track: Track,
+    time: number,
+    pitch: number,
+    level: number,
+    options: { pan?: number; damp?: number; bend?: number; bendTime?: number; to?: AudioNode } = {},
   ) => {
     // struck instruments: kal, mar, bel, str
-    const b = buf(k),
-      s = SRC(b, 1),
-      g = G(v, o.pan ? side(T, T.plk, o.pan) : o.to || T.plk),
-      r = mf(m) / b.f0,
-      e = t + b.duration / r;
-    if (o.bend) {
-      s.playbackRate.setValueAtTime(r * o.bend, t);
-      s.playbackRate.setTargetAtTime(r, t, o.bt || 0.03);
-    } else s.playbackRate.value = r;
-    if (o.damp) {
-      g.gain.setValueAtTime(v, t);
-      g.gain.setTargetAtTime(0, t + o.damp, 0.06);
+    const buffer = soundOf(sound),
+      source = createSource(buffer, 1),
+      output = createGain(
+        level,
+        options.pan ? pannerOf(track, track.pluckInput, options.pan) : options.to || track.pluckInput,
+      ),
+      rate = midiToHz(pitch) / buffer.baseHz,
+      end = time + buffer.duration / rate;
+    if (options.bend) {
+      source.playbackRate.setValueAtTime(rate * options.bend, time);
+      source.playbackRate.setTargetAtTime(rate, time, options.bendTime || 0.03);
+    } else source.playbackRate.value = rate;
+    if (options.damp) {
+      output.gain.setValueAtTime(level, time);
+      output.gain.setTargetAtTime(0, time + options.damp, 0.06);
     }
-    s.connect(g);
-    keep(T, s, t, o.damp ? Math.min(e, t + o.damp + 0.4) : e);
-    L(k, T, t, m, 0.4, v);
+    source.connect(output);
+    schedule(track, source, time, options.damp ? Math.min(end, time + options.damp + 0.4) : end);
+    logNote(sound, track, time, pitch, 0.4, level);
   };
-  const drum = (
-    k: SoundName,
-    T: Bus,
-    t: number,
-    v: number,
-    r = 1,
-    o: { pan?: number; log?: number; f?: number; to?: AudioNode } = {},
+  const playDrum = (
+    sound: SoundName,
+    bus: Bus,
+    time: number,
+    level: number,
+    rate = 1,
+    options: { pan?: number; log?: number; cutoff?: number; to?: AudioNode } = {},
   ) => {
-    const s = SRC(k, r),
-      g = G(v, o.pan ? side(T, T.prc, o.pan) : o.to || T.prc);
-    s.connect(o.f ? BQ('lowpass', o.f, 0, g) : g);
-    keep(T, s, t, t + s.buffer!.duration / r);
-    if (E.log && o.log !== 0) L(k, T, t, 0, 0.1, v);
+    const source = createSource(sound, rate),
+      output = createGain(level, options.pan ? pannerOf(bus, bus.drumInput, options.pan) : options.to || bus.drumInput);
+    source.connect(options.cutoff ? createFilter('lowpass', options.cutoff, 0, output) : output);
+    schedule(bus, source, time, time + source.buffer!.duration / rate);
+    if (engine.log && options.log !== 0) logNote(sound, bus, time, 0, 0.1, level);
   };
-  const bass = (T: Track, t: number, m: number, d: number, v: number, o: { c?: number; saw?: number } = {}) => {
-    // round bass with enough overtones for a phone; o.saw: the growling one, its filter snaps open on every note
-    const f = mf(m),
-      l = BQ('lowpass', 900, o.saw ? 6 : 1),
-      g = G(0, T.low),
-      k = o.c || 520,
-      os = o.saw ? [OSC('sawtooth', f), OSC('square', f * 2.004)] : [OSC(W.bass, f)];
-    os.forEach((c, i) => {
-      if (T.bf) {
-        const x = i ? 2.004 : 1;
-        c.frequency.setValueAtTime(clamp(T.bf, f * 0.75, f * 1.33) * x, t);
-        c.frequency.setTargetAtTime(f * x, t, 0.018);
+  const playBass = (
+    track: Track,
+    time: number,
+    pitch: number,
+    duration: number,
+    level: number,
+    options: { cutoff?: number; saw?: number } = {},
+  ) => {
+    // round bass with enough overtones for a phone; options.saw: the growling one, its filter snaps open on every note
+    const frequency = midiToHz(pitch),
+      filter = createFilter('lowpass', 900, options.saw ? 6 : 1),
+      output = createGain(0, track.bassInput),
+      cutoff = options.cutoff || 520,
+      oscillators = options.saw
+        ? [createOscillator('sawtooth', frequency), createOscillator('square', frequency * 2.004)]
+        : [createOscillator(waves.bass, frequency)];
+    oscillators.forEach((oscillator, i) => {
+      if (track.bassFrequency) {
+        const ratio = i ? 2.004 : 1;
+        oscillator.frequency.setValueAtTime(
+          clamp(track.bassFrequency, frequency * 0.75, frequency * 1.33) * ratio,
+          time,
+        );
+        oscillator.frequency.setTargetAtTime(frequency * ratio, time, 0.018);
       }
-      c.connect(i ? G(0.4, l) : l);
-      keep(T, c, t, t + d + (o.saw ? 0.2 : 0.4));
+      oscillator.connect(i ? createGain(0.4, filter) : filter);
+      schedule(track, oscillator, time, time + duration + (options.saw ? 0.2 : 0.4));
     });
-    T.bf = f;
-    l.frequency.setValueAtTime(k * (1.3 + Math.min(v, 1.2) * (o.saw ? 2.4 : 1)), t);
-    l.frequency.setTargetAtTime(k, t, o.saw ? 0.07 : 0.12);
-    const p = g.gain;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v * 0.5, t + (o.saw ? 0.004 : 0.012));
-    p.setTargetAtTime(v * 0.34, t + 0.012, 0.2);
-    p.setTargetAtTime(0, t + d, o.saw ? 0.032 : 0.06);
-    l.connect(g);
-    L('bass', T, t, m, d, v);
+    track.bassFrequency = frequency;
+    filter.frequency.setValueAtTime(cutoff * (1.3 + Math.min(level, 1.2) * (options.saw ? 2.4 : 1)), time);
+    filter.frequency.setTargetAtTime(cutoff, time, options.saw ? 0.07 : 0.12);
+    const gain = output.gain;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level * 0.5, time + (options.saw ? 0.004 : 0.012));
+    gain.setTargetAtTime(level * 0.34, time + 0.012, 0.2);
+    gain.setTargetAtTime(0, time + duration, options.saw ? 0.032 : 0.06);
+    filter.connect(output);
+    logNote('bass', track, time, pitch, duration, level);
   };
-  const ember = (T: Track, t: number, v: number) => {
-    const s = SRC('crk', rr(0.6, 1.3)),
-      f = BQ('bandpass', rr(1100, 3200), 0.9),
-      g = G(v, PAN(rr(-0.4, 0.4), T.prc));
-    s.connect(f);
-    f.connect(g);
-    s.start(t, r1() * 0.85, rr(0.03, 0.16));
-    T.src.push({ n: s, end: t + 0.3 });
+  const playEmber = (track: Track, time: number, level: number) => {
+    const source = createSource('crk', randomBetween(0.6, 1.3)),
+      filter = createFilter('bandpass', randomBetween(1100, 3200), 0.9),
+      output = createGain(level, createPanner(randomBetween(-0.4, 0.4), track.drumInput));
+    source.connect(filter);
+    filter.connect(output);
+    source.start(time, randomUnit() * 0.85, randomBetween(0.03, 0.16));
+    track.sources.push({ node: source, end: time + 0.3 });
   }; // the lamp itself, close by
-  const breeze = (T: Track, t: number, d: number, m: number, v: number) => {
-    const s = SRC('pink', rr(0.8, 1.1)),
-      f = BQ('bandpass', mf(m), 55),
-      g = G(0, T.pad),
-      p = g.gain;
-    s.loop = true;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v, t + d * 0.45);
-    p.linearRampToValueAtTime(0, t + d);
-    s.connect(f);
-    f.connect(g);
-    s.start(t, r1() * 1.1);
-    s.stop(t + d);
-    T.src.push({ n: s, end: t + d });
-    L('air', T, t, m, d, v);
+  const playBreeze = (track: Track, time: number, duration: number, pitch: number, level: number) => {
+    const source = createSource('pink', randomBetween(0.8, 1.1)),
+      filter = createFilter('bandpass', midiToHz(pitch), 55),
+      output = createGain(0, track.padInput),
+      gain = output.gain;
+    source.loop = true;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level, time + duration * 0.45);
+    gain.linearRampToValueAtTime(0, time + duration);
+    source.connect(filter);
+    filter.connect(output);
+    source.start(time, randomUnit() * 1.1);
+    source.stop(time + duration);
+    track.sources.push({ node: source, end: time + duration });
+    logNote('air', track, time, pitch, duration, level);
   }; // wind that has found a note
-  const lead = (T: Track, t: number, m: number, d: number, v: number) => {
+  const playLead = (track: Track, time: number, pitch: number, duration: number, level: number) => {
     // brass with a throat: two saws, a vowel, a scoop from below and a late vibrato
-    const f = mf(m),
-      l = BQ('lowpass', 500, 4),
-      k = BQ('peaking', 1000, 1.3, l),
-      g = G(0, T.plk),
-      vb = OSC('sine', 5.3),
-      vg = G(0);
-    k.gain.value = 7;
-    l.connect(g);
-    vb.connect(vg);
-    vg.gain.setValueAtTime(0, t + 0.16);
-    vg.gain.linearRampToValueAtTime(f * 0.0085, t + 0.5);
-    for (const q of [0.9962, 1.0041]) {
-      const a = OSC('sawtooth', f);
-      a.frequency.setValueAtTime(f * q * 0.93, t);
-      a.frequency.setTargetAtTime(f * q, t, 0.02);
-      vg.connect(a.frequency);
-      a.connect(k);
-      keep(T, a, t, t + d + 0.4);
+    const frequency = midiToHz(pitch),
+      lowpass = createFilter('lowpass', 500, 4),
+      formant = createFilter('peaking', 1000, 1.3, lowpass),
+      output = createGain(0, track.pluckInput),
+      vibrato = createOscillator('sine', 5.3),
+      vibratoDepth = createGain(0);
+    formant.gain.value = 7;
+    lowpass.connect(output);
+    vibrato.connect(vibratoDepth);
+    vibratoDepth.gain.setValueAtTime(0, time + 0.16);
+    vibratoDepth.gain.linearRampToValueAtTime(frequency * 0.0085, time + 0.5);
+    for (const detune of [0.9962, 1.0041]) {
+      const oscillator = createOscillator('sawtooth', frequency);
+      oscillator.frequency.setValueAtTime(frequency * detune * 0.93, time);
+      oscillator.frequency.setTargetAtTime(frequency * detune, time, 0.02);
+      vibratoDepth.connect(oscillator.frequency);
+      oscillator.connect(formant);
+      schedule(track, oscillator, time, time + duration + 0.4);
     }
-    keep(T, vb, t, t + d + 0.4);
-    l.frequency.setValueAtTime(420, t);
-    l.frequency.linearRampToValueAtTime(1500 + 1500 * v, t + 0.06);
-    l.frequency.setTargetAtTime(1250 + 500 * v, t + 0.06, 0.16);
-    const p = g.gain;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v * 0.26, t + 0.026);
-    p.setTargetAtTime(v * 0.19, t + 0.03, 0.12);
-    p.setTargetAtTime(0, t + d, 0.055);
-    L('lead', T, t, m, d, v);
+    schedule(track, vibrato, time, time + duration + 0.4);
+    lowpass.frequency.setValueAtTime(420, time);
+    lowpass.frequency.linearRampToValueAtTime(1500 + 1500 * level, time + 0.06);
+    lowpass.frequency.setTargetAtTime(1250 + 500 * level, time + 0.06, 0.16);
+    const gain = output.gain;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level * 0.26, time + 0.026);
+    gain.setTargetAtTime(level * 0.19, time + 0.03, 0.12);
+    gain.setTargetAtTime(0, time + duration, 0.055);
+    logNote('lead', track, time, pitch, duration, level);
   };
-  const call = (T: Track, t: number, e: number[], v: number) => {
+  const playCall = (track: Track, time: number, notes: number[], level: number) => {
     // something far away in the canyon
-    const c = OSC('triangle', 1),
-      h = OSC('sine', 1),
-      f = BQ('bandpass', 620, 1.1),
-      g = G(0, T.plk),
-      q = G(0.35, f),
-      p = g.gain;
-    let u = t;
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v, t + 0.5);
-    const n = SRC('pink', 1),
-      nf = BQ('bandpass', 900, 14, g);
-    n.loop = true;
-    for (let i = 0; i < e.length; i += 2) {
-      const x = mf(e[i]);
-      for (const [o, k] of [
-        [c, 1],
-        [h, 2.003],
+    const tone = createOscillator('triangle', 1),
+      overtone = createOscillator('sine', 1),
+      bandpass = createFilter('bandpass', 620, 1.1),
+      output = createGain(0, track.pluckInput),
+      overtoneLevel = createGain(0.35, bandpass),
+      gain = output.gain;
+    let noteTime = time;
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level, time + 0.5);
+    const breath = createSource('pink', 1),
+      breathFilter = createFilter('bandpass', 900, 14, output);
+    breath.loop = true;
+    for (let i = 0; i < notes.length; i += 2) {
+      const frequency = midiToHz(notes[i]);
+      for (const [oscillator, ratio] of [
+        [tone, 1],
+        [overtone, 2.003],
       ] as const) {
-        if (i) o.frequency.setTargetAtTime(x * k, u, 0.07);
+        if (i) oscillator.frequency.setTargetAtTime(frequency * ratio, noteTime, 0.07);
         else {
-          o.frequency.setValueAtTime(x * k * 0.94, t);
-          o.frequency.setTargetAtTime(x * k, t, 0.12);
+          oscillator.frequency.setValueAtTime(frequency * ratio * 0.94, time);
+          oscillator.frequency.setTargetAtTime(frequency * ratio, time, 0.12);
         }
       }
-      nf.frequency.setTargetAtTime(x * 2, u, 0.1);
-      L('call', T, u, e[i], e[i + 1] * playing.TD, v);
-      u += e[i + 1] * playing.TD;
+      breathFilter.frequency.setTargetAtTime(frequency * 2, noteTime, 0.1);
+      logNote('call', track, noteTime, notes[i], notes[i + 1] * playing.tickSeconds, level);
+      noteTime += notes[i + 1] * playing.tickSeconds;
     }
-    p.setTargetAtTime(0, u - 0.7, 0.35);
-    c.connect(f);
-    h.connect(q);
-    f.connect(g);
-    n.connect(nf);
-    keep(T, c, t, u + 1);
-    keep(T, h, t, u + 1);
-    keep(T, n, t, u + 1);
+    gain.setTargetAtTime(0, noteTime - 0.7, 0.35);
+    tone.connect(bandpass);
+    overtone.connect(overtoneLevel);
+    bandpass.connect(output);
+    breath.connect(breathFilter);
+    schedule(track, tone, time, noteTime + 1);
+    schedule(track, overtone, time, noteTime + 1);
+    schedule(track, breath, time, noteTime + 1);
   };
-  const drip = (T: Track, t: number, m: number, v: number) => {
-    const f = mf(m),
-      c = OSC('sine', f),
-      g = G(0, T.plk),
-      p = g.gain;
-    c.frequency.setValueAtTime(f * 0.72, t);
-    c.frequency.exponentialRampToValueAtTime(f, t + 0.035);
-    p.setValueAtTime(0, t);
-    p.linearRampToValueAtTime(v, t + 0.004);
-    p.exponentialRampToValueAtTime(v * 0.001, t + 0.22);
-    c.connect(g);
-    keep(T, c, t, t + 0.24);
-    L('drip', T, t, m, 0.1, v);
+  const playDrip = (track: Track, time: number, pitch: number, level: number) => {
+    const frequency = midiToHz(pitch),
+      oscillator = createOscillator('sine', frequency),
+      output = createGain(0, track.pluckInput),
+      gain = output.gain;
+    oscillator.frequency.setValueAtTime(frequency * 0.72, time);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency, time + 0.035);
+    gain.setValueAtTime(0, time);
+    gain.linearRampToValueAtTime(level, time + 0.004);
+    gain.exponentialRampToValueAtTime(level * 0.001, time + 0.22);
+    oscillator.connect(output);
+    schedule(track, oscillator, time, time + 0.24);
+    logNote('drip', track, time, pitch, 0.1, level);
   };
   // sustained voices with real part-writing: a voice that keeps its note is tied over, only the voices that move speak again
-  const prog = (T: Track, P: Prog, n: number, t: number, o: Voicing) => {
-    let at = n % P.len,
+  const playProgression = (track: Track, progression: Progression, tick: number, time: number, voicing: Voicing) => {
+    let offset = tick % progression.ticks,
       i = 0;
-    while (at >= P[i][0]) {
-      at -= P[i][0];
+    while (offset >= progression[i][0]) {
+      offset -= progression[i][0];
       i++;
     }
-    if (at && !T.fresh && at > T.skip) return;
-    const c = P[i],
-      pv = P[(i + P.length - 1) % P.length];
-    for (let j = 1; j < c.length; j++) {
-      const m = c[j],
-        still = P.every((q) => q[j] === m);
-      if (!m || (!T.fresh && pv[j] === m && !((still || P.once) && !i))) continue;
-      let d = c[0] - at;
-      const ins = o.tab === 'glass' ? glass : pad;
-      for (let k = 1; k < P.length && !((still || P.once) && i + k >= P.length); k++) {
-        const q = P[(i + k) % P.length];
-        if (q[j] !== m) break;
-        d += q[0];
+    if (offset && !track.fresh && offset > track.skip) return;
+    const chord = progression[i],
+      previous = progression[(i + progression.length - 1) % progression.length];
+    for (let j = 1; j < chord.length; j++) {
+      const pitch = chord[j],
+        still = progression.every((other) => other[j] === pitch);
+      if (!pitch || (!track.fresh && previous[j] === pitch && !((still || progression.once) && !i))) continue;
+      let length = chord[0] - offset;
+      const play = voicing.timbre === 'glass' ? playGlass : playPad;
+      for (
+        let ahead = 1;
+        ahead < progression.length && !((still || progression.once) && i + ahead >= progression.length);
+        ahead++
+      ) {
+        const other = progression[(i + ahead) % progression.length];
+        if (other[j] !== pitch) break;
+        length += other[0];
       }
-      ins(T, t + (j > 1 ? j * 0.03 : 0), d * playing.TD, m, j === 1 ? o.b : o.g * (o.v ? o.v[j - 2] : 1), o);
+      play(
+        track,
+        time + (j > 1 ? j * 0.03 : 0),
+        length * playing.tickSeconds,
+        pitch,
+        j === 1 ? voicing.bassLevel : voicing.upperLevel * (voicing.voiceShares ? voicing.voiceShares[j - 2] : 1),
+        voicing,
+      );
     }
   };
-  const chordAt = (P: Prog, n: number) => {
-    let at = n % P.len,
+  const chordAt = (progression: Progression, tick: number) => {
+    let offset = tick % progression.ticks,
       i = 0;
-    while (at >= P[i][0]) {
-      at -= P[i][0];
+    while (offset >= progression[i][0]) {
+      offset -= progression[i][0];
       i++;
     }
-    return P[i];
+    return progression[i];
   };
-  const line = (a: Line, n: number, f: (m: number, v: number) => void) => {
-    const e = a[n % a.len];
-    if (e) for (const [m, v] of e) f(m, v);
+  const playLine = (line: Line, tick: number, play: (pitch: number, level: number) => void) => {
+    const notes = line[tick % line.ticks];
+    if (notes) for (const [pitch, level] of notes) play(pitch, level);
   };
-  const pump = (T: Track, t: number, d: number) => {
-    const p = T.pmp.gain;
-    p.setTargetAtTime(d, t, 0.006);
-    p.setTargetAtTime(1, t + 0.07, 0.11);
+  const pump = (track: Track, time: number, depth: number) => {
+    const gain = track.pump.gain;
+    gain.setTargetAtTime(depth, time, 0.006);
+    gain.setTargetAtTime(1, time + 0.07, 0.11);
   };
-  const h = (a = 0.012) => r1() * a; // a human hand
+  const humanDelay = (spread = 0.012) => randomUnit() * spread; // a human hand
   return {
-    breeze,
-    glass,
-    prog,
-    line,
-    ep,
-    h,
+    playBreeze,
+    playGlass,
+    playProgression,
+    playLine,
+    playPiano,
+    humanDelay,
     chordAt,
-    bass,
-    smp,
-    hum,
-    rise,
-    ember,
-    pad,
+    playBass,
+    playSample,
+    playHum,
+    playRise,
+    playEmber,
+    playPad,
     pump,
-    vox,
-    drum,
-    call,
-    drip,
-    far,
-    lead,
-    keep,
+    vowelOf,
+    playDrum,
+    playCall,
+    playDrip,
+    distantOf,
+    playLead,
+    schedule,
     live,
-    vowel,
-    held,
-    W,
+    createVowel,
+    createHeldSource,
+    waves,
   };
 };
 export type Instruments = ReturnType<typeof createInstruments>;
