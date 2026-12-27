@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>play</title><style>body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="c"></canvas>
-<script src="../js/core.js"></script><script src="../js/geom.js"></script><script src="../js/art_tiles.js"></script><script src="../js/art_props.js"></script><script src="../js/art_chars.js"></script><script src="../js/folk.js"></script><script src="../js/mesh.js"></script><script src="../js/shaders.js"></script><script src="../js/gfx.js"></script><script src="../js/level.js"></script><script src="../js/level_content.js"></script><script src="../js/places.js"></script><script src="../js/sim.js"></script><script src="../js/objs.js"></script><script src="../js/foes.js"></script><script src="../js/boss.js"></script><script src="../js/ending.js"></script><script src="../js/view.js"></script><script src="../js/memory.js"></script><script src="../js/icons.js"></script>
+<script src="../dist/zanto.js"></script>
 <script>
-const G=Z.G,V=Z.V;const cv=document.getElementById('c');V.init(cv);G.init(Z.makeLevel());V.level();
+const G=Z.G,V=Z.V;const cv=document.getElementById('c');G.memOf=Z.memOf;V.init(cv);G.init(Z.makeLevel());V.level(); // 起動しないので、町の記憶の場面だけをここでつなぐ
 let bw=480,bh=270,sc=2;window.size=(w,h,s)=>{bw=w;bh=h;sc=s;V.size(w*s,h*s,w,h);cv.style.width=w*s+'px'};size(480,270,2);
 const I0={mag:0,ang:0,aim:null,atk:0,atkHeld:0,dash:0,shoot:0,heal:0,use:0};window.I0=I0;
 // run n ticks with input f(i) → partial input, then draw

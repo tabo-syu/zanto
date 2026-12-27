@@ -1,19 +1,6 @@
 // replays a recording headless and compares the end. node tools/replay.js rec.json
 const fs = require('fs');
-const Z = require('./load')([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = require('./load')();
 const G = Z.G;
 G.say = () => {};
 const R = JSON.parse(fs.readFileSync(process.argv[2]));

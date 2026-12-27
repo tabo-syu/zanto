@@ -1,18 +1,5 @@
 // what can be reached from where, with walking, hopping down, dashing over gaps, ladders, lifts and levers
-const Z = require('./load')([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = require('./load')();
 const G = Z.G;
 G.sfx = () => {};
 const L = Z.makeLevel();

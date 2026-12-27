@@ -1,0 +1,92 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["shots", "dist"],
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["./tools/lint/readonly_state.js"],
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-unused-vars": ["error", { "args": "none", "caughtErrors": "none" }],
+    "eqeqeq": "error",
+    "prefer-const": ["error", { "destructuring": "all" }],
+    "no-empty": ["error", { "allowEmptyCatch": true }],
+    "no-case-declarations": "error",
+    "no-fallthrough": "error",
+    "no-prototype-builtins": "error",
+    "no-redeclare": ["error", { "builtinGlobals": false }],
+    "no-regex-spaces": "error",
+    "no-unreachable": "error",
+    "no-useless-assignment": "error",
+    // 文字列を 1 文字ずつ分けるのに [...s] を使う。結合文字は使っていない
+    "typescript/no-misused-spread": "off"
+  },
+  "overrides": [
+    {
+      // ゲーム本体。型の情報を使う検査で、any が紛れ込むのを防ぐ
+      "files": ["src/**/*.ts"],
+      "env": { "browser": true, "es2024": true },
+      "rules": {
+        "typescript/no-explicit-any": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error",
+        "typescript/no-unnecessary-type-assertion": "error",
+        "typescript/consistent-type-imports": "error",
+        "typescript/method-signature-style": "error",
+        "import/no-cycle": "error"
+      }
+    },
+    {
+      // 1 つの関数に役割を詰め込みすぎないための上限。絵・音・地形は、部品を順に並べるだけの長い関数なので外す
+      "files": ["src/**/*.ts"],
+      "excludeFiles": ["src/art_*.ts", "src/audio.ts", "src/folk.ts", "src/level*.ts", "src/mesh.ts"],
+      "rules": { "complexity": ["error", 50] }
+    },
+    {
+      // 描画と画面の表示は、ルールの状態 G を読むだけ。描くための値は、view.ts の own() か V / UI に置く
+      "files": ["src/view.ts", "src/memory.ts", "src/ui.ts"],
+      "rules": { "zanto/readonly-state": "error" }
+    },
+    {
+      // Node.js で動かすもの。ページの中で動く関数も渡すので、ブラウザの名前も使う
+      "files": ["test/**/*.js", "tools/**/*.js"],
+      "env": { "node": true, "commonjs": true, "browser": true, "es2024": true },
+      "globals": {
+        "Z": "readonly",
+        "advance": "readonly",
+        "pad": "readonly",
+        "hashOf": "readonly",
+        "takePicture": "readonly",
+        "takeRecord": "readonly",
+        "render": "readonly"
+      },
+      "rules": {
+        "no-undef": "error",
+        // JavaScript のままで型がないので、型を使う検査は当てにならない
+        "typescript/no-floating-promises": "off",
+        "typescript/restrict-template-expressions": "off",
+        "typescript/unbound-method": "off",
+        "typescript/no-base-to-string": "off",
+        "typescript/no-implied-eval": "off"
+      }
+    },
+    {
+      // 調べ物に使う短いスクリプト。ページの中で動く関数を文字列や evaluate で渡すので、名前の検査はしない
+      "files": ["tools/*.js"],
+      "rules": {
+        "no-undef": "off",
+        "no-unused-vars": "off",
+        "no-unused-expressions": "off",
+        "no-redeclare": "off",
+        "no-eval": "off",
+        "no-useless-assignment": "off",
+        "no-constant-binary-expression": "off",
+        "prefer-const": "off",
+        "oxc/erasing-op": "off",
+        "unicorn/no-useless-spread": "off"
+      }
+    }
+  ]
+}

@@ -2,20 +2,7 @@
 // Once the bridge lies, nobody falls off its sides. node tools/splittest.js [ROOT]
 const path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
-const Z = require(path.join(R, 'tools/load.js'))([
-  'core.js',
-  'geom.js',
-  'art_tiles.js',
-  'art_props.js',
-  'art_chars.js',
-  'level.js',
-  'level_content.js',
-  'places.js',
-  'sim.js',
-  'objs.js',
-  'foes.js',
-  'boss.js',
-]);
+const Z = require(path.join(R, 'tools/load.js'))();
 const G = Z.G;
 G.sfx = () => {};
 const I0 = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };

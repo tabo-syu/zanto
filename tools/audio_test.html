@@ -1,8 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>audio test</title></head><body>
-<script src="../js/core.js"></script>
 <script>
-// audio.js is loaded as text so that a solo switch can be injected into the instruments (tests only, the shipped file has none)
-{ const x = new XMLHttpRequest(); x.open('GET', '../js/audio.js', false); x.send(); let t = x.responseText; for (const n of ['pad', 'glass', 'ep', 'bass', 'breeze', 'lead', 'call', 'drip', 'choirSaw']) t = t.replace(new RegExp('  const ' + n + ' = \\([^)]*\\) => \\{'), m => m + ` if (window.SOLO && !SOLO.includes('${n}')) return;`); for (const n of ['smp', 'drum']) t = t.replace(new RegExp('  const ' + n + ' = \\([^)]*\\) => \\{'), m => m + ' if (window.SOLO && !SOLO.includes(k)) return;'); (0, eval)(t); }
+// the game is loaded as text so that a solo switch can be injected into the instruments (tests only, the shipped file has none)
+{ const x = new XMLHttpRequest(); x.open('GET', '../dist/zanto.js', false); x.send(); let t = x.responseText; for (const n of ['pad', 'glass', 'ep', 'bass', 'breeze', 'lead', 'call', 'drip', 'choirSaw']) t = t.replace(new RegExp('  const ' + n + ' = \\([^)]*\\) => \\{'), m => m + ` if (window.SOLO && !SOLO.includes('${n}')) return;`); for (const n of ['smp', 'drum']) t = t.replace(new RegExp('  const ' + n + ' = \\([^)]*\\) => \\{'), m => m + ' if (window.SOLO && !SOLO.includes(k)) return;'); const s = document.createElement('script'); s.textContent = t; document.head.append(s); }
 // Renders the real engine into an OfflineAudioContext, stepping update() like the game does.
 const SR = 48000;
 const b64 = ab => { // Float32 stereo interleaved → base64

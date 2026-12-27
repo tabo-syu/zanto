@@ -28,16 +28,17 @@ Androidのスマホでは、横に持つと全画面になります。「設定�
 
 ## 開発
 
-`index.html` は、`index.src.html` と `js/` から作ります。
+ゲームのコードは TypeScript で、`src/` にあります。`npm run build` は、`src/` を1つの `dist/zanto.js` にまとめ、`index.src.html` から `index.html` を作ります。公開ページは `index.html` と `dist/zanto.js` をそのまま配信するので、コードを変えたら、この2つも作り直して一緒にコミットします。
 
 ```sh
 pip install fonttools brotli
 npm install
 
-npm run build   # index.html を作る
-npm run serve   # http://localhost:8123 で開く
+npm run build   # dist/zanto.js と index.html を作る
+npm run serve   # http://localhost:8123 で開く。src/ の変更は、ページを読み込み直すと反映される
 npm test        # 動作確認（4分ほど）
-npm run lint    # 書式と、使われていない変数などの検査
+npm run check   # 型の検査（tsc）
+npm run lint    # 書式（oxfmt）と、使われていない変数や any などの検査（oxlint）
 npm run format  # 書式を整える
 ```
 
@@ -60,16 +61,19 @@ npm run format  # 書式を整える
 
 | 場所 | 内容 |
 |---|---|
-| `js/level.js` `js/level_content.js` | 地形、敵と物の配置 |
-| `js/places.js` | ルール・描画・場面が使う、ステージの中の決まった場所 |
-| `js/sim.js` `js/objs.js` | 主人公の動き、仕掛け |
-| `js/foes.js` `js/boss.js` | 敵、ボス |
-| `js/ending.js` | 結末の進み方 |
-| `js/memory.js` `js/folk.js` | 町の記憶の場面 |
-| `js/gfx.js` `js/shaders.js` `js/mesh.js` `js/view.js` | 描画 |
-| `js/art_tiles.js` `js/art_props.js` `js/art_chars.js` | ドット絵（コードで描く） |
-| `js/audio.js` | 音（コードで鳴らす） |
-| `js/ui.js` `js/input.js` | 画面の表示、入力 |
+| `src/types.ts` | ルールの状態、敵、仕掛けなど、いくつものファイルで使う型 |
+| `src/main.ts` | 起動、毎フレームの進行、保存 |
+| `src/level.ts` `src/level_content.ts` | 地形、敵と物の配置 |
+| `src/places.ts` | ルール・描画・場面が使う、ステージの中の決まった場所 |
+| `src/sim.ts` `src/objs.ts` | 主人公の動き、仕掛け |
+| `src/foes.ts` `src/boss.ts` | 敵、ボス |
+| `src/ending.ts` | 結末の進み方 |
+| `src/memory.ts` `src/folk.ts` | 町の記憶の場面 |
+| `src/gfx.ts` `src/shaders.ts` `src/mesh.ts` `src/view.ts` | 描画 |
+| `src/art_tiles.ts` `src/art_props.ts` `src/art_chars.ts` | ドット絵（コードで描く） |
+| `src/audio.ts` | 音（コードで鳴らす） |
+| `src/ui.ts` `src/input.ts` | 画面の表示、入力 |
+| `dist/zanto.js` | `src/` をまとめたもの（自動で作る） |
 | `test/` | テストと、その基準 |
 | `tools/` | ビルド、撮影、自動プレイ |
 | `docs/DESIGN.md` | 設計メモ（英語） |

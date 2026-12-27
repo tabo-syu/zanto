@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright-core');
+const { fresh } = require('../tools/bundle');
 
 const ROOT = path.join(__dirname, '..');
 const TYPES = {
@@ -38,6 +39,8 @@ const serve = () =>
   });
 
 const launch = () => {
+  // ページが読むのは dist/zanto.js なので、古いままだと、src/ の間違いを見つけられない
+  if (!fresh()) throw new Error('dist/zanto.js が src/ と合っていない。npm run build で作り直す');
   let own = '';
   try {
     own = chromium.executablePath();

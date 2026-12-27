@@ -1,8 +1,8 @@
-// load the game's classic scripts into one node context and return Z
-const fs = require('fs'),
-  vm = require('vm'),
+// src/ をまとめて Node の中で動かし、Z を返す。何も渡さなければ、画面を使わないルール一式（src/rules.ts）
+const vm = require('vm'),
   path = require('path');
-module.exports = (files, extra = {}) => {
+const { bundle } = require('./bundle');
+module.exports = (names = ['rules'], extra = {}) => {
   const ctx = vm.createContext({
     console,
     Math,
@@ -19,10 +19,14 @@ module.exports = (files, extra = {}) => {
     Set,
     ...extra,
   });
-  for (const f of files) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
-  }
-  if (process.env.PATCH && files.includes('sim.js'))
+  const code = bundle({
+    stdin: {
+      contents: names.map((n) => `export * from './${n}';`).join('\n'),
+      resolveDir: path.join(__dirname, '..', 'src'),
+    },
+  });
+  vm.runInContext(code, ctx, { filename: names.join('+') + '.js' });
+  if (process.env.PATCH && names.includes('rules'))
     vm.runInContext('(()=>{const G=Z.G,PC=Z.PC,FA=Z.FA,FT=Z.FT;' + process.env.PATCH + '})()', ctx);
   return vm.runInContext('Z', ctx);
 };
