@@ -21,32 +21,33 @@ const PLACES: Vec3[] = [
 
 /** ページの中で動く。各場所を歩き回り、1 コマあたりの平均の時間（ミリ秒）を返す */
 const measureFrames = (places: Vec3[]) => {
-  const { G, V, DT, UI } = Z;
+  const { view, DT, UI } = Z,
+    state = Z.game;
   const WARM_UP = 60;
   const FRAMES = 240;
   const PAINTED_FRAMES = 5;
-  const noInput = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
+  const noInput = { tilt: 0, angle: 0, aim: null, attack: 0, attackHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
   const total = { warmUp: 0, rules: 0, arrange: 0, paint: 0 };
   const timed = (kind: keyof typeof total, run: () => void) => {
     const start = performance.now();
     run();
     total[kind] += performance.now() - start;
   };
-  const painter = V.g;
+  const painter = view.g;
   const render = painter.render.bind(painter);
   const drawFrame = () => Z.drawFrame(1 / 60, 1);
   UI.newGame();
-  V.noAuto = 1;
-  G.god = 1;
+  view.noAuto = 1;
+  state.god = 1;
   for (const [x, y, z] of places) {
-    G.player.place(x, y, z, 1);
-    V.snap = 1;
-    V.jump = 1;
-    V.first = 0;
+    state.player.place(x, y, z, 1);
+    view.snap = 1;
+    view.jump = 1;
+    view.first = 0;
     painter.render = () => {};
     for (let frame = -WARM_UP; frame < FRAMES; frame++) {
       Z.rememberPositions();
-      timed(frame < 0 ? 'warmUp' : 'rules', () => Z.stepGame({ ...noInput, mag: 0.4, ang: frame * 0.1 }, DT));
+      timed(frame < 0 ? 'warmUp' : 'rules', () => Z.stepGame({ ...noInput, tilt: 0.4, angle: frame * 0.1 }, DT));
       timed(frame < 0 ? 'warmUp' : 'arrange', drawFrame);
     }
     painter.render = render;

@@ -1,13 +1,13 @@
 // 描く側の状態。ルールはこれを読まない
 import { lerp } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { game } from '../../rules/game_state';
 import type { Stage } from '../art/characters';
 import type { Gfx, Env, Sprite } from '../webgl/renderer';
 import type { Atlas, Cell } from '../art/tiles';
-import type { Prop, Light, Region, CamTo } from '../../stage/types';
-import type { XYZ, Vec3, Vec4, Vec2 } from '../../math/vector';
+import type { Prop, Light, Region, CameraTarget } from '../../stage/types';
+import type { Point3, Vec3, Vec4, Vec2 } from '../../math/vector';
 
-/** 置物を描くための値。p は G の物、ほかは描くための値（a: 絵、sk: 空の明るさ、mk と on: 記憶の灯籠のともり具合） */
+/** 置物を描くための値。p は game の物、ほかは描くための値（a: 絵、sk: 空の明るさ、mk と on: 記憶の灯籠のともり具合） */
 export interface Deco {
   p: Prop;
   a: Cell;
@@ -27,7 +27,7 @@ export interface Mote {
   h: number;
 }
 /** 近づくと飛び立つ小鳥 */
-interface Bird extends XYZ {
+interface Bird extends Point3 {
   /** とまる場所 */
   hx: number;
   hy: number;
@@ -38,7 +38,7 @@ interface Bird extends XYZ {
   dir: number;
   away?: number;
 }
-interface Particle extends XYZ {
+interface Particle extends Point3 {
   vx: number;
   vy: number;
   vz: number;
@@ -85,7 +85,7 @@ interface Look {
   a?: number;
 }
 /** 縁に立った時の、落ちた先の知らせ。src/view/ui/play_display.ts が描く */
-export interface EdgeMark extends XYZ {
+export interface EdgeMark extends Point3 {
   k: number;
   c: Vec3;
   dead: boolean;
@@ -131,7 +131,7 @@ export interface View {
   view: Vec4 | null;
   /** カメラを決まった所に置く */
   override: { x: number; s: number; zoom: number } | null;
-  lastTo: CamTo | null;
+  lastTo: CameraTarget | null;
   /** 1: 次のコマは、滑らかに動かさず切り替える */
   snap: number;
   jump: number;
@@ -154,7 +154,7 @@ export interface View {
   blocks: Deco[][];
   mems: Deco[];
   memN: number;
-  ambient: (XYZ & { i: number })[];
+  ambient: (Point3 & { i: number })[];
   birds: Bird[];
   amb: Mote[];
   parts: Particle[];
@@ -185,7 +185,7 @@ export interface View {
 
   // ---- 1 コマの間に集めるもの
   dyn: Sprite[];
-  bars: (XYZ & { k: number; w: number })[];
+  bars: (Point3 & { k: number; w: number })[];
   /** 主人公の絵。残像に使う */
   pcell: Sprite | null;
   edgeUI: EdgeMark | null;
@@ -209,7 +209,7 @@ export interface View {
   beam: number;
 }
 // setup.ts の setUpView と showLevel が、ほかの値を足す
-export const V = {
+export const view = {
   t: 0,
   cam: { x: 0, y: 0, ox: 0, oy: 0, zoom: 1, to: 0 },
   baseW: 480,
@@ -252,7 +252,7 @@ export const V = {
   gateT: 99,
   beam: 1,
 } as Partial<View> as View;
-// 描くためだけの値（前のコマの位置、灯のにじみ、隠れているかなど）は、G の物に書かず、物ごとにここへ置く
+// 描くためだけの値（前のコマの位置、灯のにじみ、隠れているかなど）は、game の物に書かず、物ごとにここへ置く
 const looks = new WeakMap<object, Look>();
 export const own = (o: object) => {
   let v = looks.get(o);
@@ -260,18 +260,18 @@ export const own = (o: object) => {
   return v;
 };
 // 前の tick の位置と今の位置の間を取る
-export const between = (e: XYZ, al: number): Vec3 => {
+export const between = (e: Point3, al: number): Vec3 => {
   const q = own(e);
   return [lerp(q.px ?? e.x, e.x, al), lerp(q.py ?? e.y, e.y, al), lerp(q.pz ?? e.z, e.z, al)];
 };
 export const rememberPositions = () => {
-  const s = (e: XYZ) => {
+  const s = (e: Point3) => {
     const o = own(e);
     o.px = e.x;
     o.py = e.y;
     o.pz = e.z;
   };
-  s(G.player);
-  for (const f of G.foes) s(f);
-  for (const f of G.shots) s(f);
+  s(game.player);
+  for (const f of game.foes) s(f);
+  for (const f of game.shots) s(f);
 };

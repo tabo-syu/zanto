@@ -7,35 +7,35 @@ export type Keys<T> = [number, T][];
 export type Track = number | Keys<number>;
 /** 場面に出る人・鳥・物。場所は、場面の起きた所からのタイル数 */
 export interface Actor {
-  k: FolkKind | ThingKind | 'bird';
+  kind: FolkKind | ThingKind | 'bird';
   /** 道のり [時刻, x, y, z?] */
-  p: [t: number, x: number, y: number, z?: number][];
+  path: [t: number, x: number, y: number, z?: number][];
   /** 立っている間の向き */
-  d?: Keys<number>;
+  facing?: Keys<number>;
   /** 向きを変えない */
   face?: number;
   /** 0: 動いても歩かない */
-  mvk?: number;
+  stepRate?: number;
   /** 姿勢と、手に持つ物 */
-  a?: Keys<FolkStance | BirdStance>;
-  h?: Keys<Held | null>;
+  stance?: Keys<FolkStance | BirdStance>;
+  held?: Keys<Held | null>;
   /** 現れる時刻と、消える時刻 */
-  in?: number;
-  out?: number;
+  appearAt?: number;
+  leaveAt?: number;
   /** 鳥の大きさ */
-  g?: number;
+  scale?: number;
   /** 物の数や、割れ具合 */
-  n?: Keys<number>;
-  a0?: Track;
+  amount?: Keys<number>;
+  angle?: Track;
   lamp?: Track;
   lit?: Track;
   cap?: Track;
   tip?: Track;
   fire?: Track;
-  gk?: Track;
+  gulp?: Track;
   shake?: Track;
   wind?: Track;
-  py?: number;
+  peckHeight?: number;
   /** かぶった灯が、赤く変わる時刻 */
   bad?: number;
   real?: number;
@@ -44,60 +44,60 @@ export interface Actor {
 export interface Scene {
   id: string;
   /** 何番目に起きたか */
-  n: number;
+  order: number;
   /** 語られる言葉 */
-  s: string;
+  text: string;
   /** 長さ（秒） */
-  len: number;
-  act: Actor[];
+  length: number;
+  actors: Actor[];
   /** まわりの暗さ */
   dark?: Track;
   /** 風が吹いている間の長さ */
   wind?: number;
   /** 言葉が出るまでの時間 */
-  at?: number;
+  textDelay?: number;
 }
 // one entry per scene, in the order in which it happened
-const TOLD: Omit<Scene, 'n'>[] = [
+const TOLD: Omit<Scene, 'order'>[] = [
   {
     id: 'm1',
-    s: '屋根の上で 火守りの娘が\n卵を 見つけた',
-    len: 6.4,
-    act: [
+    text: '屋根の上で 火守りの娘が\n卵を 見つけた',
+    length: 6.4,
+    actors: [
       {
-        k: 'nest',
-        p: [[0, 0.62, 0.34]],
-        n: [
+        kind: 'nest',
+        path: [[0, 0.62, 0.34]],
+        amount: [
           [0, 1],
           [1.5, 0],
         ],
       },
       {
-        k: 'girl',
-        p: [[0, 0, 0]],
-        d: [
+        kind: 'girl',
+        path: [[0, 0, 0]],
+        facing: [
           [0, 0.5],
           [2.4, 1.4],
           [3.6, 0.1],
         ],
-        a: [
+        stance: [
           [0, 'crouch'],
           [0.6, 'low'],
           [1.7, 'hold'],
           [2.5, 'up'],
           [3.8, 'hold'],
         ],
-        h: [[1.5, 'egg']],
+        held: [[1.5, 'egg']],
       },
       {
-        k: 'keeper',
-        in: 1.1,
-        p: [
+        kind: 'keeper',
+        appearAt: 1.1,
+        path: [
           [1.2, 3.6, -0.5],
           [2.9, 1.15, 0.1],
         ],
-        d: [[2.9, 3.0]],
-        a: [
+        facing: [[2.9, 3.0]],
+        stance: [
           [3.2, 'low'],
           [5, 'stand'],
         ],
@@ -106,12 +106,12 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm2',
-    s: 'かえった ひなは\n灯籠の火を 食べた',
-    len: 6.4,
-    act: [
+    text: 'かえった ひなは\n灯籠の火を 食べた',
+    length: 6.4,
+    actors: [
       {
-        k: 'floorlamp',
-        p: [[0, 0.95, 0.1]],
+        kind: 'floorlamp',
+        path: [[0, 0.95, 0.1]],
         lamp: [
           [0, 1],
           [2.8, 1],
@@ -119,27 +119,27 @@ const TOLD: Omit<Scene, 'n'>[] = [
         ],
       },
       {
-        k: 'egg',
-        out: 1.75,
-        p: [[0, 0.22, 0.34]],
+        kind: 'egg',
+        leaveAt: 1.75,
+        path: [[0, 0.22, 0.34]],
         shake: [
           [0.3, 0],
           [0.6, 1],
         ],
-        n: [[1.1, 1]],
+        amount: [[1.1, 1]],
       },
-      { k: 'shell', in: 1.7, p: [[0, 0.22, 0.36]] },
+      { kind: 'shell', appearAt: 1.7, path: [[0, 0.22, 0.36]] },
       {
-        k: 'bird',
-        g: 0.32,
-        in: 1.6,
-        p: [
+        kind: 'bird',
+        scale: 0.32,
+        appearAt: 1.6,
+        path: [
           [1.7, 0.24, 0.34],
           [2.1, 0.24, 0.34],
           [2.45, 0.55, 0.26],
         ],
-        d: [[0, 0]],
-        a: [
+        facing: [[0, 0]],
+        stance: [
           [0, 'idle'],
           [2.5, 'peck'],
           [3.2, 'idle'],
@@ -152,10 +152,10 @@ const TOLD: Omit<Scene, 'n'>[] = [
         ],
       },
       {
-        k: 'girl',
-        p: [[0, -0.62, 0]],
-        d: [[0, 0.15]],
-        a: [
+        kind: 'girl',
+        path: [[0, -0.62, 0]],
+        facing: [[0, 0.15]],
+        stance: [
           [0, 'sit'],
           [1.3, 'crouch'],
           [3.3, 'stand'],
@@ -167,30 +167,30 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm3',
-    s: '飛べない鳥は 娘と\n風に乗ることを 覚えた',
-    len: 6,
-    act: [
+    text: '飛べない鳥は 娘と\n風に乗ることを 覚えた',
+    length: 6,
+    actors: [
       {
-        k: 'bird',
-        g: 0.78,
-        p: [
+        kind: 'bird',
+        scale: 0.78,
+        path: [
           [0, -0.35, 0.3, 0],
           [2.3, -0.35, 0.3, 0],
           [2.7, -1.2, 0.3, 0.5],
           [5.2, -8, 1.7, -4.4],
         ],
-        d: [[0, PI]],
-        a: [
+        facing: [[0, PI]],
+        stance: [
           [0, 'idle'],
           [0.9, 'flap'],
           [2.4, 'glide'],
         ],
       },
       {
-        k: 'girl',
-        p: [[0, 0.72, 0]],
-        d: [[0, 2.9]],
-        a: [
+        kind: 'girl',
+        path: [[0, 0.72, 0]],
+        facing: [[0, 2.9]],
+        stance: [
           [0, 'spread'],
           [0.5, 'up'],
           [0.85, 'spread'],
@@ -204,13 +204,13 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm4',
-    s: '祭りの夜 鳥は 娘を乗せて\n町を 歩いた',
-    len: 6.8,
-    act: [
+    text: '祭りの夜 鳥は 娘を乗せて\n町を 歩いた',
+    length: 6.8,
+    actors: [
       {
-        k: 'bird',
-        g: 1,
-        p: [
+        kind: 'bird',
+        scale: 1,
+        path: [
           [0, -1.2, 0.7],
           [1.5, 0.1, 1.3],
           [3, 1.4, 0.6],
@@ -220,8 +220,8 @@ const TOLD: Omit<Scene, 'n'>[] = [
         ],
       },
       {
-        k: 'girl',
-        p: [
+        kind: 'girl',
+        path: [
           [0, -1.2, 0.72, 0.74],
           [1.5, 0.1, 1.32, 0.74],
           [3, 1.4, 0.62, 0.74],
@@ -229,78 +229,78 @@ const TOLD: Omit<Scene, 'n'>[] = [
           [5.8, -1.1, 0.32, 0.74],
           [6.8, -1.6, 0.92, 0.74],
         ],
-        a: [
+        stance: [
           [0, 'sit'],
           [1, 'up'],
           [2.4, 'sit'],
           [3.6, 'wave'],
         ],
-        mvk: 0,
+        stepRate: 0,
       },
-      { k: 'woman', p: [[0, -1.9, -1.4]], d: [[0, 1.2]], a: [[0, 'dance']], h: [[0, 'lamps']] },
-      { k: 'man', p: [[0, 1.8, -1.5]], d: [[0, 1.9]], a: [[0, 'dance']] },
-      { k: 'old', p: [[0, 1.9, 1.7]], d: [[0, 2.6]], a: [[0, 'dance']], h: [[0, 'lamp']] },
+      { kind: 'woman', path: [[0, -1.9, -1.4]], facing: [[0, 1.2]], stance: [[0, 'dance']], held: [[0, 'lamps']] },
+      { kind: 'man', path: [[0, 1.8, -1.5]], facing: [[0, 1.9]], stance: [[0, 'dance']] },
+      { kind: 'old', path: [[0, 1.9, 1.7]], facing: [[0, 2.6]], stance: [[0, 'dance']], held: [[0, 'lamp']] },
     ],
   },
   {
     id: 'm5',
-    s: '水車が 油をしぼり\nその油で 町の灯が ともった',
-    len: 6.6,
-    act: [
+    text: '水車が 油をしぼり\nその油で 町の灯が ともった',
+    length: 6.6,
+    actors: [
       {
-        k: 'vat',
-        p: [[0, 1.1, -1]],
-        n: [
+        kind: 'vat',
+        path: [[0, 1.1, -1]],
+        amount: [
           [0, 0],
           [0.5, 3],
         ],
       },
       {
-        k: 'man',
-        p: [[0, 0.25, -0.85]],
-        d: [[0, 0]],
-        a: [
+        kind: 'man',
+        path: [[0, 0.25, -0.85]],
+        facing: [[0, 0]],
+        stance: [
           [0, 'reach'],
           [3.4, 'stand'],
         ],
       },
       {
-        k: 'man',
-        p: [
+        kind: 'man',
+        path: [
           [0, -1.6, 3.2],
           [2.6, -1.5, 0.4],
         ],
-        d: [[2.6, -0.6]],
-        a: [
+        facing: [[2.6, -0.6]],
+        stance: [
           [2.8, 'low'],
           [4, 'stand'],
         ],
-        h: [[0, 'yoke']],
+        held: [[0, 'yoke']],
       },
       {
-        k: 'woman',
-        p: [[0, 1.75, 0.5]],
-        d: [[0, 2.9]],
-        a: [
+        kind: 'woman',
+        path: [[0, 1.75, 0.5]],
+        facing: [[0, 2.9]],
+        stance: [
           [0, 'stand'],
           [2.6, 'reach'],
           [4.4, 'stand'],
         ],
-        h: [[0, 'lamp']],
+        held: [[0, 'lamp']],
       },
       {
-        k: 'girl',
-        p: [
+        kind: 'girl',
+        path: [
           [0, -0.4, 1.5],
           [1.2, -0.4, 1.5],
           [2.7, 0.75, 0.75],
         ],
-        d: [[0, -0.6]],
-        a: [
+        facing: [[0, -0.6]],
+        stance: [
           [0, 'hold'],
           [3.4, 'up'],
         ],
-        h: [[0, 'lamp']],
+        held: [[0, 'lamp']],
         lamp: [
           [0, 0],
           [3, 0],
@@ -311,65 +311,65 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm6',
-    s: '川が細ると 荷の舟は 来なくなり\n人は 最後の舟で 町を出た',
-    len: 8.4,
-    act: [
+    text: '川が細ると 荷の舟は 来なくなり\n人は 最後の舟で 町を出た',
+    length: 8.4,
+    actors: [
       {
-        k: 'boat',
-        p: [
+        kind: 'boat',
+        path: [
           [0, 3.1, 0.9],
           [6.2, 3.1, 0.9],
           [8.4, 9.2, 3.4],
         ],
       },
       {
-        k: 'woman',
-        out: 2.7,
-        p: [
+        kind: 'woman',
+        leaveAt: 2.7,
+        path: [
           [0, 0.3, 0.4],
           [0.5, 0.3, 0.4],
           [2.4, 2.5, 0.8],
         ],
       },
       {
-        k: 'man',
-        out: 3.8,
-        p: [
+        kind: 'man',
+        leaveAt: 3.8,
+        path: [
           [0, -0.2, 1.5],
           [1.2, -0.2, 1.5],
           [3.6, 2.5, 1.1],
         ],
-        h: [[0, 'bundle']],
+        held: [[0, 'bundle']],
       },
       {
-        k: 'old',
-        out: 6.2,
-        p: [
+        kind: 'old',
+        leaveAt: 6.2,
+        path: [
           [0, -0.5, -0.5],
           [1.8, -0.5, -0.5],
           [2.9, 0.4, 0.1],
           [4.4, 0.4, 0.1],
           [6.1, 2.4, 0.8],
         ],
-        d: [
+        facing: [
           [0, 0],
           [2.9, -PI / 2],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [3.1, 'bow'],
           [4.2, 'stand'],
         ],
-        h: [[0, 'bundle']],
+        held: [[0, 'bundle']],
       },
       {
-        k: 'teen',
-        p: [[0, 0.4, 2.6]],
-        d: [
+        kind: 'teen',
+        path: [[0, 0.4, 2.6]],
+        facing: [
           [0, 0],
           [6.6, 0.5],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [1.4, 'wave'],
           [7.4, 'droop'],
@@ -379,84 +379,84 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm7',
-    s: '残りの水を守るため 水門を閉めた\nその日から 水車は 動かない',
-    len: 6.4,
-    act: [
+    text: '残りの水を守るため 水門を閉めた\nその日から 水車は 動かない',
+    length: 6.4,
+    actors: [
       {
-        k: 'crank',
-        p: [[0, 0, -0.9]],
-        a0: [
+        kind: 'crank',
+        path: [[0, 0, -0.9]],
+        angle: [
           [0, 0],
           [2.8, 5.4],
         ],
       },
       {
-        k: 'man',
-        p: [
+        kind: 'man',
+        path: [
           [0, -1.05, -0.7],
           [0.7, -0.85, -0.6],
           [1.4, -1.05, -0.7],
           [2.1, -0.85, -0.6],
           [2.8, -1, -0.7],
         ],
-        d: [[0, 0]],
-        a: [
+        facing: [[0, 0]],
+        stance: [
           [0, 'push'],
           [3.1, 'droop'],
         ],
         face: 0,
       },
       {
-        k: 'watch',
-        p: [
+        kind: 'watch',
+        path: [
           [0, 0.95, -0.6],
           [0.7, 1.15, -0.7],
           [1.4, 0.95, -0.6],
           [2.1, 1.15, -0.7],
           [2.8, 1.05, -0.6],
         ],
-        d: [[0, PI]],
-        a: [
+        facing: [[0, PI]],
+        stance: [
           [0, 'push'],
           [3.4, 'sit'],
         ],
         face: PI,
       },
       {
-        k: 'keeper',
-        p: [[0, 0.1, 1.1]],
-        d: [
+        kind: 'keeper',
+        path: [[0, 0.1, 1.1]],
+        facing: [
           [0, -1.4],
           [3.6, 1.2],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [4, 'droop'],
         ],
-        h: [[0, 'lamp']],
+        held: [[0, 'lamp']],
       },
     ],
   },
   {
     id: 'm8',
-    s: '油が尽き 町の灯は\n一つずつ 消された',
-    len: 7,
+    text: '油が尽き 町の灯は\n一つずつ 消された',
+    length: 7,
     dark: [
       [0, 0.5],
       [4, 1],
     ],
-    act: [
+    actors: [
       ...[-1.2, -0.2, 0.8, 1.8].map((x, i): Actor => ({
-        k: 'post',
-        p: [[0, x, 1.05]],
+        kind: 'post',
+        path: [[0, x, 1.05]],
         lamp: [
           [1 + i * 0.95, 1],
           [1.2 + i * 0.95, 0],
         ],
       })),
       {
-        k: 'woman',
-        p: [
+        kind: 'woman',
+        path: [
           [0, -1.5, 0.35],
           [0.5, -1.5, 0.35],
           [0.8, -1.2, 0.35],
@@ -469,75 +469,75 @@ const TOLD: Omit<Scene, 'n'>[] = [
           [4.6, 1.6, 0.35],
           [5.2, 1.3, -0.1],
         ],
-        d: [
+        facing: [
           [0, 1.2],
           [5.2, 3.3],
         ],
-        a: [
+        stance: [
           [0, 'reach'],
           [4.6, 'stand'],
           [5.3, 'low'],
         ],
-        h: [
+        held: [
           [0, 'snuff'],
           [4.6, null],
         ],
         tip: 1.15,
       },
       {
-        k: 'girl',
-        p: [[0, 0.55, -0.3]],
-        d: [
+        kind: 'girl',
+        path: [[0, 0.55, -0.3]],
+        facing: [
           [0, 1.6],
           [4.6, 0.1],
         ],
-        a: [[0, 'hold']],
-        h: [[0, 'lamp']],
+        stance: [[0, 'hold']],
+        held: [[0, 'lamp']],
       },
     ],
   },
   {
     id: 'm9',
-    s: '腹をすかせた鳥に\n娘は 自分の灯を 分けた',
-    len: 6.6,
+    text: '腹をすかせた鳥に\n娘は 自分の灯を 分けた',
+    length: 6.6,
     dark: 1,
-    act: [
+    actors: [
       {
-        k: 'bird',
-        g: 1.25,
-        p: [[0, -0.45, -0.7]],
-        d: [[0, 0]],
-        a: [
+        kind: 'bird',
+        scale: 1.25,
+        path: [[0, -0.45, -0.7]],
+        facing: [[0, 0]],
+        stance: [
           [0, 'sit'],
           [2.2, 'peck'],
           [3.5, 'sit'],
         ],
-        py: 7,
+        peckHeight: 7,
         fire: [
           [2.7, 0],
           [3.3, 0.9],
         ],
       },
       {
-        k: 'teen',
-        p: [
+        kind: 'teen',
+        path: [
           [0, 1.1, 1.3],
           [0.4, 1.1, 1.3],
           [1.6, 0.95, -0.1],
           [3.6, 0.95, -0.1],
           [4.2, 0.35, -0.3],
         ],
-        d: [
+        facing: [
           [1.6, PI],
           [4.2, 3],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [1.7, 'crouch'],
           [3.4, 'stand'],
           [4.2, 'hug'],
         ],
-        h: [[0, 'lamp']],
+        held: [[0, 'lamp']],
         lamp: [
           [2.6, 1],
           [3, 0],
@@ -547,27 +547,27 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm10',
-    s: '火を盗む鳥を 夜番が追った\n娘は その前に 立った',
-    len: 6.6,
-    act: [
+    text: '火を盗む鳥を 夜番が追った\n娘は その前に 立った',
+    length: 6.6,
+    actors: [
       {
-        k: 'floorlamp',
-        p: [[0, 2.2, 0]],
+        kind: 'floorlamp',
+        path: [[0, 2.2, 0]],
         lamp: [
           [0, 1],
           [0.7, 0.3],
         ],
       },
       {
-        k: 'bird',
-        g: 1.3,
-        p: [
+        kind: 'bird',
+        scale: 1.3,
+        path: [
           [0, 0.6, -0.2],
           [2.6, 0.6, -0.2],
           [5, 7, -0.8],
         ],
-        d: [[0, 0]],
-        a: [
+        facing: [[0, 0]],
+        stance: [
           [0, 'peck'],
           [0.9, 'flap'],
           [2.4, 'idle'],
@@ -578,21 +578,21 @@ const TOLD: Omit<Scene, 'n'>[] = [
         ],
       },
       {
-        k: 'watch',
-        p: [
+        kind: 'watch',
+        path: [
           [0, -3.3, 0.5],
           [0.5, -3.3, 0.5],
           [1.5, -1.7, 0.2],
           [3.4, -1.7, 0.2],
           [4.2, -2.2, 0.3],
         ],
-        d: [[0, 0]],
-        a: [
+        facing: [[0, 0]],
+        stance: [
           [0, 'swing'],
           [2.8, 'guard'],
           [4.3, 'droop'],
         ],
-        h: [[0, 'blade']],
+        held: [[0, 'blade']],
         tip: [
           [0, 0.95],
           [2.6, 0.95],
@@ -601,14 +601,14 @@ const TOLD: Omit<Scene, 'n'>[] = [
         face: 0,
       },
       {
-        k: 'teen',
-        in: 0.9,
-        p: [
+        kind: 'teen',
+        appearAt: 0.9,
+        path: [
           [0.9, -0.3, -2.6],
           [1.55, -0.6, 0.1],
         ],
-        d: [[1.55, PI]],
-        a: [
+        facing: [[1.55, PI]],
+        stance: [
           [1.45, 'spread'],
           [4.4, 'stand'],
         ],
@@ -617,30 +617,30 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm11',
-    s: '闇の中で 見失わないように\n人は 灯籠を かぶった',
-    len: 7,
+    text: '闇の中で 見失わないように\n人は 灯籠を かぶった',
+    length: 7,
     dark: 1,
-    act: (
+    actors: (
       [
         ['man', -1.2, 0.4],
         ['woman', -0.4, 0.05],
         ['old', 0.45, 0.1],
         ['teen', 1.25, 0.45],
       ] as const
-    ).map(([k, x, y], i) => ({
-      k,
-      p: [[0, x, y]],
-      d: [
+    ).map(([kind, x, y], i) => ({
+      kind,
+      path: [[0, x, y]],
+      facing: [
         [0, PI / 2],
         [4.9, i & 1 ? PI : 0],
       ],
-      a: [
+      stance: [
         [0, 'hold'],
         [0.8 + i * 0.75, 'head'],
         [1.9 + i * 0.75, 'stand'],
         [5, i & 1 ? 'bow' : 'reach'],
       ],
-      h: [
+      held: [
         [0, 'big'],
         [1 + i * 0.75, null],
       ],
@@ -653,22 +653,22 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm12',
-    s: 'かぶった灯が 消えると\n人は 自分が誰かを 忘れた',
-    len: 7.4,
+    text: 'かぶった灯が 消えると\n人は 自分が誰かを 忘れた',
+    length: 7.4,
     dark: 1,
-    act: [
+    actors: [
       {
-        k: 'man',
+        kind: 'man',
         cap: 1,
-        p: [
+        path: [
           [0, -1.5, 0.2],
           [2.4, -1.5, 0.2],
         ],
-        d: [
+        facing: [
           [0, 0.2],
           [1.6, 1.6],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [1.6, 'droop'],
         ],
@@ -683,22 +683,22 @@ const TOLD: Omit<Scene, 'n'>[] = [
         bad: 5.4,
       },
       {
-        k: 'woman',
+        kind: 'woman',
         cap: 1,
-        p: [
+        path: [
           [0, 0, 0],
           [1.7, 0, 0],
           [2.1, -0.6, 0.1],
           [3.2, -0.6, 0.1],
           [3.6, 0.5, 0.1],
         ],
-        d: [
+        facing: [
           [0, 1.6],
           [2.1, PI],
           [3.6, 0],
           [4.9, 1.6],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [2.1, 'reach'],
           [3.2, 'stand'],
@@ -716,14 +716,14 @@ const TOLD: Omit<Scene, 'n'>[] = [
         bad: 5.4,
       },
       {
-        k: 'teen',
+        kind: 'teen',
         cap: 1,
-        p: [[0, 1.5, 0.3]],
-        d: [
+        path: [[0, 1.5, 0.3]],
+        facing: [
           [0, 2.9],
           [3.1, 1.6],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [3.1, 'droop'],
         ],
@@ -741,56 +741,56 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm13',
-    s: '火守りは 火を探して 谷へ下り\n戻って こなかった',
-    len: 7.2,
+    text: '火守りは 火を探して 谷へ下り\n戻って こなかった',
+    length: 7.2,
     dark: 0.9,
-    act: [
+    actors: [
       {
-        k: 'keeper',
-        out: 6.4,
-        p: [
+        kind: 'keeper',
+        leaveAt: 6.4,
+        path: [
           [0, -0.2, 0],
           [3.4, -0.2, 0],
           [6.4, -5.8, 0.7],
         ],
-        d: [
+        facing: [
           [0, 0],
           [2, 0.5],
         ],
-        a: [
+        stance: [
           [0, 'reach'],
           [2, 'low'],
           [3.1, 'stand'],
         ],
-        h: [[0, 'lamp']],
+        held: [[0, 'lamp']],
       },
       {
-        k: 'woman',
-        p: [[0, 1.5, -0.1]],
-        d: [[0, PI]],
-        a: [
+        kind: 'woman',
+        path: [[0, 1.5, -0.1]],
+        facing: [[0, PI]],
+        stance: [
           [0, 'reach'],
           [1.8, 'hold'],
           [5, 'droop'],
         ],
-        h: [[0, 'lamp']],
+        held: [[0, 'lamp']],
         lamp: [
           [1, 0],
           [1.4, 1],
         ],
       },
       {
-        k: 'teen',
-        p: [
+        kind: 'teen',
+        path: [
           [0, 1, 0.75],
           [3.6, 1, 0.75],
           [4.4, -0.7, 0.7],
         ],
-        d: [
+        facing: [
           [0, 3.3],
           [4.4, PI],
         ],
-        a: [
+        stance: [
           [0, 'stand'],
           [4.4, 'reach'],
           [6, 'droop'],
@@ -800,14 +800,14 @@ const TOLD: Omit<Scene, 'n'>[] = [
   },
   {
     id: 'm14',
-    s: '消えかけた 大灯の火を\n鳥は のみこんで 守った',
-    len: 7.8,
+    text: '消えかけた 大灯の火を\n鳥は のみこんで 守った',
+    length: 7.8,
     dark: 1,
     wind: 3.4,
-    act: [
+    actors: [
       {
-        k: 'bowl',
-        p: [[0, 0, -0.2]],
+        kind: 'bowl',
+        path: [[0, 0, -0.2]],
         lamp: [
           [0, 0.8],
           [0.8, 0.5],
@@ -823,42 +823,42 @@ const TOLD: Omit<Scene, 'n'>[] = [
         ],
       },
       {
-        k: 'bird',
-        g: 1.6,
-        p: [
+        kind: 'bird',
+        scale: 1.6,
+        path: [
           [0, -3.3, 0.1],
           [1.3, -1.45, 0],
         ],
-        d: [[1.3, 0]],
-        a: [
+        facing: [[1.3, 0]],
+        stance: [
           [0, 'idle'],
           [1.4, 'shield'],
           [2.9, 'peck'],
           [3.9, 'gulp'],
           [5.6, 'sit'],
         ],
-        py: 9,
+        peckHeight: 9,
         fire: [
           [3.5, 0],
           [4.6, 1.25],
         ],
-        gk: [
+        gulp: [
           [3.9, 0],
           [4.7, 1],
         ],
       },
       {
-        k: 'teen',
-        p: [
+        kind: 'teen',
+        path: [
           [0, 1.5, 0.25],
           [4.9, 1.5, 0.25],
           [5.9, -0.35, 0.45],
         ],
-        d: [
+        facing: [
           [0, PI],
           [5.9, PI],
         ],
-        a: [
+        stance: [
           [0, 'spread'],
           [3, 'hold'],
           [4.9, 'stand'],
@@ -868,21 +868,21 @@ const TOLD: Omit<Scene, 'n'>[] = [
     ],
   },
 ];
-export const MEMS: Scene[] = TOLD.map((m, i) => ({ ...m, n: i }));
+export const MEMS: Scene[] = TOLD.map((m, i) => ({ ...m, order: i }));
 // for whoever has found them all: at dawn somebody comes up the stairs. She has kept the fire in the house, as her mother wrote
 export const EPILOGUE: Scene = {
   id: 'epilogue',
-  n: 0,
-  s: 'おかえりなさい',
-  at: 6.3,
-  len: 11,
+  order: 0,
+  text: 'おかえりなさい',
+  textDelay: 6.3,
+  length: 11,
   dark: 0,
-  act: [
+  actors: [
     {
-      k: 'egg',
+      kind: 'egg',
       real: 1,
-      out: 5.05,
-      p: [[0, 1.75, 0.35]],
+      leaveAt: 5.05,
+      path: [[0, 1.75, 0.35]],
       shake: [
         [3.2, 0],
         [3.5, 0.5],
@@ -890,49 +890,56 @@ export const EPILOGUE: Scene = {
       ],
     },
     {
-      k: 'teen',
+      kind: 'teen',
       real: 1,
-      p: [
+      path: [
         [0, 0.5, 7.6],
         [3.6, 1.35, 1.25],
         [4.2, 1.35, 1.0],
       ],
-      d: [
+      facing: [
         [4.2, -0.6],
         [6, -2.4],
       ],
-      a: [
+      stance: [
         [0, 'stand'],
         [4.3, 'crouch'],
         [5.4, 'hold'],
       ],
-      h: [
+      held: [
         [0, 'lamp'],
         [4.2, null],
         [5, 'egg'],
       ],
     },
     {
-      k: 'keeper',
-      in: 7,
-      out: 10.4,
-      p: [[0, -1.9, 1.9]],
-      d: [[0, -0.5]],
-      a: [
+      kind: 'keeper',
+      appearAt: 7,
+      leaveAt: 10.4,
+      path: [[0, -1.9, 1.9]],
+      facing: [[0, -0.5]],
+      stance: [
         [0, 'stand'],
         [8.4, 'bow'],
         [9.6, 'stand'],
       ],
     },
-    { k: 'woman', in: 7.3, out: 10.4, p: [[0, -2.9, 1.6]], d: [[0, -0.3]], a: [[0, 'stand']] },
     {
-      k: 'bird',
-      g: 1.7,
-      in: 7.6,
-      out: 10.6,
-      p: [[0, 3.6, 1.7]],
-      d: [[0, PI]],
-      a: [
+      kind: 'woman',
+      appearAt: 7.3,
+      leaveAt: 10.4,
+      path: [[0, -2.9, 1.6]],
+      facing: [[0, -0.3]],
+      stance: [[0, 'stand']],
+    },
+    {
+      kind: 'bird',
+      scale: 1.7,
+      appearAt: 7.6,
+      leaveAt: 10.6,
+      path: [[0, 3.6, 1.7]],
+      facing: [[0, PI]],
+      stance: [
         [0, 'idle'],
         [8.8, 'sit'],
       ],

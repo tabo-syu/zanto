@@ -7,7 +7,7 @@ import type { CPix } from '../art/characters';
 import type { Pix } from '../art/pixels';
 import type { MeshData } from './mesh';
 import type { Light } from '../../stage/types';
-import type { Vec2, Vec3, Vec4, XYZ } from '../../math/vector';
+import type { Vec2, Vec3, Vec4, Point3 } from '../../math/vector';
 import type { Water } from '../../rules/types';
 import type { Atlas } from '../art/tiles';
 
@@ -15,7 +15,7 @@ const MAXSPR = 2400,
   MAXFX = 2600;
 
 /** 1 枚の絵。(x, y, z) に、アトラス（または毎回描く紙）の (u, v) から w × h を置く */
-export interface Sprite extends XYZ {
+export interface Sprite extends Point3 {
   u: number;
   v: number;
   w: number;
@@ -791,8 +791,8 @@ export class Gfx {
       C = new Float32Array(112),
       n = Math.min(28, s.lights.length);
     s.lights.slice(0, 28).forEach((l, i) => {
-      L.set([l.x, l.y, l.z, l.r], i * 4);
-      C.set([l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k, 0], i * 4);
+      L.set([l.x, l.y, l.z, l.radius], i * 4);
+      C.set([l.color[0] * l.brightness, l.color[1] * l.brightness, l.color[2] * l.brightness, 0], i * 4);
     });
     const lu = {
       uCam: cam,
@@ -848,8 +848,8 @@ export class Gfx {
       this.uni(p, { ...lu, uSt: s.storey, uLow: s.low });
       if (p.u.uN) gl.uniform1i(p.u.uN, n);
       gl.uniform1fv(p.u.uWZ, s.water.z);
-      gl.uniform1fv(p.u.uWOn, s.water.on);
-      gl.uniform3fv(p.u.uWCol, s.water.col);
+      gl.uniform1fv(p.u.uWOn, s.water.filled);
+      gl.uniform3fv(p.u.uWCol, s.water.color);
       this.bindT(p, [
         ['uClipA', this.clipA],
         ['uClipB', this.clipB],

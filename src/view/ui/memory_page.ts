@@ -1,6 +1,6 @@
 // 町の記憶の画面
-import { sat, clamp } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { clamp01, clamp } from '../../math/numbers';
+import { game } from '../../rules/game_state';
 import { MEMS } from '../../stage/memories';
 import { memPose, memCell, memKind } from '../scene/memories';
 import { countMemories } from '../../rules/player/belongings';
@@ -31,12 +31,15 @@ const show = (m: Scene, t: number) => {
       const g = y > H - 22 ? 1 - Math.hypot((x - W / 2) / 78, (y - H + 13) / 15) : 0;
       if (g > 0 && ((x * 7 + y * 13) % 11) / 11 < g * 0.8) d[y * W + x] = 0xff2a1c3a;
     }
-  const end = m.len + 0.6,
-    k = sat(t * 2.2) * sat((end - t) * 1.6);
-  m.act
+  const end = m.length + 0.6,
+    k = clamp01(t * 2.2) * clamp01((end - t) * 1.6);
+  m.actors
     .map((o, i) => {
-      const q = memPose(o, clamp(t, 0, m.len), UI.t, i * 0.37),
-        f = (o.in === undefined ? 1 : sat((t - o.in) * 3.2)) * (o.out === undefined ? 1 : sat((o.out - t) * 3.2)) * k;
+      const q = memPose(o, clamp(t, 0, m.length), UI.t, i * 0.37),
+        f =
+          (o.appearAt === undefined ? 1 : clamp01((t - o.appearAt) * 3.2)) *
+          (o.leaveAt === undefined ? 1 : clamp01((o.leaveAt - t) * 3.2)) *
+          k;
       return { o, q, f };
     })
     .sort((a, b) => a.q.y + a.q.z * 0.5 - b.q.y - b.q.z * 0.5)
@@ -79,19 +82,19 @@ export const memPage = (dt: number) => {
   const S = UI.sel % n,
     m = L[S],
     got = (i: number) => {
-      const q = G.items.find((q) => q.id === L[i].id);
+      const q = game.items.find((q) => q.id === L[i].id);
       return q && q.got;
     };
   UI.mlast = m.id;
   UI.mt += dt;
-  if (UI.mt > m.len + 1.2) UI.mt = 0;
+  if (UI.mt > m.length + 1.2) UI.mt = 0;
   const X = Math.round(UI.w / 2 - vw / 2),
     Y = y + 43;
   rect(X, Y, vw, vh, '#0e0a1e');
   if (got(S)) context.drawImage(show(m, UI.mt), X, Y, vw, vh);
   else {
     text('まだ 見つけていない', UI.w / 2, Y + vh / 2 - 20, '#6a608c', { al: 'c' });
-    const z = placeOf(G.L.items.find((i) => i.id === m.id));
+    const z = placeOf(game.level.items.find((i) => i.id === m.id));
     if (z) text(z + 'の どこかにある', UI.w / 2, Y + vh / 2, '#6a608c', { al: 'c' });
   }
   rect(X, Y, vw, 1, '#4a4170');
@@ -113,11 +116,11 @@ export const memPage = (dt: number) => {
     hit(cx + i * cw, cy - 6, cw, 32, () => {
       UI.sel = i;
       UI.mt = 0;
-      G.sfx('uiMove');
+      game.sfx('uiMove');
     });
   });
   if (got(S))
-    m.s
+    m.text
       .split('\n')
       .forEach((q, i) =>
         text(q, UI.w / 2, cy + 24 + i * 22, '#ffe6bc', { al: 'c', font: 'min', size: w < 290 ? 14 : 16 }),
@@ -125,24 +128,24 @@ export const memPage = (dt: number) => {
   hit(X, Y, vw / 2, vh, () => {
     UI.sel = (S + n - 1) % n;
     UI.mt = 0;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   });
   hit(X + vw / 2, Y, vw / 2, vh, () => {
     UI.sel = (S + 1) % n;
     UI.mt = 0;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   });
   const by = y + h - lh - 4;
   rect(x + 8, by, w - 16, lh - 2, 'rgba(243,154,69,.12)');
   text('戻る', x + 20, by + 1 + (lh - 22) / 2, '#fff2d8');
   UI.back = () => {
     const q = UI.cell;
-    openScreen('bag', GRID.length + ((GRID[q] === 'ember' || GRID[q] === 'mask') && G.player.has[GRID[q]] ? 1 : 0));
+    openScreen('bag', GRID.length + ((GRID[q] === 'ember' || GRID[q] === 'mask') && game.player.has[GRID[q]] ? 1 : 0));
     UI.cell = q;
   };
   hit(x, by, w, lh, () => {
-    G.sfx('uiOk');
+    game.sfx('uiOk');
     UI.back();
   });
-  UI.items = L.map((q) => ({ s: q.s }));
+  UI.items = L.map((q) => ({ s: q.text }));
 };

@@ -1,8 +1,8 @@
 // 場所ごとの空気の色
-import { lerp, damp, smooth } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { lerp, damp, smoothstep } from '../../math/numbers';
+import { game } from '../../rules/game_state';
 import { PLACES as PL } from '../../stage/places';
-import { V } from './view_state';
+import { view } from './view_state';
 import { OVER } from './cut_away';
 import type { Env, Frame } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
@@ -147,20 +147,20 @@ const ENV: Record<string, Partial<Env>> = {
   },
 };
 const env: Env = JSON.parse(JSON.stringify({ ...E0, ...ENV.plaza })) as Env;
-V.env = env;
+view.env = env;
 export const isInMist = (x: number, y: number, z: number) => {
-  const q = G.L.split;
+  const q = game.level.split;
   return (
-    (V.splitP > 0.4 && z < -1 && x > q.x0 - 0.5 && x < q.x1 + 0.5 && y > q.y0 && y < q.y1 + 3.2) ||
-    (!G.region && env.mist > 0.5 && !(V.splitO > 0.3) && G.player.z - z > env.fogR[1] - 2)
+    (view.splitP > 0.4 && z < -1 && x > q.minX - 0.5 && x < q.maxX + 0.5 && y > q.minY && y < q.maxY + 3.2) ||
+    (!game.region && env.mist > 0.5 && !(view.splitO > 0.3) && game.player.z - z > env.fogR[1] - 2)
   );
 }; // lies in the mist: nothing there glints
 // 今いる場所の空気へ、少しずつ寄せる
 export const mixEnv = (k: number) => {
-  const p = G.player;
-  let z = G.dawn ? 'dawn' : G.zone || 'plaza';
+  const p = game.player;
+  let z = game.dawn ? 'dawn' : game.zone || 'plaza';
   // on the ledges under the causeway nothing shows what is below, until one has been down there
-  if (z === 'plaza' && !G.region && p.z <= -2.5) z = p.x > PL.pastBridge || G.seen.canyon ? 'split' : 'ledge';
+  if (z === 'plaza' && !game.region && p.z <= -2.5) z = p.x > PL.pastBridge || game.seen.canyon ? 'split' : 'ledge';
   const now = env as unknown as Record<string, number | number[]>,
     to: Record<string, number | number[]> = { ...E0, ...ENV[z] };
   for (const n in now) {
@@ -173,10 +173,10 @@ export const mixEnv = (k: number) => {
 
 const AIR: Record<string, number> = { f1: 0.7, f2: 1.7, f3: 2.4, house: 0.8, shrine: 0.8 };
 export const ground = (dt: number) => {
-  const g = V.gnd,
-    n = G.region && G.region.name,
+  const g = view.gnd,
+    n = game.region && game.region.name,
     a = n ? AIR[n] || 0 : 0,
-    k = V.jumped ? 1 : 1 - Math.exp(-4 * dt);
+    k = view.jumped ? 1 : 1 - Math.exp(-4 * dt);
   if (n) {
     g[0] = lerp(g[0], a ? 0 : 1, k);
     g[1] = lerp(g[1], a, k);
@@ -186,9 +186,9 @@ export const ground = (dt: number) => {
 
 // この画面で使う空気の色。頭上の橋を消している間は、切り口を石の色にする
 export const envNow = (dt: number): Env => {
-  const ov = (V.ovK = damp(V.ovK, V.region === OVER ? 1 : 0, 6, dt)),
+  const ov = (view.ovK = damp(view.ovK, view.region === OVER ? 1 : 0, 6, dt)),
     mx = (a: Vec3, b: Vec3): Vec3 => [lerp(a[0], b[0], ov), lerp(a[1], b[1], ov), lerp(a[2], b[2], ov)];
-  return V.flat
+  return view.flat
     ? { ...env, vig: 0, gradK: 0 }
     : ov > 0.01
       ? { ...env, cutA: mx(env.cutA, [0.4, 0.35, 0.52]), cutB: mx(env.cutB, [0.52, 0.46, 0.64]) }
@@ -199,17 +199,19 @@ export const envNow = (dt: number): Env => {
 export const tint = (
   p: Player,
 ): Pick<Frame, 'dead' | 'desat' | 'ab' | 'flashC' | 'flashK' | 'fade' | 'fadeC' | 'white' | 'lum'> => {
-  const ld = G.dead ? G.dead.t : 0,
-    low = p.hp < p.hpMax * 0.28 && !p.dead;
+  const ld = game.dead ? game.dead.time : 0,
+    low = p.health < p.maxHealth * 0.28 && !p.dead;
   return {
-    dead: G.dead ? smooth(0.2, 1.7, ld) : 0,
-    desat: G.dead ? smooth(0.3, 1.6, ld) * 0.92 : Math.max(0.4 * V.memK, low ? 0.18 + 0.1 * Math.sin(G.time * 5) : 0),
-    ab: G.hurtFlash * 0.5,
+    dead: game.dead ? smoothstep(0.2, 1.7, ld) : 0,
+    desat: game.dead
+      ? smoothstep(0.3, 1.6, ld) * 0.92
+      : Math.max(0.4 * view.memK, low ? 0.18 + 0.1 * Math.sin(game.time * 5) : 0),
+    ab: game.hurtFlash * 0.5,
     flashC: [1, 0.12, 0.36],
-    flashK: G.hurtFlash * 0.26 + (low ? 0.05 + 0.03 * Math.sin(G.time * 5) : 0),
-    fade: V.fade,
+    flashK: game.hurtFlash * 0.26 + (low ? 0.05 + 0.03 * Math.sin(game.time * 5) : 0),
+    fade: view.fade,
     fadeC: [0.02, 0.012, 0.04],
-    white: V.white,
-    lum: V.lum,
+    white: view.white,
+    lum: view.lum,
   };
 };

@@ -1,6 +1,6 @@
 // メニューの部品。押せる所、項目の列、枠
 import { clamp } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { game } from '../../rules/game_state';
 import { In } from '../input';
 import { UI } from './ui_state';
 import { rect, text, context, box } from './canvas';
@@ -40,7 +40,7 @@ export const menu = (items: MenuItem[], x: number, y: number, w: number, o: { lh
         act(it, d);
       } else {
         UI.sel = i;
-        G.sfx('uiMove');
+        game.sfx('uiMove');
       }
     };
     if (it.adj && it.adj.length) {
@@ -55,17 +55,18 @@ export const menu = (items: MenuItem[], x: number, y: number, w: number, o: { lh
 };
 export const act = (it: MenuItem, d: number) => {
   if (it.off) {
-    G.sfx('empty');
+    game.sfx('empty');
     return;
   }
   if (it.adj) it.adj(d);
   else if (it.f) {
-    G.sfx('uiOk');
+    game.sfx('uiOk');
     it.f();
   }
 };
 export const openScreen = (m: Mode, sel = 0) => {
-  if (m === 'play' && UI.mode !== 'play' && G.player && G.player.act === 'charge' && !In.held.atk) G.player.set('idle');
+  if (m === 'play' && UI.mode !== 'play' && game.player && game.player.action === 'charge' && !In.held.attack)
+    game.player.set('idle');
   /* let go in the menu: no blow on return */ UI.from = m === 'settings' ? UI.mode : UI.from;
   UI.mode = m;
   UI.sel = sel;

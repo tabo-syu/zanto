@@ -1,5 +1,5 @@
-import { lerp, smooth, clamp, sat } from '../../math/numbers';
-import { G } from '../game_state';
+import { lerp, smoothstep, clamp, clamp01 } from '../../math/numbers';
+import { game } from '../game_state';
 import { addSolid } from '../physics';
 import { PLACES as PL } from '../../stage/places';
 import { startEnding } from '../ending';
@@ -13,20 +13,20 @@ import { moveLift, stepLift } from './lifts';
 import { stepPlank } from './breaking';
 import { stepRoller } from './barrels';
 import type { Player } from '../player/player';
-import type { Cat, Fog, Obj, ObjKind, ObjOf } from '../../stage/types';
+import type { Cat, Fog, StageObject, ObjectKind, ObjectOfKind } from '../../stage/types';
 import type { Vec3 } from '../../math/vector';
 
 const useCat = (o: Cat, p: Player) => {
   p.set('light');
   p.dir = Math.atan2(o.y - p.y, o.x - p.x);
-  o.pet = G.time;
+  o.pet = game.time;
   playSequence(
     1.1,
     (t) => {
       if (t > 0.3 && !o.purr) {
         o.purr = 1;
-        G.sfx('cat', o.x, o.y, o.z);
-        G.vib(12);
+        game.sfx('cat', o.x, o.y, o.z);
+        game.vib(12);
       }
     },
     () => {
@@ -38,22 +38,22 @@ const useCat = (o: Cat, p: Player) => {
 };
 
 const useFog = (o: Fog, p: Player) => {
-  G.sfx('fog', p.x, p.y, p.z);
-  p.act = 'run';
+  game.sfx('fog', p.x, p.y, p.z);
+  p.action = 'run';
   const y0 = p.y;
   playSequence(
     1,
     (t) => {
-      p.y = lerp(y0, o.y - 1.6, smooth(0, 1, t));
-      p.x = lerp(p.x, o.x0 + 1.5, 0.1);
-      p.ph += 0.16;
-      p.act = 'run';
+      p.y = lerp(y0, o.y - 1.6, smoothstep(0, 1, t));
+      p.x = lerp(p.x, o.minX + 1.5, 0.1);
+      p.stridePhase += 0.16;
+      p.action = 'run';
       p.dir = -Math.PI / 2;
     },
     () => {
       p.set('idle');
-      o.sp.ghost = 0;
-      G.bossOn = 1;
+      o.span.ghost = 0;
+      game.bossOn = 1;
       startBossFight();
     },
   );
@@ -78,44 +78,44 @@ interface Kind<O> {
   use?: (o: O, p: Player) => void;
   step?: (o: O, p: Player, dt: number) => void;
 }
-export const kindOf = (o: Obj) => KINDS[o.t] as Kind<Obj>;
-const KINDS: { [K in ObjKind]: Kind<ObjOf<K>> } = {
+export const kindOf = (o: StageObject) => KINDS[o.type] as Kind<StageObject>;
+const KINDS: { [K in ObjectKind]: Kind<ObjectOfKind<K>> } = {
   lamp: {
-    setUp: (o) => addSolid({ x: o.x, y: o.y, z: o.z, r: 0.62, h: 3 }),
+    setUp: (o) => addSolid({ x: o.x, y: o.y, z: o.z, radius: 0.62, height: 3 }),
     reach: 2.6,
-    label: () => (G.lampLit ? '休む' : '火を灯す'),
+    label: () => (game.lampLit ? '休む' : '火を灯す'),
     anytime: 1,
     use: useLamp,
   },
   // 灯籠のふりをした敵。本物と同じように休める
   mimic: {
     reach: 2.6,
-    label: () => (G.foes.some((f) => f.id === 'golem' && f.st === 'sit') ? '休む' : null),
+    label: () => (game.foes.some((f) => f.id === 'golem' && f.state === 'sit') ? '休む' : null),
     anytime: 1,
     use: useMimic,
   },
   post: {
     setUp(o) {
-      if (!o.skull) addSolid({ x: o.x, y: o.y, z: o.z, r: 0.18, h: 2 });
+      if (!o.skull) addSolid({ x: o.x, y: o.y, z: o.z, radius: 0.18, height: 2 });
     },
-    label: (o) => (o.on || o.auto ? null : '火を灯す'),
+    label: (o) => (o.activated || o.auto ? null : '火を灯す'),
     busy: '敵がいる間は 灯せない',
     use: usePost,
     step: stepPost,
   },
   ladder: {
-    at: (o) => [o.x + 0.5, o.y - 0.4, o.z1],
-    label: (o, p) => (o.rolled === 1 && Math.abs(p.z - o.z1) < 0.5 ? '梯子を蹴り下ろす' : null),
+    at: (o) => [o.x + 0.5, o.y - 0.4, o.topZ],
+    label: (o, p) => (o.rolled === 1 && Math.abs(p.z - o.topZ) < 0.5 ? '梯子を蹴り下ろす' : null),
     use(o, p) {
       if (o.rolled) useLadder(o, p);
     },
   },
   gate: {
-    setUp: (o) => addSpan(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, { m: 'plankx' }),
+    setUp: (o) => addSpan(o, o.minX, o.y, o.maxX, o.y, o.bottomZ, o.topZ, { topTile: 'plankx' }),
     restore: openWall,
-    at: (o, p) => [clamp(p.x, o.x0 + 0.3, o.x1 + 0.7), o.y + 0.5, o.z0],
+    at: (o, p) => [clamp(p.x, o.minX + 0.3, o.maxX + 0.7), o.y + 0.5, o.bottomZ],
     label(o, p) {
-      if (o.on) return null;
+      if (o.activated) return null;
       return o.kind === 'door' && p.y < o.y + 0.5 ? 'かんぬきを外す' : '調べる';
     },
     use(o, p) {
@@ -123,30 +123,34 @@ const KINDS: { [K in ObjKind]: Kind<ObjOf<K>> } = {
         useDoor(o, p);
         return;
       }
-      G.sfx('locked', p.x, p.y, p.z);
-      G.say(o.kind === 'great' ? '押しても びくともしない' : '格子の向こうに 何かある');
+      game.sfx('locked', p.x, p.y, p.z);
+      game.say(o.kind === 'great' ? '押しても びくともしない' : '格子の向こうに 何かある');
     },
   },
   lid: {
     setUp: (o) =>
-      addSpan(o, o.x0, o.y0, o.x1, o.y1, o.z - o.th, o.z, {
-        nav: 1,
-        m: o.kind === 'wood' ? 'planky' : 'slab',
-        f: o.kind === 'wood' ? 'woodf' : 'brick',
+      addSpan(o, o.minX, o.minY, o.maxX, o.maxY, o.z - o.thickness, o.z, {
+        navigable: 1,
+        topTile: o.kind === 'wood' ? 'planky' : 'slab',
+        sideTile: o.kind === 'wood' ? 'woodf' : 'brick',
       }),
     restore: openWall,
   },
   lift: {
-    setUp: (o) => addSpan(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { m: 'slab', lift: 1 }),
+    setUp: (o) => addSpan(o, o.minX, o.minY, o.maxX, o.maxY, o.z - 0.3, o.z, { topTile: 'slab', lift: 1 }),
     restore(o) {
       o.active = 1;
     },
-    at: (o) => [(o.x0 + o.x1 + 1) / 2, (o.y0 + o.y1 + 1) / 2, o.z],
+    at: (o) => [(o.minX + o.maxX + 1) / 2, (o.minY + o.maxY + 1) / 2, o.z],
     reach: 1.9,
     label(o, p) {
       const on =
-        Math.abs(p.z - o.z) < 0.4 && p.x > o.x0 + 0.2 && p.x < o.x1 + 0.8 && p.y > o.y0 + 0.2 && p.y < o.y1 + 0.8;
-      if (!o.active || o.mov || !on) return null;
+        Math.abs(p.z - o.z) < 0.4 &&
+        p.x > o.minX + 0.2 &&
+        p.x < o.maxX + 0.8 &&
+        p.y > o.minY + 0.2 &&
+        p.y < o.maxY + 0.8;
+      if (!o.active || o.moving || !on) return null;
       return Math.abs(o.z - o.stops[0]) < 1 ? '上がる' : '下りる';
     },
     use: (o) => moveLift(o),
@@ -154,88 +158,107 @@ const KINDS: { [K in ObjKind]: Kind<ObjOf<K>> } = {
   },
   plank: {
     setUp(o) {
-      addSpan(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { nav: 1, m: 'planky', f: 'woodf' });
-      o.sp.ghost = 1;
-      o.rail = [o.y0 - 1, o.y1 + 1].map((y) => {
-        const r = addSpan({}, o.x0, y, o.x1, y, o.z - 0.3, o.z + 0.9, { m: 'planky', f: 'woodf' });
+      addSpan(o, o.minX, o.minY, o.maxX, o.maxY, o.z - 0.3, o.z, {
+        navigable: 1,
+        topTile: 'planky',
+        sideTile: 'woodf',
+      });
+      o.span.ghost = 1;
+      o.rail = [o.minY - 1, o.maxY + 1].map((y) => {
+        const r = addSpan({}, o.minX, y, o.maxX, y, o.z - 0.3, o.z + 0.9, { topTile: 'planky', sideTile: 'woodf' });
         r.ghost = 1;
         return r;
       }); /* once it lies its ropes hold: no way down here any more */
     },
     restore(o) {
-      o.k = 1;
-      o.sp.ghost = 0;
+      o.progress = 1;
+      o.span.ghost = 0;
       for (const r of o.rail) r.ghost = 0;
       setPathBlocked(o, 0);
     },
     step: stepPlank,
   },
   crackwall: {
-    setUp: (o) => addSpan(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, { m: 'slab', f: 'brick', lift: 0 }),
+    setUp: (o) =>
+      addSpan(o, o.minX, o.y, o.maxX, o.y, o.bottomZ, o.topZ, { topTile: 'slab', sideTile: 'brick', lift: 0 }),
     restore: openWall,
   },
   // creepers are no wall to the cut-away: the opening behind them stays an opening
   vine: {
-    setUp: (o) => addSpan(o, o.x0, o.y, o.x1, o.y, o.z0, o.z1, { m: 'slab', f: 'brick', lift: 1 }),
+    setUp: (o) =>
+      addSpan(o, o.minX, o.y, o.maxX, o.y, o.bottomZ, o.topZ, { topTile: 'slab', sideTile: 'brick', lift: 1 }),
     restore: openWall,
   },
   lever: {
-    setUp: (o) => addSolid({ x: o.x, y: o.y, z: o.z, r: 0.3, h: 1 }),
-    label: (o) => (o.on ? null : o.act),
+    setUp: (o) => addSolid({ x: o.x, y: o.y, z: o.z, radius: 0.3, height: 1 }),
+    label: (o) => (o.activated ? null : o.actionLabel),
     use: useLever,
     step(o, p, dt) {
-      if (o.on) o.sw = sat((o.sw || 0) + dt * 6);
+      if (o.activated) o.swing = clamp01((o.swing || 0) + dt * 6);
     },
   },
   valve: {
-    setUp: (o) => addSolid({ x: o.x, y: o.y, z: o.z, r: 0.3, h: 1 }),
+    setUp: (o) => addSolid({ x: o.x, y: o.y, z: o.z, radius: 0.3, height: 1 }),
     restore() {
-      G.water.z[2] = -15.4;
-      G.water.on[2] = 0;
+      game.water.z[2] = -15.4;
+      game.water.filled[2] = 0;
     },
-    label: (o) => (o.on ? null : '回す'),
+    label: (o) => (o.activated ? null : '回す'),
     use: useValve,
   },
   gear: {
     setUp(o) {
-      o.a = 0;
-      G.gears.push(o);
+      o.angle = 0;
+      game.gears.push(o);
     },
     step(o, p, dt) {
-      o.a += o.w * dt;
+      o.angle += o.spinSpeed * dt;
     },
   },
   wheel: {
     step(o, p, dt) {
-      o.a = (o.a || 0) + o.w * dt;
+      o.angle = (o.angle || 0) + o.spinSpeed * dt;
     },
   },
   barrel: {
     setUp: (o) =>
-      G.barrels.push({ x: o.x, y: o.y, z: o.z, vx: 0, vy: 0, vz: 0, r: 0.4, h: 0.9, home: o, still: 1, a: 0 }),
+      game.barrels.push({
+        x: o.x,
+        y: o.y,
+        z: o.z,
+        velocityX: 0,
+        velocityY: 0,
+        velocityZ: 0,
+        radius: 0.4,
+        height: 0.9,
+        home: o,
+        still: 1,
+        angle: 0,
+      }),
   },
   roller: {
     setUp(o) {
-      o.cd = 1;
+      o.cooldown = 1;
     },
     step: stepRoller,
   },
   bell: {
     setUp(o) {
-      o.cd = 0;
-      o.sw = 0;
-      if (o.fallen) for (const q of [-1.1, -0.2, 0.7]) addSolid({ x: o.x + q, y: o.y - 0.25, z: o.z, r: 0.78, h: 2 });
+      o.cooldown = 0;
+      o.swing = 0;
+      if (o.fallen)
+        for (const q of [-1.1, -0.2, 0.7]) addSolid({ x: o.x + q, y: o.y - 0.25, z: o.z, radius: 0.78, height: 2 });
     },
     step(o, p, dt) {
-      o.cd = Math.max(0, o.cd - dt);
-      o.sw *= Math.exp(-1.6 * dt);
+      o.cooldown = Math.max(0, o.cooldown - dt);
+      o.swing *= Math.exp(-1.6 * dt);
     },
   },
   cat: { label: () => 'なでる', use: useCat },
   fog: {
-    setUp: (o) => addSpan(o, o.x0, o.y, o.x1, o.y, o.z, o.z + 4),
-    at: (o, p) => [clamp(p.x, o.x0 + 0.3, o.x1 + 0.7), o.y + 0.7, o.z],
-    label: (o, p) => (!G.flags.bossDead && !G.bossOn && p.y > o.y ? '霧に入る' : null),
+    setUp: (o) => addSpan(o, o.minX, o.y, o.maxX, o.y, o.z, o.z + 4),
+    at: (o, p) => [clamp(p.x, o.minX + 0.3, o.maxX + 0.7), o.y + 0.7, o.z],
+    label: (o, p) => (!game.flags.bossDead && !game.bossOn && p.y > o.y ? '霧に入る' : null),
     anytime: 1,
     use: useFog,
   },
@@ -248,7 +271,7 @@ const KINDS: { [K in ObjKind]: Kind<ObjOf<K>> } = {
       const a = Math.atan2(p.y - PL.greatLamp.y, p.x - o.x);
       return [o.x + Math.cos(a) * 1.8, PL.greatLamp.y + Math.sin(a) * 1.8, o.z];
     },
-    label: () => (G.flags.bossDead && !G.ended ? '大灯に火を灯す' : null),
+    label: () => (game.flags.bossDead && !game.ended ? '大灯に火を灯す' : null),
     anytime: 1,
     use: startEnding,
   },

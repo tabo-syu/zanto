@@ -134,17 +134,17 @@ export class GamePage {
   /** 最初の灯籠がともった後にする。塔を見上げる場面は飛ばす */
   async lightLantern() {
     await this.evaluate(() => {
-      const { G } = Z;
-      G.lampLit = 1;
-      G.panTower = 0;
-      G.lock = 0;
-      G.camTo = null;
+      const state = Z.game;
+      state.lampLit = 1;
+      state.panTower = 0;
+      state.lock = 0;
+      state.cameraTarget = null;
     });
   }
   /** 進み具合の印を立てて、ステージに反映する */
   async setFlags(names: string[]) {
     await this.evaluate((flags) => {
-      for (const flag of flags) Z.G.flags[flag] = 1;
+      for (const flag of flags) Z.game.flags[flag] = 1;
       Z.applyFlags();
     }, names);
   }
@@ -152,12 +152,13 @@ export class GamePage {
   async place(x: number, y: number, z: number, direction = Math.PI / 2) {
     await this.evaluate(
       ([atX, atY, atZ, to]) => {
-        const { G, V } = Z;
-        G.player.place(atX, atY, atZ, to);
-        G.region = G.geo.regionAt(atX, atY, atZ + 0.4);
-        V.snap = 1;
-        V.jump = 1;
-        V.first = 0;
+        const { view } = Z,
+          state = Z.game;
+        state.player.place(atX, atY, atZ, to);
+        state.region = state.geometry.regionAt(atX, atY, atZ + 0.4);
+        view.snap = 1;
+        view.jump = 1;
+        view.first = 0;
       },
       [x, y, z, direction],
     );

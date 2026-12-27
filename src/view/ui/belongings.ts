@@ -1,6 +1,6 @@
 // 物を見つけた時の画面と、持ち物の画面
-import { easeOut, sat } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { easeOut, clamp01 } from '../../math/numbers';
+import { game } from '../../rules/game_state';
 import { In } from '../input';
 import { MEMS } from '../../stage/memories';
 import { ITEM, whyCannotGoHome, startGoingHome, wearMask, countMemories } from '../../rules/player/belongings';
@@ -21,8 +21,8 @@ export const openFoundItem = (k: ItemKind) => {
   UI.back = () => {
     if (UI.t - UI.t0 > 1) {
       openScreen('play');
-      G.sfx('uiBack');
-      if ((k === 'ember' || k === 'mask') && isFirstTime('bag')) G.say('一時停止の「持ち物」で 選んで使う', 4);
+      game.sfx('uiBack');
+      if ((k === 'ember' || k === 'mask') && isFirstTime('bag')) game.say('一時停止の「持ち物」で 選んで使う', 4);
     }
   };
 };
@@ -35,7 +35,7 @@ export const found = () => {
     cy = Math.round(H * (W > H ? 0.36 : 0.34)),
     D = ITEM[k][1].split('\n'),
     h = 58 + D.length * 19,
-    o = easeOut(sat(t * 4.5)),
+    o = easeOut(clamp01(t * 4.5)),
     top = cy - 50 * o,
     hh = (50 + h) * o;
   context.globalAlpha = 0.3 * o;
@@ -56,7 +56,7 @@ export const found = () => {
     rect(cx - 2, q - 1, 4, 3, '#f0b48a');
   }
   const iy = cy - 12,
-    R = 17 + 27 * easeOut(sat(t * 2.2));
+    R = 17 + 27 * easeOut(clamp01(t * 2.2));
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2 + t * 0.22,
       L = R * (i & 1 ? 0.78 : 1);
@@ -75,12 +75,12 @@ export const found = () => {
     context.drawImage(iconOf(k), cx - 9 * s, iy - 9 * s + b, 18 * s, 18 * s);
     context.globalCompositeOperation = 'source-over';
   }
-  context.globalAlpha = sat(t * 5 - 0.7);
+  context.globalAlpha = clamp01(t * 5 - 0.7);
   text(ITEM[k][0], cx + 2, cy + 18, '#ffe2b8', { al: 'c', font: 'min', size: 22, sp: 4 });
-  context.globalAlpha = sat(t * 5 - 1.4);
+  context.globalAlpha = clamp01(t * 5 - 1.4);
   D.forEach((l, i) => text(l, cx, cy + 48 + i * 19, '#efe4f8', { al: 'c' }));
   if (t > 1.4) {
-    context.globalAlpha = sat((t - 1.4) * 3) * (0.62 + 0.38 * Math.sin(UI.t * 4));
+    context.globalAlpha = clamp01((t - 1.4) * 3) * (0.62 + 0.38 * Math.sin(UI.t * 4));
     text(
       In.dev === 'touch' ? 'タップで つづける' : In.dev === 'pad' ? 'Aで つづける' : keyName().use + 'で つづける',
       cx,
@@ -95,15 +95,15 @@ export const found = () => {
 // what is still missing: at least the part of the stage it lies in, once you have been there
 export const placeOf = (i: Item | undefined) => {
   const z = i && zoneOf(i);
-  return z && G.seen[z] ? ZONE_NAMES[z] : null;
+  return z && game.seen[z] ? ZONE_NAMES[z] : null;
 };
 export const bag = () => {
-  const P = G.player,
+  const P = game.player,
     N = GRID.length,
     w = Math.min(300, UI.w - 12),
     cs = Math.min(46, Math.floor((w - 16) / N)),
     lh = rowH(8.4, 24),
-    nd = G.items.filter((i) => i.got && i.kind === 'drop').length,
+    nd = game.items.filter((i) => i.got && i.kind === 'drop').length,
     own = (k: ItemKind) => (k === 'drop' ? nd > 0 : !!P.has[k]);
   if (UI.sel < N) UI.cell = UI.sel;
   const S = UI.cell,
@@ -115,7 +115,7 @@ export const bag = () => {
     why = whyCannotGoHome();
     rows.push({
       s: '使う',
-      v: '残り ' + G.ember,
+      v: '残り ' + game.ember,
       off: !!why,
       f: () => {
         openScreen('play');
@@ -126,7 +126,7 @@ export const bag = () => {
   if (has && k === 'mask')
     rows.push({
       s: P.mask ? '外す' : 'かぶる',
-      off: G.bossOn,
+      off: game.bossOn,
       f: () => {
         openScreen('play');
         wearMask(P.mask ? 0 : 1);
@@ -168,11 +168,15 @@ export const bag = () => {
     }
     if (own(k)) {
       const m = cs >= 40 ? 2 : 1.75;
-      context.globalAlpha = k === 'ember' && !G.ember ? 0.4 : 1;
+      context.globalAlpha = k === 'ember' && !game.ember ? 0.4 : 1;
       context.drawImage(iconOf(k), Math.round(X + cs / 2 - 9 * m), Math.round(gy + cs / 2 - 9 * m), 18 * m, 18 * m);
       context.globalAlpha = 1;
       const n =
-        k === 'drop' ? nd + '/' + G.L.items.filter((i) => i.kind === 'drop').length : k === 'ember' ? '' + G.ember : '';
+        k === 'drop'
+          ? nd + '/' + game.level.items.filter((i) => i.kind === 'drop').length
+          : k === 'ember'
+            ? '' + game.ember
+            : '';
       if (n) text(n, X + cs - 3, gy + cs - 20, '#fff6da', { al: 'r' });
     } else rect(X + cs / 2 - 1, gy + cs / 2 - 1, 3, 3, '#4a4170');
     items.push({
@@ -181,14 +185,14 @@ export const bag = () => {
         own(k) && (k === 'ember' || k === 'mask')
           ? () => {
               // 使う・かぶるの行
-              if (rows[0].off) G.sfx('empty');
+              if (rows[0].off) game.sfx('empty');
               else rows[0].f?.();
             }
           : null,
     });
     hit(X, gy, cs, cs, () => {
       UI.sel = i;
-      G.sfx('uiMove');
+      game.sfx('uiMove');
     });
   });
   const ty = gy + cs + 6;
@@ -198,7 +202,7 @@ export const bag = () => {
     (why ? [L[0], why] : L).forEach((l, i) => text(l, x + 14, ty + 20 + i * 19, why && i ? '#c08a9a' : '#e8dcf4'));
   } else {
     text('まだ 見つけていない', x + 14, ty, '#8a7fa8');
-    const z = placeOf(G.L.items.find((i) => i.kind === k));
+    const z = placeOf(game.level.items.find((i) => i.kind === k));
     if (z) text(z + 'の どこかにある', x + 14, ty + 20, '#8a7fa8');
   }
   const by = y + h - rows.length * lh - 4,

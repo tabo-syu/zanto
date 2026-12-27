@@ -1,5 +1,5 @@
-// oxlint に足す検査。描画と画面の表示は、ルールの状態 G を読むだけにする。
-// G の中の物を別の名前で書き換えることまでは見つけられない。それは e2e/page/screens.test.ts が実行して確かめる
+// oxlint に足す検査。描画と画面の表示は、ルールの状態（game）を読むだけにする。
+// game の中の物を別の名前で書き換えることまでは見つけられない。それは e2e/page/screens.test.ts が実行して確かめる
 const base = (n) => {
   while (n.type === 'MemberExpression' || n.type === 'TSNonNullExpression' || n.type === 'TSAsExpression')
     n = n.type === 'MemberExpression' ? n.object : n.expression;
@@ -12,8 +12,8 @@ export default {
     'readonly-state': {
       create(context) {
         const check = (n) => {
-          if (n.type !== 'Identifier' && base(n).name === 'G')
-            context.report({ node: n, message: '描画と画面の表示から、G を書き換えない' });
+          if (n.type !== 'Identifier' && base(n).name === 'game')
+            context.report({ node: n, message: '描画と画面の表示から、game を書き換えない' });
         };
         return {
           AssignmentExpression: (n) => check(n.left),

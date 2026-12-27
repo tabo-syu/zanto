@@ -35,7 +35,7 @@ export const advance = (frames: number, milliseconds = 1000 / 60) => {
     frameCallbacks = [];
     for (const callback of callbacks) callback(now);
     checkReadOnly();
-    if (recording) hashes.state = hashText(stateText(Z.G), hashes.state);
+    if (recording) hashes.state = hashText(stateText(Z.game), hashes.state);
   }
 };
 
@@ -72,16 +72,16 @@ HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type
   });
 } as typeof HTMLCanvasElement.prototype.getContext;
 
-/** ルールの状態を、項目ごとに 1 つの値にする。G.geo は除く（地面の高さを調べる計算が、直前の答えを覚えておく場所だから） */
+/** ルールの状態を、項目ごとに 1 つの値にする。game.geometry は除く（地面の高さを調べる計算が、直前の答えを覚えておく場所だから） */
 const stateByName = () => {
   const values: Record<string, number> = {};
-  for (const [name, item] of Object.entries(Z.G)) {
-    if (name === 'geo') continue;
+  for (const [name, item] of Object.entries(Z.game)) {
+    if (name === 'geometry') continue;
     const seen = new Map<object, number>();
     const describe = (value: unknown): string => {
       if (typeof value === 'function') return '';
       if (typeof value !== 'object' || !value) return String(value);
-      if (value === Z.G.geo) return '';
+      if (value === Z.game.geometry) return '';
       if (ArrayBuffer.isView(value)) return value.byteLength < 20_000 ? (value as Uint8Array).join() : '';
       const index = seen.get(value);
       if (index !== undefined) return `#${index}`;
@@ -94,12 +94,12 @@ const stateByName = () => {
   }
   return values;
 };
-/** 描画と画面の表示は、ルールの状態 G を読むだけのはず。画像を残すコマで、描き始める時と、コマの終わりの G を比べる */
+/** 描画と画面の表示は、ルールの状態を読むだけのはず。画像を残すコマで、描き始める時と、コマの終わりの状態を比べる */
 let stateBeforeDrawing: Record<string, number> | null = null;
 const watchDrawingStart = () => {
-  // 描画は、最初に経った時間を V.dt へ入れる。その時を描き始めとみなす
-  let deltaTime = Z.V.dt;
-  Object.defineProperty(Z.V, 'dt', {
+  // 描画は、最初に経った時間を view.dt へ入れる。その時を描き始めとみなす
+  let deltaTime = Z.view.dt;
+  Object.defineProperty(Z.view, 'dt', {
     get: () => deltaTime,
     set: (value: number) => {
       deltaTime = value;
@@ -113,16 +113,16 @@ const checkReadOnly = () => {
     after = stateByName();
   stateBeforeDrawing = null;
   const changed = Object.keys({ ...before, ...after }).filter((name) => before[name] !== after[name]);
-  if (changed.length) console.error(`描画か画面の表示が G を書き換えた: ${changed.join('、')}`);
+  if (changed.length) console.error(`描画か画面の表示が game を書き換えた: ${changed.join('、')}`);
 };
 
 /** 起動が終わったあとに呼ぶ。ここから、1 コマごとに記録する */
 export const startRecording = () => {
-  Z.V.noAuto = 1;
-  listenOutlets(Z.G, ['sfx', 'vib', 'say', 'pop', 'onSave'], (text) => {
+  Z.view.noAuto = 1;
+  listenOutlets(Z.game, ['sfx', 'vib', 'say', 'pop', 'onSave'], (text) => {
     hashes.event = hashText(text, hashes.event);
   });
-  const { g: painter } = Z.V;
+  const { g: painter } = Z.view;
   const render = painter.render.bind(painter);
   painter.render = (frame) => {
     // 項目の名前は記録しない。名前を変えただけの時に、基準と違うことにならないように
@@ -134,7 +134,7 @@ export const startRecording = () => {
     for (const { buf, n, stride } of [painter.spr, painter.fxb]) hashes.draw = hashBytes(buf, n * stride, hashes.draw);
     hashes.draw = hashBytes(painter.dq.buf, Math.min(painter.dq.n, 2048) * 28, hashes.draw);
     // 結末は画面を写し取るので、いつも塗る
-    if (painting || Z.G.ended) render(frame);
+    if (painting || Z.game.ended) render(frame);
   };
   const uploadDyn = painter.uploadDyn.bind(painter);
   painter.uploadDyn = (pixels, rows) => {

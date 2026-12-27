@@ -1,12 +1,12 @@
 // Characters are drawn live, every frame, as small 3-D rigs flattened to pixels: any facing, any pose.
 import { Pix, col, glow, half } from './pixels';
-import { clamp, lerp, sat, easeOut, smooth } from '../../math/numbers';
+import { clamp, lerp, clamp01, easeOut, smoothstep } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { RAMPS } from './props';
 import type { BirdPose } from '../../rules/foes/boss';
 import type { FolkPose } from './folk';
 import type { Flag, FoeType, ItemKind } from '../../stage/types';
-import type { PlayerAct } from '../../rules/types';
+import type { PlayerAction } from '../../rules/types';
 import type { Vec2, Vec3 } from '../../math/vector';
 
 const { St, Wd, Am, Cy, Mg, Mt } = RAMPS;
@@ -280,7 +280,7 @@ export interface FoePose {
 /** 主人公の絵に渡す値 */
 export interface PlayerPose {
   dir: number;
-  act: PlayerAct;
+  act: PlayerAction;
   at: number;
   /** 刃が出てからの時間（出る前は負）と、刃の向き */
   sw: number;
@@ -346,7 +346,7 @@ PUP.player = (p, s) => {
     low = 3;
     amp = 1.2;
   }
-  if (act === 'atk' || act === 'thrust' || act === 'heavy') {
+  if (act === 'attack' || act === 'thrust' || act === 'heavy') {
     const q = s.sw || 0;
     lean = q < 0 ? -2.4 : q < 0.07 ? 5 : Math.max(1.2, 5 - (q - 0.07) * 24);
     low = q < 0 ? 1 : q < 0.1 ? 3 : 2;
@@ -359,7 +359,7 @@ PUP.player = (p, s) => {
     if (q > 0.75 && q < 1) lean += (s.time * 40) & 1 ? 1 : -1;
   }
   if (act === 'heal') {
-    low = 1 + Math.round(3 * smooth(0, 0.3, t) * (1 - smooth(0.62, 0.8, t)));
+    low = 1 + Math.round(3 * smoothstep(0, 0.3, t) * (1 - smoothstep(0.62, 0.8, t)));
   }
   if (act === 'hurt') {
     lean = -3;
@@ -394,7 +394,7 @@ PUP.player = (p, s) => {
           ? 1.1
           : act === 'dash'
             ? 1.4
-            : act === 'atk' || act === 'heavy' || act === 'thrust'
+            : act === 'attack' || act === 'heavy' || act === 'thrust'
               ? 1.3
               : act === 'climb'
                 ? s.ph
@@ -419,7 +419,7 @@ PUP.player = (p, s) => {
       act === 'heal' ||
       act === 'light' ||
       act === 'hurt',
-    up = act === 'light' ? smooth(0, 0.4, t) * (1 - smooth(0.78, 1, t)) : 0,
+    up = act === 'light' ? smoothstep(0, 0.4, t) * (1 - smoothstep(0.78, 1, t)) : 0,
     sw = held ? Math.round(Math.sin((s.ph || 0) + s.time * 2.2) * (act === 'run' ? 1.2 : 0.6)) : 0;
   const vx = Math.abs(fx) < 0.3 ? (fy > 0 ? -1 : 1) : Math.sign(fx),
     diag = Math.abs(fy) > 0.55;
@@ -540,7 +540,7 @@ PUP.player = (p, s) => {
     p.rect(h[0] - 1, h[1] - 1, 2, 2, HAT[2]);
     return q;
   };
-  if (act === 'atk' || act === 'heavy')
+  if (act === 'attack' || act === 'heavy')
     blade(
       a + (s.blade || 0),
       (s.sw || 0) < 0 ? 0.5 : 0.08,
@@ -566,7 +566,7 @@ PUP.player = (p, s) => {
     p.line(ax, ay, mx, my, Mtl(4), 1);
     p.set(mx, my, glow(Am[3]));
   } else if (act === 'heal') {
-    const up = smooth(0, 0.35, t) * (1 - smooth(0.85, 1, t));
+    const up = smoothstep(0, 0.35, t) * (1 - smoothstep(0.85, 1, t));
     const [ax, ay] = R.pt(3, 0, 9 + up * 7);
     p.line(bx, -10 + low, ax, ay, CLK[2], 2);
     p.rect(ax - 2, ay - 4, 5, 6, glow(Am[1]));
@@ -575,7 +575,7 @@ PUP.player = (p, s) => {
     p.rect(ax - 1, ay - 6, 3, 2, HAT[1]);
   } else if (act === 'home') {
     const [ax, ay] = R.pt(4.5, 0, 6),
-      q = 1 + Math.round(1.5 * smooth(0.2, 1.4, t));
+      q = 1 + Math.round(1.5 * smoothstep(0.2, 1.4, t));
     p.line(bx, -8, ax, ay, CLK[3], 2);
     p.rect(ax - q, ay - q - 1, q * 2 + 1, q * 2 + 1, glow(Am[2]));
     p.rect(ax - q + 1, ay - q, q * 2 - 1, q * 2 - 1, glow(0xffffff));
@@ -792,9 +792,9 @@ const mantle = (p: CPix, bx: number, y: number, w0: number, w1: number, h: numbe
 };
 // common stance: s = {dir, ph, mv, lit, act, at (0..1 of the current phase), phase: 'wind'|'hit'|'rec', k (attack index), stun, time}
 const swing = (s: FoePose, a: number, from: number, to: number) => {
-  if (s.phase === 'wind') return a + from * easeOut(sat(s.at * 1.6));
+  if (s.phase === 'wind') return a + from * easeOut(clamp01(s.at * 1.6));
   if (s.phase === 'hit') return a + lerp(from, to, easeOut(s.at));
-  if (s.phase === 'rec') return a + lerp(to, 1.3, smooth(0.4, 1, s.at));
+  if (s.phase === 'rec') return a + lerp(to, 1.3, smoothstep(0.4, 1, s.at));
   return a + 1.3;
 };
 PUP.soldier = (p, s) => {
@@ -805,7 +805,7 @@ PUP.soldier = (p, s) => {
     act = s.phase;
   const lean =
     act === 'wind'
-      ? -2.2 * sat(s.at * 2)
+      ? -2.2 * clamp01(s.at * 2)
       : act === 'hit'
         ? 4.5
         : act === 'rec'
@@ -823,7 +823,7 @@ PUP.soldier = (p, s) => {
   mantle(p, bx, -18 + bob, 3.4, 7.4, 9, ROBE.soldier, (s.seed * 40) | 0);
   const bow = bowOf(s);
   const el =
-    act === 'wind' ? (s.k ? 0.75 : 1.0 * sat(s.at * 2.4)) : act === 'hit' ? 0.05 : act === 'rec' ? -0.1 : -0.75;
+    act === 'wind' ? (s.k ? 0.75 : 1.0 * clamp01(s.at * 2.4)) : act === 'hit' ? 0.05 : act === 'rec' ? -0.1 : -0.75;
   const hot = act === 'wind' && s.at > 0.72;
   weapon(R, swing(s, a, s.k ? 1.9 : -2.0, s.k ? -1.2 : 1.2), el, act === 'wind' ? 19 : 16, {
     bx,
@@ -847,8 +847,8 @@ PUP.shield = (p, s) => {
     fx = R.c,
     fy = R.s,
     act = s.phase;
-  const bash = act === 'wind' && !s.k ? sat(s.at * 3) : 0;
-  const lean = act === 'wind' ? (s.k ? -3 : -7) * sat(s.at * 2.4) : act === 'hit' ? 6 : s.stun ? -4 : s.mv;
+  const bash = act === 'wind' && !s.k ? clamp01(s.at * 3) : 0;
+  const lean = act === 'wind' ? (s.k ? -3 : -7) * clamp01(s.at * 2.4) : act === 'hit' ? 6 : s.stun ? -4 : s.mv;
   const bob = s.mv > 0.1 ? (Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0) : Math.round(bash * 3);
   const bx = fx * lean,
     by = fy * lean * 0.5;
@@ -937,7 +937,7 @@ PUP.archer = (p, s) => {
   });
   const aim = act === 'wind' || act === 'hit';
   const f = aim ? 7 : 3,
-    pull = act === 'wind' ? sat(s.at * 1.5) * 5 : 0;
+    pull = act === 'wind' ? clamp01(s.at * 1.5) * 5 : 0;
   R.add(fy * 7 + 1, () => {
     let prev = null;
     for (let i = 0; i <= 10; i++) {
@@ -965,7 +965,7 @@ PUP.thrower = (p, s) => {
     fx = R.c,
     fy = R.s,
     act = s.phase;
-  const lean = act === 'wind' ? -2.5 * sat(s.at * 2) : act === 'hit' ? 4 : s.stun ? -3 : s.mv;
+  const lean = act === 'wind' ? -2.5 * clamp01(s.at * 2) : act === 'hit' ? 4 : s.stun ? -3 : s.mv;
   const bob = s.mv > 0.1 ? (Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0) : Math.sin(s.time * 2.4 + s.seed) > 0 ? 1 : 0,
     bx = fx * lean,
     by = fy * lean * 0.5;
@@ -981,7 +981,7 @@ PUP.thrower = (p, s) => {
     slit(p, hx, hy - 6, fx, fy, 12, s.lit);
   });
   if (act !== 'hit') {
-    const up = act === 'wind' ? sat(s.at * 1.8) : 0;
+    const up = act === 'wind' ? clamp01(s.at * 1.8) : 0;
     const [jx, jy] = R.pt(lerp(6, -3, up), 5, lerp(8, 24, up));
     R.add(fy * 5 + up * 9, () => {
       p.line(bx + 2, -12, jx, jy + 2, ROBE.thrower[2], 2);
@@ -1003,7 +1003,15 @@ PUP.watch = (p, s) => {
     fy = R.s,
     act = s.phase;
   const lean =
-    act === 'wind' ? -3 * sat(s.at * 2) : act === 'hit' ? 6 : act === 'rec' ? 3 * (1 - s.at) : s.stun ? -4 : s.mv * 2;
+    act === 'wind'
+      ? -3 * clamp01(s.at * 2)
+      : act === 'hit'
+        ? 6
+        : act === 'rec'
+          ? 3 * (1 - s.at)
+          : s.stun
+            ? -4
+            : s.mv * 2;
   const bob = s.mv > 0.1 ? (Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0) : 0,
     bx = fx * lean,
     by = fy * lean * 0.5;
@@ -1065,7 +1073,7 @@ PUP.angler = (p, s) => {
   // a low beast under a mask of bone; the lamp on its stalk is the bait
   const R = new Rig(p, s.dir),
     act = s.phase,
-    cr = act === 'wind' ? 3.4 * sat(s.at * 2) : 0,
+    cr = act === 'wind' ? 3.4 * clamp01(s.at * 2) : 0,
     st = act === 'hit' ? 6 : 0,
     gait = s.mv,
     hide = s.hide || 0,
@@ -1115,7 +1123,7 @@ PUP.angler = (p, s) => {
       p.set(t[0], t[1], BONE[3]);
     });
   }
-  const jaw = act === 'wind' ? 1.5 + 4 * sat(s.at * 1.5) : act === 'hit' ? 5.5 : s.lit > 0.5 ? 1.6 : 0.4,
+  const jaw = act === 'wind' ? 1.5 + 4 * clamp01(s.at * 1.5) : act === 'hit' ? 5.5 : s.lit > 0.5 ? 1.6 : 0.4,
     hf = 12.5 + st,
     hu = u + 3.6 - cr * 0.5 - sink,
     hot = s.lit > 0.1;
@@ -1175,7 +1183,7 @@ PUP.golem = (p, s) => {
     act = s.phase,
     up = s.rise ?? 1,
     k = s.k || 0;
-  const lean = act === 'wind' ? -3 * sat(s.at * 1.6) : act === 'hit' ? 7 : act === 'rec' ? 5 * (1 - s.at) : 0;
+  const lean = act === 'wind' ? -3 * clamp01(s.at * 1.6) : act === 'hit' ? 7 : act === 'rec' ? 5 * (1 - s.at) : 0;
   const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) * 2 : 0,
     h = lerp(0, 16, up),
     bx = R.c * lean,
@@ -1239,16 +1247,21 @@ PUP.golem = (p, s) => {
         len = 13;
       if (act && main) {
         if (k === 0) {
-          az = r * lerp(0.9, 0.25, act === 'wind' ? sat(s.at * 2) : 1);
+          az = r * lerp(0.9, 0.25, act === 'wind' ? clamp01(s.at * 2) : 1);
           el =
             act === 'wind'
-              ? lerp(-0.6, 1.35, easeOut(sat(s.at * 1.5)))
+              ? lerp(-0.6, 1.35, easeOut(clamp01(s.at * 1.5)))
               : act === 'hit'
                 ? lerp(1.35, -0.5, easeOut(s.at))
                 : -0.55;
           len = 16;
         } else if (k === 1) {
-          az = act === 'wind' ? lerp(1.2, 2.5, sat(s.at * 1.5)) : act === 'hit' ? lerp(2.5, -1.4, easeOut(s.at)) : -1.2;
+          az =
+            act === 'wind'
+              ? lerp(1.2, 2.5, clamp01(s.at * 1.5))
+              : act === 'hit'
+                ? lerp(2.5, -1.4, easeOut(s.at))
+                : -1.2;
           el = -0.15;
           len = 18;
         } else {

@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest';
-import { G } from '.';
+import { game } from '.';
 import { EAST, play, playWhile, startGame } from './testing';
 
 test('広場に初めて入ると、カメラがしばらく広場全体を写す', () => {
   startGame({ at: [57, 67.5, 1.1] });
-  G.lampLit = 0;
-  G.hubShot = 0;
-  play(45, { mag: 1, ang: EAST });
-  const seconds = playWhile(() => !!G.camTo);
+  game.lampLit = 0;
+  game.hubShot = 0;
+  play(45, { tilt: 1, angle: EAST });
+  const seconds = playWhile(() => !!game.cameraTarget);
   expect(seconds).toBeGreaterThan(1.6);
   expect(seconds).toBeLessThan(5);
 });

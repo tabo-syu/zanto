@@ -1,7 +1,7 @@
 // ルールの状態の形。ルールと、それを描く側（view）が、同じ型を見る。
 // 新しい値や敵の攻撃を足すときは、まずここに書く。書き忘れた所は、型の検査が教える
-import type { RNG } from '../math/random';
-import type { Geo } from '../stage/geometry';
+import type { Random } from '../math/random';
+import type { Geometry } from '../stage/geometry';
 import type { Player } from './player/player';
 import type { Foe } from './foes/foe';
 import type { Scene } from '../stage/memories';
@@ -10,31 +10,31 @@ import type {
   Collider,
   Flag,
   Solid,
-  Obj,
+  StageObject,
   FoeType,
   LevelText,
   ItemKind,
   Region,
   Shortcut,
-  CamTo,
+  CameraTarget,
   Plank,
   Bell,
   Level,
   Prop,
-  ObjById,
+  ObjectsById,
   Gear,
   Item,
 } from '../stage/types';
-import type { XYZ, Vec2, Vec4, Vec3 } from '../math/vector';
+import type { Point3, Vec2, Vec4, Vec3 } from '../math/vector';
 
 /** 転がる樽 */
 export interface Barrel extends Body {
   home?: BarrelStand;
   still?: number;
-  a: number;
+  angle: number;
   burn?: number;
   dead?: number;
-  boom?: number;
+  fuse?: number;
   mine?: number;
   life?: number;
 }
@@ -42,20 +42,20 @@ export interface Water {
   /** 水面の高さ */
   z: Float32Array;
   /** 水があるか */
-  on: Float32Array;
-  col: Float32Array;
+  filled: Float32Array;
+  color: Float32Array;
 }
 
 // ------------------------------------------------------------------ 動く体
-/** G.move が動かす体 */
+/** moveBody が動かす体 */
 export interface Body extends Collider {
-  vx: number;
-  vy: number;
-  vz: number;
+  velocityX: number;
+  velocityY: number;
+  velocityZ: number;
   dir?: number;
   air?: number;
   /** 落ち始めた高さ */
-  fz?: number;
+  fallStartZ?: number;
   /** 縁から落ちない */
   guard?: Flag;
   /** 落ちずに渡る（回避） */
@@ -66,23 +66,23 @@ export interface MoveResult {
   wall: number;
   land: number;
   solid?: Solid;
-  vz?: number;
+  velocityZ?: number;
 }
-/** 主人公の剣の一振り。s: 振り始め、a: 当たる間、r: 戻り、d: 傷、c: 持久力 */
+/** 主人公の剣の一振り。windup: 振り始め、active: 当たる間、recovery: 戻り、cost: 減る持久力 */
 export interface Blow {
-  s: number;
-  a: number;
-  r: number;
-  d: number;
-  c: number;
+  windup: number;
+  active: number;
+  recovery: number;
+  damage: number;
+  cost: number;
   lunge: number;
   reach: number;
   half: number;
   push: number;
-  full?: number;
+  fullDamage?: number;
 }
-export type BlowKind = 'atk' | 'thrust' | 'heavy';
-export type PlayerAct =
+export type BlowKind = 'attack' | 'thrust' | 'heavy';
+export type PlayerAction =
   | BlowKind
   | 'idle'
   | 'run'
@@ -99,38 +99,38 @@ export type PlayerAct =
   | 'light'
   | 'kick'
   | 'die';
-export type Button = 'atk' | 'dash' | 'shoot' | 'heal';
+export type Button = 'attack' | 'dash' | 'shoot' | 'heal';
 /** 縁に立った時の、落ちた先の見通し */
-export interface EdgeLook extends XYZ {
-  nx: number;
-  ny: number;
-  h: number;
+export interface EdgeLook extends Point3 {
+  normalX: number;
+  normalY: number;
+  drop: number;
   loss: number;
   dead: boolean;
   veil: boolean;
   wet: boolean;
-  cap: boolean;
-  k: number;
+  mushroom: boolean;
+  progress: number;
   leap?: boolean;
 }
-export interface ScarfKnot extends XYZ {
-  vx: number;
-  vy: number;
-  vz: number;
+export interface ScarfKnot extends Point3 {
+  velocityX: number;
+  velocityY: number;
+  velocityZ: number;
 }
 /** この tick の歩き方 */
 export interface Gait {
   mud: boolean;
   wade: number;
   steer: number;
-  spd: number;
+  speed: number;
 }
 export type DeathCause = 'fall' | 'hit' | 'mask' | 'water';
 /** 主人公が受ける一撃 */
 export interface PlayerHit {
   push?: number;
   edge?: number;
-  by?: Foe | null;
+  attacker?: Foe | null;
   /** 回避の無敵を無視する */
   pierce?: number;
 }
@@ -142,17 +142,17 @@ export interface FoeHit {
   start?: number;
   plunge?: number;
   kind?: string;
-  src?: Player | null;
+  source?: Player | null;
   /** 当たった所（ボスは頭か足） */
-  at?: SoftSpot | null;
+  spot?: SoftSpot | null;
 }
 export type HitResult = 'hit' | 'block' | 'kill' | null;
 /** 体の中の、柔らかい所 */
-export interface SoftSpot extends XYZ {
-  r: number;
+export interface SoftSpot extends Point3 {
+  radius: number;
 }
 /** 剣の一振りで、同じ相手に二度当てないための記録 */
-export type HitSet = Set<Foe | Barrel | Obj | Shot>;
+export type HitSet = Set<Foe | Barrel | StageObject | Shot>;
 
 // ------------------------------------------------------------------ 敵
 export type FoeState =
@@ -180,13 +180,13 @@ export type FoeState =
   | BossState;
 export type BossMove = 'kick' | 'spin' | 'peck' | 'leap' | 'breath' | 'spit' | 'charge' | 'feather' | 'round';
 export type BossState = BossMove | 'perch' | 'intro' | 'stalk' | 'stag' | 'rage';
-/** 敵の攻撃。wind: 構え、hit: 当たる間、rec: 隙 */
+/** 敵の攻撃。windup: 構え、active: 当たる間、recovery: 隙 */
 export interface Attack {
-  k: number;
-  wind: number;
-  hit: number;
-  rec: number;
-  dmg: number;
+  index: number;
+  windup: number;
+  active: number;
+  recovery: number;
+  damage: number;
   reach?: number;
   half?: number;
   lunge?: number;
@@ -194,132 +194,130 @@ export interface Attack {
   edge?: number;
   shove?: number;
   shoot?: number;
-  V?: number;
+  shotSpeed?: number;
   lob?: number;
   dive?: number;
   range?: number;
   leap?: number;
   slam?: number;
-  off?: number;
+  offset?: number;
 }
-/** 鳥の足。t が 1 になるまで (fx, fy) から (tx, ty) へ踏み出す */
-export interface Foot extends XYZ {
-  t: number;
-  fx: number;
-  fy: number;
-  tx: number;
-  ty: number;
+/** 鳥の足。progress が 1 になるまで (fromX, fromY) から (toX, toY) へ踏み出す */
+export interface Foot extends Point3 {
+  progress: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
 }
 
 // ------------------------------------------------------------------ 飛ぶ物、広がる物
-interface ShotBase extends XYZ {
-  vx: number;
-  vy: number;
-  vz: number;
-  r: number;
+interface ShotBase extends Point3 {
+  velocityX: number;
+  velocityY: number;
+  velocityZ: number;
+  radius: number;
   life: number;
-  dmg: number;
-  t: number;
-  by?: Foe;
+  damage: number;
+  age: number;
+  attacker?: Foe;
   /** 主人公の側の弾 */
   mine?: number;
   /** はね返した弾 */
-  refl?: number;
+  reflected?: number;
   done?: number;
   stuck?: number;
   push?: number;
   fire?: number;
 }
 export interface Arrow extends ShotBase {
-  k: 'arrow';
-  dg?: boolean;
+  kind: 'arrow';
   /** 1: 鳥の羽 */
-  fe?: number;
-  e?: number;
+  feather?: number;
 }
 export interface Pot extends ShotBase {
-  k: 'pot';
-  tx: number;
-  ty: number;
-  tz: number;
-  T: number;
+  kind: 'pot';
+  targetX: number;
+  targetY: number;
+  targetZ: number;
+  flightTime: number;
 }
 export interface Bolt extends ShotBase {
-  k: 'bolt';
+  kind: 'bolt';
 }
 export type Shot = Arrow | Pot | Bolt;
 /** 溜め攻撃で走る炎 */
-export interface Flame extends XYZ {
+export interface Flame extends Point3 {
   dir: number;
-  t: number;
+  age: number;
   life: number;
-  dmg: number;
+  damage: number;
   hit: HitSet;
 }
 /** 地面に残る火 */
-export interface Fire extends XYZ {
-  r: number;
-  t: number;
+export interface Fire extends Point3 {
+  radius: number;
+  age: number;
   life: number;
   mine?: number;
 }
 /** 地面を広がる輪 */
-export interface Wave extends XYZ {
-  r: number;
-  v: number;
-  max: number;
-  dmg: number;
+export interface Wave extends Point3 {
+  radius: number;
+  speed: number;
+  maxRadius: number;
+  damage: number;
   done?: number;
 }
 /** 外れて転がる、敵の頭の灯籠 */
-export interface Head extends XYZ {
-  vx: number;
-  vy: number;
-  vz: number;
-  t: number;
-  a: number;
-  w: number;
-  k: FoeType;
+export interface Head extends Point3 {
+  velocityX: number;
+  velocityY: number;
+  velocityZ: number;
+  age: number;
+  angle: number;
+  spinSpeed: number;
+  foeType: FoeType;
   still: number;
 }
-interface FxBase<K extends string> {
-  k: K;
+interface EffectBase<Kind extends string> {
+  kind: Kind;
   life: number;
 }
 /** 一度だけ見せる効果 */
-export type FxDef =
-  | (FxBase<'boom'> & XYZ & { r: number })
-  | (FxBase<'dust'> & XYZ & { r: number })
-  | (FxBase<'cut'> & XYZ & { a: number; r: number })
-  | (FxBase<'eslash'> & { src: Foe; dir: number; r: number; half: number; sgn: number })
-  | (FxBase<'ghost'> & XYZ & { dir: number })
-  | (FxBase<'glint'> & { src: Foe; up?: number })
-  | (FxBase<'orb'> & XYZ & { vx: number; vy: number; vz: number })
-  | (FxBase<'ring'> & XYZ & { r: number; c: number; w: number })
-  | (FxBase<'slash'> & {
-      src: Player;
+export type EffectDefinition =
+  | (EffectBase<'boom'> & Point3 & { radius: number })
+  | (EffectBase<'dust'> & Point3 & { radius: number })
+  | (EffectBase<'cut'> & Point3 & { angle: number; radius: number })
+  | (EffectBase<'eslash'> & { source: Foe; dir: number; radius: number; half: number; side: number })
+  | (EffectBase<'ghost'> & Point3 & { dir: number })
+  | (EffectBase<'glint'> & { source: Foe; offsetZ?: number })
+  | (EffectBase<'orb'> & Point3 & { velocityX: number; velocityY: number; velocityZ: number })
+  | (EffectBase<'ring'> & Point3 & { radius: number; color: number; width: number })
+  | (EffectBase<'slash'> & {
+      source: Player;
       dir: number;
-      act: BlowKind;
+      action: BlowKind;
       combo: number;
-      r: number;
-      sgn: number;
+      radius: number;
+      side: number;
       amber: boolean;
     })
-  | (FxBase<'star'> & XYZ & { c: number; r: number; a?: number });
-export type Fx = FxDef & { t: number };
-export type FxOf<K extends Fx['k']> = Extract<Fx, { k: K }>;
-/** 敵の攻撃の、届く範囲の予告。u: 溜まり具合 0..1 */
-export type Tele =
-  | (XYZ & { k: 'cone'; dir: number; half: number; r: number; u: number })
-  | (XYZ & { k: 'disc'; r: number; u: number })
-  | (XYZ & { k: 'line'; dir: number; len: number; w: number; u: number })
-  | (XYZ & { k: 'laser'; dir: number; s: number; a: number; hot: boolean; len?: number });
+  | (EffectBase<'star'> & Point3 & { color: number; radius: number; angle?: number });
+export type Effect = EffectDefinition & { age: number };
+export type EffectOfKind<Kind extends Effect['kind']> = Extract<Effect, { kind: Kind }>;
+/** 敵の攻撃の、届く範囲の予告。progress: 溜まり具合 0..1 */
+export type Telegraph =
+  | (Point3 & { kind: 'cone'; dir: number; half: number; radius: number; progress: number })
+  | (Point3 & { kind: 'disc'; radius: number; progress: number })
+  | (Point3 & { kind: 'line'; dir: number; length: number; width: number; progress: number })
+  | (Point3 & { kind: 'laser'; dir: number; slope: number; opacity: number; hot: boolean; length?: number });
 
 /** 粒の動き */
-export interface PartOpt {
-  g?: number;
+export interface ParticleOptions {
+  gravity?: number;
   drag?: number;
-  em?: number;
+  glow?: number;
   /** 地面で止まる高さ */
   floor?: number;
   sway?: number;
@@ -328,9 +326,9 @@ export interface PartOpt {
   kind?: 'fire';
 }
 /** 粒をまとめて散らす */
-export interface BurstOpt extends PartOpt {
-  sp?: number;
-  up?: number;
+export interface BurstOptions extends ParticleOptions {
+  speed?: number;
+  upSpeed?: number;
   life?: number;
   size?: number;
   dir?: number;
@@ -339,19 +337,19 @@ export interface BurstOpt extends PartOpt {
 
 // ------------------------------------------------------------------ 演出
 export interface Timer {
-  t: number;
-  f: () => void;
+  time: number;
+  action: () => void;
 }
 /** 決まった動きをする場面 */
-export interface Seq {
-  t: number;
-  len: number;
-  f: (t: number, dt: number) => void;
+export interface Sequence {
+  time: number;
+  length: number;
+  update: (t: number, dt: number) => void;
   end?: () => void;
   free?: number;
   keepLock?: number;
 }
-export interface SeqOpt {
+export interface SequenceOptions {
   /** 動きを止めない */
   free?: number;
   keepLock?: number;
@@ -359,40 +357,40 @@ export interface SeqOpt {
 /** 地面を切って、断面を見せる高さ */
 export interface Slice {
   z: number;
-  up?: boolean;
-  lad?: number;
+  rising?: boolean;
+  onLadder?: number;
 }
 /** 再生中の、町の記憶 */
-export interface Memo {
-  m: Scene;
-  o: XYZ & { id?: string };
-  t: number;
+export interface RunningMemory {
+  scene: Scene;
+  place: Point3 & { id?: string };
+  time: number;
   end: number;
-  note: number;
-  cam: number;
+  nextNote: number;
+  cameraStep: number;
 }
 /** いま調べられる物 */
 export type Prompt =
-  /** 仕掛け。off: 敵に追われていて使えない */
-  | (XYZ & { o: Obj; label: string; text?: undefined; off?: boolean })
+  /** 仕掛け。blocked: 敵に追われていて使えない */
+  | (Point3 & { object: StageObject; label: string; text?: undefined; blocked?: boolean })
   /** 壁や床の文字 */
-  | (XYZ & { label: string; text: LevelText; o?: undefined; off?: undefined });
-export interface EndState {
-  t: number;
-  ep?: number;
-  fl?: number;
-  pic?: number;
+  | (Point3 & { label: string; text: LevelText; object?: undefined; blocked?: undefined });
+export interface EndingState {
+  time: number;
+  epilogueDone?: number;
+  flashed?: number;
+  pictureDone?: number;
 }
 
 // ------------------------------------------------------------------ 入力と記録
 /** 1 tick の入力 */
 export interface Input {
-  mag: number;
-  ang: number;
+  tilt: number;
+  angle: number;
   /** 狙う向き。狙っていなければ null */
   aim: number | null;
-  atk?: Flag;
-  atkHeld?: Flag;
+  attack?: Flag;
+  attackHeld?: Flag;
   dash?: Flag;
   shoot?: Flag;
   heal?: Flag;
@@ -426,13 +424,13 @@ export interface Stats {
   home?: number;
   plunge?: number;
 }
-export interface Lost extends XYZ {
-  n: number;
-  t: number;
+export interface Lost extends Point3 {
+  amount: number;
+  age: number;
 }
-export type Growth = 'hp' | 'st' | 'at';
-export type SafeSpot = XYZ & { dir: number };
-/** 端末に残す記録 */
+export type Growth = 'health' | 'stamina' | 'attack';
+export type SafeSpot = Point3 & { dir: number };
+/** 端末に残す記録。前の版で残した記録も読むので、項目の名前は変えない */
 export interface Save {
   v: number;
   /** 残した時刻 */
@@ -441,10 +439,10 @@ export interface Save {
   at?: (SafeSpot & { hp: number; drops: number; ammo: number; slain: string[] }) | null;
   flags: Record<string, number>;
   got: string[];
-  lv: Record<Growth, number>;
+  lv: { hp: number; st: number; at: number };
   loop: number;
   sparks: number;
-  lost: Lost | null;
+  lost: (Point3 & { n: number; t: number }) | null;
   lit: number;
   stats: Partial<Stats>;
   path?: Vec3[];
@@ -455,8 +453,8 @@ export interface Save {
 // ------------------------------------------------------------------ ルールから外への知らせ
 export type Notice = 'zone' | 'boss' | 'bossWin' | 'breath' | 'warp';
 export interface ZoneNotice {
-  s: string;
-  k: string;
+  name: string;
+  zone: string;
 }
 /** 場面を外へ伝える口。src/app/main.ts が、音・描画・画面の表示につなぐ */
 export interface Outlets {
@@ -465,7 +463,7 @@ export interface Outlets {
   say: (s: string, t?: number, at?: number[] | null) => void;
   pop: (a: string, b: string, kind: ItemKind) => void;
   show: (what: Notice, o?: ZoneNotice) => void;
-  part: (
+  addParticle: (
     x: number,
     y: number,
     z: number,
@@ -475,28 +473,28 @@ export interface Outlets {
     life: number,
     size: number,
     c: number,
-    o?: PartOpt,
+    o?: ParticleOptions,
   ) => void;
-  stepParts: (dt: number) => void;
+  stepParticles: (dt: number) => void;
   openRest: () => void;
   found: ((k: ItemKind) => void) | null;
   onSave: ((s: Save) => void) | null;
-  memOf: (id: string) => Scene | undefined;
+  memoryOf: (id: string) => Scene | undefined;
 }
 
 // ------------------------------------------------------------------ 1 回の遊びの間だけ続く値
 /** 値の意味は game_state.ts の freshState に書いてある */
 export interface PlayState {
   time: number;
-  realT: number;
+  realTime: number;
   stop: number;
   slow: number;
   shake: number;
-  shakeT: number;
-  shake0: number;
-  shakeT0: number;
-  kx: number;
-  ky: number;
+  shakeTime: number;
+  shakeStart: number;
+  shakeDuration: number;
+  kickX: number;
+  kickY: number;
   hurtFlash: number;
   timers: Timer[];
   flags: Record<string, number>;
@@ -507,25 +505,25 @@ export interface PlayState {
   ember: number;
   lost: Lost | null;
   path: Vec3[];
-  pathT: number;
+  pathTime: number;
   deaths: Vec3[];
   safe: SafeSpot | null;
-  safeT: number;
-  saveT: number;
+  safeTime: number;
+  saveTime: number;
   slain: Record<string, number>;
   loadSlain: string[] | null;
-  dead: { t: number; why: DeathCause } | null;
+  dead: { time: number; cause: DeathCause } | null;
   grace: number;
   prompt: Prompt | null;
-  useT: number;
-  lampT: number;
-  gainT: number;
+  useTime: number;
+  lampTime: number;
+  gainTime: number;
   zone: string | null;
-  zoneT: number;
+  zoneTime: number;
   region: Region | null;
   hubShot: number;
-  lip: boolean;
-  lipT: number;
+  atBridgeEnd: boolean;
+  bridgeEndTime: number;
   grooves: Partial<Record<Shortcut, number>>;
   wind: number;
   boss: Boss | null;
@@ -538,46 +536,46 @@ export interface PlayState {
   flames: Flame[];
   waves: Wave[];
   heads: Head[];
-  fx: Fx[];
-  tele: Tele[];
-  seq: Seq | null;
+  effects: Effect[];
+  telegraphs: Telegraph[];
+  sequence: Sequence | null;
   lock: number;
-  memo: Memo | null;
+  memory: RunningMemory | null;
   slice: Slice | null;
   sliceUp: number;
   gush: number;
-  camTo: CamTo | null;
+  cameraTarget: CameraTarget | null;
   panTower: number;
-  panT: number;
-  clipN: number;
+  panTime: number;
+  terrainVersion: number;
   reveal: Vec2 | null;
   view: Vec4 | null;
-  orb: XYZ | null;
+  orb: Point3 | null;
   dawn: number;
   ended: number;
-  endS: EndState | null;
+  ending: EndingState | null;
 }
 
 /** 主人公が狙える仕掛け */
-export interface Target extends XYZ {
-  r: number;
-  h: number;
-  obj: Plank | Bell;
+export interface Target extends Point3 {
+  radius: number;
+  height: number;
+  object: Plank | Bell;
   // 弾の狙いは、敵と仕掛けを同じように扱う
   fly?: undefined;
   alert?: undefined;
   lying?: undefined;
 }
 /** 主人公の攻撃が届く範囲を、向きと一緒に渡す */
-export type Facing = XYZ & { dir: number };
+export type Facing = Point3 & { dir: number };
 /** 敵の通り道の、主人公までの歩数 */
 export interface Flow {
-  d: Int16Array | null;
-  s: Int32Array;
-  q: Int32Array;
-  k: number;
+  distance: Int16Array | null;
+  stamp: Int32Array;
+  queue: Int32Array;
+  currentStamp: number;
   node: number;
-  t: number;
+  time: number;
 }
 
 // ------------------------------------------------------------------ 世界
@@ -585,70 +583,70 @@ export interface Flow {
 export interface Game extends PlayState, Outlets {
   // 遊びをまたいで進み続ける
   frame: number;
-  rng: RNG;
+  random: Random;
   // setUpGame がステージから作る
-  L: Level;
-  geo: Geo;
+  level: Level;
+  geometry: Geometry;
   water: Water;
   props: Prop[];
-  objs: Obj[];
-  ob: ObjById;
+  objects: StageObject[];
+  objectById: ObjectsById;
   gears: Gear[];
   barrels: Barrel[];
   items: Item[];
   player: Player;
   foes: Foe[];
   /** 大きな滝の水の量。水門を開けると止まる */
-  fallK: number;
+  fallFlow: number;
   /** ぶつかる物を、マスごとに分けたもの */
-  solidAt: Solid[][];
+  solidsAt: Solid[][];
   flow: Flow;
   /** 傷を受けない（調べる時だけ） */
   god?: Flag;
 }
-export interface ExplodeOpt {
+export interface ExplosionOptions {
   mine?: number;
   all?: number;
   /** 残る火の長さ。0 なら残らない */
   fire?: number;
-  by?: Foe;
+  attacker?: Foe;
   self?: number;
 }
 
 // ------------------------------------------------------------------ 鳥
-/** ボスだけが持つ体の値。G.initBoss が足す */
+/** ボスだけが持つ体の値。setUpBoss が足す */
 export interface Boss extends Foe {
   feet: [Foot, Foot];
-  neck: XYZ[];
+  neck: Point3[];
   /** 体の高さ */
-  bh: number;
+  bodyHeight: number;
   /** 頭の行き先 */
   head: Vec3 | null;
   belly: number;
-  ph2: number;
-  last: BossMove[];
-  rd: number;
+  secondPhase: number;
+  lastMoves: BossMove[];
+  roundDirection: number;
   beak: number;
   lean: number;
   wing: number;
-  jump: number;
+  jumpHeight: number;
   trail: number;
   once: number;
   leg: number;
   run: number;
-  rg: number;
+  rageWaveDone: number;
   lampStun: number;
-  bhT: number;
+  targetBodyHeight: number;
   snap?: number;
-  scr?: number;
+  screamed?: number;
   next?: BossMove | null;
   /** 続けて出した回数 */
-  sub: number;
-  pk?: number;
-  up?: number;
-  sx: number;
-  sy: number;
+  strikeCount: number;
+  struck?: number;
+  risen?: number;
+  leapStartX: number;
+  leapStartY: number;
   /** 大灯にぶつかった回数 */
   bump: number;
-  brT?: number;
+  breathTime?: number;
 }

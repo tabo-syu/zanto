@@ -1,6 +1,6 @@
 // Hand-placed pixel props and wall/floor decals, painted once into the atlas at start-up.
 import { Pix, col, glow, half, mixHex, vnoise } from './pixels';
-import { RNG, hash } from '../../math/random';
+import { Random, hash } from '../../math/random';
 import { clamp } from '../../math/numbers';
 import { crack } from './tiles';
 import type { Atlas, Pin } from './tiles';
@@ -146,8 +146,8 @@ prop(
     p.rect(5, 10, 26, 11, C(0x4c3c50));
     p.hl(5, 10, 26, C(0x2a1c30));
     p.hl(5, 11, 26, C(0x3a2c42));
-    const r = new RNG(5);
-    for (let i = 0; i < 46; i++) p.set(r.i(6, 29), r.i(12, 20), C(r.chance(0.5) ? 0x776476 : 0x5b4a5c));
+    const r = new Random(5);
+    for (let i = 0; i < 46; i++) p.set(r.integer(6, 29), r.integer(12, 20), C(r.chance(0.5) ? 0x776476 : 0x5b4a5c));
     p.disc(18, 16.5, 7, 3.2, half(Am[0]));
     p.disc(18, 16.5, 5, 2.2, glow(Am[1]));
     p.disc(18, 17, 2.8, 1.2, glow(Am[2]));
@@ -367,9 +367,9 @@ const pillar = (h: number, brk: number) => (p: Pix) => {
     p.hl(3, y + 1, 12, C(St[4]));
   }
   if (brk) {
-    const r = new RNG(h);
+    const r = new Random(h);
     for (let x = 2; x < 16; x++) {
-      const c = 8 + r.i(0, 6) + (x > 9 ? x - 9 : 0);
+      const c = 8 + r.integer(0, 6) + (x > 9 ? x - 9 : 0);
       for (let y = 0; y < c; y++) p.set(x, y, 0);
       p.set(x, c, C(St[4]));
     }
@@ -390,13 +390,13 @@ for (let k = 1; k <= 3; k++)
     14 + k * 6,
     8 + k * 3,
     (p) => {
-      const r = new RNG(k * 31);
+      const r = new Random(k * 31);
       const w = p.w - 2,
         h = p.h - 2;
       for (let i = 0; i < 3 + k * 3; i++) {
-        const s = r.i(3, 4 + k * 2),
-          x = r.i(1, w - s),
-          y = h - s + r.i(-(k * 2), 0);
+        const s = r.integer(3, 4 + k * 2),
+          x = r.integer(1, w - s),
+          y = h - s + r.integer(-(k * 2), 0);
         const t = Math.max(1, y);
         p.poly([x, t + s, x, t + 2, x + s * 0.4, t, x + s, t + 1, x + s, t + s], C(St[2]));
         p.hl(x + 1, t + 1, Math.max(1, s - 2), C(St[4]));
@@ -408,11 +408,11 @@ for (let k = 1; k <= 3; k++)
   );
 // plants
 const tuft = (n: number, w: number, h: number, s: number, R: number[]) => (p: Pix) => {
-  const r = new RNG(s);
+  const r = new Random(s);
   for (let i = 0; i < n; i++) {
-    const x = r.i(2, w - 3),
-      t = r.i(1, h - 5),
-      l = x + r.i(-2, 2),
+    const x = r.integer(2, w - 3),
+      t = r.integer(1, h - 5),
+      l = x + r.integer(-2, 2),
       c = r.pick([R[2], R[2], R[3], R[1]]);
     p.line(x, h - 1, l, t, C(c));
     p.set(l, t, C(R[4]));
@@ -428,11 +428,11 @@ prop(
   16,
   28,
   (p) => {
-    const r = new RNG(4);
+    const r = new Random(4);
     for (let i = 0; i < 7; i++) {
-      const x = r.i(4, 11),
-        t = r.i(2, 12),
-        l = x + r.i(-3, 3);
+      const x = r.integer(4, 11),
+        t = r.integer(2, 12),
+        l = x + r.integer(-3, 3);
       p.line(x, 27, l, t, C(r.pick([Tl[1], Tl[2], Tl[3]])));
       if (i < 4) {
         p.vl(l, t - 1, 5, C(0x7a4a50));
@@ -474,10 +474,10 @@ prop(
     p.disc(18, 11, 8.5, 7, C(Tl[1]));
     p.disc(12, 8, 7, 5.5, C(Tl[2]));
     p.disc(19, 8, 6, 4.5, C(Tl[2]));
-    const r = new RNG(8);
+    const r = new Random(8);
     for (let i = 0; i < 26; i++) {
-      const x = r.i(3, 24),
-        y = r.i(3, 14);
+      const x = r.integer(3, 24),
+        y = r.integer(3, 14);
       if (p.get(x, y)) {
         p.set(x, y, C(Tl[3]));
         p.set(x + 1, y, C(Tl[3]));
@@ -490,42 +490,42 @@ prop(
 );
 const tree = (seed: number, w: number, h: number, R: number[], dense: number) => (p: Pix) => {
   // trunk by random branching, foliage in flat clusters
-  const r = new RNG(seed),
+  const r = new Random(seed),
     tips: Vec2[] = [];
   const br = (x: number, y: number, a: number, l: number, t: number) => {
     const n = l | 0;
     for (let i = 0; i < n; i++) {
       x += Math.cos(a);
       y += Math.sin(a);
-      a += r.r(-0.16, 0.16);
+      a += r.between(-0.16, 0.16);
       const k = Math.max(1, Math.round(t * (1 - (i / n) * 0.4)));
       p.rect(Math.round(x - k / 2), Math.round(y), k, 1, C(Wd[2]));
       p.set(Math.round(x - k / 2), Math.round(y), C(Wd[3]));
       p.set(Math.round(x + k / 2 - 0.6), Math.round(y), C(Wd[1]));
     }
     if (t > 1.6) {
-      br(x, y, a - r.r(0.35, 0.8), l * r.r(0.55, 0.8), t * 0.6);
-      br(x, y, a + r.r(0.35, 0.8), l * r.r(0.55, 0.8), t * 0.6);
-      if (r.chance(0.4)) br(x, y, a + r.r(-0.3, 0.3), l * 0.6, t * 0.5);
+      br(x, y, a - r.between(0.35, 0.8), l * r.between(0.55, 0.8), t * 0.6);
+      br(x, y, a + r.between(0.35, 0.8), l * r.between(0.55, 0.8), t * 0.6);
+      if (r.chance(0.4)) br(x, y, a + r.between(-0.3, 0.3), l * 0.6, t * 0.5);
     } else tips.push([x, y]);
   };
   br(w / 2, h - 3, -Math.PI / 2, h * 0.3, 6);
   p.line(w / 2 - 5, h - 2, w / 2 - 2, h - 7, C(Wd[2]), 2);
   p.line(w / 2 + 5, h - 2, w / 2 + 2, h - 7, C(Wd[1]), 2);
   if (dense) {
-    const cl = tips.map(([x, y]) => [x, y, r.r(6, 11)]);
+    const cl = tips.map(([x, y]) => [x, y, r.between(6, 11)]);
     for (const [x, y, q] of cl) p.disc(x, y + 2, q, q * 0.7, C(R[0]));
     for (const [x, y, q] of cl) p.disc(x - 1, y, q * 0.92, q * 0.62, C(R[1]));
     for (const [x, y, q] of cl) p.disc(x - 2, y - 2, q * 0.7, q * 0.45, C(R[2]));
     for (const [x, y, q] of cl) {
       for (let i = 0; i < q * 1.6; i++) {
-        const X = x + r.r(-q, q * 0.6),
-          Y = y + r.r(-q * 0.7, q * 0.3);
+        const X = x + r.between(-q, q * 0.6),
+          Y = y + r.between(-q * 0.7, q * 0.3);
         if (p.get(X, Y)) {
           p.hl(X, Y, 2, C(r.chance(0.35) ? R[4] : R[3]));
         }
       }
-      for (let i = 0; i < 4; i++) p.vl(x + r.r(-q, q), y + q * 0.3, r.i(2, 5), C(R[1]));
+      for (let i = 0; i < 4; i++) p.vl(x + r.between(-q, q), y + q * 0.3, r.integer(2, 5), C(R[1]));
     }
   }
   out(p);
@@ -534,14 +534,14 @@ prop('tree1', 84, 92, tree(12, 84, 92, Pk, 1), { ay: 88, sway: 0.25 });
 prop('tree2', 64, 74, tree(77, 64, 74, Pk, 0), { ay: 70 });
 prop('tree3', 78, 84, tree(5, 78, 84, Tl, 1), { ay: 80, sway: 0.25 });
 const mush = (s: number, n: number) => (p: Pix) => {
-  const r = new RNG(s);
+  const r = new Random(s);
   for (let i = 0; i < n; i++) {
-    const x = r.i(4, p.w - 6),
-      h = r.i(4, p.h - 6),
+    const x = r.integer(4, p.w - 6),
+      h = r.integer(4, p.h - 6),
       y = p.h - 2;
     p.vl(x, y - h, h, C(0x8a86b8));
     p.set(x + 1, y - h + 1, C(0x5b5790));
-    const q = r.i(2, 4);
+    const q = r.integer(2, 4);
     p.disc(x, y - h, q, q * 0.6, half(0x7f94e8));
     p.hl(x - q + 1, y - h - 1, q, glow(0xbccaff));
     p.set(x, y - h + 1, C(0x4d4a86));
@@ -669,17 +669,17 @@ prop(
   16,
   14,
   (p) => {
-    const r = new RNG(31);
+    const r = new Random(31);
     for (const [y, c, k] of [
       [0, 0xa8b0c8, 0.86],
       [1, 0x6f7a9e, 0.7],
       [4, 0x7f8ab0, 0.55],
       [8, 0x5c6690, 0.42],
     ])
-      for (let x = 0; x < 16; x++) if (r.f() < k) p.set(x, y + (r.f() < 0.18 ? 1 : 0), C(c));
+      for (let x = 0; x < 16; x++) if (r.next() < k) p.set(x, y + (r.next() < 0.18 ? 1 : 0), C(c));
     for (let i = 0; i < 5; i++) {
-      const x = r.i(1, 14);
-      p.vl(x, 2, r.i(2, 9), C(0x4a7a78));
+      const x = r.integer(1, 14);
+      p.vl(x, 2, r.integer(2, 9), C(0x4a7a78));
     }
   },
   { face: 1 },
@@ -832,7 +832,7 @@ prop(
       p.rect(x, 60, 5, 10, C(x < 58 ? Bn[4] : Bn[2]));
       p.vl(x + 5, 59, 11, C(Bn[0]));
     }
-    const r = new RNG(3);
+    const r = new Random(3);
     crack(p, r, 58, 6, 30, C(Bn[1]));
     crack(p, r, 24, 14, 16, C(Bn[1]));
     p.hl(10, 62, 18, C(Tl[2]));
@@ -1149,11 +1149,11 @@ prop(
     p.rect(14, 0, 2, 112, C(Wd[3]));
     p.vl(13, 0, 112, C(Wd[0]));
     p.rect(3, 0, 10, 112, C(0x2a7f8e));
-    const r = new RNG(5);
+    const r = new Random(5);
     for (let i = 0; i < 46; i++) {
-      const x = r.i(4, 11),
-        y = r.i(0, 104);
-      p.vl(x, y, r.i(3, 9), C(r.chance(0.4) ? 0xa8ecea : 0x4fb3bb));
+      const x = r.integer(4, 11),
+        y = r.integer(0, 104);
+      p.vl(x, y, r.integer(3, 9), C(r.chance(0.4) ? 0xa8ecea : 0x4fb3bb));
     }
     for (let y = 10; y < 112; y += 26) {
       p.rect(0, y, 16, 3, C(Wd[3]));
@@ -1213,8 +1213,8 @@ prop(
     p.rect(20, 40, 36, 5, C(Z4[1]));
     p.hl(20, 40, 36, C(Z4[3]));
     for (const x of [16, 30, 45, 58]) p.disc(x, 19, 2, 2, C(Z4[4]));
-    const r = new RNG(3);
-    for (let i = 0; i < 14; i++) p.rect(r.i(14, 58), r.i(9, 15), r.i(2, 6), 2, C(0x3a2c3c));
+    const r = new Random(3);
+    for (let i = 0; i < 14; i++) p.rect(r.integer(14, 58), r.integer(9, 15), r.integer(2, 6), 2, C(0x3a2c3c));
     out(p);
   },
   { ay: 42 },
@@ -1296,7 +1296,7 @@ prop(
       cy = 24,
       R = 21,
       L = 60,
-      r = new RNG(41);
+      r = new Random(41);
     for (let y = 0; y < 52; y++)
       for (let x = 0; x < 74; x++) {
         for (let k = 0; k < 1; k++) {
@@ -1382,10 +1382,10 @@ prop(
     p.hl(65, 15, 5, C(B5[4]));
     // moss on the back
     for (let i = 0; i < 46; i++) {
-      const x = r.i(26, 58),
-        y = (3 + Math.abs(x - 42) * 0.16 + r.i(0, 5)) | 0;
-      p.set(x, y, C(Tl[r.i(1, 3)]));
-      p.set(x + 1, y, C(Tl[r.i(1, 2)]));
+      const x = r.integer(26, 58),
+        y = (3 + Math.abs(x - 42) * 0.16 + r.integer(0, 5)) | 0;
+      p.set(x, y, C(Tl[r.integer(1, 3)]));
+      p.set(x + 1, y, C(Tl[r.integer(1, 2)]));
     }
     for (const x of [31, 46, 53])
       for (let j = 0; j < 7 + (x % 5); j++) p.set(x + (j % 3 === 2 ? 1 : 0), 7 + j, C(Tl[2]));
@@ -1499,7 +1499,7 @@ prop(
   170,
   130,
   (p) => {
-    const r = new RNG(12);
+    const r = new Random(12);
     for (const [x, y, w] of [
       [44, 34, 30],
       [118, 62, 22],
@@ -1509,11 +1509,11 @@ prop(
       p.disc(x + 4, y + 3, w * 0.6, w * 0.2, FG2);
     }
     for (let i = 0; i < 22; i++) {
-      const x = r.i(6, 164),
-        t = r.i(40, 96),
-        l = x + r.i(-9, 9);
+      const x = r.integer(6, 164),
+        t = r.integer(40, 96),
+        l = x + r.integer(-9, 9);
       p.line(x, 129, l, t, FG, 2);
-      p.line(l, t, l + r.i(-3, 3), t - 6, FG, 1);
+      p.line(l, t, l + r.integer(-3, 3), t - 6, FG, 1);
       if (i % 3 === 0) p.rect(l - 1, t - 2, 4, 10, FG);
     }
     fgRim(p);
@@ -1560,10 +1560,10 @@ prop(
         p.hl(x - 1, y + 1, 3, ln);
       } else p.vl(x, y - 1, 3, au);
     }
-    const r = new RNG(5);
+    const r = new Random(5);
     for (let i = 0; i < 900; i++) {
-      const x = r.i(0, 223),
-        y = r.i(0, 159);
+      const x = r.integer(0, 223),
+        y = r.integer(0, 159);
       if (vnoise(x / 14, y / 14, 3) > 0.56) p.rect(x, y, 3, 2, 0);
     }
   },
@@ -1636,15 +1636,15 @@ for (let k = 1; k <= 4; k++)
     32 + k * 8,
     24 + k * 6,
     (p) => {
-      const r = new RNG(k * 9);
+      const r = new Random(k * 9);
       p.each((x, y) => {
         const d = Math.hypot(((x - p.w / 2) / p.w) * 2, ((y - p.h / 2) / p.h) * 2);
         const n = vnoise(x / 7, y / 7, k * 5) * 0.8 + (hash(x, y, k) - 0.5) * 0.16;
         return n > 0.3 + d * 0.5 ? C(mixHex(n > 0.62 + d * 0.3 ? Tl[2] : Tl[1], 0x6f6b7c, 0.34)) : 0;
       });
       for (let i = 0; i < 26; i++) {
-        const x = r.i(1, p.w - 2),
-          y = r.i(2, p.h - 2);
+        const x = r.integer(1, p.w - 2),
+          y = r.integer(2, p.h - 2);
         if (p.get(x, y)) {
           p.set(x, y, C(Tl[3]));
           p.set(x, y - 1, C(r.chance(0.3) ? Tl[4] : Tl[3]));
@@ -1679,19 +1679,19 @@ for (const [k, rx, ry] of [
         const n = vnoise(x / 14, y / 6, k * 3);
         return C(v < 0.17 ? 0x261a34 : n > 0.64 ? 0x4b3a56 : n > 0.38 ? 0x3b2c48 : 0x31243f);
       });
-      const r = new RNG(k * 41);
+      const r = new Random(k * 41);
       for (let i = 0; i < 15 * rx; i++) {
-        const x = r.i(2, p.w - 8),
-          y = r.i(2, p.h - 3),
-          w = r.i(2, 6);
+        const x = r.integer(2, p.w - 8),
+          y = r.integer(2, p.h - 3),
+          w = r.integer(2, 6);
         if (f(x, y) > 0.2 && f(x + w, y) > 0.2) {
           p.hl(x, y, w, C(0x75618a));
           if (r.chance(0.35)) p.hl(x + 1, y - 1, w - 1, C(0xa08cb0));
         }
       }
       for (let i = 0; i < 5; i++) {
-        const x = r.i(8, p.w - 9),
-          y = r.i(5, p.h - 6);
+        const x = r.integer(8, p.w - 9),
+          y = r.integer(5, p.h - 6);
         if (f(x, y) > 0.3) {
           p.ring(x, y, 3, 1, C(0x75618a));
           p.set(x - 1, y - 1, C(0xb7a3c4));
@@ -1706,7 +1706,7 @@ for (let k = 1; k <= 3; k++)
     40,
     28,
     (p) => {
-      const r = new RNG(k * 17);
+      const r = new Random(k * 17);
       for (let i = 0; i < 3; i++) crack(p, r, 20, 14, 26, C(0x3c3652), C(0x9a94ae));
     },
     { floor: 1 },
@@ -1717,11 +1717,11 @@ for (let k = 1; k <= 2; k++)
     48,
     40,
     (p) => {
-      const r = new RNG(k * 23);
+      const r = new Random(k * 23);
       for (let i = 0; i < 70; i++) {
-        const x = r.i(0, 47),
-          y = r.i(0, 39);
-        if (Math.hypot((x - 24) / 24, (y - 20) / 20) < r.f() * 1.2) {
+        const x = r.integer(0, 47),
+          y = r.integer(0, 39);
+        if (Math.hypot((x - 24) / 24, (y - 20) / 20) < r.next() * 1.2) {
           p.set(x, y, C(r.pick([Pk[2], Pk[3], Pk[4]])));
           if (r.chance(0.4)) p.set(x + 1, y, C(Pk[2]));
         }
@@ -1792,13 +1792,13 @@ prop(
       p.rect(21, y - 3, 6, 6, b);
       p.rect(22, y - 2, 4, 4, g);
     }
-    const r = new RNG(2);
+    const r = new Random(2);
     for (let i = 0; i < 26; i++) {
-      const x = r.i(6, 40),
-        y = r.i(0, 124);
-      p.rect(x, y, r.i(2, 6), r.i(1, 3), b);
+      const x = r.integer(6, 40),
+        y = r.integer(0, 124);
+      p.rect(x, y, r.integer(2, 6), r.integer(1, 3), b);
     }
-    for (let i = 0; i < 14; i++) p.rect(r.chance(0.5) ? 0 : 44, r.i(0, 125), 4, r.i(1, 3), 0);
+    for (let i = 0; i < 14; i++) p.rect(r.chance(0.5) ? 0 : 44, r.integer(0, 125), 4, r.integer(1, 3), 0);
   },
   { floor: 1 },
 );
@@ -1853,10 +1853,10 @@ prop(
         p.set(cx + Math.cos(b) * r, cy + Math.sin(b) * r * k, i % 2 ? l : h);
       }
     }
-    const r = new RNG(5);
+    const r = new Random(5);
     for (let i = 0; i < 1500; i++) {
-      const x = r.i(0, 335),
-        y = r.i(0, 303);
+      const x = r.integer(0, 335),
+        y = r.integer(0, 303);
       if (vnoise(x / 18, y / 18, 8) > 0.62) p.rect(x, y, 3, 2, 0);
     }
   },
@@ -1883,7 +1883,7 @@ for (let k = 1; k <= 3; k++)
     16,
     14,
     (p) => {
-      const r = new RNG(k * 57);
+      const r = new Random(k * 57);
       for (let x = 0; x < 16; x++) {
         const e = Math.min(x, 15 - x),
           l = 3 + Math.round(vnoise(x / 3.2, k * 3, 7) * 5) + (r.chance(0.22) ? 3 : 0) - (e < 1 ? 1 : 0);
@@ -2119,14 +2119,14 @@ prop(
   38,
   54,
   (p) => {
-    const r = new RNG(77),
+    const r = new Random(77),
       D = [0x261a2a, 0x3e2c36, 0x5c4242, 0x7a5c4c, 0x98785a].map((h) => C(h));
     for (let k = 0; k < 15; k++) {
-      let x = r.r(0, 37);
-      const l = r.i(34, 53),
+      let x = r.between(0, 37);
+      const l = r.integer(34, 53),
         s = k & 1;
       for (let y = 0; y < l; y++) {
-        x += Math.sin(y * 0.23 + k * 1.7) * 0.55 + r.r(-0.35, 0.35);
+        x += Math.sin(y * 0.23 + k * 1.7) * 0.55 + r.between(-0.35, 0.35);
         p.set(x, y, D[1 + s]);
         p.set(x + 1, y, D[s ? 1 : 0]);
         if (r.chance(0.2)) {
@@ -2138,7 +2138,7 @@ prop(
       }
     }
     for (let k = 0; k < 9; k++) {
-      let y = 3 + k * 5.6 + r.r(-2, 2);
+      let y = 3 + k * 5.6 + r.between(-2, 2);
       for (let x = 0; x < 38; x++) {
         y += Math.sin(x * 0.3 + k) * 0.45;
         p.set(x, y, D[k % 3 ? 1 : 2]);
@@ -2149,7 +2149,7 @@ prop(
       }
     }
     p.rect(0, 0, 38, 2, D[1]);
-    for (let x = 0; x < 38; x += 3) p.rect(x, 2, 2, r.i(1, 4), D[2]);
+    for (let x = 0; x < 38; x += 3) p.rect(x, 2, 2, r.integer(1, 4), D[2]);
   },
   { ax: 0, ay: 0 },
 );
@@ -2159,12 +2159,12 @@ for (let k = 1; k <= 3; k++)
     26,
     34 + k * 12,
     (p) => {
-      const r = new RNG(k * 41);
+      const r = new Random(k * 41);
       for (let i = 0; i < 7; i++) {
-        let x = r.i(2, 23);
-        const l = r.i(p.h * 0.3, p.h - 1);
+        let x = r.integer(2, 23);
+        const l = r.integer(p.h * 0.3, p.h - 1);
         for (let y = 0; y < l; y++) {
-          if (r.chance(0.25)) x += r.i(-1, 1);
+          if (r.chance(0.25)) x += r.integer(-1, 1);
           p.set(x, y, C(y < l * 0.5 ? Tl[1] : Tl[2]));
           if (y % 3 === i % 3) {
             p.set(x - 1, y, C(Tl[2]));
@@ -2200,8 +2200,8 @@ prop(
     p.disc(10, 24, 2, 3, g);
     p.hl(6, 38, 9, g);
     p.hl(7, 42, 7, g);
-    const r = new RNG(6);
-    for (let i = 0; i < 9; i++) p.rect(r.i(2, 17), r.i(50, 64), r.i(1, 3), r.i(2, 6), 0);
+    const r = new Random(6);
+    for (let i = 0; i < 9; i++) p.rect(r.integer(2, 17), r.integer(50, 64), r.integer(1, 3), r.integer(2, 6), 0);
   },
   { face: 1, sw: 2 },
 );
@@ -2278,10 +2278,10 @@ prop(
     p.vl(76, 126, 28, b);
     p.poly([87, 82, 96, 96, 92, 107, 84, 107, 79, 96], C(0x3c2c48));
     p.poly([87, 90, 91, 98, 89, 105, 85, 105, 83, 98], C(0x56405a));
-    const r = new RNG(9);
+    const r = new Random(9);
     for (let i = 0; i < 420; i++) {
-      const x = r.i(0, 175),
-        y = r.i(0, 175);
+      const x = r.integer(0, 175),
+        y = r.integer(0, 175);
       if (vnoise(x / 12, y / 12, 4) > 0.64) p.rect(x, y, 3, 3, 0);
     }
   },
@@ -2360,8 +2360,8 @@ prop(
   20,
   56,
   (p) => {
-    const r = new RNG(12);
-    for (let i = 0; i < 12; i++) p.vl(r.i(1, 18), 0, r.i(10, 54), C(r.pick([0x37325a, 0x403b60])));
+    const r = new Random(12);
+    for (let i = 0; i < 12; i++) p.vl(r.integer(1, 18), 0, r.integer(10, 54), C(r.pick([0x37325a, 0x403b60])));
   },
   { face: 1 },
 );
@@ -2536,8 +2536,8 @@ prop(
     p.disc(63, 24, 4, 4, C(R[0]));
     p.disc(63, 24, 2.6, 2.6, half(0x2c7a88));
     p.set(62, 23, half(0x6ff0ec));
-    const r = new RNG(14);
-    for (let i = 0; i < 5; i++) crack(p, r, r.i(24, 104), r.i(6, 70), r.i(16, 40), C(R[0]), C(R[3]));
+    const r = new Random(14);
+    for (let i = 0; i < 5; i++) crack(p, r, r.integer(24, 104), r.integer(6, 70), r.integer(16, 40), C(R[0]), C(R[3]));
     for (let x = 4; x < 124; x++) {
       if (p.get(x, 21)) {
         p.mix(x, 21, 0xdcf6e6, 0.5);
@@ -2545,8 +2545,8 @@ prop(
       }
     }
     for (let i = 0; i < 46; i++) {
-      const x = r.i(6, 121),
-        l = r.i(4, 26);
+      const x = r.integer(6, 121),
+        l = r.integer(4, 26);
       for (let y = 22; y < 22 + l; y++) if (p.get(x, y)) p.set(x, y, C(y > 18 + l ? Tl[2] : Tl[1]));
     }
   },

@@ -1,8 +1,8 @@
 // ゲームの状態を短い値にまとめて、基準と比べられるようにする。Node.js とページの中の両方で動く。
-// 名前を変えるリファクタリングでは、この値は変わらない（項目の名前ではなく、値だけを並べる）
+// 項目の名前を変えても、この値は変わらない（項目の名前ではなく、値だけを並べる）
 import type { Foe } from '../src/rules/foes/foe';
-import type { Boss, Game } from '../src/rules/types';
-import type { Obj } from '../src/stage/types';
+import type { Boss, Button, Game, PlayerAction } from '../src/rules/types';
+import type { StageObject } from '../src/stage/types';
 
 /** 計算の順で最後の桁が変わることがあるので、小数点以下 6 桁にそろえる */
 export const rounded = (value: unknown) =>
@@ -28,39 +28,42 @@ const namesOfTrue = (marks: object) =>
     .sort()
     .join(' ');
 
+/** 基準には、剣の一振りを古い名前で記録してある */
+export const recordedName = (name: PlayerAction | Button | null) => (name === 'attack' ? 'atk' : name);
+
 const foeValues = (foe: Foe | Boss) => [
   foe.type,
   foe.x,
   foe.y,
   foe.z,
-  foe.vx,
-  foe.vy,
+  foe.velocityX,
+  foe.velocityY,
   foe.dir,
-  foe.hp,
-  foe.st,
-  foe.t,
+  foe.health,
+  foe.state,
+  foe.stateTime,
   foe.alert,
   foe.notice,
-  foe.cd,
+  foe.cooldown,
   foe.guard,
   foe.dead,
   foe.hidden,
   foe.lit,
   foe.side,
-  'sub' in foe && foe.sub,
+  'strikeCount' in foe && foe.strikeCount,
   foe.armor,
-  'jump' in foe && foe.jump,
-  'ph2' in foe && foe.ph2,
+  'jumpHeight' in foe && foe.jumpHeight,
+  'secondPhase' in foe && foe.secondPhase,
 ];
 
-const objectValues = (object: Obj) => [
+const objectValues = (object: StageObject) => [
   object.id,
-  object.k,
+  object.progress,
   'z' in object && object.z,
-  object.on,
-  'mov' in object && object.mov,
+  object.activated,
+  'moving' in object && object.moving,
   'active' in object && object.active,
-  'cd' in object && object.cd,
+  'cooldown' in object && object.cooldown,
   'lit' in object && object.lit,
 ];
 
@@ -70,37 +73,74 @@ export const stateText = (game: Game) => {
   if (!player) return '';
   return JSON.stringify(
     [
-      [game.time, game.frame, game.rng.s, game.lock, game.stop, game.slow, game.bossOn, game.lampLit],
-      [game.zone, game.region?.name, game.ember, game.loop, game.ended, game.dead?.t],
-      [player.x, player.y, player.z, player.vx, player.vy, player.vz, player.dir, player.act, player.at, player.air],
-      [player.combo, player.hp, player.st, player.ammo, player.drops, player.dropMax, player.inv, player.stDelay],
-      [player.chg, player.buf, player.dead, player.sparks, player.mudT, player.doll, player.mask],
-      [player.lv.hp, player.lv.st, player.lv.at],
+      [game.time, game.frame, game.random.state, game.lock, game.stop, game.slow, game.bossOn, game.lampLit],
+      [game.zone, game.region?.name, game.ember, game.loop, game.ended, game.dead?.time],
+      [
+        player.x,
+        player.y,
+        player.z,
+        player.velocityX,
+        player.velocityY,
+        player.velocityZ,
+        player.dir,
+        recordedName(player.action),
+        player.actionTime,
+        player.air,
+      ],
+      [
+        player.combo,
+        player.health,
+        player.stamina,
+        player.ammo,
+        player.drops,
+        player.dropMax,
+        player.invincible,
+        player.staminaDelay,
+      ],
+      [
+        player.charge,
+        recordedName(player.bufferedButton),
+        player.dead,
+        player.sparks,
+        player.mudTime,
+        player.doll,
+        player.mask,
+      ],
+      [player.upgrades.health, player.upgrades.stamina, player.upgrades.attack],
       [namesOfTrue(player.has), namesOfTrue(game.flags), namesOfTrue(game.seen)],
-      game.lost && [game.lost.x, game.lost.y, game.lost.z, game.lost.n],
+      game.lost && [game.lost.x, game.lost.y, game.lost.z, game.lost.amount],
       game.prompt?.label,
-      game.camTo && [game.camTo.x, game.camTo.y, game.camTo.z, game.camTo.k],
+      game.cameraTarget && [game.cameraTarget.x, game.cameraTarget.y, game.cameraTarget.z, game.cameraTarget.zoom],
       game.foes.map(foeValues),
       game.shots.map((shot) => [
-        shot.k,
+        shot.kind,
         shot.x,
         shot.y,
         shot.z,
-        shot.vx,
-        shot.vy,
-        shot.vz,
-        shot.t,
+        shot.velocityX,
+        shot.velocityY,
+        shot.velocityZ,
+        shot.age,
         shot.mine,
         shot.fire,
       ]),
-      game.fires.map((fire) => [fire.x, fire.y, fire.z, fire.r, fire.t, fire.life, fire.mine]),
-      game.flames.map((flame) => [flame.x, flame.y, flame.z, flame.dir, flame.t]),
-      game.barrels.map(({ x, y, z, vx, vy, burn, dead, still }) => [x, y, z, vx, vy, burn, dead, still]),
-      game.objs.map(objectValues),
-      game.waves.map((wave) => [wave.x, wave.y, wave.z, wave.r]),
+      game.fires.map((fire) => [fire.x, fire.y, fire.z, fire.radius, fire.age, fire.life, fire.mine]),
+      game.flames.map((flame) => [flame.x, flame.y, flame.z, flame.dir, flame.age]),
+      game.barrels.map(({ x, y, z, velocityX, velocityY, burn, dead, still }) => [
+        x,
+        y,
+        z,
+        velocityX,
+        velocityY,
+        burn,
+        dead,
+        still,
+      ]),
+      game.objects.map(objectValues),
+      game.waves.map((wave) => [wave.x, wave.y, wave.z, wave.radius]),
       game.props.map((prop) => prop.dead),
       game.items.map((item) => (item.got ? 1 : 0)).join(''),
-      [...game.water.z, ...game.water.on],
+      [...game.water.z, ...game.water.filled],
       Object.values(game.stats),
     ],
     (_, value) => rounded(value),
@@ -114,9 +154,9 @@ export const stateSummary = (game: Game) => {
   const nearFoes = game.foes.filter((foe) => !foe.dead && Math.hypot(foe.x - player.x, foe.y - player.y) < 8);
   return [
     `${round(player.x)},${round(player.y)},${round(player.z)}`,
-    `${player.act} 体力${round(player.hp)} 持久力${round(player.st)} 火の粉${player.sparks}`,
-    `${game.zone ?? '-'} 倒した${stats.kills} 倒れた${stats.deaths} 乱数${toHex(game.rng.s >>> 0)}`,
-    ...nearFoes.map((foe) => `${foe.type}:${foe.st}@${round(foe.x)},${round(foe.y)}:${round(foe.hp)}`),
+    `${recordedName(player.action)} 体力${round(player.health)} 持久力${round(player.stamina)} 火の粉${player.sparks}`,
+    `${game.zone ?? '-'} 倒した${stats.kills} 倒れた${stats.deaths} 乱数${toHex(game.random.state >>> 0)}`,
+    ...nearFoes.map((foe) => `${foe.type}:${foe.state}@${round(foe.x)},${round(foe.y)}:${round(foe.health)}`),
   ].join(' ');
 };
 

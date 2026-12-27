@@ -1,7 +1,7 @@
 // The people of the town, as embers remember them. Small rigs like all the others, but in one colour of light.
 // Also the bird, from the chick to the size it had when it still let itself be ridden.
 import { glow, col } from './pixels';
-import { lerp, smooth } from '../../math/numbers';
+import { lerp, smoothstep } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { PUP, Rig, legs, robe, ball } from './characters';
 import type { CPix } from './characters';
@@ -239,7 +239,7 @@ PUP.folk = (p, s) => {
     }
   }
   if (cap > 0) {
-    const y = lerp(hy - 9, hy + 3, smooth(0, 1, cap)),
+    const y = lerp(hy - 9, hy + 3, smoothstep(0, 1, cap)),
       lit = s.lit ?? 1,
       W = 5;
     for (let j = 0; j < 10; j++) {

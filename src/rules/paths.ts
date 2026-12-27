@@ -1,56 +1,56 @@
 // 敵が主人公を追う道
-import { G } from './game_state';
-import type { XYZ, Vec2 } from '../math/vector';
+import { game } from './game_state';
+import type { Point3, Vec2 } from '../math/vector';
 
-const F = G.flow;
+const F = game.flow;
 export const updatePathsToPlayer = (dt: number) => {
-  F.t -= dt;
-  const p = G.player,
-    n = G.geo.nodeAt(p.x, p.y, p.z, 1.3);
-  if (!n || (n.id === F.node && F.t > 0)) return;
-  F.t = 0.5;
+  F.time -= dt;
+  const p = game.player,
+    n = game.geometry.nodeAt(p.x, p.y, p.z, 1.3);
+  if (!n || (n.id === F.node && F.time > 0)) return;
+  F.time = 0.5;
   F.node = n.id;
-  const N = G.geo.nav;
-  if (!F.d) {
-    F.d = new Int16Array(N.length);
-    F.s = new Int32Array(N.length);
-    F.k = 0;
-    F.q = new Int32Array(N.length);
+  const N = game.geometry.navNodes;
+  if (!F.distance) {
+    F.distance = new Int16Array(N.length);
+    F.stamp = new Int32Array(N.length);
+    F.currentStamp = 0;
+    F.queue = new Int32Array(N.length);
   }
-  F.k++;
+  F.currentStamp++;
   let h = 0,
     t = 0;
-  F.q[t++] = n.id;
-  F.d[n.id] = 0;
-  F.s[n.id] = F.k;
+  F.queue[t++] = n.id;
+  F.distance[n.id] = 0;
+  F.stamp[n.id] = F.currentStamp;
   while (h < t && t < 2600) {
-    const a = N[F.q[h++]],
-      da = F.d[a.id];
+    const a = N[F.queue[h++]],
+      da = F.distance[a.id];
     if (da > 34) break;
     for (let i = 0; i < 4; i++) {
-      const b = a.e[i];
-      if (b < 0 || F.s[b] === F.k || N[b].block) continue;
-      F.s[b] = F.k;
-      F.d[b] = da + 1;
-      F.q[t++] = b;
+      const b = a.neighbours[i];
+      if (b < 0 || F.stamp[b] === F.currentStamp || N[b].blocked) continue;
+      F.stamp[b] = F.currentStamp;
+      F.distance[b] = da + 1;
+      F.queue[t++] = b;
     }
   }
 };
-export const stepsToPlayer = (e: XYZ) => {
-  const n = G.geo.nodeAt(e.x, e.y, e.z, 1.3);
-  return n && F.d && F.s[n.id] === F.k ? F.d[n.id] : 999;
+export const stepsToPlayer = (e: Point3) => {
+  const n = game.geometry.nodeAt(e.x, e.y, e.z, 1.3);
+  return n && F.distance && F.stamp[n.id] === F.currentStamp ? F.distance[n.id] : 999;
 };
-export const directionToPlayer = (e: XYZ): Vec2 | null => {
+export const directionToPlayer = (e: Point3): Vec2 | null => {
   // unit step towards the player along walkable ground
-  const n = G.geo.nodeAt(e.x, e.y, e.z, 1.3);
-  if (!n || !F.d || F.s[n.id] !== F.k) return null;
+  const n = game.geometry.nodeAt(e.x, e.y, e.z, 1.3);
+  if (!n || !F.distance || F.stamp[n.id] !== F.currentStamp) return null;
   let b = null,
-    bd = F.d[n.id];
-  const N = G.geo.nav;
+    bd = F.distance[n.id];
+  const N = game.geometry.navNodes;
   for (let i = 0; i < 4; i++) {
-    const m = n.e[i];
-    if (m >= 0 && !N[m].block && F.s[m] === F.k && F.d[m] < bd) {
-      bd = F.d[m];
+    const m = n.neighbours[i];
+    if (m >= 0 && !N[m].blocked && F.stamp[m] === F.currentStamp && F.distance[m] < bd) {
+      bd = F.distance[m];
       b = N[m];
     }
   }
@@ -60,4 +60,5 @@ export const directionToPlayer = (e: XYZ): Vec2 | null => {
     d = Math.hypot(dx, dy) || 1;
   return [dx / d, dy / d];
 };
-export const canSee = (a: XYZ, b: XYZ, h = 1) => G.geo.los(a.x, a.y, a.z + h, b.x, b.y, b.z + 0.8);
+export const canSee = (a: Point3, b: Point3, h = 1) =>
+  game.geometry.hasLineOfSight(a.x, a.y, a.z + h, b.x, b.y, b.z + 0.8);

@@ -1,7 +1,7 @@
 // 灯籠での休憩、一時停止、操作、設定の画面
 import { clamp } from '../../math/numbers';
-import { G } from '../../rules/game_state';
-import { PC } from '../../rules/player/player_config';
+import { game } from '../../rules/game_state';
+import { PLAYER_CONFIG } from '../../rules/player/player_config';
 import { In } from '../input';
 import { levelUpCost, levelUp, countStaminaActions } from '../../rules/player/level_up';
 import { saveGame } from '../../rules/save';
@@ -67,8 +67,8 @@ const settingItems = (): MenuItem[] => [
   },
 ];
 export const rest = () => {
-  const p = G.player,
-    l = p.lv,
+  const p = game.player,
+    l = p.upgrades,
     co = levelUpCost(),
     can = p.sparks >= co;
   const w = Math.min(268, UI.w - 16),
@@ -83,8 +83,8 @@ export const rest = () => {
       levelUp(k);
     },
   });
-  const [cuts, dodges] = countStaminaActions(p.stMax),
-    [moreCuts, moreDodges] = countStaminaActions(p.stMax + PC.sta.lv),
+  const [cuts, dodges] = countStaminaActions(p.maxStamina),
+    [moreCuts, moreDodges] = countStaminaActions(p.maxStamina + PLAYER_CONFIG.stamina.perUpgrade),
     change = (from: number, to: number) => (from === to ? String(from) : from + '→' + to);
   text('火の粉', x + 14, y + 42, '#a89cc0');
   text(String(p.sparks), x + 22 + width('火の粉'), y + 42, '#ffd58a');
@@ -92,15 +92,15 @@ export const rest = () => {
   text('必要', x + w - 22 - width(String(co)), y + 42, '#a89cc0', { al: 'r' });
   menu(
     [
-      mk('体力', 'hp', p.hpMax + ' → ' + (p.hpMax + 12)),
+      mk('体力', 'health', p.maxHealth + ' → ' + (p.maxHealth + 12)),
       // what an upgrade is worth: cuts in a row and dodges out of a full bar
-      mk('持久力', 'st', '剣 ' + change(cuts, moreCuts) + '　回避 ' + change(dodges, moreDodges)),
+      mk('持久力', 'stamina', '剣 ' + change(cuts, moreCuts) + '　回避 ' + change(dodges, moreDodges)),
       mk(
         '剣の威力',
-        'at',
-        Math.round(p.atk * 100) +
+        'attack',
+        Math.round(p.attackPower * 100) +
           '% → ' +
-          Math.round((p.atk / (1 + l.at * 0.08)) * (1 + (l.at + 1) * 0.08) * 100) +
+          Math.round((p.attackPower / (1 + l.attack * 0.08)) * (1 + (l.attack + 1) * 0.08) * 100) +
           '%',
       ),
       { s: '立ち上がる', f: leaveRest },
@@ -113,7 +113,7 @@ export const rest = () => {
   UI.back = leaveRest;
 };
 export const leaveRest = () => {
-  G.player.set('idle');
+  game.player.set('idle');
   openScreen('play');
 };
 export const openRest = () => {

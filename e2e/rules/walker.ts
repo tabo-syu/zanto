@@ -1,14 +1,14 @@
-// 主人公を、決めた場所まで実際の入力で歩かせる。道を調べる時は、敵と同じ通り道の情報（G.geo.nav）を使う
-import { G, deepWaterAt } from '../../src/rules';
+// 主人公を、決めた場所まで実際の入力で歩かせる。道を調べる時は、敵と同じ通り道の情報（game.geometry.navNodes）を使う
+import { game, deepWaterAt } from '../../src/rules';
 import { NORTH } from '../../src/rules/testing';
 import type { Input } from '../../src/rules/types';
 import type { NavNode } from '../../src/stage/types';
 import { tick } from './session';
 
 export const position = () => {
-  const { player } = G;
+  const { player } = game;
   const [x, y, z] = [player.x, player.y, player.z].map((value) => value.toFixed(1));
-  return `(${x}, ${y}, ${z}) ${player.act} ${G.zone}`;
+  return `(${x}, ${y}, ${z}) ${player.action} ${game.zone}`;
 };
 
 const nearestNode = (x: number, y: number, z: number) => {
@@ -16,8 +16,8 @@ const nearestNode = (x: number, y: number, z: number) => {
   let nearestDistance = Infinity;
   for (let dy = -1; dy <= 1; dy++)
     for (let dx = -1; dx <= 1; dx++) {
-      const node = G.geo.nodeAt(x + dx, y + dy, z, 1.2);
-      if (!node || node.block) continue;
+      const node = game.geometry.nodeAt(x + dx, y + dy, z, 1.2);
+      if (!node || node.blocked) continue;
       const distance = Math.hypot(node.x + 0.5 - x, node.y + 0.5 - y);
       if (distance < nearestDistance) {
         nearestDistance = distance;
@@ -29,16 +29,16 @@ const nearestNode = (x: number, y: number, z: number) => {
 
 /** 主人公のいる所から (x, y, z) までの、いちばん短い道。落ちたり泳いだりしないと行けなければ null */
 export const findPath = (x: number, y: number, z: number): NavNode[] | null => {
-  const { nav } = G.geo;
-  const start = nearestNode(G.player.x, G.player.y, G.player.z);
+  const { navNodes: nav } = game.geometry;
+  const start = nearestNode(game.player.x, game.player.y, game.player.z);
   const goal = nearestNode(x, y, z);
   if (!start || !goal) return null;
   const cameFrom = new Map<number, number>([[start.id, -1]]);
   const queue = [start.id];
   for (const id of queue) {
     if (id === goal.id) break;
-    for (const next of nav[id].e) {
-      if (next < 0 || nav[next].block || cameFrom.has(next)) continue;
+    for (const next of nav[id].neighbours) {
+      if (next < 0 || nav[next].blocked || cameFrom.has(next)) continue;
       const node = nav[next];
       if (deepWaterAt(node.x + 0.5, node.y + 0.5, node.z + 0.01) !== null) continue;
       cameFrom.set(next, id);
@@ -61,7 +61,8 @@ export const fightWith = (fighter: { decide: () => Partial<Input> | null }) => {
 export class Halted extends Error {}
 const act = (input: Partial<Input> = {}) => {
   tick(input);
-  if (G.player.dead) throw new Halted(`${position()} で倒れた。原因は ${G.stats.killer ?? G.player.why}`);
+  if (game.player.dead)
+    throw new Halted(`${position()} で倒れた。原因は ${game.stats.killer ?? game.player.deathCause}`);
 };
 
 /** 敵がいなくなるまで戦う。1 分たっても終わらなければ、そのまま先へ進む */
@@ -75,7 +76,7 @@ export const fight = () => {
 
 /** (x, y, z) まで歩く。着けなければ、例外を投げる */
 export const walkTo = (x: number, y: number, z: number) => {
-  const { player } = G;
+  const { player } = game;
   let path: NavNode[] = [];
   let step = 0;
   const findWay = () => {
@@ -94,13 +95,13 @@ export const walkTo = (x: number, y: number, z: number) => {
   let stuckCount = 0;
   let checkedX = 0;
   let checkedY = 0;
-  const startTime = G.time;
+  const startTime = game.time;
   while (step < path.length) {
-    if (G.time - startTime > 180) throw new Halted(`3 分たっても (${x}, ${y}, ${z}) に着かない。今は ${position()}`);
+    if (game.time - startTime > 180) throw new Halted(`3 分たっても (${x}, ${y}, ${z}) に着かない。今は ${position()}`);
     const reaction = react();
     if (reaction) {
       act(reaction);
-      if (G.frame % 20 === 0) findWay();
+      if (game.frame % 20 === 0) findWay();
       continue;
     }
     const isLast = step === path.length - 1;
@@ -112,15 +113,15 @@ export const walkTo = (x: number, y: number, z: number) => {
       continue;
     }
     const direction = Math.atan2(dy, dx);
-    act({ mag: isLast && distance < 0.6 ? 0.5 : 1, ang: direction });
+    act({ tilt: isLast && distance < 0.6 ? 0.5 : 1, angle: direction });
     // 途中で落ちたら、着いた所から道を探し直す
     if (Math.abs(path[Math.max(0, step - 1)].z - player.z) > 2.5) findWay();
     // 0.5 秒ごとに、進んでいるかを見る。引っかかっていたら、斜めに回避して抜ける
     if (++walkedTicks % 30 !== 0) continue;
     const moved = Math.hypot(player.x - checkedX, player.y - checkedY);
-    if (moved < 0.12 && !G.lock && player.act !== 'light') {
+    if (moved < 0.12 && !game.lock && player.action !== 'light') {
       if (++stuckCount > 12) throw new Halted(`${position()} で動けない。行き先は (${x}, ${y}, ${z})`);
-      act({ dash: 1, mag: 1, ang: direction + (stuckCount % 2 ? 0.8 : -0.8) });
+      act({ dash: 1, tilt: 1, angle: direction + (stuckCount % 2 ? 0.8 : -0.8) });
       for (let ticks = 0; ticks < 12; ticks++) act();
       findWay();
     }
@@ -134,33 +135,33 @@ export const wait = (ticks: number) => {
 };
 /** 落ちて着地するまで待つ */
 export const land = () => {
-  for (let ticks = 0; ticks < 300 && (G.player.air || ticks < 30); ticks++) act();
+  for (let ticks = 0; ticks < 300 && (game.player.air || ticks < 30); ticks++) act();
 };
 export const walk = (direction: number, ticks: number) => {
-  for (let i = 0; i < ticks; i++) act({ mag: 1, ang: direction });
+  for (let i = 0; i < ticks; i++) act({ tilt: 1, angle: direction });
 };
 /** condition になるまで歩く */
 export const walkUntil = (condition: () => boolean, direction: number, limit = 300) => {
-  for (let ticks = 0; !condition() && ticks < limit; ticks++) act({ mag: 1, ang: direction });
+  for (let ticks = 0; !condition() && ticks < limit; ticks++) act({ tilt: 1, angle: direction });
 };
 /** 回避して、少し走る */
 export const dodge = (direction: number) => {
-  act({ mag: 1, ang: direction, dash: 1 });
+  act({ tilt: 1, angle: direction, dash: 1 });
   walk(direction, 14);
 };
 
 /** 調べて、動きが終わるまで待つ */
 export const interact = (what: string) => {
   wait(2);
-  if (!G.prompt) throw new Halted(`${position()} で、${what}を調べられない`);
+  if (!game.prompt) throw new Halted(`${position()} で、${what}を調べられない`);
   act({ use: 1 });
-  for (let ticks = 0; (G.lock || G.seq || G.player.act === 'kick') && ticks < 900; ticks++) act();
+  for (let ticks = 0; (game.lock || game.sequence || game.player.action === 'kick') && ticks < 900; ticks++) act();
 };
 
 /** はしごを、高さ z まで登るか降りる。direction は NORTH で登り、SOUTH で降り */
 export const climb = (direction: number, z: number) => {
-  for (let ticks = 0; Math.abs(G.player.z - z) > 0.3 || G.player.act === 'climb'; ticks++) {
-    act({ mag: 1, ang: direction });
+  for (let ticks = 0; Math.abs(game.player.z - z) > 0.3 || game.player.action === 'climb'; ticks++) {
+    act({ tilt: 1, angle: direction });
     if (ticks > 900) throw new Halted(`${position()} から、${direction === NORTH ? '登れない' : '降りられない'}`);
   }
   wait(3);
@@ -168,7 +169,7 @@ export const climb = (direction: number, z: number) => {
 
 /** 乗っている台が、高さ z に着くまで待つ */
 export const ride = (z: number) => {
-  for (let ticks = 0; Math.abs(G.player.z - z) > 0.2; ticks++) {
+  for (let ticks = 0; Math.abs(game.player.z - z) > 0.2; ticks++) {
     act();
     if (ticks > 1500) throw new Halted(`台が高さ ${z} に着かない。今は ${position()}`);
   }
