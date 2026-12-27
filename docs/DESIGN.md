@@ -160,7 +160,7 @@ Target: first playthrough 30–50 minutes for somebody who knows the genre.
 | 長い柄 | reach + 28 % | first night watchman, whose pole it was |
 | お守り | a dodge at the last moment heals 12 | second night watchman, before the boss |
 
-A record from before this change is converted when it is loaded (G.load, `v` < 2).
+A record from before this change is converted when it is loaded (`loadGame`, `v` < 2).
 
 ## Stamina is counted in actions
 Full bar without growth: 5 cuts, or 4 dodges, or one exchange (three cuts and a dodge) and one last action. Every step of 持久力 adds one to at least one of these counts, and the menu says so
@@ -183,7 +183,7 @@ Between two dodges and one a ring closes in front of the feet; with less than on
 - **The graves of the lanterns (灯籠の墓場), the one real side road.** The paved road of the gorge goes on over the river and ends at the brink; two dead lanterns glow up when your own light comes near, a ladder
   goes down into the haze and is three too short. z -20: ledge, fore-room, the field of dead lanterns, the room of the mirror, a straight passage with two archers, and a ladder of twenty-two.
   * `mem` lanterns glow while the hero is near, each adds the next note of the plaza's song (sfx `memo`). Beside a lure they stay dark: that is how to tell the four false glints from the true one.
-  * While he climbs, the world is cut open at his own height (`G.slice` with `lad`): moth cave, slope, basin stairs, first torii and the first street slide past before the floor of the lit house closes under him.
+  * While he climbs, the world is cut open at his own height (`game.slice` with `onLadder`): moth cave, slope, basin stairs, first torii and the first street slide past before the floor of the lit house closes under him.
   * The house: a hearth, a note (「あの人が 帰るまで 火を 絶やさないこと」), a cat that can be stroked. Its door opens to the first street and stays open. Smoke over its roof is the promise from outside.
 - Barrel stairs always have an alcove (long stair 3, great stair 1).
 
@@ -207,9 +207,9 @@ After the ending 「二周目へ」: finds, levels and sparks stay, short cuts c
 DIFFICULTY. Aim: a first-time player falls about 20 times before the bird is dead. Learnt by dying: what is unfair stays if it (a) always
 happens at the same place, (b) can be avoided the second time, (c) can be noticed by whoever looks. Complaints about such places are not fixed;
 complaints about not seeing or not being able to act are.
-- being hit: stagger .46 s (dodge from .3), heavy blows (push >= 8) throw you down for .9 s (dodge from .5). `PC.flinch`, `PC.down`
-- a blow that lands is followed by the second one half as often as a miss is. `A.follow`
-- every blow x1.18 (`PC.blow`), breath 44/s in a fight and 84/s away from it
+- being hit: stagger .46 s (dodge from .3), heavy blows (push >= 8) throw you down for .9 s (dodge from .5). `PLAYER_CONFIG.flinch`, `PLAYER_CONFIG.down`
+- a blow that lands is followed by the second one half as often as a miss is.
+- every blow x1.18 (`PLAYER_CONFIG.blow`), breath 44/s in a fight and 84/s away from it
 - eight ambushes: six round a corner (`camp`, a trigger area each, .36 s of warning, breath and dust before), two from a roof (`roof`)
 - the false lantern offers 休む like the real one. Sitting down costs 66. Striking first leaves it half cracked
 
@@ -240,12 +240,12 @@ Creepers (`vine`) close a store in the yard and the mouth of the stone face. The
 # v1.2 (27 Dec)
 The idea, in short: the way on is under your feet where the bridge breaks off; from everywhere else the gorge must not look like a place one can get down to; no wider view of the camera there;
 once the bridge is down one cannot descend there any more, but a short cut is open, so nobody is stuck; from the bottom of the gorge two ways part. No signpost there.
-- **The split.** Between plaza and bank the rock is open: x 87-92, y 70-80, floor -2.6 in the north, -4 in the south (`L.split`), overgrown with big mushrooms. The bridge (five wide, 87-91) spans it, drawn up on the far side.
+- **The split.** Between plaza and bank the rock is open: x 87-92, y 70-80, floor -2.6 in the north, -4 in the south (`level.split`), overgrown with big mushrooms. The bridge (five wide, 87-91) spans it, drawn up on the far side.
   Whoever stands within 4.5 tiles of the broken end sees the mist in it part (`uSplitK.x`, sound `part`, spores rise). From the plaza and the lane it stands full of mist (`uSplitK.y`).
-  Every fall in there is soft (`L.soft`, also the ledge in front of it and the pool under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
+  Every fall in there is soft (`level.soft`, also the ledge in front of it and the pool under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
   From the ledge (z -4) one leaps on to a mushroom at the bottom. No ladder down from the lane any more, and the railings along lane and causeway hold.
-- **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogR`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through (`V.veil`), and the mark at the edge is grey
-  and says nothing (`G.veiled`) until one has been in the gorge once. The mushrooms below them are still there: a way for those who know.
+- **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogR`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through, and the mark at the edge is grey
+  and says nothing (`isHiddenByMist`) until one has been in the gorge once. The mushrooms below them are still there: a way for those who know.
 - **From the bottom of the gorge.** East: the scaffold, machine room, ramps, to the far side of the bridge (handle, stone about the catch, meadow with a memory and the lantern of the husks). West: valley of bones, cave, golem, well.
   Either first; both are needed (the handle opens the sluice that empties the cistern, the well leads to it).
 - **Bridge.** The catch can be shot from both sides. The stone that tells it stands on the far side; before one has read it nothing glimmers and no shot bends towards it. Down, its ropes hold: no way into the split.
@@ -253,10 +253,10 @@ once the bridge is down one cannot descend there any more, but a short cut is op
   the boat lies in the air where the water was, and glides away over the mist. Its old place in the east of the gorge holds sparks (i_boat). A mushroom waits below the end of the pier.
 - **The bird learns.** Hiding close behind the lamp had stopped to pay in v1.1, waiting ten steps behind it had not (10 of 24 fights won by a stand-in that only waits, 8 crashes each). Now each crash dazes him shorter (3.4, 2.7, 1.8 s),
   and after two of them he counts the lamp as an obstacle from any distance. In his second half he forgets half of it. Same stand-in: 0 of 24. The open fight did not change.
-  Where the hero stands behind the bird a window opens in it (`V.overBird`).
+  Where the hero stands behind the bird a window opens in it (`view.overBird`).
 - **Marks and lines that said something wrong**: the red cross at walls is gone; the line about striking while falling comes when there is somebody below; a drink asked for while a memory begins is not lost; the hatch in the shrine is climbed from every side;
   a place is named once, never over a verse and never in the middle of a fight; the lantern lights also when he stands at a wall.
-- **The well lift.** The cut through the ground begins below the pavement and no longer opens the hall, the houses or the shrine on the way; rooms he has not been in stay earth (`G.seen.r_*`). The shaft of light thins out where he stands behind it.
+- **The well lift.** The cut through the ground begins below the pavement and no longer opens the hall, the houses or the shrine on the way; rooms he has not been in stay earth (`game.seen.r_*`). The shaft of light thins out where he stands behind it.
   While a lever shows what it has moved, the foes stand still too (`stepFoes`, not in the fight with the bird). From the stair one sees the landing of the cistern before stepping on it.
 - The great lamp is lit from every side.
 - Saves of v1.1 go on: whoever saved on ground that is gone falls softly, whoever saved where rock stands now wakes at the lantern (checked for all 257 places).

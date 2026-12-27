@@ -12,41 +12,41 @@ const TOWN: Vec3 = [28, 67.4, 2];
 /** 続きに引き継がれるべき値 */
 const progress = (game: GamePage) =>
   game.evaluate(() => {
-    const { G } = Z;
-    const { player } = G;
+    const state = Z.game;
+    const { player } = state;
     const namesOfTrue = (marks: object) =>
       Object.entries(marks)
         .filter(([, value]) => value)
         .map(([name]) => name)
         .sort();
     return {
-      flags: namesOfTrue(G.flags),
-      foundItems: G.items.filter((item) => item.got).map((item) => item.id),
+      flags: namesOfTrue(state.flags),
+      foundItems: state.items.filter((item) => item.got).map((item) => item.id),
       belongings: namesOfTrue(player.has),
-      growth: { ...player.lv },
+      growth: { ...player.upgrades },
       sparks: player.sparks,
-      lanternLit: G.lampLit,
-      loop: G.loop,
-      ember: G.ember,
-      deaths: G.stats.deaths,
-      kills: G.stats.kills,
+      lanternLit: state.lampLit,
+      loop: state.loop,
+      ember: state.ember,
+      deaths: state.stats.deaths,
+      kills: state.stats.kills,
       dropMax: player.dropMax,
-      lostSparks: G.lost && { x: G.lost.x, y: G.lost.y, z: G.lost.z, count: G.lost.n },
-      seen: namesOfTrue(G.seen),
-      pathLength: G.path.length,
+      lostSparks: state.lost && { x: state.lost.x, y: state.lost.y, z: state.lost.z, count: state.lost.amount },
+      seen: namesOfTrue(state.seen),
+      pathLength: state.path.length,
     };
   });
 const position = (game: GamePage) =>
-  game.evaluate((): [number, number, number] => [Z.G.player.x, Z.G.player.y, Z.G.player.z]);
+  game.evaluate((): [number, number, number] => [Z.game.player.x, Z.game.player.y, Z.game.player.z]);
 const expectNear = (actual: Vec3, expected: Vec3, tolerance: number) => {
   for (const [axis, value] of actual.entries()) expect(Math.abs(value - expected[axis])).toBeLessThanOrEqual(tolerance);
 };
 const lightLantern = (game: GamePage) =>
   game.evaluate(() => {
-    const { G } = Z;
-    G.lampLit = 1;
-    G.flags.s1 = 1;
-    G.flags.court = 1;
+    const state = Z.game;
+    state.lampLit = 1;
+    state.flags.s1 = 1;
+    state.flags.court = 1;
     Z.applyFlags();
   });
 const save = (game: GamePage) =>
@@ -63,12 +63,12 @@ const continueAfterReload = async (game: GamePage) => {
 };
 const findItems = (game: GamePage, kinds: ItemKind[]) =>
   game.evaluate((found) => {
-    const { G } = Z;
-    for (const kind of found) G.items.find((item) => item.kind === kind)!.got = 1;
+    const state = Z.game;
+    for (const kind of found) state.items.find((item) => item.kind === kind)!.got = 1;
     Z.updateBelongings();
   }, kinds);
 
-/** G の中身をすべて書き出す。遊びをまたいで進み続ける乱数・コマ数・敵の通し番号だけは除く */
+/** game の中身をすべて書き出す。遊びをまたいで進み続ける乱数・コマ数・敵の通し番号だけは除く */
 const everything = (game: GamePage) =>
   game.evaluate(() => {
     const seen = new Set<object>();
@@ -88,15 +88,15 @@ const everything = (game: GamePage) =>
       for (const [key, child] of Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
         if (key !== 'uid' && !/^e\d+$/.test(String(child))) write(child, `${name}.${key}`);
     };
-    for (const [name, value] of Object.entries(Z.G))
-      if (!['L', 'geo', 'rng', 'frame', 'flow'].includes(name)) write(value, name);
+    for (const [name, value] of Object.entries(Z.game))
+      if (!['level', 'geometry', 'random', 'frame', 'flow'].includes(name)) write(value, name);
     return lines;
   });
 /** 乱数とコマ数を、決まった値から始める */
 const resetRandom = (game: GamePage) =>
   game.evaluate(() => {
-    Z.G.rng.s = 12345;
-    Z.G.frame = 1000;
+    Z.game.random.state = 12345;
+    Z.game.frame = 1000;
   });
 /** できるだけ多くの値が変わるように遊ぶ */
 const playRoughly = async (game: GamePage) => {
@@ -106,19 +106,19 @@ const playRoughly = async (game: GamePage) => {
   await game.place(70, 75, 0, EAST);
   await game.tap('KeyJ', 10);
   await game.evaluate(() => {
-    const { G } = Z;
-    G.player.sparks = 90;
-    G.stop = 0.1;
-    G.slow = 5;
+    const state = Z.game;
+    state.player.sparks = 90;
+    state.stop = 0.1;
+    state.slow = 5;
     Z.shakeScreen(4, 3);
-    G.sliceUp = 1;
-    G.gush = 0.5;
+    state.sliceUp = 1;
+    state.gush = 0.5;
     // 始め直すと取り消されるはずの予約
     for (const seconds of [0.5, 9])
       Z.runAfter(seconds, () => {
-        G.player.sparks += 999;
+        state.player.sparks += 999;
       });
-    G.lipT = 500;
+    state.bridgeEndTime = 500;
     Z.explode(72, 75, 0, 2, 5, { fire: 2 });
   });
   await game.step(8);
@@ -141,7 +141,7 @@ describe.concurrent('保存', () => {
     expect(await everything(game)).toEqual(firstTime);
     await game.step(120);
     // 前の遊びの予約は動かない
-    expect(await game.evaluate(() => Z.G.player.sparks)).toBe(0);
+    expect(await game.evaluate(() => Z.game.player.sparks)).toBe(0);
   });
 
   test.for([
@@ -183,15 +183,15 @@ describe.concurrent('保存', () => {
     await game.startPlaying();
     await lightLantern(game);
     await game.evaluate(() => {
-      const { G } = Z;
-      const { player, stats } = G;
+      const state = Z.game;
+      const { player, stats } = state;
       player.sparks = 777;
-      player.lv.hp = 2;
-      player.lv.at = 1;
-      G.ember = 1;
+      player.upgrades.health = 2;
+      player.upgrades.attack = 1;
+      state.ember = 1;
       stats.deaths = 3;
       stats.kills = 9;
-      G.lost = { x: 40, y: 67, z: 2, n: 55, t: 0 };
+      state.lost = { x: 40, y: 67, z: 2, amount: 55, age: 0 };
     });
     await findItems(game, ['ember', 'mirror', 'drop', 'handle']);
     const before = await progress(game);
@@ -206,11 +206,11 @@ describe.concurrent('保存', () => {
     await lightLantern(game);
     await game.place(...TOWN, EAST);
     await game.evaluate(() => {
-      const { G } = Z;
-      G.foes = [];
-      G.player.hp = 41;
-      G.player.drops = 1;
-      G.player.ammo = 2;
+      const state = Z.game;
+      state.foes = [];
+      state.player.health = 41;
+      state.player.drops = 1;
+      state.player.ammo = 2;
     });
     await game.hold('KeyD', 40);
     await game.step(30);
@@ -219,7 +219,7 @@ describe.concurrent('保存', () => {
     await save(game);
     await continueAfterReload(game);
     expectNear(await position(game), lastPosition, 0.6);
-    expect(await game.evaluate(() => ({ hp: Math.round(Z.G.player.hp), drops: Z.G.player.drops }))).toEqual({
+    expect(await game.evaluate(() => ({ hp: Math.round(Z.game.player.health), drops: Z.game.player.drops }))).toEqual({
       hp: 41,
       drops: 1,
     });
@@ -227,14 +227,14 @@ describe.concurrent('保存', () => {
 
   test('倒した敵は、続きから始めても倒れたまま', async ({ openGame }) => {
     const game = await openGame();
-    const countLivingFoes = () => game.evaluate(() => Z.G.foes.filter((foe) => !foe.dead).length);
+    const countLivingFoes = () => game.evaluate(() => Z.game.foes.filter((foe) => !foe.dead).length);
     await game.startPlaying();
     await lightLantern(game);
     await game.place(...TOWN, EAST);
     await game.step(30);
     const before = await countLivingFoes();
     await game.evaluate(() => {
-      const soldiers = Z.G.foes.filter((foe) => !foe.d.once && foe.type === 'soldier');
+      const soldiers = Z.game.foes.filter((foe) => !foe.definition.once && foe.type === 'soldier');
       for (const soldier of soldiers.slice(0, 3)) soldier.kill(0, {});
     });
     expect(await countLivingFoes()).toBe(before - 3);
@@ -250,11 +250,11 @@ describe.concurrent('保存', () => {
     await lightLantern(game);
     await game.place(...TOWN, EAST);
     await game.evaluate(() => {
-      Z.G.foes = [];
-      Z.G.player.sparks = 300;
+      Z.game.foes = [];
+      Z.game.player.sparks = 300;
     });
     await game.step(40);
-    await game.evaluate(() => Z.G.player.hurt(9999, 0, { pierce: 1 }));
+    await game.evaluate(() => Z.game.player.hurt(9999, 0, { pierce: 1 }));
     await game.step(300);
     const { lostSparks, deaths, sparks } = await progress(game);
     expect({ deaths, sparks, count: lostSparks?.count }).toEqual({ deaths: 1, sparks: 0, count: 300 });
@@ -271,7 +271,7 @@ describe.concurrent('保存', () => {
     const firstTime = await progress(game);
     await lightLantern(game);
     await game.evaluate(() => {
-      Z.G.player.sparks = 500;
+      Z.game.player.sparks = 500;
     });
     await save(game);
     await game.reload();
@@ -289,8 +289,8 @@ describe.concurrent('保存', () => {
     await game.startPlaying();
     await lightLantern(game);
     await game.evaluate(() => {
-      Z.G.flags.won = 1;
-      Z.G.player.lv.at = 4;
+      Z.game.flags.won = 1;
+      Z.game.player.upgrades.attack = 4;
     });
     await findItems(game, ['mirror', 'handle']);
     await save(game);
@@ -301,7 +301,7 @@ describe.concurrent('保存', () => {
     await game.tap('Enter', 40);
     expect(await game.mode()).toBe('play');
     const { loop, growth, belongings, flags, lanternLit } = await progress(game);
-    expect({ loop, attack: growth.at, belongings, flags, lanternLit }).toEqual({
+    expect({ loop, attack: growth.attack, belongings, flags, lanternLit }).toEqual({
       loop: 1,
       attack: 4,
       belongings: ['mirror'],
@@ -315,7 +315,7 @@ describe.concurrent('保存', () => {
     await game.startPlaying();
     await lightLantern(game);
     await game.evaluate(() => {
-      Z.G.player.sparks = 123;
+      Z.game.player.sparks = 123;
     });
     await game.tap('Escape');
     await game.tap('ArrowUp');

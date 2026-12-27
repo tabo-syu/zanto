@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type * as Foes from '../../src/rules/foes/foes';
-import { G, makeLevel, setUpGame } from '../../src/rules';
+import { game, makeLevel, setUpGame } from '../../src/rules';
 import { EAST, NORTH, SOUTH, WEST } from '../../src/rules/testing';
 import { expectSameHistory, tick } from './session';
 import { climb, dodge, interact, ride, wait, walk, walkTo } from './walker';
@@ -10,23 +10,23 @@ vi.mock('../../src/rules/foes/foes', async (importOriginal) => {
   const original = await importOriginal<typeof Foes>();
   const spawnFoes = (first?: number) => {
     original.spawnFoes(first);
-    G.foes = G.foes.filter((foe) => foe.type === 'boss');
+    game.foes = game.foes.filter((foe) => foe.type === 'boss');
   };
   return { ...original, spawnFoes };
 });
 
 test('最初からボスまでの道を、すべて実際に歩ける', () => {
   setUpGame(makeLevel());
-  G.god = 1;
-  G.foes = [];
-  const { player, flags } = G;
+  game.god = 1;
+  game.foes = [];
+  const { player, flags } = game;
 
   // 広場の灯籠
   walkTo(74.5, 67.9, 0);
   interact('広場の灯籠');
   wait(330);
-  G.lock = 0;
-  G.panTower = 0;
+  game.lock = 0;
+  game.panTower = 0;
 
   // 門番小屋の屋根から、はしごを下ろす
   walkTo(57, 57.5, 5);
@@ -62,7 +62,7 @@ test('最初からボスまでの道を、すべて実際に歩ける', () => {
   wait(3);
   interact('橋の看板');
   walkTo(93.6, 77.5, 8);
-  for (let ticks = 0; !flags.plank && ticks < 200; ticks++) tick({ mag: 0.1, ang: WEST, atk: ticks % 20 === 0 });
+  for (let ticks = 0; !flags.plank && ticks < 200; ticks++) tick({ tilt: 0.1, angle: WEST, attack: ticks % 20 === 0 });
   wait(60);
   walkTo(84, 77.5, 8);
   expect(flags.plank).toBeTruthy();
@@ -103,7 +103,7 @@ test('最初からボスまでの道を、すべて実際に歩ける', () => {
   dodge(EAST);
   walkTo(95.2, 38.5, -9);
   interact('水門');
-  expect(G.water.on[2]).toBe(0);
+  expect(game.water.filled[2]).toBe(0);
   walkTo(80.6, 45.5, -9);
   dodge(WEST);
 
@@ -148,15 +148,15 @@ test('最初からボスまでの道を、すべて実際に歩ける', () => {
   walk(NORTH, 22);
   walkTo(74.5, 58.6, 18);
   interact('霧');
-  expect(G.bossOn).toBeTruthy();
+  expect(game.bossOn).toBeTruthy();
   wait(60);
-  G.boss?.hurt(9999, 0, {});
+  game.boss?.hurt(9999, 0, {});
   wait(400);
   expect(flags.bossDead).toBeTruthy();
-  G.ob.fog.sp.ghost = 1;
+  game.objectById.fog.span.ghost = 1;
   walkTo(74.5, 48.2, 18);
   wait(2);
-  expect(G.prompt).toBeTruthy();
+  expect(game.prompt).toBeTruthy();
 
   expectSameHistory('最初からボスまでの道');
 });

@@ -1,40 +1,41 @@
 // 記録
-import { G } from './game_state';
+import { game } from './game_state';
 import type { Save } from './types';
 
 export const saveGame = (): Save => {
-  const p = G.player;
+  const p = game.player,
+    { lost } = game;
   const s = {
     v: 3,
-    ember: G.ember,
+    ember: game.ember,
     at:
-      G.safe && !p.dead
+      game.safe && !p.dead
         ? {
-            ...G.safe,
-            hp: Math.max(1, Math.round(p.hp)),
+            ...game.safe,
+            hp: Math.max(1, Math.round(p.health)),
             drops: p.drops,
             ammo: Math.floor(p.ammo),
-            slain: Object.keys(G.slain),
+            slain: Object.keys(game.slain),
           }
         : null,
-    flags: G.flags,
-    got: G.items.filter((i) => i.got).map((i) => i.id),
-    lv: p.lv,
-    loop: G.loop || 0,
+    flags: game.flags,
+    got: game.items.filter((i) => i.got).map((i) => i.id),
+    lv: { hp: p.upgrades.health, st: p.upgrades.stamina, at: p.upgrades.attack },
+    loop: game.loop || 0,
     sparks: p.sparks,
-    lost: G.lost,
-    lit: G.lampLit,
-    stats: G.stats,
-    path: G.path.slice(-2600),
-    deaths: G.deaths.slice(-60),
-    seen: G.seen,
+    lost: lost && { x: lost.x, y: lost.y, z: lost.z, n: lost.amount, t: lost.age },
+    lit: game.lampLit,
+    stats: game.stats,
+    path: game.path.slice(-2600),
+    deaths: game.deaths.slice(-60),
+    seen: game.seen,
   };
-  G.onSave?.(s);
+  game.onSave?.(s);
   return s;
 };
 // once more from the start, with everything you have become: finds and growth stay, the stage closes again and its people hit harder
 export const nextLoopSave = (s: Save): Save => {
-  const keep = new Set(G.L.items.filter((i) => i.kind !== 'spark' && i.kind !== 'handle').map((i) => i.id));
+  const keep = new Set(game.level.items.filter((i) => i.kind !== 'spark' && i.kind !== 'handle').map((i) => i.id));
   return {
     v: 3,
     loop: (s.loop || 0) + 1,

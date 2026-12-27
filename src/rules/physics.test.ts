@@ -10,8 +10,8 @@ describe('大きなきのこ', () => {
     const lossShownAtEdge = player.look?.loss;
     let bounced = false;
     for (let ticks = 0; ticks < 260 && !(bounced && !player.air); ticks++) {
-      tick(player.air || bounced ? {} : { mag: 1, ang: direction });
-      bounced ||= !!player.air && player.vz > 6;
+      tick(player.air || bounced ? {} : { tilt: 1, angle: direction });
+      bounced ||= !!player.air && player.velocityZ > 6;
     }
     return { player, bounced, lossShownAtEdge };
   };
@@ -24,13 +24,13 @@ describe('大きなきのこ', () => {
     const { player, bounced, lossShownAtEdge } = stepOff([...at], SOUTH);
     expect(lossShownAtEdge).toBe(0);
     expect(bounced).toBe(true);
-    expect(player.hp).toBe(100);
+    expect(player.health).toBe(100);
   });
 
   test('きのこのない所へ落ちると、傷を受ける', () => {
     const { player, bounced } = stepOff([19.6, 90.6, -6], 0);
     expect(bounced).toBe(false);
-    expect(player.hp).toBeLessThan(100);
+    expect(player.health).toBeLessThan(100);
   });
 });
 
@@ -43,7 +43,7 @@ test('壁のくぼみには床があり、回避で入って立てる', () => {
     [14.5, 55.5, 3.1],
   ])
     expect(groundAt(x, y, z)).toBeGreaterThan(2);
-  tick({ dash: 1, mag: 1, ang: WEST });
+  tick({ dash: 1, tilt: 1, angle: WEST });
   play(40);
   expect(player.air).toBe(0);
   expect(player.z).toBeGreaterThan(5);

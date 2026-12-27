@@ -1,8 +1,8 @@
 // テストから、画面なしでゲームのルールを動かす
-import { DT, G, makeFoe, makeLevel, RNG } from '.';
+import { DT, game, makeFoe, makeLevel, Random } from '.';
 import { setUpGame, applyFlags, stepGame } from './game';
 import { saveGame } from './save';
-import type { FoeDef, Item, ItemKind } from '../stage/types';
+import type { FoeDefinition, Item, ItemKind } from '../stage/types';
 import type { Input } from './types';
 import type { Vec3 } from '../math/vector';
 
@@ -11,7 +11,7 @@ export const SOUTH = Math.PI / 2;
 export const EAST = 0;
 export const WEST = Math.PI;
 
-const NO_INPUT: Input = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
+const NO_INPUT: Input = { tilt: 0, angle: 0, aim: null, attack: 0, attackHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
 
 /** ルールを 1 tick（60 分の 1 秒）進める */
 export const tick = (input: Partial<Input> = {}) => stepGame({ ...NO_INPUT, ...input }, DT);
@@ -44,34 +44,34 @@ interface Start {
 
 /** ゲームを最初から始める。灯籠には火が灯っていて、敵はいない */
 export const startGame = ({ at = [70, 75, 0], facing = EAST, items = {}, flags = [], keepFoes }: Start = {}) => {
-  G.rng = new RNG(1);
-  G.god = 0;
+  game.random = new Random(1);
+  game.god = 0;
   setUpGame(makeLevel());
-  G.lampLit = 1;
-  for (const flag of flags) G.flags[flag] = 1;
+  game.lampLit = 1;
+  for (const flag of flags) game.flags[flag] = 1;
   applyFlags();
-  if (!keepFoes) G.foes = [];
+  if (!keepFoes) game.foes = [];
   // 初めての時だけ出る説明で、動きが止まらないようにする
-  G.seen = { breath: 1, mud: 1 };
-  G.player.has = { ...items };
-  G.player.place(...at, facing);
+  game.seen = { breath: 1, mud: 1 };
+  game.player.has = { ...items };
+  game.player.place(...at, facing);
   play(8);
-  return G.player;
+  return game.player;
 };
 
 /** 敵を 1 人置く */
-export const placeFoe = (foe: FoeDef) => {
+export const placeFoe = (foe: FoeDefinition) => {
   const placed = makeFoe(foe);
-  G.foes.push(placed);
+  game.foes.push(placed);
   return placed;
 };
 
 /** 主人公に気づいて追いかけている敵を、1 人置く。自分からは攻撃してこない */
-export const placeChasingFoe = (foe: FoeDef) => {
+export const placeChasingFoe = (foe: FoeDefinition) => {
   const placed = placeFoe(foe);
   placed.alert = 1;
-  placed.st = 'chase';
-  placed.cd = 9;
+  placed.state = 'chase';
+  placed.cooldown = 9;
   return placed;
 };
 
@@ -82,4 +82,4 @@ export const saveAndLoad = () => {
   return save;
 };
 
-export const itemsOf = (kind: ItemKind): Item[] => G.items.filter((item) => item.kind === kind);
+export const itemsOf = (kind: ItemKind): Item[] => game.items.filter((item) => item.kind === kind);

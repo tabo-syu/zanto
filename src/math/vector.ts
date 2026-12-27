@@ -4,18 +4,18 @@
 export type Vec2 = [number, number];
 export type Vec3 = [number, number, number];
 export type Vec4 = [number, number, number, number];
-export interface XY {
+export interface Point2 {
   x: number;
   y: number;
 }
-export interface XYZ extends XY {
+export interface Point3 extends Point2 {
   z: number;
 }
 export interface Area {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
 }
-/** [x0, x1, y0, y1, z0, z1]。z は省ける */
+/** [minX, maxX, minY, maxY, minZ, maxZ]。z は省ける */
 export type Box = readonly [number, number, number, number, number?, number?];

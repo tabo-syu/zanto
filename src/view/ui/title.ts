@@ -1,5 +1,5 @@
 // 題名の画面
-import { lerp, sat, easeOut } from '../../math/numbers';
+import { lerp, clamp01, easeOut } from '../../math/numbers';
 import { In } from '../input';
 import { glyphs, context, text, rect, box } from './canvas';
 import { UI } from './ui_state';
@@ -98,10 +98,10 @@ export const title = () => {
   const port = H > W;
   const sz = Math.min(port ? 84 : 78, (H * 0.3) | 0),
     y = Math.round(H * (port ? 0.16 : 0.13));
-  context.globalAlpha = sat(t * 0.8);
+  context.globalAlpha = clamp01(t * 0.8);
   const lx = W / 2;
   logo(lx, y, sz);
-  context.globalAlpha = sat(t * 0.8 - 0.4);
+  context.globalAlpha = clamp01(t * 0.8 - 0.4);
   text(
     UI.confirm === 2 ? '持ち物と成長は そのまま　敵は 強くなる' : UI.confirm ? '今の記録は消えます' : 'Z A N T O',
     lx,
@@ -109,9 +109,9 @@ export const title = () => {
     '#f0a878',
     { al: 'c' },
   );
-  const l = 62 * easeOut(sat(t * 0.7 - 0.3));
+  const l = 62 * easeOut(clamp01(t * 0.7 - 0.3));
   rect(lx - l, y + sz * 1.22 + 22, l * 2, 1, '#f0a878');
-  context.globalAlpha = sat((t - (UI.seen0 ? 0 : 0.5)) * 2);
+  context.globalAlpha = clamp01((t - (UI.seen0 ? 0 : 0.5)) * 2);
   if (t > 1.2) UI.seen0 = 1;
   if (context.globalAlpha > 0) {
     const nth = '二三四五六七八九'[(UI.won || 1) - 1] || '次の',

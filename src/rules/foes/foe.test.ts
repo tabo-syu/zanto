@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DT, FOE_ATTACKS, G } from '..';
+import { DT, FOE_ATTACKS, game } from '..';
 import { NORTH, placeChasingFoe, play, startGame, tick, WEST } from '../testing';
 
 describe('構え', () => {
@@ -21,15 +21,15 @@ describe('構え', () => {
         foe.fake = 0;
         foe.rise = 1;
       }
-      foe.windK = windupScale;
+      foe.windupScale = windupScale;
       foe.begin(FOE_ATTACKS[type][attack]);
-      player.inv = 99;
+      player.invincible = 99;
       let glintTime: number | null = null;
-      for (let ticks = 0; foe.st === 'wind' && ticks < 200; ticks++) {
+      for (let ticks = 0; foe.state === 'wind' && ticks < 200; ticks++) {
         tick();
-        if (foe.gl) glintTime ??= G.time;
+        if (foe.glintDone) glintTime ??= game.time;
       }
-      return G.time - (glintTime ?? 0);
+      return game.time - (glintTime ?? 0);
     });
     expect(Math.max(...seconds) - Math.min(...seconds)).toBeLessThan(0.03);
   });
@@ -38,15 +38,15 @@ describe('構え', () => {
     const windups: number[] = [];
     const player = startGame();
     for (let round = 0; round < 300; round++) {
-      G.foes = [];
-      G.tokens = 0;
-      G.lastStrike = 0;
+      game.foes = [];
+      game.tokens = 0;
+      game.lastStrike = 0;
       player.place(70, 75, 0, 0);
-      player.inv = 9;
+      player.invincible = 9;
       const soldier = placeChasingFoe({ type: 'soldier', x: 72.2, y: 75, z: 0, dir: WEST });
-      soldier.cd = 0;
+      soldier.cooldown = 0;
       play(2);
-      if (soldier.st === 'wind' && soldier.atk.k === 0) windups.push(soldier.wt);
+      if (soldier.state === 'wind' && soldier.blow.index === 0) windups.push(soldier.windupTime);
     }
     const held = windups.filter((seconds) => seconds > 0.85);
     expect(windups.length).toBeGreaterThan(100);
@@ -59,12 +59,12 @@ describe('構え', () => {
     startGame();
     for (let ticks = 1; ticks < 50; ticks++) {
       const soldier = placeChasingFoe({ type: 'soldier', x: 72, y: 75, z: 0, dir: WEST });
-      soldier.hp = soldier.hpMax = 999;
-      soldier.windK = windupScale;
+      soldier.health = soldier.maxHealth = 999;
+      soldier.windupScale = windupScale;
       soldier.begin(FOE_ATTACKS.soldier[0]);
-      soldier.t = ticks * DT;
-      soldier.hurt(20, 0, { kind: 'atk', push: 6 });
-      if (soldier.st === 'stun') lastStopped = ticks * DT;
+      soldier.stateTime = ticks * DT;
+      soldier.hurt(20, 0, { kind: 'attack', push: 6 });
+      if (soldier.state === 'stun') lastStopped = ticks * DT;
     }
     expect(lastStopped).toBeGreaterThan(0.15);
     expect(lastStopped).toBeLessThanOrEqual(0.21);
@@ -74,33 +74,42 @@ describe('構え', () => {
 describe('灯籠に化けた石の敵', () => {
   const start = (y: number, facing: number) => {
     const player = startGame({ at: [70.5, y, -12], facing, keepFoes: true });
-    G.foes = G.foes.filter((foe) => foe.id === 'golem');
-    return { player, golem: G.foes[0] };
+    game.foes = game.foes.filter((foe) => foe.id === 'golem');
+    return { player, golem: game.foes[0] };
   };
 
   test('まわりを歩くだけでは、起き上がらない', () => {
     const { golem } = start(66.2, 1);
-    play(200, (count) => ({ mag: count < 100 ? 1 : 0, ang: count < 50 ? 0 : WEST }));
-    expect(golem.st).toBe('sit');
+    play(200, (count) => ({ tilt: count < 100 ? 1 : 0, angle: count < 50 ? 0 : WEST }));
+    expect(golem.state).toBe('sit');
   });
 
   test('休もうとすると、起き上がって、強い一撃を受ける', () => {
     const { player, golem } = start(66, NORTH);
     play(4);
-    expect(G.prompt?.label).toBe('休む');
+    expect(game.prompt?.label).toBe('休む');
     tick({ use: 1 });
     play(70);
-    expect(golem.st).not.toBe('sit');
-    expect(player.hp).toBeGreaterThan(0);
-    expect(player.hp).toBeLessThan(50);
+    expect(golem.state).not.toBe('sit');
+    expect(player.health).toBeGreaterThan(0);
+    expect(player.health).toBeLessThan(50);
   });
 
   test('先に斬ると、鎧が欠けた状態で起き上がる', () => {
     const { player, golem } = start(66, 1);
-    play(2, { atk: 1, aim: NORTH });
+    play(2, { attack: 1, aim: NORTH });
     play(20);
-    expect(golem.st).toBe('rising');
+    expect(golem.state).toBe('rising');
     expect(golem.armor).toBeLessThan(0.6);
-    expect(player.hp).toBe(100);
+    expect(player.health).toBe(100);
   });
+});
+
+test('周回するたびに、敵の体力と、落とす火の粉が増える', () => {
+  startGame();
+  const first = placeChasingFoe({ type: 'soldier', x: 72, y: 75, z: 0, dir: WEST });
+  game.loop = 1;
+  const second = placeChasingFoe({ type: 'soldier', x: 74, y: 75, z: 0, dir: WEST });
+  expect(second.health).toBe(Math.round(first.health * 1.55));
+  expect(second.gain).toBe(Math.round(first.gain * 1.5));
 });

@@ -1,7 +1,7 @@
 // ステージの形。地形と、そこに置く敵・物・仕掛けの型。
 // 新しい仕掛けを足すときは、まずここに書く。書き忘れた所は、型の検査が教える
-import type { Geo } from './geometry';
-import type { XYZ, Area, Vec2, Vec3, XY, Vec4 } from '../math/vector';
+import type { Geometry } from './geometry';
+import type { Point3, Area, Vec2, Vec3, Point2, Vec4 } from '../math/vector';
 
 /** 0 と 1 で持つ印。古い書き方の所には真偽値も入る */
 export type Flag = number | boolean;
@@ -9,36 +9,36 @@ export type Flag = number | boolean;
 // ------------------------------------------------------------------ 地形
 /** 列の中の、中身の詰まった区間 [a, b]。上の面は gx, gy だけ傾く */
 export interface Span {
-  a: number;
-  b: number;
-  gx: number;
-  gy: number;
+  bottom: number;
+  top: number;
+  slopeX: number;
+  slopeY: number;
   /** 上の面の絵 */
-  m?: string;
+  topTile?: string;
   /** 横の面の絵 */
-  f?: string;
+  sideTile?: string;
   /** 動く足場や壁（最初の地形には含めない） */
-  dyn?: number;
+  dynamic?: number;
   lift?: number;
-  nav?: number;
+  navigable?: number;
   /** 1 の間は、すり抜けられる */
   ghost?: number;
-  nowalk?: number;
+  noWalk?: number;
 }
 export type Column = Span[];
 /** 敵が歩ける面。e は 4 方向の隣の番号（なければ -1） */
-export interface NavNode extends XYZ {
+export interface NavNode extends Point3 {
   id: number;
-  s: Span;
-  e: number[];
-  block: number;
+  span: Span;
+  neighbours: number[];
+  blocked: number;
 }
 export interface RegionCell {
-  zc: number;
-  zlo: number;
-  zf: number;
-  zb?: number;
-  so?: number;
+  ceiling: number;
+  bottom: number;
+  floor: number;
+  groundFloor?: number;
+  solid?: number;
 }
 /** 部屋から外が見える所 */
 export interface RegionExtra extends Area {
@@ -62,74 +62,73 @@ export interface Region {
 }
 
 // ------------------------------------------------------------------ ステージに置く物
-export interface Decal extends XYZ {
+export interface Decal extends Point3 {
   name: string;
   face?: number;
-  hpx?: number;
+  heightPixels?: number;
   /** 1: 左右を入れ替える */
   flip?: number;
   /** 空の明るさ、下の端の高さ（決めなければ計算する） */
   sky?: number;
-  z0?: number;
+  bottomZ?: number;
   /** 床がなくても置く */
   force?: number;
   /** 置いた後で取り消す */
   skip?: number;
 }
 /** 壁に押し返される体 */
-export interface Collider extends XYZ {
-  r: number;
-  h: number;
+export interface Collider extends Point3 {
+  radius: number;
+  height: number;
   /** 最後に壁に押し返された向き */
-  nx?: number;
-  ny?: number;
+  pushX?: number;
+  pushY?: number;
 }
 /** ぶつかる円柱 */
-export interface Solid extends XYZ {
-  r: number;
-  h: number;
+export interface Solid extends Point3 {
+  radius: number;
+  height: number;
   prop?: Prop;
   /** これが立っている間、敵が通れない所 */
   free?: NavNode[];
   dead?: number;
 }
-export interface Prop extends XYZ {
+export interface Prop extends Point3 {
   name: string;
   down?: number;
-  r?: number;
-  h?: number;
+  radius?: number;
+  height?: number;
   /** 上から落ちて届く高さ（大きなきのこ） */
-  hi?: number;
+  catchHeight?: number;
   /** 灯が近づくと光る、昔の灯籠 */
-  mem?: number;
+  oldLantern?: number;
   /** 壊せる */
-  brk?: number;
+  breakable?: number;
   solid?: Solid;
   node?: NavNode;
   rail?: number;
   flip?: Flag;
-  nosh?: number;
+  noShadow?: number;
   ghost?: number;
-  sc?: number;
   dead?: number;
   /** きのこが最後に揺れた時刻と、その大きさ */
-  boing?: number;
-  bk?: number;
+  shakenAt?: number;
+  shakeStrength?: number;
 }
 export type ItemKind = 'ember' | 'mask' | 'flint' | 'mirror' | 'drop' | 'handle' | 'spark' | 'mem';
-export interface Item extends XYZ {
+export interface Item extends Point3 {
   kind: ItemKind;
   id: string;
   body?: number;
   after?: string;
-  n?: number;
+  amount?: number;
   got?: number;
   /** 倒した敵が落とした */
   drop?: number;
 }
 export type FoeType = 'soldier' | 'shield' | 'archer' | 'thrower' | 'watch' | 'moth' | 'angler' | 'golem' | 'boss';
 /** ステージに書かれた敵 */
-export interface FoeDef extends XYZ {
+export interface FoeDefinition extends Point3 {
   type: FoeType;
   dir?: number;
   id?: string;
@@ -139,7 +138,7 @@ export interface FoeDef extends XYZ {
   roll?: number;
   range?: number;
   climb?: Vec3;
-  trig?: number[];
+  trigger?: number[];
   camp?: number;
   after?: string;
   roof?: number;
@@ -148,55 +147,55 @@ export interface FoeDef extends XYZ {
   once?: number;
   elite?: number;
 }
-export interface Light extends XYZ {
-  r: number;
-  c: Vec3;
-  k: number;
-  fl?: number;
+export interface Light extends Point3 {
+  radius: number;
+  color: Vec3;
+  brightness: number;
+  flicker?: number;
 }
 /** 落ちる水 */
-export interface Fall extends XY {
-  z0: number;
-  z1: number;
-  w: number;
+export interface Fall extends Point2 {
+  topZ: number;
+  bottomZ: number;
+  width: number;
   gone?: number;
   void?: number;
   flag?: string;
-  reg?: string;
+  region?: string;
 }
-export interface FlagPole extends XYZ {
-  k: number;
-  s: number;
+export interface FlagPole extends Point3 {
+  kind: number;
+  seed: number;
 }
-export interface LevelText extends XYZ {
-  s: string;
+export interface LevelText extends Point3 {
+  text: string;
   know?: string;
 }
 export interface Level {
-  geo: Geo;
-  W: number;
-  H: number;
+  geometry: Geometry;
+  width: number;
+  height: number;
   decals: Decal[];
   props: Prop[];
   solids: Solid[];
-  enemies: FoeDef[];
+  enemies: FoeDefinition[];
   items: Item[];
-  objs: ObjDef[];
+  objects: ObjectDefinition[];
   lights: Light[];
   waters: number[][];
   falls: Fall[];
   texts: LevelText[];
-  moths: XYZ[];
-  birds: XYZ[];
+  moths: Point3[];
+  birds: Point3[];
   river: (x: number) => number;
   brink: (x: number) => number;
   split: Area;
   soft: (Area & { z: number })[];
-  spawn: XYZ & { dir: number };
-  lamp: XYZ;
-  nPost: number;
-  mushes: Prop[];
-  flags: FlagPole[];
+  spawn: Point3 & { dir: number };
+  lamp: Point3;
+  postCount: number;
+  mushrooms: Prop[];
+  flagPoles: FlagPole[];
   /** 水のあるマス → 水面の番号 */
   wet: Map<number, number>;
   shore: (x: number, y: number) => number;
@@ -205,28 +204,28 @@ export interface Level {
 }
 
 // ------------------------------------------------------------------ 仕掛け
-interface ObjBase<T extends string> {
-  t: T;
+interface ObjectBase<Type extends string> {
+  type: Type;
   id?: string;
   /** 記録に残る印の名前。立っていれば、始めた時に動いた後の形になる */
   flag?: string;
   /** 動いた */
-  on?: number;
+  activated?: number;
   /** 動きの進み具合 0..1 */
-  k: number;
+  progress: number;
 }
 /** 地形に区間を足す仕掛け */
 export interface Spanned {
-  sp: Span;
+  span: Span;
   cells: Vec4;
 }
-export interface LampObj extends ObjBase<'lamp'>, XYZ {
+export interface Lamp extends ObjectBase<'lamp'>, Point3 {
   id: string;
 }
-export interface Ladder extends ObjBase<'ladder'>, XY {
+export interface Ladder extends ObjectBase<'ladder'>, Point2 {
   id: string;
-  z0: number;
-  z1: number;
+  bottomZ: number;
+  topZ: number;
   /** 1: 巻き上げてある、2: 下ろしている途中 */
   rolled?: number;
   groove?: string;
@@ -236,140 +235,140 @@ export interface Ladder extends ObjBase<'ladder'>, XY {
   anim?: number;
   hit?: number;
 }
-export interface Gate extends ObjBase<'gate'>, Spanned {
+export interface Gate extends ObjectBase<'gate'>, Spanned {
   id: string;
   flag: string;
-  x0: number;
-  x1: number;
+  minX: number;
+  maxX: number;
   y: number;
-  z0: number;
-  z1: number;
+  bottomZ: number;
+  topZ: number;
   kind: 'great' | 'door' | 'bars';
   from?: string;
-  snd?: number;
+  soundPlayed?: number;
 }
-export interface Lever extends ObjBase<'lever'>, XYZ {
+export interface Lever extends ObjectBase<'lever'>, Point3 {
   id: string;
   flag: string;
-  act: string;
-  sw?: number;
+  actionLabel: string;
+  swing?: number;
 }
-export interface Lift extends ObjBase<'lift'>, Spanned, Area {
+export interface Lift extends ObjectBase<'lift'>, Spanned, Area {
   id: string;
   flag: string;
   z: number;
   stops: Vec2;
   kind: 'slab' | 'well';
-  was?: boolean;
+  wasOccupied?: boolean;
   active?: number;
-  callT?: number;
-  to?: number;
-  mov?: number;
-  v?: number;
-  hum?: number;
-  rise?: number;
+  callTime?: number;
+  targetZ?: number;
+  moving?: number;
+  speed?: number;
+  ratchetTime?: number;
+  rising?: number;
   keep?: number;
 }
-export interface Lid extends ObjBase<'lid'>, Spanned, Area {
+export interface Lid extends ObjectBase<'lid'>, Spanned, Area {
   id: string;
   flag: string;
   z: number;
-  th: number;
+  thickness: number;
   kind: 'wood' | 'stone';
   wet?: number;
-  snd?: number;
+  soundPlayed?: number;
 }
-export interface Valve extends ObjBase<'valve'>, XYZ {
+export interface Valve extends ObjectBase<'valve'>, Point3 {
   id: string;
   flag: string;
   needs: ItemKind;
   turn?: number;
-  snd?: number;
+  soundPlayed?: number;
 }
-export interface Gear extends ObjBase<'gear'>, XYZ {
+export interface Gear extends ObjectBase<'gear'>, Point3 {
   id: string;
-  r: number;
-  w: number;
-  a: number;
+  radius: number;
+  spinSpeed: number;
+  angle: number;
 }
-export interface Wheel extends ObjBase<'wheel'>, XYZ {
-  w: number;
-  a: number;
+export interface Wheel extends ObjectBase<'wheel'>, Point3 {
+  spinSpeed: number;
+  angle: number;
 }
-export interface Plank extends ObjBase<'plank'>, Spanned, Area {
+export interface Plank extends ObjectBase<'plank'>, Spanned, Area {
   id: string;
   flag: string;
   z: number;
   /** 留め金の場所 */
-  hx: number;
-  hy: number;
+  catchX: number;
+  catchY: number;
   rail: Span[];
   anim?: number;
 }
-export interface Vine extends ObjBase<'vine'>, Spanned {
+export interface Vine extends ObjectBase<'vine'>, Spanned {
   id: string;
   flag: string;
-  x0: number;
-  x1: number;
+  minX: number;
+  maxX: number;
   y: number;
-  z0: number;
-  z1: number;
-  t0?: number;
+  bottomZ: number;
+  topZ: number;
+  burnedAt?: number;
 }
-export interface Crackwall extends ObjBase<'crackwall'>, Spanned {
+export interface Crackwall extends ObjectBase<'crackwall'>, Spanned {
   id: string;
   flag: string;
-  x0: number;
-  x1: number;
+  minX: number;
+  maxX: number;
   y: number;
-  z0: number;
-  z1: number;
-  hp?: number;
+  bottomZ: number;
+  topZ: number;
+  health?: number;
 }
-export interface Bell extends ObjBase<'bell'>, XYZ {
+export interface Bell extends ObjectBase<'bell'>, Point3 {
   id: string;
-  cd: number;
-  sw: number;
+  cooldown: number;
+  swing: number;
   fallen?: number;
 }
-export interface Fog extends ObjBase<'fog'>, Spanned {
+export interface Fog extends ObjectBase<'fog'>, Spanned {
   id: string;
-  x0: number;
-  x1: number;
+  minX: number;
+  maxX: number;
   y: number;
   z: number;
 }
-export interface GreatLamp extends ObjBase<'greatlamp'>, XYZ {
+export interface GreatLamp extends ObjectBase<'greatlamp'>, Point3 {
   id: string;
   lit: number;
   calm?: number;
 }
-export interface BarrelStand extends ObjBase<'barrel'>, XYZ {}
-export interface Roller extends ObjBase<'roller'>, XYZ {
+export interface BarrelStand extends ObjectBase<'barrel'>, Point3 {}
+export interface Roller extends ObjectBase<'roller'>, Point3 {
   id: string;
   /** 転がす敵の id */
-  by: string;
+  throwerId: string;
   dir?: number;
-  cd: number;
+  cooldown: number;
 }
-export interface Post extends ObjBase<'post'>, XYZ {
+export interface Post extends ObjectBase<'post'>, Point3 {
   id: string;
   skull?: boolean;
   /** 近道が開くと、ひとりでに灯る */
   auto?: Shortcut;
-  t0?: number;
+  litAt?: number;
 }
-export interface Mimic extends ObjBase<'mimic'>, XYZ {
+export interface Mimic extends ObjectBase<'mimic'>, Point3 {
   id: string;
   eye?: number;
 }
-export interface Cat extends ObjBase<'cat'>, XYZ {
+export interface Cat extends ObjectBase<'cat'>, Point3 {
   /** なでた時刻 */
   pet?: number;
   purr?: number;
 }
-export type Obj =
-  | LampObj
+export type StageObject =
+  | Lamp
   | Ladder
   | Gate
   | Lever
@@ -389,16 +388,18 @@ export type Obj =
   | Post
   | Mimic
   | Cat;
-export type ObjKind = Obj['t'];
-export type ObjOf<K extends ObjKind> = Extract<Obj, { t: K }>;
+export type ObjectKind = StageObject['type'];
+export type ObjectOfKind<Kind extends ObjectKind> = Extract<StageObject, { type: Kind }>;
 /** 地形に区間を足すので、敵の通り道を変えることがある仕掛け */
-export type SpanObj = Extract<Obj, Spanned>;
+export type SpanObject = Extract<StageObject, Spanned>;
 /** ステージに書く時の形。動きの値は setUpGame が足すので、まだない */
-type Def<T> = T extends Obj ? Omit<T, 'k' | 'sp' | 'cells' | 'rail' | 'cd' | 'sw' | 'a' | 'lit'> : never;
-export type ObjDef = Def<Obj>;
+type WithoutState<Definition> = Definition extends StageObject
+  ? Omit<Definition, 'progress' | 'span' | 'cells' | 'rail' | 'cooldown' | 'swing' | 'angle' | 'lit'>
+  : never;
+export type ObjectDefinition = WithoutState<StageObject>;
 /** 名前で引く仕掛け */
-export interface ObjById {
-  lamp: LampObj;
+export interface ObjectsById {
+  lamp: Lamp;
   s1: Ladder;
   great: Gate;
   shrine: Gate;
@@ -414,14 +415,14 @@ export interface ObjById {
   fog: Fog;
   greatlamp: GreatLamp;
   mimic: Mimic;
-  [id: string]: Obj;
+  [id: string]: StageObject;
 }
-/** カメラの行き先。k: 倍率 */
-export interface CamTo extends XYZ {
-  k: number;
+/** カメラの行き先。zoom: 倍率 */
+export interface CameraTarget extends Point3 {
+  zoom: number;
   near?: number;
-  z0?: number;
-  z1?: number;
+  startZ?: number;
+  endZ?: number;
   from?: number;
 }
 export type Shortcut = 's1' | 's2' | 's3' | 's4' | 's5';

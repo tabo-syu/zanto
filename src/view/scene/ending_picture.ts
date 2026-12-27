@@ -1,10 +1,10 @@
 // 結末の絵。ステージの全体を 1 枚に写し取り、歩いた道を重ねて見せる
-import { G } from '../../rules/game_state';
+import { game } from '../../rules/game_state';
 import { PLACES as PL } from '../../stage/places';
-import { easeIO, lerp, sat, smooth } from '../../math/numbers';
+import { easeInOut, lerp, clamp01, smoothstep } from '../../math/numbers';
 import { element } from '../page';
 import { UI } from '../ui/ui_state';
-import { V } from './view_state';
+import { view } from './view_state';
 import { drawFrame } from './frame';
 import { finishEndingPicture } from '../../rules/ending';
 import type { Vec3, Vec4 } from '../../math/vector';
@@ -24,13 +24,13 @@ interface Panorama {
 let shot: Panorama | null = null;
 export const discardPicture = () => {
   shot = null;
-  V.override = null;
+  view.override = null;
 };
 export const cancelUnfinishedPicture = () => {
   if (shot && !shot.done) discardPicture();
 };
 /** ステージの全体を少しずつ写し取っている。その間、カメラはこの処理が動かす */
-export const isCapturingPicture = () => !!G.endS && G.endS.t > 4.4 && !shot?.done;
+export const isCapturingPicture = () => !!game.ending && game.ending.time > 4.4 && !shot?.done;
 
 /** 今の画面を写し取る時に使う、ステージの範囲。k: 絵の大きさの倍率 */
 const PX = { ...PL.picture, k: 0.5 };
@@ -40,28 +40,28 @@ const capture = (e: Panorama) => {
     cx = i % e.nx,
     cy = (i / e.nx) | 0;
   if (cy >= e.ny) {
-    V.override = null;
+    view.override = null;
     e.done = true;
     return;
   }
   const X = PX.x0 * 16 + cx * e.iw + e.iw / 2,
     Y = PX.s0 * 16 + cy * e.ih + e.ih / 2;
 
-  V.override = { x: X / 16, s: Y / 16, zoom: 1 };
-  V.still = V.flat = 1;
+  view.override = { x: X / 16, s: Y / 16, zoom: 1 };
+  view.still = view.flat = 1;
   drawFrame(0, 1);
-  V.still = V.flat = 0;
-  const k = V.canvas.width / V.vw;
+  view.still = view.flat = 0;
+  const k = view.canvas.width / view.vw;
   e.cx.drawImage(
-    V.canvas,
+    view.canvas,
     20 * k,
     20 * k,
-    (V.vw - 40) * k,
-    (V.vh - 40) * k,
+    (view.vw - 40) * k,
+    (view.vh - 40) * k,
     cx * e.iw * PX.k,
     cy * e.ih * PX.k,
-    (V.vw - 40) * PX.k,
-    (V.vh - 40) * PX.k,
+    (view.vw - 40) * PX.k,
+    (view.vh - 40) * PX.k,
   );
 };
 // できた絵のふちをぼかす
@@ -111,10 +111,10 @@ const drawWay = (
       if (pr) x.lineTo(pr[0], pr[1]);
       x.stroke();
     }; // the way you came, darker the longer ago it was
-    x.lineWidth = 4.2 * V.dpr;
+    x.lineWidth = 4.2 * view.dpr;
     x.strokeStyle = 'rgba(255,150,60,.15)';
     way(0, n);
-    x.lineWidth = 1.2 * V.dpr;
+    x.lineWidth = 1.2 * view.dpr;
     const C = ['200,92,58', '222,120,64', '240,150,76', '252,182,98', '255,210,132', '255,234,184'],
       K = C.length;
     for (let i = 0; i < K; i++) {
@@ -128,17 +128,17 @@ const drawWay = (
     const q = P[n - 1];
     x.fillStyle = '#fff2cc';
     x.beginPath();
-    x.arc(tx(q), ty(q), 3.4 * V.dpr * 0.7, 0, 7);
+    x.arc(tx(q), ty(q), 3.4 * view.dpr * 0.7, 0, 7);
     x.fill();
   }
 };
 
 const drawDeaths = (t: number, x: CanvasRenderingContext2D, tx: (q: Vec3) => number, ty: (q: Vec3) => number) => {
   if (t > 10)
-    for (const d of G.deaths) {
+    for (const d of game.deaths) {
       x.strokeStyle = 'rgba(255,60,110,.9)';
-      x.lineWidth = 1.6 * V.dpr * 0.7;
-      const r = 3.2 * V.dpr * 0.7,
+      x.lineWidth = 1.6 * view.dpr * 0.7;
+      const r = 3.2 * view.dpr * 0.7,
         a = tx(d),
         b = ty(d);
       x.beginPath();
@@ -153,11 +153,11 @@ const drawDeaths = (t: number, x: CanvasRenderingContext2D, tx: (q: Vec3) => num
 const showPicture = (e: Panorama, t: number) => {
   const c = element('pic'),
     x = c.getContext('2d')!,
-    u = easeIO(sat((t - 5.6) / 3.8));
+    u = easeInOut(clamp01((t - 5.6) / 3.8));
   const W = c.width,
     H = c.height;
   const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
-    z0 = W / (V.baseW * PX.k) / Math.max(1, V.cam.zoom),
+    z0 = W / (view.baseW * PX.k) / Math.max(1, view.cam.zoom),
     z = Math.exp(lerp(Math.log(z0), Math.log(fit), u));
   const lx = (PL.greatLamp.look.x - PX.x0) * 16 * PX.k,
     ly = (PL.greatLamp.look.y - PL.greatLamp.look.z - PX.s0) * 16 * PX.k;
@@ -176,8 +176,8 @@ const showPicture = (e: Panorama, t: number) => {
   x.fillRect(0, 0, W, H);
   x.imageSmoothingEnabled = z < 3;
   x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
-  const P = G.path,
-    n = Math.floor(P.length * smooth(9.2, 18, t));
+  const P = game.path,
+    n = Math.floor(P.length * smoothstep(9.2, 18, t));
   const tx = (q: Vec3) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
     ty = (q: Vec3) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
   drawWay(x, P, n, tx, ty);
@@ -200,17 +200,17 @@ const showPicture = (e: Panorama, t: number) => {
 
 /** 終わりの場面を描く。世界を描かなくてよければ真を返す */
 export const drawEnding = () => {
-  const end = G.endS;
+  const end = game.ending;
   if (!end) return false;
-  const t = end.t;
-  V.white = t > 3.4 ? 0 : 0.85 * smooth(0.7, 1.1, t) * (1 - smooth(1.1, 2.6, t));
+  const t = end.time;
+  view.white = t > 3.4 ? 0 : 0.85 * smoothstep(0.7, 1.1, t) * (1 - smoothstep(1.1, 2.6, t));
   if (isCapturingPicture()) {
     if (!shot) {
       const q = element('pic'),
         qx = q.getContext('2d')!;
       drawFrame(0, 1);
       qx.imageSmoothingEnabled = false;
-      qx.drawImage(V.canvas, 0, 0, q.width, q.height);
+      qx.drawImage(view.canvas, 0, 0, q.width, q.height);
       q.style.opacity = '1';
       q.style.display = 'block';
       // assembled at half size
@@ -218,8 +218,8 @@ export const drawEnding = () => {
       cv.width = PX.w * 16 * PX.k;
       cv.height = PX.h * 16 * PX.k;
       const cx = cv.getContext('2d')!,
-        iw = Math.min(V.baseW, V.g.maxW) - 40,
-        ih = Math.min(V.baseH, V.g.maxH) - 40;
+        iw = Math.min(view.baseW, view.g.maxW) - 40,
+        ih = Math.min(view.baseH, view.g.maxH) - 40;
       cx.imageSmoothingEnabled = true;
       shot = { cv, cx, n: 0, nx: Math.ceil((PX.w * 16) / iw), ny: Math.ceil((PX.h * 16) / ih), iw, ih, done: false };
     }
@@ -227,7 +227,7 @@ export const drawEnding = () => {
     return true;
   }
   if (!shot) return false;
-  if (!end.pic) fadeEdges(shot);
-  showPicture(shot, end.t);
+  if (!end.pictureDone) fadeEdges(shot);
+  showPicture(shot, end.time);
   return true;
 };

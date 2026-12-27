@@ -1,15 +1,15 @@
 // ステージの中の決まった場所。地形や物の配置は level.ts と level_content.ts、ここにはルール・描画・場面が使う座標を置く。
-// 単位はタイル（x 東、y 南、z 上）。範囲は [x0, x1, y0, y1, z0, z1]、カメラの行き先は { x, y, z, k: 倍率 }
-import type { Box, Vec2, Vec4, XYZ } from '../math/vector';
-import type { CamTo, Shortcut } from './types';
+// 単位はタイル（x 東、y 南、z 上）。範囲は [minX, maxX, minY, maxY, minZ, maxZ]、カメラの行き先は { x, y, z, zoom: 倍率 }
+import type { Box, Vec2, Vec4, Point3 } from '../math/vector';
+import type { CameraTarget, Shortcut } from './types';
 
 const ALL = Infinity;
 // 範囲の中にいるか。grow: 四方へ広げる長さ
-export const inBox = (p: XYZ, [x0, x1, y0, y1, z0 = -ALL, z1 = ALL]: Box, grow = 0) =>
+export const inBox = (p: Point3, [x0, x1, y0, y1, z0 = -ALL, z1 = ALL]: Box, grow = 0) =>
   p.x > x0 - grow && p.x < x1 + grow && p.y > y0 - grow && p.y < y1 + grow && p.z > z0 && p.z < z1;
 
 // 数の並びを、長さの決まった組として扱わせる（[] を含めると、配列ではなく組として型が決まる）
-type Place = number | string | [] | Place[] | Box | CamTo | Vec4[] | Vec2[] | { [k: string]: Place };
+type Place = number | string | [] | Place[] | Box | CameraTarget | Vec4[] | Vec2[] | { [k: string]: Place };
 
 export const PLACES = {
   // ---------------------------------------------------------------- 高さ
@@ -53,8 +53,8 @@ export const PLACES = {
     brazier: [74.5, 46.3, 20.6],
     fire: [74.5, 46, 22],
     front: { x: 74.5, y: 48.2, z: 18 }, // 最後の思い出が現れる所
-    look: { x: 74.5, y: 47, z: 20.5, k: 1.35 },
-    epilogue: { x: 75.4, y: 50.4, z: 18.4, k: 0.44, from: 53 },
+    look: { x: 74.5, y: 47, z: 20.5, zoom: 1.35 },
+    epilogue: { x: 75.4, y: 50.4, z: 18.4, zoom: 0.44, from: 53 },
     orb: [74.5, 46.4, 24.4], // 鳥から出た火が帰る所
   },
   arena: {
@@ -65,20 +65,20 @@ export const PLACES = {
     rim: { x: 64.1, y0: 44, y1: 55, start: [63.9, 50.5] }, // 戦う前の鳥がとまる縁
     rimSeenFrom: [40, 62], // この間にいる相手をのぞき込む
     bird: { x: 73.9, y: 39.5 }, // 戦いの始まりに鳥が立つ所
-    intro: { x: 74.5, y: 39.8, z: 19.6, k: 0.44 },
+    intro: { x: 74.5, y: 39.8, z: 19.6, zoom: 0.44 },
   },
-  towerPan: { x: 74.5, y: 58, z0: 2, z1: 20, k: 1.15 }, // 灯をともした後、塔を見上げる
+  towerPan: { x: 74.5, y: 58, startZ: 2, endZ: 20, zoom: 1.15 }, // 灯をともした後、塔を見上げる
 
   // ---------------------------------------------------------------- 仕掛けの場面
-  firstLadder: { look: { x: 67.4, y: 62.6, z: 0, k: 1.12 } },
+  firstLadder: { look: { x: 67.4, y: 62.6, z: 0, zoom: 1.12 } },
   // 内側からかんぬきを外す戸。出た所を一度見せる
-  doors: { shrine: { x: 79.4, y: 71.4, z: 0, k: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, k: 1.12 } } as Record<
+  doors: { shrine: { x: 79.4, y: 71.4, z: 0, zoom: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, zoom: 1.12 } } as Record<
     string,
-    CamTo
+    CameraTarget
   >,
   greatGate: {
-    look: { x: 74.5, y: 61.5, z: 1.5, k: 1.6 },
-    slab: { x: 69, y: 62.5, k: 1.45 }, // 続いて、塔の外を上がる昇降台
+    look: { x: 74.5, y: 61.5, z: 1.5, zoom: 1.6 },
+    slab: { x: 69, y: 62.5, zoom: 1.45 }, // 続いて、塔の外を上がる昇降台
     sound: [74.5, 61, 1],
     dust: [72, 61.8, 5], // x, y, 幅
     open: [74.5, 61],
@@ -95,7 +95,7 @@ export const PLACES = {
   },
   towerLift: { chainY: 62.16, chainTop: 18 },
   well: {
-    look: { x: 82.5, y: 66.5, z: -9, k: 1 },
+    look: { x: 82.5, y: 66.5, z: -9, zoom: 1 },
     sound: [82.5, 66, -2],
     beam: [82.5, 67.2, -6],
     core: [82.4, 67.2, -6],
@@ -105,7 +105,7 @@ export const PLACES = {
     behind: [80.1, 84.9, 54, 66.9], // ここに立つ人が光に隠れないよう、光を弱める
   },
   pool: {
-    look: { x: 27.5, y: 64.5, z: 0, k: 1 },
+    look: { x: 27.5, y: 64.5, z: 0, zoom: 1 },
     gushSound: [27.5, 65, 0],
     sound: [27.5, 63, 1],
     open: [27.5, 61],
@@ -125,23 +125,23 @@ export const PLACES = {
     motes: [27.5, 65, -1.2],
   },
   cistern: {
-    look: { x: 80, y: 42, z: -11, k: 1.7 },
+    look: { x: 80, y: 42, z: -11, zoom: 1.7 },
     sound: [80, 45, -12],
     ripples: [66, 38, 28, 15], // x, y, 幅, 奥行き
   },
-  greatFall: { look: { x: 93.5, y: 82, z: -4.6, k: 1 }, open: [93.5, 82] },
+  greatFall: { look: { x: 93.5, y: 82, z: -4.6, zoom: 1 }, open: [93.5, 82] },
   bridge: { end: [74.8, 80, 6.5], sound: [77, 2], dropped: [77.5, 8] }, // 跳ね橋の壊れた端: y0, y1, z0
   drawbridge: { y0: 76, y1: 79 },
-  longLadder: { z0: -16.2, z1: 1.42 }, // この間は、地面の断面を見せる
+  longLadder: { startZ: -16.2, endZ: 1.42 }, // この間は、地面の断面を見せる
   // 樽を転がす相手が、狙ってくる範囲
   rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] } as Record<string, Box>,
   lastMemory: { id: 'm11', at: [96, 69.7, 4.4] },
   mirrorRoom: [-ALL, 32, -ALL, ALL, -ALL, -19],
 
   // ---------------------------------------------------------------- 一度だけ見せる眺め
-  hub: { x: 73.4, y: 63.4, z: 0, k: 1.22, near: 14.5 },
-  boat: { from: [19, 35, 56.5, 68.8, 1.3, 2.7], look: { x: 24.4, y: 68.6, z: 0, k: 1.1 } },
-  bird: { from: [46.5, 54, 37, 48.5, 6, 7.4], look: { x: 58.4, y: 43.4, z: 7, k: 1.12 } },
+  hub: { x: 73.4, y: 63.4, z: 0, zoom: 1.22, near: 14.5 },
+  boat: { from: [19, 35, 56.5, 68.8, 1.3, 2.7], look: { x: 24.4, y: 68.6, z: 0, zoom: 1.1 } },
+  bird: { from: [46.5, 54, 37, 48.5, 6, 7.4], look: { x: 58.4, y: 43.4, z: 7, zoom: 1.12 } },
 
   // ---------------------------------------------------------------- 描画だけが使う場所
   // 開いた近道から広場の灯へ、床の溝を走る光

@@ -1,9 +1,9 @@
 // Turns the column geometry (plus painted decals) into one static vertex buffer, split in chunks for culling.
 import { clamp } from '../../math/numbers';
 import { MATS } from '../art/tiles';
-import { INF } from '../../stage/geometry';
+import { FAR_AWAY } from '../../stage/geometry';
 import type { Atlas } from '../art/tiles';
-import type { Geo } from '../../stage/geometry';
+import type { Geometry } from '../../stage/geometry';
 import type { Decal } from '../../stage/types';
 import type { Vec2, Vec3 } from '../../math/vector';
 
@@ -143,8 +143,8 @@ export interface MeshData {
   slist: (Part & { ay: number; by: number })[];
   nv: number;
 }
-export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => {
-  const { W, H } = geo,
+export const buildMesh = (geo: Geometry, decals: Decal[], atlas: Atlas): MeshData => {
+  const { width: W, height: H } = geo,
     chunks: { base: Quads; dec: Quads; sh: number[] }[] = [],
     CW = Math.ceil(W / CH),
     CHh = Math.ceil(H / CH);
@@ -167,43 +167,50 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
   };
   const relAt = (x: number, y: number, ex: number, ey: number, z: number) => {
     // neighbour relation at a shared edge point: 1 = wall, -1 = drop, 0 = level
-    const c = geo.col(x, y);
-    let g = -INF;
+    const c = geo.columnAt(x, y);
+    let g = -FAR_AWAY;
     for (const s of c) {
-      if (s.dyn || s.ghost) continue;
-      const t = geo.top(s, ex, ey);
-      if (s.a < z + 1.2 && t > z + 0.45) return 1;
+      if (s.dynamic || s.ghost) continue;
+      const t = geo.surfaceAt(s, ex, ey);
+      if (s.bottom < z + 1.2 && t > z + 0.45) return 1;
       if (t <= z + 0.45 && t > g) g = t;
     }
     return g < z - 0.3 ? -1 : 0;
   };
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
-      const c = geo.cols[y * W + x];
+      const c = geo.columns[y * W + x];
       if (!c.length) continue;
       const ck = chunkOf(x, y),
         q = ck.base;
       shadow = ck.sh;
       for (let si = 0; si < c.length; si++) {
         const s = c[si];
-        if (s.dyn || s.ghost) continue;
-        const z = [s.b, s.b + s.gx, s.b + s.gx + s.gy, s.b + s.gy],
+        if (s.dynamic || s.ghost) continue;
+        const z = [s.top, s.top + s.slopeX, s.top + s.slopeX + s.slopeY, s.top + s.slopeY],
           hi = Math.max(...z);
         // top surface (hidden when another span rests on it)
         let covered = false;
         for (const o of c)
-          if (o !== s && !o.dyn && !o.ghost && o.a <= s.b + 0.01 && geo.top(o, 0.5, 0.5) > s.b + 0.01) covered = true;
-        if (s.b > -33) {
-          const m = MATS[s.m ?? 'slab'] || MATS.slab,
+          if (
+            o !== s &&
+            !o.dynamic &&
+            !o.ghost &&
+            o.bottom <= s.top + 0.01 &&
+            geo.surfaceAt(o, 0.5, 0.5) > s.top + 0.01
+          )
+            covered = true;
+        if (s.top > -33) {
+          const m = MATS[s.topTile ?? 'slab'] || MATS.slab,
             u = m.u + (x & 7) * 16,
             v = m.v + (y & 7) * 16;
           let d = 0,
             w = 0;
-          const zc = geo.top(s, 0.5, 0.5),
-            N = relAt(x, y - 1, 0.5, 1, geo.top(s, 0.5, 0)),
-            E = relAt(x + 1, y, 0, 0.5, geo.top(s, 1, 0.5)),
-            S = relAt(x, y + 1, 0.5, 0, geo.top(s, 0.5, 1)),
-            Wt = relAt(x - 1, y, 1, 0.5, geo.top(s, 0, 0.5));
+          const zc = geo.surfaceAt(s, 0.5, 0.5),
+            N = relAt(x, y - 1, 0.5, 1, geo.surfaceAt(s, 0.5, 0)),
+            E = relAt(x + 1, y, 0, 0.5, geo.surfaceAt(s, 1, 0.5)),
+            S = relAt(x, y + 1, 0.5, 0, geo.surfaceAt(s, 0.5, 1)),
+            Wt = relAt(x - 1, y, 1, 0.5, geo.surfaceAt(s, 0, 0.5));
           if (N < 0) d |= 1;
           if (E < 0) d |= 2;
           if (S < 0) d |= 4;
@@ -232,74 +239,74 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
               }
             return n ? a / n : 1;
           });
-          topQuad(q, x, y, x + 1, y + 1, z, u, v, 16, 16, x, y, 0, k, s.a < -32 ? -60 : s.a, d, w);
+          topQuad(q, x, y, x + 1, y + 1, z, u, v, 16, 16, x, y, 0, k, s.bottom < -32 ? -60 : s.bottom, d, w);
           if (!covered) sq([x, y, z[0]], [x + 1, y, z[1]], [x + 1, y + 1, z[2]], [x, y + 1, z[3]]);
         }
         // south face
         const zl = z[3],
           zr = z[2];
-        const nb = geo.col(x, y + 1);
+        const nb = geo.columnAt(x, y + 1);
         let slant = Math.abs(zl - zr) > 0.01;
         let segs: Vec2[];
         if (!slant) {
-          segs = [[Math.max(s.a, -33), zl]];
+          segs = [[Math.max(s.bottom, -33), zl]];
           for (const o of nb) {
-            if (o.dyn || o.ghost) continue;
-            const ot = Math.min(o.b, o.b + o.gx),
+            if (o.dynamic || o.ghost) continue;
+            const ot = Math.min(o.top, o.top + o.slopeX),
               nx: Vec2[] = [];
             for (const [a, b] of segs) {
-              if (o.a >= b || ot <= a) {
+              if (o.bottom >= b || ot <= a) {
                 nx.push([a, b]);
                 continue;
               }
-              if (a < o.a - 0.01) nx.push([a, o.a]);
+              if (a < o.bottom - 0.01) nx.push([a, o.bottom]);
               if (ot < b - 0.01) nx.push([ot, b]);
             }
             segs = nx;
           }
         } else {
-          let g = Math.max(s.a, -33);
+          let g = Math.max(s.bottom, -33);
           for (const o of nb)
-            if (!o.dyn && !o.ghost) {
-              const o0 = o.b,
-                o1 = o.b + o.gx;
-              if (Math.abs(o0 - zl) < 0.02 && Math.abs(o1 - zr) < 0.02) g = INF;
-              else if (o.a < Math.min(zl, zr)) g = Math.max(g, Math.min(o0, o1));
+            if (!o.dynamic && !o.ghost) {
+              const o0 = o.top,
+                o1 = o.top + o.slopeX;
+              if (Math.abs(o0 - zl) < 0.02 && Math.abs(o1 - zr) < 0.02) g = FAR_AWAY;
+              else if (o.bottom < Math.min(zl, zr)) g = Math.max(g, Math.min(o0, o1));
             }
           segs = g < Math.max(zl, zr) - 0.01 ? [[g, Math.max(zl, zr)]] : [];
           if (!segs.length) {
             slant = false;
-            segs = [[Math.max(s.a, -33), Math.min(zl, zr)]];
+            segs = [[Math.max(s.bottom, -33), Math.min(zl, zr)]];
             for (const o of nb) {
-              if (o.dyn || o.ghost) continue;
-              const ot = Math.min(o.b, o.b + o.gx),
+              if (o.dynamic || o.ghost) continue;
+              const ot = Math.min(o.top, o.top + o.slopeX),
                 nx: Vec2[] = [];
               for (const [a, b] of segs) {
-                if (o.a >= b || ot <= a) {
+                if (o.bottom >= b || ot <= a) {
                   nx.push([a, b]);
                   continue;
                 }
-                if (a < o.a - 0.01) nx.push([a, o.a]);
+                if (a < o.bottom - 0.01) nx.push([a, o.bottom]);
                 if (ot < b - 0.01) nx.push([ot, b]);
               }
               segs = nx;
             }
           }
         }
-        const airS = geo.air.get((y + 1) * W + x);
+        const airS = geo.roomWalls.get((y + 1) * W + x);
         for (const [a, b] of segs) {
           if (b - a < 0.02) continue;
-          let fname = s.f;
-          if (airS) for (const q of airS) if (q.a < (a + b) / 2 && q.b > (a + b) / 2) fname = q.f;
+          let fname = s.sideTile;
+          if (airS) for (const q of airS) if (q.bottom < (a + b) / 2 && q.top > (a + b) / 2) fname = q.sideTile;
           const fm = MATS[fname ?? 'brick'] || MATS.brick;
           let e = 0;
           const mid = (a + b) / 2;
           const side = (X: number) => {
-            for (const o of geo.col(X, y))
-              if (!o.dyn && !o.ghost && o.a <= mid && geo.top(o, 0.5, 1) >= mid) {
+            for (const o of geo.columnAt(X, y))
+              if (!o.dynamic && !o.ghost && o.bottom <= mid && geo.surfaceAt(o, 0.5, 1) >= mid) {
                 let cov = false;
-                for (const n of geo.col(X, y + 1))
-                  if (!n.dyn && !n.ghost && n.a <= mid && geo.top(n, 0.5, 0) >= mid) cov = true;
+                for (const n of geo.columnAt(X, y + 1))
+                  if (!n.dynamic && !n.ghost && n.bottom <= mid && geo.surfaceAt(n, 0.5, 0) >= mid) cov = true;
                 return !cov;
               }
             return false;
@@ -329,7 +336,7 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
               y,
               1,
               sky,
-              s.a < -32 ? -60 : s.a,
+              s.bottom < -32 ? -60 : s.bottom,
               e,
               L,
               zb,
@@ -356,7 +363,7 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
                 y,
                 1,
                 sky,
-                s.a < -32 ? -60 : s.a,
+                s.bottom < -32 ? -60 : s.bottom,
                 e,
                 b,
                 a,
@@ -368,9 +375,10 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
         }
         // west side, only for the sun
         {
-          let g = Math.max(s.a, -33);
-          for (const o of geo.col(x - 1, y))
-            if (!o.dyn && !o.ghost && o.a <= g + 0.01) g = Math.max(g, Math.min(o.b + o.gx, o.b + o.gx + o.gy));
+          let g = Math.max(s.bottom, -33);
+          for (const o of geo.columnAt(x - 1, y))
+            if (!o.dynamic && !o.ghost && o.bottom <= g + 0.01)
+              g = Math.max(g, Math.min(o.top + o.slopeX, o.top + o.slopeX + o.slopeY));
           if (g < hi - 0.02) sq([x, y, z[0]], [x, y + 1, z[3]], [x, y + 1, g], [x, y, g]);
         }
       }
@@ -379,7 +387,7 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
   for (const d of decals) {
     const a = atlas.map[d.name];
     if (!a) throw new Error('decal? ' + d.name);
-    const ah = d.hpx || a.h,
+    const ah = d.heightPixels || a.h,
       hT = ah / 16,
       sk = d.sky ?? null;
     if (d.face) {
@@ -411,7 +419,7 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
           clamp(ty, 0, H - 1),
           3,
           sky,
-          d.z0 ?? -60,
+          d.bottomZ ?? -60,
           a.sw || 0,
           d.z,
           zb,
@@ -428,7 +436,8 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
             tx = Math.floor(X + 1e-4),
             nw = Math.min(a.w - px, Math.round((tx + 1 - X) * 16)) || 16;
           let sp = null;
-          for (const s of geo.col(tx, ty)) if (!s.dyn && Math.abs(geo.top(s, 0.5, 0.5) - d.z) < 0.3) sp = s;
+          for (const s of geo.columnAt(tx, ty))
+            if (!s.dynamic && Math.abs(geo.surfaceAt(s, 0.5, 0.5) - d.z) < 0.3) sp = s;
           if (sp || d.force) {
             const q = chunkOf(tx, ty).dec;
             const z = sp
@@ -437,7 +446,7 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
                   [X + nw / 16, Y],
                   [X + nw / 16, Y + nh / 16],
                   [X, Y + nh / 16],
-                ].map(([i, j]) => geo.top(sp, i - tx, j - ty))
+                ].map(([i, j]) => geo.surfaceAt(sp, i - tx, j - ty))
               : [d.z, d.z, d.z, d.z];
             const k = skyAt(clamp(tx, 0, W - 1), clamp(ty, 0, H - 1), d.z);
             topQuad(
@@ -455,7 +464,7 @@ export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => 
               ty,
               2,
               [k, k, k, k],
-              sp ? (sp.a < -32 ? -60 : sp.a) : -60,
+              sp ? (sp.bottom < -32 ? -60 : sp.bottom) : -60,
               0,
               0,
             );

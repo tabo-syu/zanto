@@ -1,11 +1,11 @@
 // 粒
-import { G } from '../../rules/game_state';
-import { GRAV } from '../../rules/physics';
-import { V } from './view_state';
+import { game } from '../../rules/game_state';
+import { GRAVITY } from '../../rules/physics';
+import { view } from './view_state';
 import { inView } from './camera';
 import { rgb, glowAt } from './brushes';
 import type { Gfx } from '../webgl/renderer';
-import type { PartOpt } from '../../rules/types';
+import type { ParticleOptions } from '../../rules/types';
 
 // ------------------------------------------------------------------ particles
 export const addParticle = (
@@ -18,10 +18,10 @@ export const addParticle = (
   life: number,
   size: number,
   c: number,
-  o: PartOpt = {},
+  o: ParticleOptions = {},
 ) => {
-  if (V.parts.length > 900) V.parts.shift();
-  V.parts.push({
+  if (view.parts.length > 900) view.parts.shift();
+  view.parts.push({
     x,
     y,
     z,
@@ -32,9 +32,9 @@ export const addParticle = (
     t: 0,
     size,
     c,
-    g: o.g ?? 1,
+    g: o.gravity ?? 1,
     drag: o.drag ?? 1.5,
-    em: o.em ?? 0,
+    em: o.glow ?? 0,
     floor: o.floor ?? 1,
     sway: o.sway || 0,
     fade: o.fade ?? 1,
@@ -42,8 +42,8 @@ export const addParticle = (
   });
 };
 export const stepParticles = (dt: number) => {
-  const P = V.parts,
-    geo = G.geo;
+  const P = view.parts,
+    geo = game.geometry;
   let j = 0;
   for (let i = 0; i < P.length; i++) {
     const p = P[i];
@@ -52,7 +52,7 @@ export const stepParticles = (dt: number) => {
     const k = Math.exp(-p.drag * dt);
     p.vx *= k;
     p.vy *= k;
-    p.vz -= GRAV * 0.75 * p.g * dt;
+    p.vz -= GRAVITY * 0.75 * p.g * dt;
     if (p.sway) {
       p.vx += Math.sin(p.t * 5 + i) * p.sway * dt;
       p.vy += Math.cos(p.t * 4 + i * 2) * p.sway * dt;
@@ -76,7 +76,7 @@ export const stepParticles = (dt: number) => {
 };
 
 export const drawParts = (g: Gfx) => {
-  for (const q of V.parts) {
+  for (const q of view.parts) {
     if (!inView(q.x, q.y - q.z, 6)) continue;
     const u = q.t / q.life,
       k = rgb(q.kind === 'fire' ? (u < 0.18 ? 0xfff2bf : u < 0.4 ? 0xffc35e : u < 0.68 ? 0xec7a32 : 0xc8285a) : q.c);
@@ -94,7 +94,7 @@ export const drawParts = (g: Gfx) => {
         k[2],
         255,
         q.x * 3.1 + q.vx,
-        u * 3 - G.time * 5,
+        u * 3 - game.time * 5,
         1.12 - u * 0.55,
         1 - u * u * u * 0.7,
         -1,

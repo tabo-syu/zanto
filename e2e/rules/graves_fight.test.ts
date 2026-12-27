@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { G, levelUp } from '../../src/rules';
+import { game, levelUp } from '../../src/rules';
 import { NORTH, SOUTH } from '../../src/rules/testing';
 import { startJourney, travel } from './journey';
 import { expectSameHistory, tick } from './session';
@@ -7,16 +7,16 @@ import { climb, fight, interact, wait, walk, walkTo } from './walker';
 
 test('少し強くなった主人公が、灯籠の墓地の敵と戦いながら、町の家まで抜けられる', () => {
   startJourney({ skill: 0.7, seed: 3 });
-  const { player } = G;
-  G.lampLit = 1;
-  levelUp('hp');
-  levelUp('at');
-  levelUp('hp');
-  player.hp = player.hpMax;
+  const { player } = game;
+  game.lampLit = 1;
+  levelUp('health');
+  levelUp('attack');
+  levelUp('health');
+  player.health = player.maxHealth;
   travel([
     {
       name: '灯籠の墓地を抜ける',
-      isDone: () => !!G.flags.house,
+      isDone: () => !!game.flags.house,
       go: () => {
         player.place(46.5, 97.6, -12, SOUTH);
         wait(5);
@@ -34,7 +34,7 @@ test('少し強くなった主人公が、灯籠の墓地の敵と戦いなが�
         fight();
         walkTo(27.5, 69.2, -19.2);
         wait(20);
-        for (let ticks = 0; G.lock && ticks < 200; ticks++) tick({ use: 1 });
+        for (let ticks = 0; game.lock && ticks < 200; ticks++) tick({ use: 1 });
         walkTo(25, 65, -20);
         walkTo(26, 61.4, -20);
         walkTo(33, 61.4, -20);

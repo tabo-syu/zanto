@@ -103,7 +103,7 @@ describe.concurrent('タッチの画面', () => {
     await game.step(90);
     await screen.recordWithPicture('遊び始め');
     await finger.drag();
-    await finger.press('.atk');
+    await finger.press('.attack');
     await finger.press('.dash', 25);
     await finger.press('.shoot', 20);
     await finger.press('.heal', 60);
@@ -111,7 +111,7 @@ describe.concurrent('タッチの画面', () => {
     await game.lightLantern();
     await game.place(74.5, 67.9, 0, NORTH);
     await game.evaluate(() => {
-      Z.G.player.sparks = 900;
+      Z.game.player.sparks = 900;
     });
     await game.step(30);
     await finger.press('#use', 60);

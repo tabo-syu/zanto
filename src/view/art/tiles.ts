@@ -1,6 +1,6 @@
 // Seamless 128x128 material blocks (8x8 tiles) and the shared texture atlas packer.
 import { Pix, col, mixHex, vnoise } from './pixels';
-import { RNG, hash } from '../../math/random';
+import { Random, hash } from '../../math/random';
 
 const S = 128;
 
@@ -104,21 +104,21 @@ export const voro = (x: number, y: number, cell: number, seed: number, per: numb
     }
   return [id, d1, d2, ox, oy];
 };
-export const crack = (p: Pix, r: RNG, x: number, y: number, n: number, c: number, c2?: number) => {
-  let a = r.r(0, 6.28);
+export const crack = (p: Pix, r: Random, x: number, y: number, n: number, c: number, c2?: number) => {
+  let a = r.between(0, 6.28);
   for (let i = 0; i < n; i++) {
     p.set(x, y, c);
     if (c2) {
       const u = p.get(x, y + 1);
       if (u !== c) p.set(x, y + 1, c2);
     }
-    a += r.r(-0.7, 0.7);
+    a += r.between(-0.7, 0.7);
     x += Math.cos(a) * 1.2;
     y += Math.sin(a);
   }
 };
 
-type Paint = (p: Pix, r: RNG) => void;
+type Paint = (p: Pix, r: Random) => void;
 /** 地面と壁の模様。(u, v) は、アトラスに描いた後で決まる */
 interface Mat {
   name: string;
@@ -140,7 +140,7 @@ def('slab', 0, (p, r) => {
     seam = 0x524d62,
     hi = 0xaaa5b1;
   for (let row = 0; row < 8; row++) {
-    let x = r.i(0, 20);
+    let x = r.integer(0, 20);
     const end = x + S;
     while (x < end) {
       let w = r.pick([20, 24, 28, 32, 36]);
@@ -153,16 +153,16 @@ def('slab', 0, (p, r) => {
       p.hl(x, y + 15, w, col(seam));
       p.vl(x + w - 1, y, 16, col(seam));
       if (r.chance(0.4)) {
-        const k = r.i(1, 3);
+        const k = r.integer(1, 3);
         for (let i = 0; i < k; i++) for (let j = 0; j < k - i; j++) p.set(x + w - 2 - i, y + 14 - j, col(seam));
       }
       if (r.chance(0.22))
         crack(
           p,
           r,
-          x + r.i(4, w - 5),
-          y + r.i(3, 12),
-          r.i(5, 14),
+          x + r.integer(4, w - 5),
+          y + r.integer(3, 12),
+          r.integer(5, 14),
           col(mixHex(c, seam, 0.75)),
           col(mixHex(c, hi, 0.25)),
         );
@@ -174,7 +174,7 @@ def('slab', 0, (p, r) => {
         p.set(gx + 3, gy + 3, col(mixHex(c, seam, 0.5)));
       }
       for (let i = 0; i < 3; i++)
-        p.set(x + r.i(2, w - 4), y + r.i(2, 13), col(mixHex(c, r.chance(0.5) ? seam : hi, 0.22)));
+        p.set(x + r.integer(2, w - 4), y + r.integer(2, 13), col(mixHex(c, r.chance(0.5) ? seam : hi, 0.22)));
       x += w;
     }
   }
@@ -206,8 +206,8 @@ def('grass', 0, (p, r) => {
     return col(n > 0.62 ? L : n > 0.42 ? M : n > 0.3 ? D : DD);
   });
   for (let i = 0; i < 210; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127),
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127),
       c = r.pick([hi, 0x58b096, 0x4aa08d]);
     p.set(x, y, col(mixHex(M, c, 0.75)));
     p.set(x, y - 1, col(c));
@@ -218,7 +218,7 @@ def('grass', 0, (p, r) => {
     }
     p.set(x, y + 1, col(DD));
   }
-  for (let i = 0; i < 14; i++) p.set(r.i(0, 127), r.i(0, 127), col(r.pick([0xf2b8c6, 0xf7e3d0, 0xf2b8c6])));
+  for (let i = 0; i < 14; i++) p.set(r.integer(0, 127), r.integer(0, 127), col(r.pick([0xf2b8c6, 0xf7e3d0, 0xf2b8c6])));
 });
 def('roof', 0, (p) => {
   const M = 0x9c4e5e,
@@ -256,11 +256,11 @@ def('planky', 0, (p, r) => {
       p.set(x, y, col(mixHex(c, hi, 0.4)));
     }
     for (let k = 0; k < 7; k++) {
-      const gx = x + r.i(2, 5),
-        gy = r.i(0, 127);
-      p.vl(gx, gy, r.i(5, 16), col(mixHex(c, line, 0.28)));
+      const gx = x + r.integer(2, 5),
+        gy = r.integer(0, 127);
+      p.vl(gx, gy, r.integer(5, 16), col(mixHex(c, line, 0.28)));
     }
-    const cut = r.i(0, 127);
+    const cut = r.integer(0, 127);
     p.hl(x, cut, 8, col(line));
     p.hl(x, cut + 1, 7, col(mixHex(c, hi, 0.5)));
     p.set(x + 3, cut + 3, col(line));
@@ -279,8 +279,9 @@ def('plankx', 0, (p, r) => {
     p.rect(0, y, S, 8, col(c));
     p.hl(0, y + 7, S, col(line));
     p.hl(0, y, S, col(mixHex(c, hi, 0.4)));
-    for (let k = 0; k < 7; k++) p.hl(r.i(0, 127), y + r.i(2, 5), r.i(5, 16), col(mixHex(c, line, 0.28)));
-    const cut = r.i(0, 127);
+    for (let k = 0; k < 7; k++)
+      p.hl(r.integer(0, 127), y + r.integer(2, 5), r.integer(5, 16), col(mixHex(c, line, 0.28)));
+    const cut = r.integer(0, 127);
     p.vl(cut, y, 8, col(line));
     p.set(cut + 3, y + 3, col(line));
     p.set(cut - 3, y + 3, col(line));
@@ -303,9 +304,9 @@ def('rock', 0, (p, r) => {
     return col(c);
   });
   for (let i = 0; i < 60; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127),
-      w = r.i(1, 3);
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127),
+      w = r.integer(1, 3);
     p.hl(x, y, w, col(hi));
     p.hl(x, y + 1, w, col(L));
     p.hl(x, y + 2, w, col(seam));
@@ -322,9 +323,9 @@ def('dirt', 0, (p, r) => {
     return col(n > 0.6 ? L : n > 0.36 ? M : D);
   });
   for (let i = 0; i < 70; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127),
-      w = r.i(1, 3);
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127),
+      w = r.integer(1, 3);
     p.hl(x, y, w, col(hi));
     p.hl(x, y + 1, w, col(dd));
   }
@@ -338,9 +339,9 @@ def('mud', 0, (p, r) => {
     return col(n > 0.62 ? L : n > 0.4 ? M : D);
   });
   for (let i = 0; i < 40; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127);
-    p.hl(x, y, r.i(3, 7), col(0x6c5a80));
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127);
+    p.hl(x, y, r.integer(3, 7), col(0x6c5a80));
   }
 });
 def('intile', 0, (p, r) => {
@@ -365,7 +366,7 @@ def('intile', 0, (p, r) => {
     }
     return col(c);
   });
-  for (let i = 0; i < 9; i++) crack(p, r, r.i(0, 127), r.i(0, 127), r.i(6, 18), col(line));
+  for (let i = 0; i < 9; i++) crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(6, 18), col(line));
 });
 def('metal', 0, (p) => {
   const M = 0x56637c,
@@ -434,13 +435,14 @@ def('sand', 0, (p, r) => {
     return col(c);
   });
   for (let i = 0; i < 46; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127),
-      w = r.i(1, 3);
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127),
+      w = r.integer(1, 3);
     p.hl(x, y, w, col(hi));
     p.hl(x, y + 1, w, col(dd));
   }
-  for (let i = 0; i < 5; i++) crack(p, r, r.i(0, 127), r.i(0, 127), r.i(8, 16), col(dd), col(mixHex(M, hi, 0.3)));
+  for (let i = 0; i < 5; i++)
+    crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 16), col(dd), col(mixHex(M, hi, 0.3)));
 });
 
 // ---------- faces (x along the wall, y downwards, 16px = one height unit)
@@ -451,7 +453,7 @@ def('brick', 1, (p, r) => {
     seam = 0x322e49,
     hi = 0x807b95;
   for (let row = 0; row < 8; row++) {
-    let x = r.i(0, 24);
+    let x = r.integer(0, 24);
     const end = x + S;
     while (x < end) {
       let w = r.pick([16, 20, 24, 28, 32]);
@@ -464,15 +466,15 @@ def('brick', 1, (p, r) => {
       p.hl(x, y + 14, w, col(mixHex(c, seam, 0.4)));
       p.hl(x, y + 15, w, col(seam));
       p.vl(x + w - 1, y, 16, col(seam));
-      const t = r.f();
+      const t = r.next();
       if (t < 0.1) {
         p.rect(x + (w >> 1) - 4, y + 3, 8, 9, col(mixHex(c, seam, 0.55)));
         p.hl(x + (w >> 1) - 4, y + 12, 8, col(mixHex(c, hi, 0.5)));
         const gx = x + (w >> 1) - 2;
         p.frame(gx, y + 5, 4, 5, col(mixHex(c, hi, 0.4)));
-      } else if (t < 0.3) crack(p, r, x + r.i(3, w - 4), y + 2, r.i(6, 14), col(mixHex(c, seam, 0.8)));
+      } else if (t < 0.3) crack(p, r, x + r.integer(3, w - 4), y + 2, r.integer(6, 14), col(mixHex(c, seam, 0.8)));
       if (r.chance(0.3)) {
-        const k = r.i(2, 4);
+        const k = r.integer(2, 4);
         for (let i = 0; i < k; i++) for (let j = 0; j < k - i; j++) p.set(x + i, y + 15 - j, col(seam));
       }
       x += w;
@@ -489,7 +491,7 @@ def('cliff', 1, (p, r) => {
   let x = 0;
   while (x < S) {
     edges.push(x);
-    x += r.i(6, 15);
+    x += r.integer(6, 15);
   }
   p.each((X, y) => {
     const wob = (vnoise(y / 32, 1, 61, 4) - 0.5) * 13 + (vnoise(y / 16, Math.floor(X / 32), 62, 8) - 0.5) * 3;
@@ -509,9 +511,9 @@ def('cliff', 1, (p, r) => {
     return col(c);
   });
   for (let i = 0; i < 26; i++) {
-    const X = r.i(0, 127),
-      y = r.i(0, 127),
-      w = r.i(5, 16);
+    const X = r.integer(0, 127),
+      y = r.integer(0, 127),
+      w = r.integer(5, 16);
     p.hl(X, y, w, col(hi));
     p.hl(X, y + 1, w, col(L));
     p.hl(X + 1, y + 2, w - 1, col(DD));
@@ -530,16 +532,16 @@ def('plaster', 1, (p, r) => {
     return col(n > 0.62 ? L : n > 0.34 ? M : D);
   });
   for (let i = 0; i < 12; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127);
-    crack(p, r, x, y, r.i(8, 20), col(D));
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127);
+    crack(p, r, x, y, r.integer(8, 20), col(D));
   }
   for (let i = 0; i < 6; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127),
-      w = r.i(6, 14),
-      h = r.i(4, 9);
-    for (let j = 0; j < h; j++) p.hl(x + r.i(0, 2), y + j, w - r.i(0, 3), col(0x5d5168));
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127),
+      w = r.integer(6, 14),
+      h = r.integer(4, 9);
+    for (let j = 0; j < h; j++) p.hl(x + r.integer(0, 2), y + j, w - r.integer(0, 3), col(0x5d5168));
     for (let j = 1; j < h - 1; j += 3) p.hl(x + 2, y + j, w - 4, col(0x49405a));
   }
   for (const x of [0, 48, 96]) {
@@ -611,7 +613,7 @@ def('inwall', 1, (p, r) => {
     }
     return col(c);
   });
-  for (let i = 0; i < 12; i++) crack(p, r, r.i(0, 127), r.i(0, 127), r.i(8, 20), col(line));
+  for (let i = 0; i < 12; i++) crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 20), col(line));
 });
 def('cave', 1, (p) => {
   const M = 0x303353,
@@ -686,11 +688,11 @@ def('cliff', 1, (p) => {
     if (m > 0.7) c = mixHex(c, DD, 0.16);
     return col(c);
   });
-  const r = new RNG(5);
+  const r = new Random(5);
   for (let i = 0; i < 16; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 127),
-      w = r.i(3, 7);
+    const x = r.integer(0, 127),
+      y = r.integer(0, 127),
+      w = r.integer(3, 7);
     p.hl(x, y, w, col(mixHex(D, DD, 0.7)));
     p.hl(x, y + 1, w - 1, col(mixHex(M, hi, 0.3)));
   }
@@ -708,9 +710,9 @@ def('steps', 0, (p, r) => {
       if ((x & 31) === 31) for (let j = 0; j < 4; j++) p.set(x, y + j, col(mixHex(c, R, 0.6)));
     }
   for (let i = 0; i < 22; i++) {
-    const x = r.i(0, 127),
-      y = r.i(0, 15) * 8,
-      w = r.i(2, 5);
+    const x = r.integer(0, 127),
+      y = r.integer(0, 15) * 8,
+      w = r.integer(2, 5);
     p.hl(x, y + 4, w, col(R));
     p.hl(x, y + 3, w, col(mixHex(M, hi, 0.3)));
   }
@@ -726,9 +728,9 @@ def('stepsx', 0, (p, r) => {
       if ((y & 31) === 31) for (let j = 1; j < 6; j++) p.set(x + j, y, col(mixHex(c, R, 0.5)));
     }
   for (let i = 0; i < 18; i++) {
-    const x = r.i(0, 15) * 8,
-      y = r.i(0, 127);
-    p.vl(x, y, r.i(2, 5), col(R));
+    const x = r.integer(0, 15) * 8,
+      y = r.integer(0, 127);
+    p.vl(x, y, r.integer(2, 5), col(R));
   }
 });
 // coping stones: the top of every parapet and pier. darker and cooler than anything you can walk on
@@ -791,7 +793,8 @@ def('arenaf', 0, (p, r) => {
     else if (yy === 0 || xx === 0) c = mixHex(c, hi, 0.4);
     return col(c);
   });
-  for (let i = 0; i < 9; i++) crack(p, r, r.i(0, 127), r.i(0, 127), r.i(8, 22), col(line), col(mixHex(A, hi, 0.4)));
+  for (let i = 0; i < 9; i++)
+    crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 22), col(line), col(mixHex(A, hi, 0.4)));
 });
 def('intile', 0, (p, r) => {
   const A = 0x565276,
@@ -823,7 +826,8 @@ def('intile', 0, (p, r) => {
         if (d === 5 || d < 2) p.set(x + i, y + j, col(gold));
         else if (d < 5) p.set(x + i, y + j, col(0x47436a));
       }
-  for (let i = 0; i < 7; i++) crack(p, r, r.i(0, 127), r.i(0, 127), r.i(8, 22), col(line), col(mixHex(A, hi, 0.3)));
+  for (let i = 0; i < 7; i++)
+    crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 22), col(line), col(mixHex(A, hi, 0.3)));
 });
 
 export const buildMaterials = (atlas: Atlas) => {
@@ -831,7 +835,7 @@ export const buildMaterials = (atlas: Atlas) => {
   for (const n in MATS) {
     const m = MATS[n],
       p = new TPix(S, S);
-    m.fn(p, new RNG(1000 + k * 77));
+    m.fn(p, new Random(1000 + k * 77));
     k++;
     const r = atlas.alloc(S, S);
     m.u = r.x;

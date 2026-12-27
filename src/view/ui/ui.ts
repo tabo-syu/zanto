@@ -1,5 +1,5 @@
 // HUD, menus and lettering on a second low-resolution canvas. All text is thresholded to hard pixels.
-import { G } from '../../rules/game_state';
+import { game } from '../../rules/game_state';
 import { UI } from './ui_state';
 import { context } from './canvas';
 import { hud } from './play_display';
@@ -27,10 +27,10 @@ export const drawUi = (dt: number) => {
     m === 'mem' ||
     (m === 'settings' && UI.from !== 'title')
   ) {
-    if (!G.ended) {
+    if (!game.ended) {
       hud(dt);
       if (m === 'play') {
-        if (G.memo) memo(dt);
+        if (game.memory) memo(dt);
         else {
           prompt(dt);
           hints(dt);
@@ -39,7 +39,7 @@ export const drawUi = (dt: number) => {
       }
       dead();
     } else {
-      if (G.memo) memo(dt);
+      if (game.memory) memo(dt);
       ending();
     }
   }

@@ -1,6 +1,6 @@
 # makes index.html: embeds the font subsets. the code is bundled into dist/zanto.js before this (npm run build does both)
 # needs: pip install fonttools brotli, npm install
-import base64,io,json,subprocess
+import base64,hashlib,io,json,subprocess
 from fontTools import subset
 from fontTools.ttLib import TTFont
 import os
@@ -13,5 +13,7 @@ def sub(f,chars):
     t=TTFont(R+'fonts/'+f,recalcTimestamp=False); s=subset.Subsetter(o); s.populate(unicodes=[ord(c) for c in chars]); s.subset(t); b=io.BytesIO(); t.flavor='woff2'; t.save(b); return base64.b64encode(b.getvalue()).decode()
 a,b=sub('DotGothic16-Regular.ttf',dot),sub('ShipporiMinchoB1-ExtraBold.ttf',mn)
 css=f"@font-face{{font-family:ZantoDot;src:url(data:font/woff2;base64,{a}) format('woff2')}}\n@font-face{{font-family:ZantoMin;src:url(data:font/woff2;base64,{b}) format('woff2')}}"
-h=open(R+'index.src.html',encoding='utf8').read().replace('/*FONTS*/',css)
+# the page and the script are cached apart from each other: with a hash in its address an old script never meets a new page
+script='dist/zanto.js'; v=hashlib.sha256(open(R+script,'rb').read()).hexdigest()[:8]
+h=open(R+'index.src.html',encoding='utf8').read().replace('/*FONTS*/',css).replace(f'src="{script}"',f'src="{script}?v={v}"')
 open(R+'index.html','w',encoding='utf8').write(h); print('glyphs',len(dot),len(mn),'html KB',len(h)//1024)

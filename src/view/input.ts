@@ -1,7 +1,7 @@
 // One input state from keyboard + mouse, gamepad and touch.
 import { clamp } from '../math/numbers';
 import type { Button, Input } from '../rules/types';
-import type { XY } from '../math/vector';
+import type { Point2 } from '../math/vector';
 
 /** キー・ボタン・パッドの入力を、まとめて呼ぶ名前 */
 export type Key = 'up' | 'down' | 'left' | 'right' | Button | 'use' | 'pause' | 'back';
@@ -27,7 +27,7 @@ interface InputState {
   /** パッドのスティックが、最後に向いた方向 */
   gq: Key | null;
   pad: Gamepad | null;
-  mouse: XY;
+  mouse: Point2;
   /** 照準を出しておく残りの時間 */
   aimT: number;
   /** マウスの位置から、狙う向きを出す */
@@ -81,8 +81,8 @@ const KEY: Record<string, Key> = {
   ArrowLeft: 'left',
   KeyD: 'right',
   ArrowRight: 'right',
-  KeyJ: 'atk',
-  KeyZ: 'atk',
+  KeyJ: 'attack',
+  KeyZ: 'attack',
   KeyK: 'dash',
   Space: 'dash',
   ShiftLeft: 'dash',
@@ -147,10 +147,10 @@ In.init = (root) => {
     In.mouse.y = e.clientY;
     In.aimT = 6;
     if (In.uiDown?.(e.clientX, e.clientY)) return;
-    down(e.button === 2 ? 'shoot' : 'atk', 'key');
+    down(e.button === 2 ? 'shoot' : 'attack', 'key');
     In.any?.();
   });
-  addEventListener('mouseup', (e) => up(e.button === 2 ? 'shoot' : 'atk'));
+  addEventListener('mouseup', (e) => up(e.button === 2 ? 'shoot' : 'attack'));
   root.addEventListener('contextmenu', (e) => e.preventDefault());
 };
 // ---- touch pad: a floating stick and round buttons, laid out by src/app/screen.ts
@@ -296,10 +296,10 @@ In.initTouch = (pad, btns) => {
 const GP: Record<string, Key> = {
   0: 'dash',
   1: 'heal',
-  2: 'atk',
+  2: 'attack',
   3: 'use',
   4: 'shoot',
-  5: 'atk',
+  5: 'attack',
   6: 'shoot',
   7: 'shoot',
   9: 'pause',
@@ -375,24 +375,24 @@ In.rumble = (ms, k = 0.6) => {
 // ---- one sample per simulation tick; presses are delivered exactly once
 In.sample = () => {
   const h = In.held,
-    I: Input = { mag: 0, ang: 0, aim: null };
+    I: Input = { tilt: 0, angle: 0, aim: null };
   const x = (h.right ? 1 : 0) - (h.left ? 1 : 0),
     y = (h.down ? 1 : 0) - (h.up ? 1 : 0);
   if (x || y) {
-    I.mag = 1;
-    I.ang = Math.atan2(y, x);
+    I.tilt = 1;
+    I.angle = Math.atan2(y, x);
   }
-  if (In.gp && In.gp.mag > I.mag) {
-    I.mag = In.gp.mag;
-    I.ang = In.gp.ang;
+  if (In.gp && In.gp.mag > I.tilt) {
+    I.tilt = In.gp.mag;
+    I.angle = In.gp.ang;
   }
   if (In.stick) {
-    I.mag = In.stick.mag;
-    I.ang = In.stick.ang;
+    I.tilt = In.stick.mag;
+    I.angle = In.stick.ang;
   }
   if (In.dev === 'key' && In.aimT > 0 && In.aimFn) I.aim = In.aimFn(In.mouse.x, In.mouse.y);
-  for (const k of ['atk', 'dash', 'shoot', 'heal', 'use'] as const) I[k] = In.press[k] || 0;
-  I.atkHeld = h.atk ? 1 : 0;
+  for (const k of ['attack', 'dash', 'shoot', 'heal', 'use'] as const) I[k] = In.press[k] || 0;
+  I.attackHeld = h.attack ? 1 : 0;
   if (In.dev === 'touch') I.touch = true;
   In.press = {};
   return I;

@@ -9,7 +9,7 @@ import { ScreenRecorder } from './recorder';
 /** 初めての物への説明と、場所の名前を出さない */
 const hideFirstTimeNotes = (game: GamePage) =>
   game.evaluate(() => {
-    Z.G.seen = new Proxy({}, { get: () => 1, set: () => true, ownKeys: () => [] });
+    Z.game.seen = new Proxy({}, { get: () => 1, set: () => true, ownKeys: () => [] });
   });
 
 describe.concurrent('画面', () => {
@@ -19,7 +19,7 @@ describe.concurrent('画面', () => {
     screen.recordValue(
       '地形',
       await game.evaluate(() => {
-        const { verts, idx, shadow } = Z.V.g.mesh;
+        const { verts, idx, shadow } = Z.view.g.mesh;
         return [verts, idx, shadow].map(testing.hashOfArray).join(' ');
       }),
     );
@@ -110,9 +110,9 @@ describe.concurrent('画面', () => {
     await game.lightLantern();
     await game.place(74.5, 67.9, 0, NORTH);
     await game.evaluate(() => {
-      const { G } = Z;
-      G.player.sparks = 900;
-      for (const item of G.items)
+      const state = Z.game;
+      state.player.sparks = 900;
+      for (const item of state.items)
         if (['ember', 'mask', 'drop', 'handle'].includes(item.kind) || /^m[125]$/.test(item.id)) item.got = 1;
       Z.updateBelongings();
     });
@@ -150,13 +150,13 @@ describe.concurrent('画面', () => {
     await game.tap('Escape', 10);
     await game.tap('Escape', 10);
     await screen.record('遊びに戻る');
-    await game.evaluate(() => Z.G.found!('mirror'));
+    await game.evaluate(() => Z.game.found!('mirror'));
     await game.step(100);
     await screen.recordWithPicture('見つけた物');
     await game.tap('KeyE', 30);
     await game.evaluate(() => {
-      Z.G.say('ためしの せりふ\n二行目');
-      Z.G.pop('身代わり人形', '身代わりになった', 'drop');
+      Z.game.say('ためしの せりふ\n二行目');
+      Z.game.pop('身代わり人形', '身代わりになった', 'drop');
     });
     await game.step(40);
     await screen.record('せりふと知らせ');
@@ -192,7 +192,7 @@ describe.concurrent('画面', () => {
     await game.startPlaying();
     await game.lightLantern();
     await game.evaluate(() => {
-      Z.G.god = 1;
+      Z.game.god = 1;
     });
     await hideFirstTimeNotes(game);
     for (const { name, at, flags, withoutPicture } of places) {
@@ -242,14 +242,14 @@ describe.concurrent('画面', () => {
       await game.place(...at, EAST);
       await game.step(5);
       await game.evaluate((list) => {
-        const { G } = Z;
-        const { player } = G;
-        player.hp = player.hpMax;
-        G.foes = list.map(([type, offsetX, offsetY]) => {
+        const state = Z.game;
+        const { player } = state;
+        player.health = player.maxHealth;
+        state.foes = list.map(([type, offsetX, offsetY]) => {
           const foe = Z.makeFoe({ type, x: player.x + offsetX, y: player.y + offsetY, z: 0, dir: Math.PI });
           foe.alert = 1;
           foe.lit = 1;
-          foe.st = foe.fly ? 'idle' : 'chase';
+          foe.state = foe.fly ? 'idle' : 'chase';
           return foe;
         });
       }, foes);
@@ -264,10 +264,10 @@ describe.concurrent('画面', () => {
     }
     await game.place(68.6, 66.5, -12, EAST);
     await game.evaluate(() => {
-      const { G } = Z;
-      G.player.hp = 100;
-      const golem = Z.makeFoe(G.L.enemies.find((foe) => foe.type === 'golem')!);
-      G.foes = [golem];
+      const state = Z.game;
+      state.player.health = 100;
+      const golem = Z.makeFoe(state.level.enemies.find((foe) => foe.type === 'golem')!);
+      state.foes = [golem];
       golem.wakeGolem();
     });
     await game.step(200);
@@ -282,12 +282,12 @@ describe.concurrent('画面', () => {
     await game.lightLantern();
     await game.place(41, 67.3, 2, WEST);
     await game.evaluate(() => {
-      Z.G.player.sparks = 340;
-      Z.G.player.hp = 25;
+      Z.game.player.sparks = 340;
+      Z.game.player.health = 25;
     });
     await game.step(30);
     await screen.recordWithPicture('残りわずか');
-    await game.evaluate(() => Z.G.player.hurt(9999, 0, { pierce: 1 }));
+    await game.evaluate(() => Z.game.player.hurt(9999, 0, { pierce: 1 }));
     await game.step(130);
     await screen.recordWithPicture('倒れた');
     await game.step(200);
@@ -306,7 +306,7 @@ describe.concurrent('画面', () => {
         await game.tap('KeyJ', 20);
         await game.tap('Space', 25);
         await game.evaluate(() => {
-          Z.G.player.hp = Math.max(60, Z.G.player.hp);
+          Z.game.player.health = Math.max(60, Z.game.player.health);
         });
       }
     };
@@ -320,11 +320,11 @@ describe.concurrent('画面', () => {
     await fight(8);
     await screen.recordWithPicture('ボスと戦う');
     await game.evaluate(() => {
-      Z.G.boss!.hp = Z.G.boss!.hpMax * 0.45;
+      Z.game.boss!.health = Z.game.boss!.maxHealth * 0.45;
     });
     await fight(10);
     await screen.recordWithPicture('ボスの後半');
-    await game.evaluate(() => Z.G.boss!.hurt(9999, 0, {}));
+    await game.evaluate(() => Z.game.boss!.hurt(9999, 0, {}));
     await game.step(240);
     await screen.recordWithPicture('ボスを倒した');
     screen.expectSameAsBaseline();
@@ -358,11 +358,11 @@ describe.concurrent('画面', () => {
     await game.lightLantern();
     await game.setFlags(['s1', 's2', 's3', 's4', 's5', 'court', 'drain', 'plank', 'bossDead']);
     await game.evaluate((points) => {
-      const { G } = Z;
-      G.stats.time = 2712;
-      G.stats.deaths = 14;
+      const state = Z.game;
+      state.stats.time = 2712;
+      state.stats.deaths = 14;
       const between = (from: number, to: number, step: number) => from + ((to - from) * step) / 12;
-      G.path = points.slice(1).flatMap(([toX, toY, toZ], index) => {
+      state.path = points.slice(1).flatMap(([toX, toY, toZ], index) => {
         const [fromX, fromY, fromZ] = points[index];
         return Array.from({ length: 12 }, (_, step): [number, number, number] => [
           between(fromX, toX, step),
@@ -370,7 +370,7 @@ describe.concurrent('画面', () => {
           between(fromZ, toZ, step),
         ]);
       });
-      G.deaths = [
+      state.deaths = [
         [40, 67, 2],
         [72, 77, 8],
         [90, 46, -9],
@@ -381,7 +381,7 @@ describe.concurrent('画面', () => {
     await game.evaluate(() => Z.startEnding());
     await game.step(180);
     await screen.recordWithPicture('明かりが戻る');
-    for (let i = 0; i < 40 && !(await game.evaluate(() => !!Z.G.endS?.pic)); i++) await game.step(20);
+    for (let i = 0; i < 40 && !(await game.evaluate(() => !!Z.game.ending?.pictureDone)); i++) await game.step(20);
     await game.step(300);
     await screen.recordWithPicture('全体の絵');
     await game.step(600);

@@ -1,6 +1,6 @@
 // 画面の大きさに合わせた配置と、全画面
 import { cancelUnfinishedPicture } from '../view/scene/ending_picture';
-import { V } from '../view/scene/view_state';
+import { view } from '../view/scene/view_state';
 import { resizeView } from '../view/scene/setup';
 import { UI } from '../view/ui/ui_state';
 import { resizeUi } from '../view/ui/canvas';
@@ -31,11 +31,11 @@ export const layout = () => {
   const target = port ? dw / 336 : Math.min(dh / 270, dw / 330);
   let S = Math.max(1, Math.round(target));
   if (dw / S > 860) S = Math.ceil(dw / 860);
-  const out = V.quality < 2 && S > 1 ? S / 2 : S;
+  const out = view.quality < 2 && S > 1 ? S / 2 : S;
   const bw = Math.ceil(dw / S),
     bh = Math.ceil(dh / S);
-  V.minTiles = bw < 420 ? 23 : 0;
-  V.big = Math.min(2.02, 1500 / Math.max(bw, bh));
+  view.minTiles = bw < 420 ? 23 : 0;
+  view.big = Math.min(2.02, 1500 / Math.max(bw, bh));
   resizeView(Math.round(bw * out), Math.round(bh * out), bw, bh);
   for (const c of [element('c'), element('u')]) {
     c.style.width = (bw * S) / d + 'px';
@@ -47,13 +47,13 @@ export const layout = () => {
   UI.padTop = t && !port ? 26 : 0;
   In.stickR = port ? 56 : 50;
   In.stickRest?.();
-  V.snap = 1;
+  view.snap = 1;
   const p = element('pic');
   p.width = dw;
   p.height = dh;
   p.style.width = gw + 'px';
   p.style.height = gh + 'px';
-  V.dpr = d;
+  view.dpr = d;
   // 大きさが変わると、写し取っている途中の絵は使えない
   cancelUnfinishedPicture();
 };

@@ -1,6 +1,6 @@
 // 動く壁と足場。地形に足して、開いたら敵の通り道に戻す
-import { G } from '../game_state';
-import type { Obj, ObjKind, Span, SpanObj, Spanned } from '../../stage/types';
+import { game } from '../game_state';
+import type { StageObject, ObjectKind, Span, SpanObject, Spanned } from '../../stage/types';
 import type { Vec2 } from '../../math/vector';
 
 // 動く足場や壁を、列の並びに 1 枚足す
@@ -14,9 +14,18 @@ export const addSpan = (
   b: number,
   x: Partial<Span> = {},
 ) => {
-  const geo = G.geo,
-    sp: Span = { a, b, gx: 0, gy: 0, m: x.m || 'slab', f: x.f || 'brick', dyn: 1, ...x };
-  o.sp = sp;
+  const geo = game.geometry,
+    sp: Span = {
+      bottom: a,
+      top: b,
+      slopeX: 0,
+      slopeY: 0,
+      topTile: x.topTile || 'slab',
+      sideTile: x.sideTile || 'brick',
+      dynamic: 1,
+      ...x,
+    };
+  o.span = sp;
   geo.each(x0, y0, x1, y1, (X, Y, c) => {
     c.push(sp);
     geo.sort(c);
@@ -25,7 +34,7 @@ export const addSpan = (
   return sp;
 };
 /** 敵の通り道をふさぐ仕掛け。wall: 壁、floor: 下りるまで渡れない足場 */
-const PATH_BLOCKERS: Partial<Record<ObjKind, 'wall' | 'floor'>> = {
+const PATH_BLOCKERS: Partial<Record<ObjectKind, 'wall' | 'floor'>> = {
   gate: 'wall',
   crackwall: 'wall',
   vine: 'wall',
@@ -33,26 +42,26 @@ const PATH_BLOCKERS: Partial<Record<ObjKind, 'wall' | 'floor'>> = {
   plank: 'floor',
 };
 // 敵の通り道をふさぐ・あける。通り道をふさがない仕掛けなら、何もしない
-export const setPathBlocked = (o: Obj, v: number) => {
-  const blocker = PATH_BLOCKERS[o.t];
+export const setPathBlocked = (o: StageObject, v: number) => {
+  const blocker = PATH_BLOCKERS[o.type];
   if (!blocker) return;
-  const { cells, sp } = o as SpanObj,
-    geo = G.geo;
+  const { cells, span: sp } = o as SpanObject,
+    geo = game.geometry;
   geo.each(...cells, (x, y, c, i) => {
-    for (const n of geo.navAt[i] || [])
-      if (blocker === 'floor' ? n.s === sp : n.z < sp.b - 0.2 && n.z > sp.a - 1) n.block = v;
+    for (const n of geo.navNodesAt[i] || [])
+      if (blocker === 'floor' ? n.span === sp : n.z < sp.top - 0.2 && n.z > sp.bottom - 1) n.blocked = v;
   });
 };
 
 // 壁や床の形が変わった。at があれば、描画の切り口はそこから広がる
 export const markTerrainChanged = (at?: Vec2) => {
-  G.clipN++;
-  if (at) G.reveal = [...at];
+  game.terrainVersion++;
+  if (at) game.reveal = [...at];
 };
 
 // もう開いた後の姿にする
-export const openWall = (o: SpanObj) => {
-  o.k = 1;
-  o.sp.ghost = 1;
+export const openWall = (o: SpanObject) => {
+  o.progress = 1;
+  o.span.ghost = 1;
   setPathBlocked(o, 0);
 };

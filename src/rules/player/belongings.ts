@@ -1,5 +1,5 @@
 // 拾った物と、その使い道（敵の灯籠をかぶる、帰りの火種で広場へ戻る）
-import { G } from '../game_state';
+import { game } from '../game_state';
 import { burstParticles, addRing } from '../effects';
 import { saveGame } from '../save';
 import type { Player } from './player';
@@ -19,10 +19,10 @@ export const ITEM: Record<ItemKind, [name: string, text: string]> = {
 };
 // what you carry follows from what you have picked up
 export const updateBelongings = () => {
-  const p = G.player,
+  const p = game.player,
     h: Player['has'] = (p.has = {});
   let n = 0;
-  for (const i of G.items)
+  for (const i of game.items)
     if (i.got) {
       if (i.kind === 'drop') n++;
       else if (i.kind !== 'spark' && i.kind !== 'mem') h[i.kind] = 1;
@@ -31,32 +31,32 @@ export const updateBelongings = () => {
   if (!h.mask) p.mask = 0;
 };
 export const countMemories = (): Vec2 => [
-  G.items.filter((i) => i.kind === 'mem' && i.got).length,
-  G.L.items.filter((i) => i.kind === 'mem').length,
+  game.items.filter((i) => i.kind === 'mem' && i.got).length,
+  game.level.items.filter((i) => i.kind === 'mem').length,
 ];
 // a husk's lantern over your own head. The ordinary ones take you for one of them; it burns what keeps you alive
 export const wearMask = (on: number) => {
-  const p = G.player;
-  if (on && (!p.has.mask || p.dead || G.bossOn || p.air)) return;
+  const p = game.player;
+  if (on && (!p.has.mask || p.dead || game.bossOn || p.air)) return;
   p.mask = on ? 1 : 0;
-  G.sfx(on ? 'maskOn' : 'maskOff', p.x, p.y, p.z);
+  game.sfx(on ? 'maskOn' : 'maskOff', p.x, p.y, p.z);
   burstParticles(p.x, p.y, p.z + 1.3, 12, on ? [0xff6a9c, 0xe0256e] : [0xffc35e, 0xfff2bf], {
-    sp: 2.4,
-    up: 2,
+    speed: 2.4,
+    upSpeed: 2,
     life: 0.5,
-    em: 1,
-    g: 0.2,
+    glow: 1,
+    gravity: 0.2,
   });
-  if (on && !G.seen.mask) {
-    G.seen.mask = 1;
-    G.say('どのボタンでも 外れる', 3);
+  if (on && !game.seen.mask) {
+    game.seen.mask = 1;
+    game.say('どのボタンでも 外れる', 3);
   }
   if (!on)
-    for (const f of G.foes)
+    for (const f of game.foes)
       if (
         !f.dead &&
         !f.alert &&
-        f.st === 'idle' &&
+        f.state === 'idle' &&
         Math.hypot(f.x - p.x, f.y - p.y) < 3.2 &&
         Math.abs(f.z - p.z) < 1.5
       ) {
@@ -66,48 +66,55 @@ export const wearMask = (on: number) => {
 };
 // the last ember of the lamplighter before you: back to the great lantern with all you carry, three times in a journey. It takes a moment, and a blow ends it
 export const whyCannotGoHome = (): string | null =>
-  !G.lampLit
+  !game.lampLit
     ? '広場の灯籠に 火がない'
-    : G.bossOn
+    : game.bossOn
       ? '霧の中では 使えない'
-      : G.ember <= 0
+      : game.ember <= 0
         ? '火種は もう 残っていない'
         : null;
 export const startGoingHome = () => {
-  const p = G.player;
-  if (whyCannotGoHome() || p.dead || p.air || !['idle', 'run', 'home'].includes(p.act)) return;
+  const p = game.player;
+  if (whyCannotGoHome() || p.dead || p.air || !['idle', 'run', 'home'].includes(p.action)) return;
   p.mask = 0;
   p.set('home');
-  p.vx = p.vy = 0;
-  G.sfx('kindle', p.x, p.y, p.z);
+  p.velocityX = p.velocityY = 0;
+  game.sfx('kindle', p.x, p.y, p.z);
 };
 export const arriveHome = () => {
-  const p = G.player,
-    l = G.L.lamp;
-  G.ember--;
+  const p = game.player,
+    l = game.level.lamp;
+  game.ember--;
   burstParticles(p.x, p.y, p.z + 0.6, 40, [0xffc35e, 0xfff2bf, 0xec8a32], {
-    sp: 4,
-    up: 7,
+    speed: 4,
+    upSpeed: 7,
     life: 1,
-    g: -0.05,
-    em: 1,
+    gravity: -0.05,
+    glow: 1,
     floor: 0,
   });
   p.set('idle');
-  p.lad = null;
+  p.ladder = null;
   p.place(l.x, l.y + 1.5, 0, Math.PI / 2);
-  p.inv = 1;
-  G.slice = null;
-  G.sliceUp = 0;
-  G.show('warp');
-  G.sfx('regain', p.x, p.y, p.z);
-  for (const f of G.foes)
+  p.invincible = 1;
+  game.slice = null;
+  game.sliceUp = 0;
+  game.show('warp');
+  game.sfx('regain', p.x, p.y, p.z);
+  for (const f of game.foes)
     if (f.alert && !f.dead && f.type !== 'boss') {
       f.free();
       f.set('return');
     }
   addRing(p.x, p.y, 0.06, 5, 0xffc35e, 0.6, 4);
-  burstParticles(p.x, p.y, 0.4, 30, [0xffc35e, 0xfff2bf], { sp: 3, up: 5, life: 1, g: -0.05, em: 1, floor: 0 });
-  G.stats.home = (G.stats.home || 0) + 1;
+  burstParticles(p.x, p.y, 0.4, 30, [0xffc35e, 0xfff2bf], {
+    speed: 3,
+    upSpeed: 5,
+    life: 1,
+    gravity: -0.05,
+    glow: 1,
+    floor: 0,
+  });
+  game.stats.home = (game.stats.home || 0) + 1;
   saveGame();
 };

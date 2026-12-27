@@ -1,8 +1,8 @@
 // 起動と、毎フレームの進行。ルール、描画、画面の表示、音、入力をつなぐ
-import { G } from '../rules/game_state';
+import { game } from '../rules/game_state';
 import { DT, stepGame, setUpGame } from '../rules/game';
 import { drawEnding, discardPicture, isCapturingPicture } from '../view/scene/ending_picture';
-import { V, rememberPositions } from '../view/scene/view_state';
+import { view, rememberPositions } from '../view/scene/view_state';
 import { showLevel, setUpViewInSteps, setUpView } from '../view/scene/setup';
 import { drawFrame } from '../view/scene/frame';
 import { moveTitleCamera, toScreen } from '../view/scene/camera';
@@ -16,7 +16,7 @@ import { setUpUi } from '../view/ui/canvas';
 import { openFoundItem } from '../view/ui/belongings';
 import { openRest } from '../view/ui/menus';
 import { In } from '../view/input';
-import { sat } from '../math/numbers';
+import { clamp01 } from '../math/numbers';
 import { memOf } from '../stage/memories';
 import { makeLevel } from '../stage/level';
 import { Audio } from '../view/audio/audio';
@@ -55,12 +55,12 @@ let last = 0,
   skipT = 0,
   booted = false;
 const slow: number[] = [];
-const I0: Input = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
+const I0: Input = { tilt: 0, angle: 0, aim: null, attack: 0, attackHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
 
 let warped = 0;
 const applyOpt = () => {
-  V.shakeK = UI.opt.shake;
-  V.lum = 1 + 0.12 * UI.opt.lum;
+  view.shakeK = UI.opt.shake;
+  view.lum = 1 + 0.12 * UI.opt.lum;
   In.haptic = UI.opt.hap;
   Audio.setVolume(UI.opt.vol, UI.opt.mus, 1);
 };
@@ -87,15 +87,15 @@ export const world = (save: Save | null) => {
   clearNotices();
   warped = 0;
   discardPicture();
-  V.fade = 0;
-  V.white = 0;
+  view.fade = 0;
+  view.white = 0;
   element('pic').style.display = 'none';
   setUpGame(makeLevel(), save);
   showLevel();
   shown = save?.t ?? null;
-  V.first = 0;
-  V.jump = 1;
-  V.snap = 1;
+  view.first = 0;
+  view.jump = 1;
+  view.snap = 1;
 };
 let stale = false; // ほかの画面で記録が新しくなった
 const fresh = () => {
@@ -106,7 +106,7 @@ const fresh = () => {
   }
 };
 const keep = () => {
-  if (booted && !stale && UI.mode !== 'title' && G.player && !G.dead && !G.ended) saveGame();
+  if (booted && !stale && UI.mode !== 'title' && game.player && !game.dead && !game.ended) saveGame();
 };
 UI.toTitle = () => {
   if (UI.mode === 'pause') keep();
@@ -123,7 +123,7 @@ UI.toTitle = () => {
   }
   openScreen('title');
   UI.confirm = 0;
-  V.fade = 1;
+  view.fade = 1;
   UI.fade = 0;
 };
 UI.newGame = () => {
@@ -148,27 +148,27 @@ UI.cont = () => {
 };
 const land = () => {
   updateRegion();
-  V.jump = 1;
-  V.snap = 1;
+  view.jump = 1;
+  view.snap = 1;
 };
 export const start = () => {
   openScreen('play');
-  V.fade = 1;
+  view.fade = 1;
   UI.fade = 0;
-  V.first = 0;
+  view.first = 0;
   land();
   In.press = {};
 };
 // ------------------------------------------------------------------ loop
 const play = (skip: boolean, dt: number) => {
-  if (G.ended) {
+  if (game.ended) {
     stepEnding(dt);
     skip = drawEnding();
   } else {
     acc = Math.min(acc + dt, 0.09);
     while (acc >= DT) {
       rememberPositions();
-      stepGame({ ...(UI.mode === 'play' ? In.sample() : I0), view: V.view }, DT);
+      stepGame({ ...(UI.mode === 'play' ? In.sample() : I0), view: view.view }, DT);
       acc -= DT;
     }
   }
@@ -178,9 +178,9 @@ const play = (skip: boolean, dt: number) => {
     UI.fade = 0.3;
   } // the doll fetched you back from the depths
   stepTowerPan(dt);
-  if (G.dead && G.dead.t > 3.1) {
-    V.fade = sat((G.dead.t - 3.1) * 2.4);
-    if (G.dead.t > 3.7) {
+  if (game.dead && game.dead.time > 3.1) {
+    view.fade = clamp01((game.dead.time - 3.1) * 2.4);
+    if (game.dead.time > 3.7) {
       respawn();
       land();
       UI.fade = 0;
@@ -191,13 +191,13 @@ const play = (skip: boolean, dt: number) => {
 
 const menuInput = (ui: Presses) => {
   const m = UI.mode;
-  if (m !== 'play' || G.ended) {
-    if (ui.pause && !G.ended && m !== 'title') UI.back();
+  if (m !== 'play' || game.ended) {
+    if (ui.pause && !game.ended && m !== 'title') UI.back();
     else navigateMenu(ui);
     In.press = {};
-  } else if (ui.pause && !G.dead && !G.ended && !G.seq) {
+  } else if (ui.pause && !game.dead && !game.ended && !game.sequence) {
     openScreen('pause');
-    G.sfx('pause');
+    game.sfx('pause');
   }
 };
 
@@ -210,16 +210,16 @@ const setCount = (id: string, n: number) => {
   e.parentElement!.classList.toggle('none', !n);
 };
 const updateButtons = () => {
-  element('use').classList.toggle('show', !!G.prompt && UI.mode === 'play');
+  element('use').classList.toggle('show', !!game.prompt && UI.mode === 'play');
   if (UI.teach !== seen.teach) {
     seen.teach = UI.teach;
     for (const b of document.querySelectorAll<HTMLElement>('#keys [data-k]'))
       b.classList.toggle('teach', b.dataset.k === UI.teach);
   }
-  document.body.classList.toggle('menu', (UI.mode !== 'play' && UI.mode !== 'found') || !!G.ended);
-  /* the card of a find leaves the stick in your hand */ if (G.player) {
-    const a = G.player.drops,
-      b = Math.floor(G.player.ammo + 0.001);
+  document.body.classList.toggle('menu', (UI.mode !== 'play' && UI.mode !== 'found') || !!game.ended);
+  /* the card of a find leaves the stick in your hand */ if (game.player) {
+    const a = game.player.drops,
+      b = Math.floor(game.player.ammo + 0.001);
     if (a !== seen.drops) setCount('nHeal', (seen.drops = a));
     if (b !== seen.ammo) setCount('nShot', (seen.ammo = b));
   }
@@ -228,27 +228,27 @@ const updateButtons = () => {
 // 遅い機械では画質を下げる
 const watchSpeed = (now: number, dt: number) => {
   // step down on slow devices
-  if (UI.mode === 'play' && !G.ended && !V.noAuto && !(UI.opt.q >= 0) && now > 6000 && slow.push(dt) >= 60) {
+  if (UI.mode === 'play' && !game.ended && !view.noAuto && !(UI.opt.q >= 0) && now > 6000 && slow.push(dt) >= 60) {
     const m = slow.sort((a, b) => a - b)[30],
       set = (q: number) => {
-        V.quality = q;
+        view.quality = q;
         layout();
       };
     slow.length = 0;
     if (skipT) skipT = 0;
     else if (was) {
       if (m > was * 0.9) {
-        set(V.quality + 1);
-        V.noAuto = 1;
+        set(view.quality + 1);
+        view.noAuto = 1;
       } else {
-        UI.opt.qa = V.quality;
+        UI.opt.qa = view.quality;
         UI.saveOpt();
       }
       was = 0;
-    } else if (m > 0.0245 && V.quality > 0) {
+    } else if (m > 0.0245 && view.quality > 0) {
       was = m;
       skipT = 1;
-      set(V.quality - 1);
+      set(view.quality - 1);
     }
   }
 };
@@ -265,7 +265,7 @@ const frame = (now: number) => {
   menuInput(ui);
   if (UI.fade !== undefined) {
     UI.fade += dt;
-    V.fade = 1 - sat(UI.fade / 0.9);
+    view.fade = 1 - clamp01(UI.fade / 0.9);
     if (UI.fade > 0.9) UI.fade = undefined;
   }
   let skip = false;
@@ -275,7 +275,7 @@ const frame = (now: number) => {
     stepTitleScene(dt);
     moveTitleCamera(UI.t);
   }
-  if (UI.mode !== 'title' && !isCapturingPicture()) V.override = null;
+  if (UI.mode !== 'title' && !isCapturingPicture()) view.override = null;
   if (!skip)
     try {
       drawFrame(dt, UI.mode === 'play' ? acc / DT : 1);
@@ -305,9 +305,9 @@ const load = async () => {
     UI.opt.lum = touchLike() ? 1 : 0;
     UI.opt.full = Math.min(screen.width, screen.height) < 600 ? 1 : 0; // タブレットではバーが邪魔にならない
     Object.assign(UI.opt, store.get<Options & { t?: number }>(OPTIONS_KEY));
-    V.quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
+    view.quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
     UI.setQ = () => {
-      V.quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
+      view.quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
       layout();
     };
     applyOpt();
@@ -329,7 +329,7 @@ const load = async () => {
     if (touchLike()) In.dev = 'touch';
     In.aimFn = (cx, cy) => {
       const r = element('c').getBoundingClientRect(),
-        [u, v] = toScreen(G.player.x, G.player.y, G.player.z + 0.6);
+        [u, v] = toScreen(game.player.x, game.player.y, game.player.z + 0.6);
       return Math.atan2(cy - r.top - v * r.height, cx - r.left - u * r.width);
     };
     addEventListener('focus', () => {
@@ -338,7 +338,7 @@ const load = async () => {
     In.uiDown = (cx, cy) => {
       if (UI.mode === 'pause' && performance.now() < UI.deaf) return true;
       /* the click that brings the page back is not a choice */ const r = element('u').getBoundingClientRect();
-      return UI.mode !== 'play' || G.ended
+      return UI.mode !== 'play' || game.ended
         ? tapUi((cx - r.left) / UI.k, (cy - r.top) / UI.k) || UI.mode !== 'play'
         : false;
     };
@@ -351,7 +351,7 @@ const load = async () => {
       tapUi((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
     });
     element('pad').addEventListener('pointerdown', (e) => {
-      if (UI.mode !== 'play' || G.ended) {
+      if (UI.mode !== 'play' || game.ended) {
         const r = element('u').getBoundingClientRect();
         tapUi((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
       }
@@ -359,7 +359,7 @@ const load = async () => {
     layout();
     let rt: ReturnType<typeof setTimeout> | undefined;
     const halt = () => {
-      if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) openScreen('pause');
+      if (UI.mode === 'play' && !game.dead && !game.ended && !game.sequence) openScreen('pause');
     };
     let tall = innerHeight > innerWidth;
     addEventListener('resize', () => {
@@ -378,7 +378,7 @@ const load = async () => {
       if (document.hidden) {
         keep();
         Audio.suspend();
-        if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) openScreen('pause');
+        if (UI.mode === 'play' && !game.dead && !game.ended && !game.sequence) openScreen('pause');
       } else {
         fresh();
         if (In.woke) Audio.resume();
@@ -387,13 +387,13 @@ const load = async () => {
     element('c').addEventListener('webglcontextrestored', () => {
       try {
         setUpView(element('c'));
-        V.built = 0;
+        view.built = 0;
         showLevel();
         layout();
         element('err').style.display = 'none';
         booted = true;
         last = performance.now();
-        if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) openScreen('pause');
+        if (UI.mode === 'play' && !game.dead && !game.ended && !game.sequence) openScreen('pause');
       } catch {
         location.reload();
       }
@@ -414,7 +414,7 @@ const load = async () => {
       if (h) {
         h.snapshot?.(() => {
           keep();
-          return { save: store.get<Save>(SAVE_KEY), on: UI.mode !== 'title' && !G.ended && !G.dead };
+          return { save: store.get<Save>(SAVE_KEY), on: UI.mode !== 'title' && !game.ended && !game.dead };
         });
         const back = (d?: Carried | null) => {
           if (!d?.save || UI.mode !== 'title') return;
@@ -444,22 +444,22 @@ const load = async () => {
 // ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は src/rules/game_state.ts）。
 // 音のテストは起動せずに中身だけを使うので、読み込んだだけではつながない（つなぐと、遊んだ記録を書き換えてしまう）
 const connect = () => {
-  G.sfx = playSoundAt;
-  G.say = showMessage;
-  G.pop = showGain;
-  G.found = openFoundItem;
-  G.openRest = openRest;
-  G.part = addParticle;
-  G.stepParts = stepParticles;
-  G.memOf = memOf;
-  G.show = (what, o) => {
+  game.sfx = playSoundAt;
+  game.say = showMessage;
+  game.pop = showGain;
+  game.found = openFoundItem;
+  game.openRest = openRest;
+  game.addParticle = addParticle;
+  game.stepParticles = stepParticles;
+  game.memoryOf = memOf;
+  game.show = (what, o) => {
     if (what === 'warp') warped = 1;
     else showNotice(what, o);
   };
-  G.vib = (ms) => {
+  game.vib = (ms) => {
     if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
   };
-  G.onSave = (s) => {
+  game.onSave = (s) => {
     s.t = Date.now();
     store.set(SAVE_KEY, s);
     UI.hasSave = true;

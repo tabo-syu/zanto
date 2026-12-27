@@ -1,5 +1,5 @@
 // 敵と戦いながら、広場の灯籠から塔の昇降機が動くまでを遊ぶ。倒れたら、灯籠からやり直す
-import { G, makeLevel, RNG, setUpGame, levelUpCost, levelUp, restAtLamp, respawn } from '../../src/rules';
+import { game, makeLevel, Random, setUpGame, levelUpCost, levelUp, restAtLamp, respawn } from '../../src/rules';
 import { EAST, NORTH, SOUTH, WEST } from '../../src/rules/testing';
 import { Fighter } from './fighter';
 import { play, tick } from './session';
@@ -26,25 +26,26 @@ export interface Leg {
 }
 
 export const startJourney = ({ skill, seed }: { skill: number; seed: number }) => {
-  G.rng = new RNG(seed);
+  game.random = new Random(seed);
   setUpGame(makeLevel());
-  G.god = 0;
+  game.god = 0;
   fightWith(new Fighter(skill, seed + 1000));
 };
 
 /** 灯籠で休み、火の粉のある分だけ、体力と攻撃を交互に強くする */
 const rest = () => {
   goTo(74.5, 67.9, 0);
-  const { player } = G;
-  while (player.sparks >= levelUpCost()) levelUp(player.lv.hp <= player.lv.at ? 'hp' : 'at');
+  const { player } = game;
+  while (player.sparks >= levelUpCost())
+    levelUp(player.upgrades.health <= player.upgrades.attack ? 'health' : 'attack');
   restAtLamp();
   wait(10);
 };
 
 /** 町の奥の庭。かんぬきのかかった扉からしか、歩いて出られない */
 const isInYard = () => {
-  const { x, y, z } = G.player;
-  return !G.flags.court && x > 34 && x < 50 && y > 46 && y < 62 && z > 1.5 && z < 4;
+  const { x, y, z } = game.player;
+  return !game.flags.court && x > 34 && x < 50 && y > 46 && y < 62 && z > 1.5 && z < 4;
 };
 const goTo = (x: number, y: number, z: number) => {
   if (isInYard() && !findPath(x, y, z)) {
@@ -59,18 +60,18 @@ const goTo = (x: number, y: number, z: number) => {
 export const journey: Leg[] = [
   {
     name: '広場の灯籠を灯す',
-    isDone: () => !!G.lampLit,
+    isDone: () => !!game.lampLit,
     go: () => {
       goTo(74.5, 67.9, 0);
       interact('広場の灯籠');
       wait(30);
-      G.panTower = 0;
-      G.lock = 0;
+      game.panTower = 0;
+      game.lock = 0;
     },
   },
   {
     name: '町を通って、門番小屋のはしごを下ろす',
-    isDone: () => !!G.flags.s1,
+    isDone: () => !!game.flags.s1,
     go: () => {
       goTo(30, 67.4, 2);
       goTo(16.5, 61, 2);
@@ -87,9 +88,9 @@ export const journey: Leg[] = [
   },
   {
     name: '谷を越えて、水門の取っ手を取り、跳ね橋を下ろす',
-    isDone: () => !!G.player.has.handle && !!G.flags.plank,
+    isDone: () => !!game.player.has.handle && !!game.flags.plank,
     go: () => {
-      const { player, flags } = G;
+      const { player, flags } = game;
       goTo(60.5, 62.8, 0);
       walk(NORTH, 20);
       climb(NORTH, 5);
@@ -117,7 +118,8 @@ export const journey: Leg[] = [
       goTo(95.5, 77.7, 8);
       wait(20);
       goTo(93.7, 77.5, 8);
-      for (let ticks = 0; !flags.plank && ticks < 200; ticks++) tick({ ang: WEST, mag: 0.1, atk: ticks % 20 === 0 });
+      for (let ticks = 0; !flags.plank && ticks < 200; ticks++)
+        tick({ angle: WEST, tilt: 0.1, attack: ticks % 20 === 0 });
       wait(60);
       if (!player.has.handle) return;
       goTo(82, 77.5, 8);
@@ -130,14 +132,14 @@ export const journey: Leg[] = [
   },
   {
     name: '谷底の洞窟を通って、噴水の庭へ出る',
-    isDone: () => !!G.flags.s5,
+    isDone: () => !!game.flags.s5,
     go: () => {
       // 谷の縁から、きのこの上へ落ちる
       goTo(38, 75.2, 0);
-      walkUntil(() => G.player.z < -3, SOUTH);
+      walkUntil(() => game.player.z < -3, SOUTH);
       land();
-      walk(Math.atan2(80.6 - G.player.y, 34.5 - G.player.x), 60);
-      walkUntil(() => G.player.z < -11, SOUTH);
+      walk(Math.atan2(80.6 - game.player.y, 34.5 - game.player.x), 60);
+      walkUntil(() => game.player.z < -11, SOUTH);
       land();
       goTo(46.5, 71.5, -12);
       goTo(26.3, 67.7, -1.5);
@@ -148,7 +150,7 @@ export const journey: Leg[] = [
   },
   {
     name: '洞窟を抜けて、井戸を開ける',
-    isDone: () => !!G.flags.s2,
+    isDone: () => !!game.flags.s2,
     go: () => {
       goTo(27.5, 58.8, 2);
       goTo(26.3, 67.7, -1.5);
@@ -166,10 +168,10 @@ export const journey: Leg[] = [
   },
   {
     name: '貯水槽の水を抜く',
-    isDone: () => !!G.flags.drain,
+    isDone: () => !!game.flags.drain,
     go: () => {
       goTo(82.5, 66.5, 0);
-      for (let ticks = 0; (G.ob.well.mov || G.ob.well.z < -1) && ticks < 900; ticks++) tick();
+      for (let ticks = 0; (game.objectById.well.moving || game.objectById.well.z < -1) && ticks < 900; ticks++) tick();
       interact('井戸の台');
       ride(-12);
       goTo(82.9, 56, -9.2);
@@ -181,14 +183,14 @@ export const journey: Leg[] = [
   },
   {
     name: '大階段を上がって、塔の門を開ける',
-    isDone: () => !!G.flags.s3,
+    isDone: () => !!game.flags.s3,
     go: () => {
-      if (G.player.z > -5) {
+      if (game.player.z > -5) {
         goTo(82.5, 66.5, 0);
         interact('井戸の台');
         ride(-12);
         goTo(82.9, 56, -9.2);
-      } else if (G.player.x > 79) {
+      } else if (game.player.x > 79) {
         goTo(80.6, 45.5, -9);
         dodge(WEST);
       }
@@ -207,7 +209,7 @@ export const journey: Leg[] = [
   },
   {
     name: '塔を登って、昇降機を動かす',
-    isDone: () => !!G.flags.s4,
+    isDone: () => !!game.flags.s4,
     go: () => {
       goTo(74.5, 62.5, 0);
       goTo(65, 57, 0);
@@ -245,7 +247,7 @@ export const travel = (legs: Leg[]) => {
       } catch (error) {
         if (!(error instanceof Halted)) throw error;
         failures.push(error.message);
-        if (!G.player.dead) G.player.hurt(9999, 0, { pierce: 1 });
+        if (!game.player.dead) game.player.hurt(9999, 0, { pierce: 1 });
         play(240);
         respawn();
       }

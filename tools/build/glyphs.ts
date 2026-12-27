@@ -17,7 +17,7 @@ const texts = vm.runInNewContext(
 ) as { ITEM: typeof ITEM; MEMS: typeof MEMS };
 
 // 明朝体で出す文字: 物の名前と、町の記憶の文
-const title = [...Object.values(texts.ITEM).map(([name]) => name), ...texts.MEMS.map((memory) => memory.s)]
+const title = [...Object.values(texts.ITEM).map(([name]) => name), ...texts.MEMS.map((memory) => memory.text)]
   .join('')
   .replace(/\n/g, '');
 

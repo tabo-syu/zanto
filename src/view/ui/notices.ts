@@ -1,6 +1,6 @@
 // ルールから届いた知らせと、下に出る言葉
-import { damp, sat, easeOut, smooth } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { damp, clamp01, easeOut, smoothstep } from '../../math/numbers';
+import { game } from '../../rules/game_state';
 import { In } from '../input';
 import { UI } from './ui_state';
 import { width, context, box, rect, text, pic } from './canvas';
@@ -31,10 +31,10 @@ export const showMessage = (s: string, t = 3, at: number[] | null = null) => {
 };
 export const keyName = () =>
   In.dev === 'pad'
-    ? { use: 'Y', atk: 'X', dash: 'A', shoot: 'RT', heal: 'B' }
-    : { use: 'E', atk: 'J', dash: 'Space', shoot: 'L', heal: 'R' };
+    ? { use: 'Y', attack: 'X', dash: 'A', shoot: 'RT', heal: 'B' }
+    : { use: 'E', attack: 'J', dash: 'Space', shoot: 'L', heal: 'R' };
 export const prompt = (dt: number) => {
-  const P = G.prompt;
+  const P = game.prompt;
   UI.pr = damp(UI.pr, P && !UI.msg ? 1 : 0, 14, dt);
   if (P) UI.prL = P;
   if (UI.pr < 0.03 || !UI.prL) return;
@@ -48,17 +48,17 @@ export const prompt = (dt: number) => {
   context.globalAlpha = UI.pr;
   box(x, y, w, 22);
   if (k) {
-    rect(x + 6, y + 4, kw, 14, UI.prL.off ? '#5c5478' : '#6ff0ec');
+    rect(x + 6, y + 4, kw, 14, UI.prL.blocked ? '#5c5478' : '#6ff0ec');
     text(k, x + 6 + kw / 2, y + 1, '#120d20', { al: 'c', sh: null });
   }
-  text(s, x + kw + 10, y + 1, UI.prL.off ? '#8a7fa8' : '#fff4e0');
+  text(s, x + kw + 10, y + 1, UI.prL.blocked ? '#8a7fa8' : '#fff4e0');
   context.globalAlpha = 1;
   if (touch)
     hit(x, y, w, 22, () => {
       In.press.use = 1;
     });
 };
-export const low = () => (UI.w > UI.h ? UI.h - (G.bossOn ? 38 : 8) : UI.h * 0.9); // the lower edge of everything that is said
+export const low = () => (UI.w > UI.h ? UI.h - (game.bossOn ? 38 : 8) : UI.h * 0.9); // the lower edge of everything that is said
 // 下に出る 1 つの言葉
 const saying = (m: Saying | null, dt: number) => {
   if (m && In.dev === 'touch' && UI.w > UI.h && !m.cut) {
@@ -71,11 +71,11 @@ const saying = (m: Saying | null, dt: number) => {
       return [q.slice(0, i), q.slice(i + 1)];
     });
   }
-  if (m && m.at && Math.hypot(G.player.x - m.at[0], G.player.y - m.at[1]) > 2.6) m.d = Math.min(m.d, m.t + 0.4);
-  if (m && G.memo) m.d = Math.min(m.d, m.t + 0.3); // whoever walks on has read the stone
+  if (m && m.at && Math.hypot(game.player.x - m.at[0], game.player.y - m.at[1]) > 2.6) m.d = Math.min(m.d, m.t + 0.4);
+  if (m && game.memory) m.d = Math.min(m.d, m.t + 0.3); // whoever walks on has read the stone
   if (m) {
     m.t += dt;
-    const a = sat(m.t * 6) * sat((m.d - m.t) * 3);
+    const a = clamp01(m.t * 6) * clamp01((m.d - m.t) * 3);
     if (m.t > m.d) UI.msg = null;
     else {
       const w = Math.max(...m.l.map((q) => width(q))) + 24,
@@ -98,10 +98,10 @@ export const messages = (dt: number) => {
   for (const p of UI.pops) {
     p.t += dt;
     if (p.a === '火の粉') {
-      const q = p.t < 2 ? sat(p.t * 7) * sat((2 - p.t) * 3) : 0;
+      const q = p.t < 2 ? clamp01(p.t * 7) * clamp01((2 - p.t) * 3) : 0;
       context.globalAlpha = q;
       if (q > 0)
-        text(p.b, UI.w - (In.dev === 'touch' ? 28 : 10), 23 + j * 17 + (1 - easeOut(sat(p.t * 4))) * 8, '#ffc35e', {
+        text(p.b, UI.w - (In.dev === 'touch' ? 28 : 10), 23 + j * 17 + (1 - easeOut(clamp01(p.t * 4))) * 8, '#ffc35e', {
           al: 'r',
         });
       context.globalAlpha = 1;
@@ -109,11 +109,11 @@ export const messages = (dt: number) => {
       else p.t = 9;
       continue;
     }
-    const a = sat(p.t * 6) * sat((3.4 - p.t) * 2.5);
+    const a = clamp01(p.t * 6) * clamp01((3.4 - p.t) * 2.5);
     const w1 = width(p.a),
       w = Math.max(w1 + 16, p.b ? width(p.b) : 0) + 22,
       h = p.b ? 42 : 24,
-      x = Math.round((UI.w - w) / 2 + (1 - easeOut(sat(p.t * 4))) * 14),
+      x = Math.round((UI.w - w) / 2 + (1 - easeOut(clamp01(p.t * 4))) * 14),
       y = Math.round(UI.h * 0.2 + i * 46);
     context.globalAlpha = a;
     box(x, y, w, h);
@@ -125,17 +125,17 @@ export const messages = (dt: number) => {
   }
   UI.pops = UI.pops.filter((p) => p.t < 3.4);
   const z = UI.zoneName;
-  if (z && !z.t && z.k !== G.zone) UI.zoneName = null;
+  if (z && !z.t && z.zone !== game.zone) UI.zoneName = null;
   else if (
     z &&
     !UI.pops.length &&
-    !G.dead &&
-    !G.bossOn &&
-    !G.memo &&
-    (z.t || !G.foes.some((f) => f.alert && !f.dead && Math.hypot(f.x - G.player.x, f.y - G.player.y) < 6))
+    !game.dead &&
+    !game.bossOn &&
+    !game.memory &&
+    (z.t || !game.foes.some((f) => f.alert && !f.dead && Math.hypot(f.x - game.player.x, f.y - game.player.y) < 6))
   ) {
     /* a name waits until the verse has been read, and is dropped when one has left the place by then */ z.t += dt;
-    const a = sat((z.t - 0.1) * 1.6) * sat((3.6 - z.t) * 1.4);
+    const a = clamp01((z.t - 0.1) * 1.6) * clamp01((3.6 - z.t) * 1.4);
     if (z.t > 3.7) UI.zoneName = null;
     else {
       const y = Math.round(UI.h * 0.24),
@@ -147,8 +147,8 @@ export const messages = (dt: number) => {
       context.globalAlpha = a;
       context.fillStyle = bg;
       context.fillRect(0, y - 8, UI.w, 58);
-      const w = text(z.s, UI.w / 2, y, '#fff0dc', { al: 'c', font: 'min', size: 27, sp: 3 });
-      const l = (w / 2 + 16) * easeOut(sat(z.t * 1.2));
+      const w = text(z.name, UI.w / 2, y, '#fff0dc', { al: 'c', font: 'min', size: 27, sp: 3 });
+      const l = (w / 2 + 16) * easeOut(clamp01(z.t * 1.2));
       rect(UI.w / 2 - l, y + 38, l * 2, 1, '#f0b48a');
       rect(UI.w / 2 - 2, y + 37, 4, 3, '#f0b48a');
       context.globalAlpha = 1;
@@ -160,7 +160,7 @@ export const messages = (dt: number) => {
   const bn = UI.bossName;
   if (bn) {
     bn.t += dt;
-    const a = sat(bn.t * 3) * sat((2.6 - bn.t) * 2);
+    const a = clamp01(bn.t * 3) * clamp01((2.6 - bn.t) * 2);
     if (bn.t > 2.6) UI.bossName = null;
     else {
       context.globalAlpha = a;
@@ -172,7 +172,7 @@ export const messages = (dt: number) => {
   if (bw) {
     bw.t += dt;
     const q = bw.t - 2.2,
-      a = sat(q * 1.2) * sat((4.4 - q) * 1.4);
+      a = clamp01(q * 1.2) * clamp01((4.4 - q) * 1.4);
     if (q > 4.6) UI.bossWin = null;
     else if (a > 0) {
       context.globalAlpha = a;
@@ -184,9 +184,9 @@ export const messages = (dt: number) => {
   }
 };
 export const dead = () => {
-  const d = G.dead;
+  const d = game.dead;
   if (!d) return;
-  const a = smooth(0.9, 1.9, d.t);
+  const a = smoothstep(0.9, 1.9, d.time);
   if (a <= 0) return;
   const y = UI.h * 0.4;
   context.globalAlpha = a * 0.62;
@@ -202,15 +202,15 @@ export const dead = () => {
     al: 'c',
     font: 'min',
     size: Math.min(44, (UI.w / 7.4) | 0),
-    sp: 6 + d.t * 1.1,
+    sp: 6 + d.time * 1.1,
   });
   context.globalAlpha = 1;
 };
 export const memo = (dt: number) => {
-  const M = G.memo;
+  const M = game.memory;
   if (!M) return;
-  const L = M.m.s.split('\n'),
-    out = sat((M.end - M.t) * 1.6),
+  const L = M.scene.text.split('\n'),
+    out = clamp01((M.end - M.time) * 1.6),
     size = UI.w < 300 ? 15 : 17,
     lh = size + 8,
     y = Math.round(UI.w > UI.h ? UI.h - 26 - L.length * lh : UI.h * 0.74),
@@ -219,12 +219,12 @@ export const memo = (dt: number) => {
   g.addColorStop(0.35, 'rgba(12,6,20,.72)');
   g.addColorStop(0.7, 'rgba(12,6,20,.72)');
   g.addColorStop(1, 'rgba(12,6,20,0)');
-  const d0 = M.m.at || 0;
-  context.globalAlpha = sat((M.t - d0) * 1.6) * out;
+  const d0 = M.scene.textDelay || 0;
+  context.globalAlpha = clamp01((M.time - d0) * 1.6) * out;
   context.fillStyle = g;
   context.fillRect(0, y - 22, UI.w, L.length * lh + 40);
   L.forEach((q, i) => {
-    context.globalAlpha = sat((M.t - d0 - 0.5 - i * 1.1) * 1.5) * out;
+    context.globalAlpha = clamp01((M.time - d0 - 0.5 - i * 1.1) * 1.5) * out;
     text(q, UI.w / 2, y + i * lh, '#ffe6bc', { al: 'c', font: 'min', size, sp: 1 });
   });
   context.globalAlpha = 1;

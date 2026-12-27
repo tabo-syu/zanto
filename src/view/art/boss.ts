@@ -4,7 +4,7 @@ import { col, half, glow } from './pixels';
 import { hash } from '../../math/random';
 import { Rig, ball, PUP } from './characters';
 import { RAMPS } from './props';
-import { NK } from '../../rules/foes/boss';
+import { NECK_JOINTS } from '../../rules/foes/boss';
 import type { CPix, Layer } from './characters';
 import type { BirdPose } from '../../rules/foes/boss';
 
@@ -112,7 +112,7 @@ const drawHarness = (p: CPix, s: BirdPose, R: Rig, H: number, fk: number) => {
 const drawNeck = (p: CPix, s: BirdPose, c: number, sn: number, L: Layer[]) => {
   // neck
   s.neck.forEach((q, i) => {
-    const t = i / (NK - 1),
+    const t = i / (NECK_JOINTS - 1),
       r = lerp(7.4, 4.2, t),
       o = s.neck[i - 1];
     if (o) {
@@ -138,8 +138,8 @@ const drawNeck = (p: CPix, s: BirdPose, c: number, sn: number, L: Layer[]) => {
 
 const drawHead = (p: CPix, s: BirdPose, c: number, sn: number, L: Layer[], hs: number) => {
   // head: casque, beak, eyes
-  const e = s.neck[NK - 1],
-    pr = s.neck[NK - 2];
+  const e = s.neck[NECK_JOINTS - 1],
+    pr = s.neck[NECK_JOINTS - 2];
 
   const hx = e[0] + c * 4,
     hy = e[1] + sn * 3;
@@ -168,7 +168,7 @@ const drawHead = (p: CPix, s: BirdPose, c: number, sn: number, L: Layer[], hs: n
       p.poly([e[0] - kw, e[1] - 3, e[0], e[1] - 3, e[0] - c * 4, e[1] - kh, e[0] - 2 - c * 5, e[1] - kh], BN[3]);
       p.line(e[0] - 2 - c * 5, e[1] - kh, e[0] + 3 - c * 3, e[1] - kh - 1, BN[4]);
       if (sn > 0.3) p.vl(e[0], e[1] - kh + 2, kh - 6, BN[4]);
-      const eye = s.stag ? col(0xffffff) : glow(RAMPS.Mg[2]);
+      const eye = s.staggered ? col(0xffffff) : glow(RAMPS.Mg[2]);
       if (sn > -0.7) {
         if (Math.abs(c) > 0.75) {
           p.rect(e[0] + c * 2 - 1, e[1] - 1, 3, 2, eye);
@@ -186,14 +186,14 @@ PUP.boss = (p, s) => {
   const R = new Rig(p, s.dir),
     c = R.c,
     sn = R.s,
-    H = s.bh,
+    H = s.bodyHeight,
     L = R.L;
-  const w = Math.min(1, Math.hypot(s.vx, s.vy) / 8),
+  const w = Math.min(1, Math.hypot(s.velocityX, s.velocityY) / 8),
     fk = lerp(0.6, 1, Math.min(1, Math.abs(c) * 1.3)),
     hs = 1 + 0.32 * clamp((sn - 0.35) * 1.8, 0, 1); // seen from the front the body is shortened and the head comes closer
   drawLegs(p, s, R, c, sn, H, L);
   // body: overlapping balls from tail to breast
-  const st = s.stag ? 2 : 0,
+  const st = s.staggered ? 2 : 0,
     br = Math.sin(s.time * 3) * 0.6;
   const body = [
     [-23, 6, 8],

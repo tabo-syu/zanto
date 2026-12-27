@@ -60,7 +60,7 @@ export interface TextOpt {
   sh?: string | null;
 }
 /** 教える操作 */
-export type Lesson = 'move' | 'atk' | 'dash' | 'heal' | 'shoot' | 'leap' | 'hop' | 'plunge';
+export type Lesson = 'move' | 'attack' | 'dash' | 'heal' | 'shoot' | 'leap' | 'hop' | 'plunge';
 export interface UiState {
   mode: Mode;
   /** 選んでいる項目 */

@@ -1,6 +1,6 @@
 // 遊び始めの数分に、操作を 1 つずつ教える
-import { sat } from '../../math/numbers';
-import { G } from '../../rules/game_state';
+import { clamp01 } from '../../math/numbers';
+import { game } from '../../rules/game_state';
 import { In } from '../input';
 import { UI } from './ui_state';
 import { width, context, box, text } from './canvas';
@@ -13,7 +13,7 @@ import type { Lesson } from './ui_state';
 const HINT: Record<Lesson, string[]> = {
   // key: [touch, keyboard, pad]
   move: ['左のスティックで移動', 'WASDで移動', '左スティックで移動'],
-  atk: ['剣のボタンで攻撃 長押しで溜め攻撃', 'Jか左クリックで攻撃 長押しで溜め攻撃', 'Xで攻撃 長押しで溜め攻撃'],
+  attack: ['剣のボタンで攻撃 長押しで溜め攻撃', 'Jか左クリックで攻撃 長押しで溜め攻撃', 'Xで攻撃 長押しで溜め攻撃'],
   dash: ['足のボタンで回避', 'Spaceで回避', 'Aで回避'],
   heal: ['雫のボタンで回復', 'Rで回復', 'Bで回復'],
   shoot: ['弾のボタンで光弾を撃つ', 'Lか右クリックで光弾を撃つ', 'RTで光弾を撃つ'],
@@ -40,7 +40,7 @@ const showHint = (n: Lesson, dt: number) => {
     s = q[In.dev === 'touch' ? 0 : In.dev === 'pad' ? 2 : 1] || q[0],
     i = s.indexOf(' '),
     ls = In.dev === 'touch' && UI.w > UI.h && i > 0 && width(s) > UI.w * 0.5 ? [s.slice(0, i), s.slice(i + 1)] : [s];
-  context.globalAlpha = sat((UI.hT - 0.4) * 4) * 0.95;
+  context.globalAlpha = clamp01((UI.hT - 0.4) * 4) * 0.95;
   const w = Math.max(...ls.map((q) => width(q))) + 20,
     H = 3 + ls.length * 19,
     y = Math.round(low() - H);
@@ -50,20 +50,20 @@ const showHint = (n: Lesson, dt: number) => {
 };
 
 export const hints = (dt: number) => {
-  const p = G.player,
+  const p = game.player,
     h = UI.hint,
-    S = G.stats,
+    S = game.stats,
     near = (r: number, f?: (q: Foe) => boolean) =>
-      G.foes.some((q) => !q.dead && !q.hidden && q.alert && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
+      game.foes.some((q) => !q.dead && !q.hidden && q.alert && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
   // 自分でやったことは、もう教えない
-  if (p.act === 'run' && S.time > 0.8) h.move = 2;
-  if (S.swings) h.atk = 2;
+  if (p.action === 'run' && S.time > 0.8) h.move = 2;
+  if (S.swings) h.attack = 2;
   if (S.dash) h.dash = 2;
   if (S.heals) h.heal = 2;
   if (S.shots) h.shoot = 2;
   if (S.plunge) h.plunge = 2;
   if (S.leap) h.leap = 2;
-  if (p.act === 'fall' && p.fz - p.z > 0.6) h.hop = 2;
+  if (p.action === 'fall' && p.fallStartZ - p.z > 0.6) h.hop = 2;
   const hold = (k: Lesson, on: Flag | null | undefined) => {
     if (h[k] === 2) return false;
     if (on) h[k + 'E'] = UI.t + 4;
@@ -74,7 +74,7 @@ export const hints = (dt: number) => {
       !leap &&
       hold(
         'hop',
-        [p.edge, p.look].some((e) => e && e.h > 0.7 && !e.dead && !e.wet),
+        [p.edge, p.look].some((e) => e && e.drop > 0.7 && !e.dead && !e.wet),
       ),
     plunge = hold(
       'plunge',
@@ -83,10 +83,10 @@ export const hints = (dt: number) => {
         [p.edge, p.look].some(
           (e) =>
             e &&
-            e.h > 1.3 &&
+            e.drop > 1.3 &&
             !e.dead &&
             !e.wet &&
-            G.foes.some(
+            game.foes.some(
               (f) =>
                 !f.dead &&
                 !f.hidden &&
@@ -99,12 +99,12 @@ export const hints = (dt: number) => {
   const due = (k: Lesson) => h[k] !== 2 && !((h[k + 'M'] || 0) > UI.t); // a line that is ignored goes away, and comes back once much later
   let n: Lesson | null = null;
   if (h.move !== 2) n = 'move';
-  else if (G.bossOn) n = due('heal') && p.hp < 55 && !p.dead && p.drops > 0 ? 'heal' : null;
+  else if (game.bossOn) n = due('heal') && p.health < 55 && !p.dead && p.drops > 0 ? 'heal' : null;
   else if (leap) n = 'leap';
   else if (hop) n = 'hop';
   else if (plunge) n = 'plunge';
-  else if (due('heal') && p.hp < 55 && !p.dead && p.drops > 0) n = 'heal';
-  else if (due('atk') && p.x > 36) n = 'atk';
+  else if (due('heal') && p.health < 55 && !p.dead && p.drops > 0) n = 'heal';
+  else if (due('attack') && p.x > 36) n = 'attack';
   else if (due('dash') && (p.x > 48 || near(6))) n = 'dash';
   else if (due('shoot') && p.ammo >= 1 && near(11, (q) => q.type === 'thrower' || q.type === 'archer')) n = 'shoot';
   if (n !== UI.hn) {
@@ -112,7 +112,7 @@ export const hints = (dt: number) => {
     UI.hT = 0;
   }
   UI.hT += dt;
-  UI.teach = !G.prompt && !UI.msg && !G.lock && UI.hT > 0.4 ? n : null;
+  UI.teach = !game.prompt && !UI.msg && !game.lock && UI.hT > 0.4 ? n : null;
   if (!n || !UI.teach) return;
   showHint(n, dt);
 };

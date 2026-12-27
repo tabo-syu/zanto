@@ -1,6 +1,6 @@
 // The stage. Coordinates are tiles: x east, y south (towards the viewer), z up. See DESIGN.md for the intent.
-import { Geo } from './geometry';
-import { RNG, hash } from '../math/random';
+import { Geometry } from './geometry';
+import { Random, hash } from '../math/random';
 import { levelContent } from './level_content';
 import type { Kit } from './level_content';
 import type { Level } from './types';
@@ -9,18 +9,18 @@ import type { Vec3 } from '../math/vector';
 export const makeLevel = () => {
   const W = 140,
     H = 112,
-    g = new Geo(W, H);
+    g = new Geometry(W, H);
   // river から後ろの値は、この下と level_content が入れていく
   const L = {
-    geo: g,
-    W,
-    H,
+    geometry: g,
+    width: W,
+    height: H,
     decals: [],
     props: [],
     solids: [],
     enemies: [],
     items: [],
-    objs: [],
+    objects: [],
     lights: [],
     waters: [],
     falls: [],
@@ -28,20 +28,21 @@ export const makeLevel = () => {
     moths: [],
     birds: [],
   } as unknown as Level;
-  const R = new RNG(77);
+  const R = new Random(77);
   const floorD: Kit['floorD'] = (name, x, y, z, o = {}) => L.decals.push({ name, x, y, z, ...o });
   const wallD: Kit['wallD'] = (name, x, y, z, o = {}) => L.decals.push({ name, x, y, z, face: 1, ...o });
   const prop: Kit['prop'] = (name, x, y, z, o = {}) => {
     L.props.push({ name, x, y, z, ...o });
-    if (o.r) L.solids.push({ x, y, z, r: o.r, h: o.h || 1.6 });
+    if (o.radius) L.solids.push({ x, y, z, radius: o.radius, height: o.height || 1.6 });
   };
   const obj: Kit['obj'] = (o) => {
-    L.objs.push(o);
+    L.objects.push(o);
     return o;
   };
   const foe: Kit['foe'] = (type, x, y, z, dir, o = {}) => L.enemies.push({ type, x, y, z, dir, ...o });
   const item: Kit['item'] = (kind, x, y, z, o) => L.items.push({ kind, x, y, z, ...o });
-  const light: Kit['light'] = (x, y, z, r, c, k = 1, o = {}) => L.lights.push({ x, y, z, r, c, k, ...o });
+  const light: Kit['light'] = (x, y, z, r, c, k = 1, o = {}) =>
+    L.lights.push({ x, y, z, radius: r, color: c, brightness: k, ...o });
   const AMB: Vec3 = [1, 0.62, 0.28],
     CYA: Vec3 = [0.3, 0.9, 1],
     BLU: Vec3 = [0.5, 0.6, 1];
@@ -157,12 +158,12 @@ export const makeLevel = () => {
   g.carve(87, 70, 92, 73, -2.6, 4.3, 'grass', 'cliff');
   g.box(86, 70, 86, 73, 0, 0.9, 'cope', 'brick');
   g.box(86, 79, 86, 80, 0, 0.9, 'cope', 'brick');
-  /* the lane ends at a wall */ L.split = { x0: 87, y0: 70, x1: 93, y1: 81 };
+  /* the lane ends at a wall */ L.split = { minX: 87, minY: 70, maxX: 93, maxY: 81 };
   L.soft = [
-    { x0: 87, y0: 74, x1: 93, y1: 81, z: -4 },
-    { x0: 87, y0: 70, x1: 93, y1: 74, z: -2.6 },
-    { x0: 86, y0: 81, x1: 90, y1: 84, z: -4 },
-    { x0: 90, y0: 81, x1: 97, y1: 88, z: -12 } /* the pool under the fall is deep enough to leap into */,
+    { minX: 87, minY: 74, maxX: 93, maxY: 81, z: -4 },
+    { minX: 87, minY: 70, maxX: 93, maxY: 74, z: -2.6 },
+    { minX: 86, minY: 81, maxX: 90, maxY: 84, z: -4 },
+    { minX: 90, minY: 81, maxX: 97, maxY: 88, z: -12 } /* the pool under the fall is deep enough to leap into */,
   ];
   /* the split: overgrown so thick that nobody comes to harm who leaps down from the bridge */ g.solid(
     93,
@@ -283,13 +284,13 @@ export const makeLevel = () => {
     [101, 102],
   ]) {
     g.carve(a, 80, b, 80, -4, -1.2, 'metal');
-    g.reg('pump', a, 80, b, 80, -1.2, -4);
+    g.addCells('pump', a, 80, b, 80, -1.2, -4);
   }
   // cave behind the waterfall, inner room behind a cracked wall
   g.region('fallcave', { solid: 1 });
   g.room('fallcave', 93, 74, 97, 79, -6, -2.6, 'rock', 'cave');
   g.carve(93, 80, 94, 80, -6, -2.8, 'rock');
-  g.reg('fallcave', 93, 80, 94, 80, -2.8, -6);
+  g.addCells('fallcave', 93, 80, 94, 80, -2.8, -6);
   g.room('fallcave', 93, 72, 93, 73, -6, -3.4, 'rock', 'cave');
   g.room('fallcave', 90, 66, 96, 71, -6, -3.1, 'intile', 'inwall');
   g.room('fallcave', 84, 66, 89, 66, -6, -3.4, 'rock', 'cave'); // the last one is a window in the well shaft
@@ -298,9 +299,9 @@ export const makeLevel = () => {
   /* passes under the split */ g.region('shrine', { solid: 1 });
   g.room('shrine', 83, 75, 85, 77, 0, 3.2, 'planky', 'inwall');
   g.carve(84, 78, 85, 78, 0, 2.6, 'slab');
-  g.reg('shrine', 84, 78, 85, 78, 2.6, 0);
+  g.addCells('shrine', 84, 78, 85, 78, 2.6, 0);
   g.carve(84, 76, 84, 77, -6, 0.1, 'rock');
-  g.reg('fallcave', 84, 76, 84, 77, 0.6, -6);
+  g.addCells('fallcave', 84, 76, 84, 77, 0.6, -6);
 
   // =================================================================== 6. under the town: caves
   g.region('cave', { pillars: 1 });
@@ -308,7 +309,7 @@ export const makeLevel = () => {
     g.room('cave', x0, y0, x1, y1, a, b, m, 'cave');
   cv(43, 62, 51, 69, -12, -8);
   g.carve(45, 70, 47, 70, -12, -8.6, 'dirt');
-  g.reg('cave', 45, 70, 47, 70, -8.6, -12);
+  g.addCells('cave', 45, 70, 47, 70, -8.6, -12);
   g.box(43, 62, 44, 63, -12, -8, 'dirt', 'cave');
   g.box(50, 68, 51, 69, -12, -8, 'dirt', 'cave');
   for (let i = 0; i < 16; i++) {
@@ -320,7 +321,7 @@ export const makeLevel = () => {
   g.ramp(43, 66, 44, 68, -12, -12 + 2 * 0.65625, 'w', 'slab', 'cave');
   cv(25, 67, 28, 69, -1.5, 1.1, 'slab');
   g.carve(26, 60, 28, 65, -1.5, 2.6);
-  g.reg('cave', 26, 64, 28, 66, 1.4, -1.5);
+  g.addCells('cave', 26, 64, 28, 66, 1.4, -1.5);
   g.ramp(26, 60, 28, 65, -1.5, 2, 'n', 'slab', 'brick');
   cv(26, 66, 28, 66, -1.5, 1.1, 'slab');
   g.box(25, 66, 29, 66, 1.1, 2.5, 'cope', 'brick');
@@ -348,8 +349,8 @@ export const makeLevel = () => {
   g.box(79, 61, 80, 61, -12, -7.6, 'slab', 'cave');
   g.box(86, 69, 87, 71, -12, -7.6, 'slab', 'cave');
   g.carve(81, 65, 83, 67, -7.6, 0.1);
-  g.reg('cave', 81, 65, 83, 67, -0.4, -12); // the well shaft
-  g.reg('cave', 81, 65, 83, 67, -0.3, -12);
+  g.addCells('cave', 81, 65, 83, 67, -0.4, -12); // the well shaft
+  g.addCells('cave', 81, 65, 83, 67, -0.3, -12);
   cv(82, 56, 83, 60, -12, -6.4, 'slab');
   g.ramp(82, 55, 83, 60, -12, -9, 'n', 'slab', 'brick');
 
@@ -402,9 +403,9 @@ export const makeLevel = () => {
   g.ramp(89, 27, 100, 29, -15, -7.5, 'e', 'slab', 'brick', 0, 1.2);
   g.ramp(89, 24, 100, 26, 0, -7.5, 'e', 'slab', 'brick', 0, 1.2);
   sf(94, 23, 95, 23, -3.44, -0.4);
-  g.reg('shaft', 94, 23, 95, 23, 4, -3.44);
+  g.addCells('shaft', 94, 23, 95, 23, 4, -3.44);
   sf(86, 33, 88, 43, 0, 3.6, 'slab', 'inwall');
-  for (const [i, c] of g.regByName.shaft.cells) if (i % W < 89 && i / W > 35) c.so = 1; // nothing of the cistern below this corridor
+  for (const [i, c] of g.regionByName.shaft.cells) if (i % W < 89 && i / W > 35) c.solid = 1; // nothing of the cistern below this corridor
 
   // =================================================================== 8. the tower
   g.region('f1', { solid: 1 });
@@ -414,10 +415,10 @@ export const makeLevel = () => {
     g.room(n, x0, y0, x1, y1, a, b, m, 'inwall');
   F('f1', 64, 40, 84, 59, 0, 5.4);
   F('f1', 85, 41, 85, 42, 0, 3.2);
-  g.reg('shaft', 85, 41, 85, 42, 3.2, 0);
-  for (const y of [41, 42]) g.regByName.shaft.cells.get(y * W + 85)!.so = 1; // the way out of the stairwell is seen from inside it
+  g.addCells('shaft', 85, 41, 85, 42, 3.2, 0);
+  for (const y of [41, 42]) g.regionByName.shaft.cells.get(y * W + 85)!.solid = 1; // the way out of the stairwell is seen from inside it
   g.carve(72, 60, 76, 61, 0, 5, 'slab', 'brick');
-  g.reg('f1', 72, 60, 76, 61, 5, 0);
+  g.addCells('f1', 72, 60, 76, 61, 5, 0);
   F('f2', 64, 40, 84, 59, 6, 11.4);
   F('f3', 64, 40, 84, 59, 12, 17.2);
   g.carve(64, 45, 66, 56, 0, 6.05);
@@ -443,9 +444,9 @@ export const makeLevel = () => {
   g.box(78, 42, 81, 42, 11.4, 12, 'planky', 'woodf');
   g.carve(80, 43, 81, 45, 11.4, 12);
   g.carve(62, 49, 63, 50, 12, 15, 'slab', 'brick');
-  g.reg('f3', 62, 49, 63, 50, 15, 12);
+  g.addCells('f3', 62, 49, 63, 50, 15, 12);
   g.carve(68, 60, 69, 61, 12, 15, 'slab', 'brick');
-  g.reg('f3', 68, 60, 69, 61, 15, 12);
+  g.addCells('f3', 68, 60, 69, 61, 15, 12);
   // outside: sill of the secret, high balcony and the last stair on the tower's face
   g.box(68, 62, 69, 62, 5.4, 6, 'slab', 'brick');
   g.box(68, 62, 70, 64, 11.2, 12, 'slab', 'brick');
@@ -496,7 +497,7 @@ export const makeLevel = () => {
   g.room('house', 37, 59, 46, 63, 2, 4.6, 'planky', 'inwall');
   g.carve(39, 60, 39, 60, 1.4, 2.05);
   g.carve(42, 64, 43, 64, 2, 4.6, 'planky');
-  g.reg('house', 42, 64, 43, 64, 4.6, 2);
+  g.addCells('house', 42, 64, 43, 64, 4.6, 2);
 
   for (const [x0, x1, y0, yr, y1, z] of [
     [21, 33, 48, 51, 57, 5],
@@ -524,6 +525,6 @@ export const makeLevel = () => {
   pave(32, 72, 45, 74, 0.3); // the same road, down there
   levelContent(L, { g, R, floorD, wallD, prop, obj, foe, item, light, AMB, CYA, BLU });
   g.finish();
-  for (const c of g.regByName.house.cells.values()) c.zf = c.zb = 2; // the hatch counts as floor, or the wall in front of it would be cut away down to the bottom of the shaft
+  for (const c of g.regionByName.house.cells.values()) c.floor = c.groundFloor = 2; // the hatch counts as floor, or the wall in front of it would be cut away down to the bottom of the shaft
   return L;
 };

@@ -1,5 +1,5 @@
 // キーとゲームパッドで、メニューの項目を選ぶ
-import { G } from '../../rules/game_state';
+import { game } from '../../rules/game_state';
 import { In } from '../input';
 import { MEMS } from '../../stage/memories';
 import { GRID } from './belongings';
@@ -24,13 +24,13 @@ const navBag = (p: Presses, items: MenuItem[]) => {
   }
   if (q !== s) {
     UI.sel = q;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
   if (p.back || p.heal) {
     UI.back();
     return;
   }
-  if (p.use || p.atk || (p.dash && In.dev !== 'key')) {
+  if (p.use || p.attack || (p.dash && In.dev !== 'key')) {
     const it = items[UI.sel];
     if (it && it.f) act(it, 1);
   }
@@ -41,15 +41,15 @@ const navMem = (p: Presses) => {
   if (p.left || p.up) {
     UI.sel = (UI.sel + n - 1) % n;
     UI.mt = 0;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
   if (p.right || p.down) {
     UI.sel = (UI.sel + 1) % n;
     UI.mt = 0;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
-  if (p.back || p.heal || p.use || p.atk || (p.dash && In.dev !== 'key')) {
-    G.sfx('uiOk');
+  if (p.back || p.heal || p.use || p.attack || (p.dash && In.dev !== 'key')) {
+    game.sfx('uiOk');
     UI.back();
   }
 };
@@ -57,7 +57,7 @@ const navMem = (p: Presses) => {
 export const navigateMenu = (p: Presses) => {
   // keyboard / pad navigation, fed by src/app/main.ts
   if (UI.mode === 'found') {
-    if (p.use || p.atk || p.dash || p.heal || p.shoot || p.back) UI.back();
+    if (p.use || p.attack || p.dash || p.heal || p.shoot || p.back) UI.back();
     return;
   }
   if (UI.mode === 'bag' && UI.items) {
@@ -68,27 +68,27 @@ export const navigateMenu = (p: Presses) => {
   }
   const n = UI.items ? UI.items.length : 0;
   if (!UI.items || !n) {
-    if (UI.mode === 'title' && (p.use || p.atk || p.dash)) UI.t0 = UI.t - 4;
+    if (UI.mode === 'title' && (p.use || p.attack || p.dash)) UI.t0 = UI.t - 4;
     return;
   }
   if (p.up) {
     UI.sel = (UI.sel + n - 1) % n;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
   if (p.down) {
     UI.sel = (UI.sel + 1) % n;
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
   const it = UI.items[UI.sel];
   if (!it) return;
   if (p.left && it.adj) {
     it.adj(-1);
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
   if (p.right && it.adj) {
     it.adj(1);
-    G.sfx('uiMove');
+    game.sfx('uiMove');
   }
-  if (p.use || p.atk || (p.dash && In.dev !== 'key')) act(it, 1);
+  if (p.use || p.attack || (p.dash && In.dev !== 'key')) act(it, 1);
   if (p.back || p.heal) UI.back();
 };
