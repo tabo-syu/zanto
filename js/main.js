@@ -102,6 +102,19 @@
       V.override = null;
     }
   };
+  // ------------------------------------------------------------------ full screen
+  // スマホを横に持つと、ブラウザのバーが画面の高さの多くを占めるので、横持ちの間は全画面にする。
+  // ブラウザが全画面を許すのは、指を離した時と、端末の向きが変わった時だけ。iPhone の Safari にはこの機能がない
+  const fitScreen = () => {
+    if (!document.fullscreenEnabled) return;
+    const o = screen.orientation,
+      wide = o ? o.type.startsWith('landscape') : innerWidth > innerHeight,
+      want = !!UI.opt.full && touchLike() && wide;
+    if (want === !!document.fullscreenElement) return;
+    const p = want ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen();
+    // 切り替わる間に設定や向きが変わることがあるので、済んだらもう一度比べる。断られたら、次に指を離した時に試す
+    p && p.then(fitScreen, () => 0);
+  };
   // ------------------------------------------------------------------ sound placement
   const near = new Set(['ratchet', 'fstep', 'stomp', 'roll', 'step']);
   G.sfx = (n, x, y, z, mat) => {
@@ -648,6 +661,7 @@
       await breathe();
       UI.init($('u'));
       UI.opt.lum = touchLike() ? 1 : 0;
+      UI.opt.full = Math.min(screen.width, screen.height) < 600 ? 1 : 0; // タブレットではバーが邪魔にならない
       Object.assign(UI.opt, store.get(OPT) || {});
       quality = V.quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
       UI.setQ = () => {
@@ -668,6 +682,8 @@
         },
         { passive: true },
       );
+      addEventListener('touchend', fitScreen);
+      screen.orientation && screen.orientation.addEventListener('change', fitScreen);
       if (touchLike()) In.dev = 'touch';
       In.aimFn = (cx, cy) => {
         const r = $('c').getBoundingClientRect(),
