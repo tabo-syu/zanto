@@ -4,6 +4,8 @@ import { rnd, G } from './sim';
 import { ball, PUP, Rig } from './art_chars';
 import { RAMPS } from './art_props';
 import { PLACES as PL } from './places';
+import type { CPix, Layer } from './art_chars';
+import type { Boss, BossMove, BossState, FoeHit, FoeState, Foot, Vec3, XYZ } from './types';
 
 const AR = PL.arena;
 const CX = PL.greatLamp.x,
@@ -11,9 +13,27 @@ const CX = PL.greatLamp.x,
   FL = PL.greatLamp.z,
   NK = 9;
 
-G.initBoss = (f) => {
+/** 絵に渡す体の形。点は体の足元からのドットで、[右, 下, 奥行き] */
+export interface BirdPose {
+  dir: number;
+  bh: number;
+  feet: Vec3[];
+  neck: Vec3[];
+  belly: number;
+  beak: number;
+  wing: number;
+  time: number;
+  vx: number;
+  vy: number;
+  ph2: number;
+  stag: boolean;
+  leg: number;
+}
+
+G.initBoss = (foe) => {
+  const f = foe as Boss;
   f.st = 'perch';
-  f.feet = [0, 1].map((i) => ({
+  const foot = (i: number): Foot => ({
     x: f.x,
     y: f.y + (i ? 0.6 : -0.6),
     z: FL,
@@ -22,7 +42,8 @@ G.initBoss = (f) => {
     fy: f.y,
     tx: f.x,
     ty: f.y,
-  }));
+  });
+  f.feet = [foot(0), foot(1)];
   f.neck = Array.from({ length: NK }, (_, i) => ({ x: f.x, y: f.y, z: f.z + 2.4 + i * 0.3 }));
   f.bh = 2.25;
   f.head = null;
@@ -39,14 +60,15 @@ G.initBoss = (f) => {
   f.jump = 0;
   f.trail = 0;
   f.once = 1;
-  f.bossStep = step;
-  f.onHurt = onHurt;
-  f.soft = softHead;
-  f.pose = pose;
+  f.bump = 0;
+  f.bossStep = (dt) => step(f, dt);
+  f.onHurt = (o) => onHurt(f, o);
+  f.soft = (q) => softHead(f, q);
+  f.pose = () => pose(f);
   G.boss = f;
 };
 G.startBoss = () => {
-  const f = G.foes.find((q) => q.type === 'boss');
+  const f = G.foes.find((q): q is Boss => q.type === 'boss');
   if (!f) return;
   G.player.mask = 0;
   G.boss = f;
@@ -84,24 +106,24 @@ G.startBoss = () => {
   );
 };
 
-const onHurt = function (dmg, o) {
-  this.belly = Math.min(1.6, this.belly + 0.25);
-  this.lean = Math.min(1, this.lean + 0.15);
-  if (o.plunge && this.st !== 'stag') {
-    this.set('stag');
-    this.stunL = 1.3;
+const onHurt = (f: Boss, o: FoeHit) => {
+  f.belly = Math.min(1.6, f.belly + 0.25);
+  f.lean = Math.min(1, f.lean + 0.15);
+  if (o.plunge && f.st !== 'stag') {
+    f.set('stag');
+    f.stunL = 1.3;
   }
 };
 // its head: within reach after a peck, after a landing, and while it is dazed
-const softHead = function (q) {
-  const h = this.neck[NK - 1];
+const softHead = (f: Boss, q: XYZ) => {
+  const h = f.neck[NK - 1];
   return h.z - FL < 1.7 &&
-    this.jump < 0.5 &&
-    Math.hypot(h.x - q.x, h.y - q.y) - 0.5 < Math.hypot(this.x - q.x, this.y - q.y) - this.r
+    f.jump < 0.5 &&
+    Math.hypot(h.x - q.x, h.y - q.y) - 0.5 < Math.hypot(f.x - q.x, f.y - q.y) - f.r
     ? { x: h.x, y: h.y, z: FL + 0.4, r: 0.5 }
     : null;
 };
-const lineHit = (f, len, w, dmg, push, edge) => {
+const lineHit = (f: Boss, len: number, w: number, dmg: number, push: number, edge?: number) => {
   const p = G.player,
     c = Math.cos(f.dir),
     s = Math.sin(f.dir),
@@ -119,7 +141,7 @@ const lineHit = (f, len, w, dmg, push, edge) => {
     return p.hurt(dmg, f.dir, { push, edge, by: f });
   return false;
 };
-const arcHit = (f, r, h, dmg, push, edge) => {
+const arcHit = (f: Boss, r: number, h: number, dmg: number, push: number, edge?: number) => {
   const p = G.player,
     d = Math.hypot(p.x - f.x, p.y - f.y),
     a = Math.atan2(p.y - f.y, p.x - f.x);
@@ -133,14 +155,14 @@ const arcHit = (f, r, h, dmg, push, edge) => {
   return false;
 };
 // how far a flame gets in this direction before the dead lamp stops it
-const free = (x, y, a) => {
+const free = (x: number, y: number, a: number) => {
   let l = 0;
   while (l < 7 && !G.geo.solid3(x + Math.cos(a) * l, y + Math.sin(a) * l, FL + 0.6, FL + 1)) l += 0.4;
   return l;
 };
 // the dead lamp stands between the two: it stops flame, beak, claw and feathers. So he does not run into it either, he comes over it or round it
 // twice he can be lured into the stone, each time it hurts him less; after that he has learnt, and from afar too he comes over it (f.bump counts; in his rage he forgets half of it)
-const behind = (f) => {
+const behind = (f: Boss) => {
   const p = G.player;
   return (
     !p.dead &&
@@ -148,12 +170,13 @@ const behind = (f) => {
     !G.geo.los(f.x, f.y, FL + 0.8, p.x, p.y, FL + 0.7)
   );
 };
-const pickOver = (f) => {
-  const o = [
+const pickOver = (f: Boss): BossMove => {
+  const all: [BossMove, number][] = [
     ['leap', 3],
     ['spit', 4],
     ['round', 3],
-  ].filter((q) => q[0] !== f.last[0]);
+  ];
+  const o = all.filter((q) => q[0] !== f.last[0]);
   let r = rnd() * o.reduce((t, q) => t + q[1], 0);
   for (const q of o) {
     r -= q[1];
@@ -164,9 +187,9 @@ const pickOver = (f) => {
   }
   return 'leap';
 };
-const pick = (f, d, back) => {
-  const o = [];
-  const add = (n, w) => {
+const pick = (f: Boss, d: number, back: boolean): BossMove => {
+  const o: [BossMove, number][] = [];
+  const add = (n: BossMove, w: number) => {
     if (w > 0 && !(f.last[0] === n && f.last[1] === n)) o.push([n, f.last[0] === n ? w * 0.35 : w]);
   };
   if (back && d < 3.4) {
@@ -193,7 +216,7 @@ const pick = (f, d, back) => {
   return 'peck';
 };
 // 次の技を始める
-const go = (f, n) => {
+const go = (f: Boss, n: BossState) => {
   f.set(n);
   f.sub = 0;
   f.hitDone = 0;
@@ -208,8 +231,8 @@ const go = (f, n) => {
   f.rg = 0;
   f.lampStun = 0;
 };
-const pause = (f, a, b) => (f.ph2 ? 0.15 + rnd(0.25) : a + rnd(b));
-const glint = (f) => {
+const pause = (f: Boss, a: number, b: number) => (f.ph2 ? 0.15 + rnd(0.25) : a + rnd(b));
+const glint = (f: Boss) => {
   if (!f.gl) {
     f.gl = 1;
     G.sfx('glint', f.x, f.y, f.z);
@@ -218,7 +241,13 @@ const glint = (f) => {
 };
 
 // 状態ごとの動き。f.st の名前で選ぶ。s: この tick の相手までの距離 d・向き a・速さの倍率 sp
-const STATES = {
+/** 相手までの距離、向き、速さの倍率 */
+interface Aim {
+  d: number;
+  a: number;
+  sp: number;
+}
+const STATES: Partial<Record<FoeState, (f: Boss, s: Aim, dt: number) => void>> = {
   // 縁の上から見ている。戦う前
   perch(f, s, dt) {
     const p = G.player;
@@ -770,7 +799,7 @@ const STATES = {
 };
 
 // 走っていて壁か大灯にぶつかる
-const crash = (f) => {
+const crash = (f: Boss) => {
   f.run = 0;
   const lamp = Math.hypot(f.x - CX, f.y - CY) < 3.6;
   G.sfx(lamp ? 'bell' : 'slam', f.x, f.y, f.z);
@@ -782,7 +811,7 @@ const crash = (f) => {
     size: 2,
   });
   f.set('stag');
-  if (lamp) f.bump = (f.bump || 0) + 1;
+  if (lamp) f.bump++;
   f.stunL = lamp ? [3.4, 2.7, 1.8][Math.min(2, f.bump - 1)] : 0.9;
   f.hitDone = 0;
   f.lampStun = lamp ? 1 : 0;
@@ -795,7 +824,7 @@ const crash = (f) => {
 };
 
 // 歩いて壁に当たる。走っている時に当たるとひるむ
-const walk = (f, dt) => {
+const walk = (f: Boss, dt: number) => {
   if (f.st !== 'perch' && f.st !== 'intro' && !(f.st === 'leap' && f.jump > 0.5)) {
     const e = { x: f.x, y: f.y, z: FL, r: f.r, h: 3, vx: f.vx, vy: f.vy, vz: 0, air: 0, guard: 0, float: 1 };
     const n = Math.ceil((Math.hypot(f.vx, f.vy) * dt) / 0.3) || 1;
@@ -817,7 +846,7 @@ const walk = (f, dt) => {
 };
 
 // 跳んでいる間も、場の外と大灯の上には出ない
-const keepInRing = (f) => {
+const keepInRing = (f: Boss) => {
   if (f.st === 'leap' && f.up) {
     f.x = clamp(f.x, AR.leap[0], AR.leap[1]);
     f.y = clamp(f.y, AR.leap[2], AR.leap[3]);
@@ -829,9 +858,8 @@ const keepInRing = (f) => {
   } else if (f.st !== 'leap') f.jump = 0;
 };
 
-const step = function (dt) {
+const step = (f: Boss, dt: number) => {
   const p = G.player,
-    f = this,
     dx = p.x - f.x,
     dy = p.y - f.y,
     d = Math.hypot(dx, dy) || 0.01,
@@ -851,7 +879,7 @@ const step = function (dt) {
     !(f.st === 'charge' && f.run)
   ) {
     f.ph2 = 1;
-    f.bump = Math.min(f.bump || 0, 1);
+    f.bump = Math.min(f.bump, 1);
     f.next = 'breath';
     go(f, 'rage');
     G.sfx('bossScream', f.x, f.y, f.z);
@@ -859,7 +887,7 @@ const step = function (dt) {
     f.free();
   }
   STATES[f.st]?.(f, { d, a, sp }, dt);
-  if (f.kn > 0) f.kn -= dt;
+  if (f.reeling) f.kn! -= dt;
   f.bh = lerp(f.bh, f.bhT, 1 - Math.exp(-10 * dt));
   walk(f, dt);
   keepInRing(f);
@@ -867,7 +895,7 @@ const step = function (dt) {
   legs(f, dt);
   neck(f, dt);
 };
-const legs = (f, dt) => {
+const legs = (f: Boss, dt: number) => {
   const c = Math.cos(f.dir),
     s = Math.sin(f.dir),
     v = Math.hypot(f.vx, f.vy);
@@ -910,7 +938,7 @@ const legs = (f, dt) => {
     } else q.z = FL;
   });
 };
-const neck = (f, dt) => {
+const neck = (f: Boss, dt: number) => {
   const c = Math.cos(f.dir),
     s = Math.sin(f.dir),
     N = f.neck,
@@ -937,8 +965,12 @@ const neck = (f, dt) => {
     N[i].z = bz * a + mz * b + e.z * d;
   }
 };
-const pose = (f) => {
-  const r = (x, y, z) => [(x - f.x) * 16, (y - f.y - (z - f.z)) * 16, y - f.y + (z - f.z) * 0.6];
+const pose = (f: Boss): BirdPose => {
+  const r = (x: number, y: number, z: number): Vec3 => [
+    (x - f.x) * 16,
+    (y - f.y - (z - f.z)) * 16,
+    y - f.y + (z - f.z) * 0.6,
+  ];
   return {
     dir: f.dir,
     bh: f.bh * 16,
@@ -988,7 +1020,7 @@ G.stepFoes = (dt) => {
   const b = G.boss;
   if (b && b.dead && !G.flags.bossDead && b.deadT > 0.02) bossDown(b);
 };
-const bossDown = (b) => {
+const bossDown = (b: Boss) => {
   G.flag('bossDead');
   G.bossOn = 0;
   G.waves = [];
@@ -1023,7 +1055,7 @@ const F = [0x0e0a1e, 0x1a1336, 0x2a2054, 0x41357c, 0x7264bc].map((h) => col(h)),
   LG = [0x221c38, 0x3d3458, 0x5d527c, 0x857aa4, 0xb4abc8].map((h) => col(h)),
   BN = RAMPS.Bn.map((h) => col(h)),
   BZ = [0x3a2430, 0x7a5344, 0xb58658, 0xe8c488].map((h) => col(h));
-const drawLegs = (p, s, R, c, sn, H, L) => {
+const drawLegs = (p: CPix, s: BirdPose, R: Rig, c: number, sn: number, H: number, L: Layer[]) => {
   // legs: hip, backwards ankle, foot with toes
   s.feet.forEach((f, i) => {
     const sd = i ? 8 : -8,
@@ -1058,7 +1090,7 @@ const drawLegs = (p, s, R, c, sn, H, L) => {
   });
 };
 
-const drawBelly = (p, s, R, c, sn, H, br) => {
+const drawBelly = (p: CPix, s: BirdPose, R: Rig, c: number, sn: number, H: number, br: number) => {
   // the swallowed flame: it burns behind the breast feathers and grows with anger
   R.add(R.pt(12, 0, H + 2)[2] + 9, () => {
     const vis = clamp((sn + 0.8) / 0.5, 0, 1);
@@ -1081,7 +1113,7 @@ const drawBelly = (p, s, R, c, sn, H, br) => {
   });
 };
 
-const drawFeathers = (p, s, R, H, L, w, fk) => {
+const drawFeathers = (p: CPix, s: BirdPose, R: Rig, H: number, L: Layer[], w: number, fk: number) => {
   // hair-like feathers
   for (let i = 0; i < 46; i++) {
     const h1 = hash(i, 1),
@@ -1104,7 +1136,7 @@ const drawFeathers = (p, s, R, H, L, w, fk) => {
   }
 };
 
-const drawHarness = (p, s, R, H, fk) => {
+const drawHarness = (p: CPix, s: BirdPose, R: Rig, H: number, fk: number) => {
   // bronze harness and broken chain
   R.add(R.pt(8, 0, H + 12)[2] + 14, () => {
     for (let t = -1; t <= 1; t += 0.06) {
@@ -1118,7 +1150,7 @@ const drawHarness = (p, s, R, H, fk) => {
   });
 };
 
-const drawNeck = (p, s, c, sn, L) => {
+const drawNeck = (p: CPix, s: BirdPose, c: number, sn: number, L: Layer[]) => {
   // neck
   s.neck.forEach((q, i) => {
     const t = i / (NK - 1),
@@ -1145,7 +1177,7 @@ const drawNeck = (p, s, c, sn, L) => {
   });
 };
 
-const drawHead = (p, s, c, sn, L, hs) => {
+const drawHead = (p: CPix, s: BirdPose, c: number, sn: number, L: Layer[], hs: number) => {
   // head: casque, beak, eyes
   const e = s.neck[NK - 1],
     pr = s.neck[NK - 2];

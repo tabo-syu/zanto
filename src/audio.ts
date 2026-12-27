@@ -10,9 +10,163 @@
 //                                optional s.lit says outright whether the lamp burns, otherwise the first lamp > 0 is remembered until s.title.
 // Z.Audio.sfx(name, o)           o = {vol, pan, lp, mat}, all optional. setVolume(master, music, sfx), suspend(), resume(). A hidden page suspends itself.
 import { clamp } from './core';
+import type { Shortcut, Vec3 } from './types';
+
+/** 作った音の材料。f0: 元の高さ（Hz）、k: 大きさをそろえる倍率 */
+type Sound = AudioBuffer & { f0: number; k: number };
+/** 和音 [長さ, 低音, 上の声, …]。長さは十六分音符の数、高さは MIDI の番号 */
+type Chord = number[];
+/** 和音の進行。len: 全体の長さ、once: 繰り返さない */
+type Prog = Chord[] & { len: number; once?: number };
+/** 旋律。時刻ごとの [高さ, 強さ] */
+type Line = ([m: number, v: number][] | null)[] & { len: number };
+/** 値を滑らかに動かすつまみ */
+interface Knob {
+  v: number;
+  to: (x: number, tau: number) => void;
+}
+type Panner = StereoPannerNode | GainNode;
+/** 音を並べる所。鳴らした音を、止まる時刻と一緒に覚えておく */
+interface Bus {
+  name: string;
+  src: { n: AudioScheduledSourceNode; end: number }[];
+  prc: AudioNode;
+  pn?: Record<string, Panner>;
+}
+type PadBus = Bus & { pad: AudioNode };
+/** 場所ごとの曲。使い方は TRK の説明にある */
+interface Tune {
+  v: number;
+  bar?: number;
+  g: Vec3;
+  lp: number;
+  rev: number;
+  dly: number;
+  amb: [wind: number, windHz: number, whistle: number, water: number, waterHz: number];
+  room: number;
+  mix?: (T: Track) => void;
+  /** 十六分音符ごとに呼ぶ。n: 始めからの数、t: 鳴らす時刻 */
+  f: (T: Track, n: number, t: number) => void;
+}
+/** 鳴っている曲 */
+interface Track extends Bus {
+  d: Tune;
+  n: number;
+  /** 始まったばかり、または途中から入った */
+  fresh: boolean;
+  skip: number;
+  /** ピアノの、最後に鳴らした音。声部ごと */
+  ln: Record<string, { p: AudioParam; f: number; t: number; e: number }>;
+  /** 低音の、最後の高さ */
+  bf: number;
+  /** 新しい音を止める時刻と、片づける時刻。0 なら続ける */
+  die: number;
+  end: number;
+  /** 大きさ 0 か 1、曲の中の強弱、パッドのフィルター、大きさの変わる速さ、その速さで変える時刻 */
+  lev: number;
+  m: number;
+  fq: number;
+  tau: number;
+  ft: number;
+  /** パッド、はじく音、打楽器の出口 */
+  f: [GainNode, GainNode, GainNode];
+  pmp: GainNode;
+  pad: BiquadFilterNode;
+  air: GainNode;
+  low: GainNode;
+  plk: BiquadFilterNode;
+  x: GainNode[];
+  k: Knob[];
+  kf: Knob;
+  knob: (g: number, f: number) => void;
+  vx?: GainNode;
+  fr?: BiquadFilterNode;
+  /** 広場の曲。旋律を鳴らしてよい、4 つ目の声が入った */
+  ok?: boolean;
+  s4?: boolean;
+}
+/** 音の高さの動き。s: 滑る時間、u: 皮のように落ちる速さ、h: 伸ばす時間 */
+interface Glide {
+  s?: number;
+  u?: number;
+  h?: number;
+  to?: AudioNode;
+}
+/** 伸ばす音の鳴らし方。a: 立ち上がり、r: 余韻、to: 出口 */
+interface Sustain {
+  a?: number;
+  r?: number;
+  to?: AudioNode;
+}
+/** 和音の進行の鳴らし方。g: 上の声の強さ、b: 低音の強さ、v: 声ごとの割合 */
+interface Voicing extends Sustain {
+  g: number;
+  b: number;
+  v?: number[];
+  tab?: 'glass';
+}
+/** 曲を選ぶための、遊びの様子。広さは 0..1 */
+export interface Mood {
+  zone: string;
+  lamp: number;
+  /** 大きな灯籠がともっているか。なければ lamp から決める */
+  lit: boolean;
+  cuts: Partial<Record<Shortcut, boolean>>;
+  danger: number;
+  boss: number;
+  hp: number;
+  dead: boolean;
+  dawn: boolean;
+  title: boolean;
+  paused: boolean;
+  /** 近くの滝の大きさ */
+  fall: number;
+}
+export interface SfxOpt {
+  vol?: number;
+  pan?: number;
+  /** 壁のむこうの、こもった音 0..1 */
+  lp?: number;
+  /** 地面の種類や、敵の種類、音の高さの番号 */
+  mat?: string | number;
+}
+/** 効果音 [大きさ, 響き, 高さのばらつき, 鳴らす関数, 音楽を下げる [どこまで, 長さ, 戻る速さ]] */
+type Effect = [level: number, send: number, spread: number, play: (t: number, o: SfxOpt) => void, duck?: Vec3];
+/** 鳴っている効果音 */
+interface Voice {
+  out: GainNode;
+  src: AudioScheduledSourceNode[];
+  end: number;
+  /** 最後に止まる音 */
+  last: AudioScheduledSourceNode | null;
+  t0: number;
+  /** 聞こえる大きさ。多すぎる時は、小さいものから止める */
+  lv: number;
+  /** 高さと大きさのばらつき */
+  p: number;
+  l: number;
+  hp?: BiquadFilterNode;
+}
+/** 音を作る本体 */
+interface Engine<C> {
+  ctx: C;
+  /** 調べる時だけ、鳴らした音を書き留める */
+  log: { k: string; tr: string; t: number; m: number; d: number; v: number }[] | null;
+  ready: Promise<void>;
+  fail?: string;
+  mute?: boolean;
+  /** 音を止める予約 */
+  off?: ReturnType<typeof setTimeout>;
+  names: string[];
+  out: (v: number, tau: number) => void;
+  setVolume: (m: number, u: number, s: number) => void;
+  update: (dt: number, s: Partial<Mood>) => void;
+  sfx: (name: string, o?: SfxOpt) => void;
+  stats: () => { voices: number; tracks: string[]; src: number; made: number; warm: number };
+}
 
 const TAU = Math.PI * 2;
-const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const mf = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 let rs = 0x1f2e3d4c;
 const rn = () => {
   rs ^= rs << 13;
@@ -21,11 +175,11 @@ const rn = () => {
   return rs * 4.656612873077393e-10;
 }; // -1..1
 const r1 = () => rn() * 0.5 + 0.5,
-  rr = (a, b) => a + (b - a) * (rn() * 0.5 + 0.5);
+  rr = (a: number, b: number) => a + (b - a) * (rn() * 0.5 + 0.5);
 
 // ------------------------------------------------------------------ raw material: each buffer is made once, on demand. Tight loops, no calls inside them:
 // this runs cold on a phone, right after the first tap
-const makers = (C) => {
+const makers = (C: AudioContext | OfflineAudioContext) => {
   const W = new Float32Array(32768);
   {
     let r = 0x2545f491;
@@ -36,12 +190,12 @@ const makers = (C) => {
       W[i] = r * 4.656612873077393e-10;
     }
   }
-  const mono = (n, sr, f0 = 0) => {
-    const b = C.createBuffer(1, n | 0, sr);
+  const mono = (n: number, sr: number, f0 = 0) => {
+    const b = C.createBuffer(1, n | 0, sr) as Sound;
     b.f0 = f0;
     return b;
   };
-  const norm = (d, fade = 200) => {
+  const norm = (d: Float32Array, fade = 200) => {
     const n = d.length;
     let m = 1e-9;
     for (let i = 0; i < n; i++) {
@@ -54,7 +208,7 @@ const makers = (C) => {
     for (let i = 0; i < fade; i++) d[n - 1 - i] *= i / fade;
   };
   // add one damped sine to d: from sample s, w radians a sample, level a, -60 dB after t samples
-  const ring = (d, s, w, a, t) => {
+  const ring = (d: Float32Array, s: number, w: number, a: number, t: number) => {
     const n = Math.min(d.length, s + ((t * 1.15) | 0)),
       r = Math.exp(-6.91 / t),
       c = 2 * r * Math.cos(w),
@@ -69,7 +223,7 @@ const makers = (C) => {
     }
   };
   // add a burst of (lightly smoothed) noise: level a, time constant t samples
-  const dust = (d, s, a, t, sm = 1) => {
+  const dust = (d: Float32Array, s: number, a: number, t: number, sm = 1) => {
     const w = W,
       n = Math.min(d.length, s + ((t * 7) | 0)),
       k = Math.exp(-1 / t),
@@ -82,7 +236,7 @@ const makers = (C) => {
     }
   };
   // a struck body: modes [Hz, level, seconds to -60 dB] and the noise of the blow itself
-  const body = (dur, modes, blow = 0.5, bt = 0.002, f0 = 0, sr = 24000) => {
+  const body = (dur: number, modes: Vec3[], blow = 0.5, bt = 0.002, f0 = 0, sr = 24000) => {
     const b = mono(dur * sr, sr, f0),
       d = b.getChannelData(0);
     for (const [f, a, t] of modes) ring(d, 0, (TAU * f) / sr, a, t * sr);
@@ -91,7 +245,21 @@ const makers = (C) => {
     return b;
   };
   // a drum skin: the pitch sags from f0+up to f0, one overtone, a slap, soft clipping
-  const skin = (dur, f0, up, tau, dec, ov, slap, st, dr, sr = 12000, hr = 0, hl = 0, hd = 0.05) => {
+  const skin = (
+    dur: number,
+    f0: number,
+    up: number,
+    tau: number,
+    dec: number,
+    ov: number,
+    slap: number,
+    st: number,
+    dr: number,
+    sr = 12000,
+    hr = 0,
+    hl = 0,
+    hd = 0.05,
+  ) => {
     // hr hl hd: ratio, level and decay of the hide's own ring
     const n = (dur * sr) | 0,
       b = mono(n, sr, f0),
@@ -462,22 +630,21 @@ const makers = (C) => {
     },
   };
 };
-const FIRST = ['pink', 'white'];
+type SoundName = keyof ReturnType<typeof makers>;
+const FIRST: SoundName[] = ['pink', 'white'];
 // the two big ones are rendered by the browser itself, off the main thread, a few milliseconds after init
-const render = (SR, n, f) =>
-  new Promise((ok, no) => {
+const render = (SR: number, n: number, f: (O: OfflineAudioContext, m: ChannelMergerNode) => void) =>
+  new Promise<Sound>((ok, no) => {
     try {
-      const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext,
-        O = new OC(2, n, SR);
+      const O = new OfflineAudioContext(2, n, SR);
       f(O, O.createChannelMerger(2));
-      O.oncomplete = (e) => ok(e.renderedBuffer);
-      const p = O.startRendering();
-      if (p && p.catch) p.catch(no);
+      O.oncomplete = (e) => ok(e.renderedBuffer as Sound);
+      O.startRendering().catch(no);
     } catch (e) {
       no(e);
     }
   });
-const level = (b) => {
+const level = (b: AudioBuffer) => {
   let e = 0,
     n = 0;
   for (let c = 0; c < 2; c++) {
@@ -490,7 +657,7 @@ const level = (b) => {
   return e / n;
 };
 // the room: a few hard early walls, then a tail that darkens as it dies (1.75 s, two independent sides)
-const makeRoom = (SR, white) =>
+const makeRoom = (SR: number, white: AudioBuffer) =>
   render(SR, (1.75 * SR) | 0, (O, m) => {
     const lp = O.createBiquadFilter(),
       w = O.createBuffer(2, (0.1 * SR) | 0, SR),
@@ -534,7 +701,7 @@ const makeRoom = (SR, white) =>
 // the choir: five detuned saws a side whose periods all fit the loop exactly, so it can be held for ever without a seam
 const LOOP = 98304,
   LEAD = 6144,
-  makeChoir = (SR) =>
+  makeChoir = (SR: number) =>
     render(SR, LEAD + LOOP, (O, m) => {
       const k0 = Math.round((207.652 * LOOP) / SR),
         lp = O.createBiquadFilter(),
@@ -575,15 +742,11 @@ const LOOP = 98304,
     });
 
 // ------------------------------------------------------------------ scores. 1 tick = a sixteenth at 72 bpm. Pitches are midi numbers.
-const prg = (...p) => {
-  p.len = p.reduce((a, c) => a + c[0], 0);
-  return p;
-}; // chords: [ticks, bass, voice, voice, …]
-const ln = (len, ...e) => {
-  const r = Array.from({ length: len }, () => null);
-  r.len = len;
-  for (let i = 0; i < e.length; i += 3) (r[e[i]] = r[e[i]] || []).push([e[i + 1], e[i + 2]]);
-  return r;
+const prg = (...p: Chord[]): Prog => Object.assign(p, { len: p.reduce((a, c) => a + c[0], 0) }); // chords: [ticks, bass, voice, voice, …]
+const ln = (len: number, ...e: number[]): Line => {
+  const r = Array.from({ length: len }, (): Line[number] => null);
+  for (let i = 0; i < e.length; i += 3) (r[e[i]] ??= []).push([e[i + 1], e[i + 2]]);
+  return Object.assign(r, { len });
 }; // line: tick, pitch, level, …
 const M = [68, 73, 75, 80, 77, 75]; // the motif: 5 1 2 5 3 2
 
@@ -1770,7 +1933,7 @@ const WRK_EP = ln(
 
 // canyon, caves, cistern, tower, roof
 const CAN = prg([64, 34, 41, 53, 60], [48, 34, 42, 54, 61], [64, 34, 41, 56, 63], [48, 34, 42, 58, 60]);
-const CALLS = [
+const CALLS: [at: number, notes: number[]][] = [
   [12, [65, 5, 68, 4, 63, 9]],
   [58, [60, 4, 65, 10]],
   [92, [70, 3, 68, 3, 65, 3, 63, 9]],
@@ -1779,7 +1942,7 @@ const CALLS = [
 ];
 const CAV = prg([112, 34, 41, 53], [80, 29, 41, 48], [64, 34, 42, 53]);
 const CIS = prg([48, 44, 51, 58, 61], [48, 44, 54, 58, 63], [48, 44, 53, 61, 65], [48, 44, 54, 58, 65]);
-const CIS_DROPS = [
+const CIS_DROPS: [at: number, notes: number[]][] = [
   [4, [80, 87, 82, 85, 75]],
   [52, [78, 82, 75, 73]],
   [97, [89, 85, 80, 77, 73, 68]],
@@ -1835,77 +1998,84 @@ const BOS_L2 = [
 ];
 
 // ================================================================== the engine, on any BaseAudioContext
-const build = (C, opt = {}) => {
+const build = <Ctx extends AudioContext | OfflineAudioContext>(
+  C: Ctx,
+  opt: { raw?: number; seed?: number } = {},
+): Engine<Ctx> => {
   if (opt.seed) rs = opt.seed | 0;
   const SR = C.sampleRate,
     mkr = makers(C),
-    B = {},
-    buf = (k) => B[k] || (mkr[k] ? (B[k] = mkr[k]()) : null);
+    offline = 'startRendering' in C,
+    B: Partial<Record<SoundName, Sound>> = {},
+    buf = (k: SoundName) => (B[k] ??= mkr[k]());
+  let warm: Sound | null = null; // 合唱。makeChoir が後から入れる
   for (const k of FIRST) buf(k);
-  const queue = Object.keys(mkr).filter((k) => !B[k]);
+  const queue = (Object.keys(mkr) as SoundName[]).filter((k) => !B[k]);
   let made = 0;
-  const E = { log: null };
-  const G = (v, to) => {
+  const E = { log: null, ctx: C } as Partial<Engine<Ctx>> as Engine<Ctx>;
+  const G = (v: number, to?: AudioNode | AudioParam) => {
     made++;
     const g = C.createGain();
     g.gain.value = v;
-    if (to) g.connect(to);
+    if (to instanceof AudioParam) g.connect(to);
+    else if (to) g.connect(to);
     return g;
   };
-  const BQ = (type, f, q, to) => {
+  const BQ = (type: BiquadFilterType, f: number, q: number, to?: AudioNode) => {
     made++;
     const b = C.createBiquadFilter();
     b.type = type;
     try {
       b.frequency.automationRate = 'k-rate';
-    } catch (e) {}
+    } catch {
+      /* old browser */
+    }
     b.frequency.value = f;
     b.Q.value = q;
     if (to) b.connect(to);
     return b;
   };
-  const PAN = (v, to) => {
+  const PAN = (v: number, to: AudioNode): Panner => {
     made++;
-    if (!C.createStereoPanner) return G(1, to);
     const p = C.createStereoPanner();
     p.pan.value = v;
     p.connect(to);
     return p;
   };
-  const OSC = (type, f) => {
+  const OSC = (type: OscillatorType | PeriodicWave, f: number) => {
     made++;
     const o = C.createOscillator();
-    if (typeof type === 'string') o.type = type;
+    if (typeof type === 'string') o.type = type as OscillatorType; // PeriodicWave は中身のない型なので、絞り込めない
     else o.setPeriodicWave(type);
     o.frequency.value = f;
     return o;
   };
-  const SRC = (k, r) => {
+  const SRC = (k: SoundName | AudioBuffer, r: number) => {
     made++;
     const s = C.createBufferSource();
     s.buffer = typeof k === 'string' ? buf(k) : k;
     s.playbackRate.value = r;
     return s;
   };
-  const shape = (f) => {
+  const shape = (f: (x: number) => number) => {
     const c = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) c[i] = f(i / 1024 - 1);
     const w = C.createWaveShaper();
     w.curve = c;
     return w;
   };
-  const knob = (p, v) => {
+  const knob = (p: AudioParam, v: number): Knob => {
     p.value = v;
     return {
       v,
-      to(x, tau) {
+      to(x: number, tau: number) {
         if (Math.abs(x - this.v) < 0.015 * Math.abs(this.v) + 2e-4) return;
         this.v = x;
         p.setTargetAtTime(x, C.currentTime, tau);
       },
     };
   }; // one event per real change
-  const pw = (h) => {
+  const pw = (h: number[]) => {
     const re = new Float32Array(h.length),
       im = new Float32Array(h);
     return C.createPeriodicWave(re, im);
@@ -1942,15 +2112,18 @@ const build = (C, opt = {}) => {
     kRoom = knob(room.gain, 0.8);
   E.ready = Promise.all([
     makeRoom(SR, buf('white')).then((b) => {
-      conv.buffer = E.room = b;
-      rG.gain.value = E.roomGain = 1 / Math.sqrt(level(b) * b.length);
+      conv.buffer = b;
+      rG.gain.value = 1 / Math.sqrt(level(b) * b.length);
     }),
     makeChoir(SR).then((b) => {
-      B.warm = b;
+      warm = b;
     }),
-  ]).catch((e) => {
-    E.fail = String(e);
-  });
+  ]).then(
+    () => {},
+    (e) => {
+      E.fail = String(e);
+    },
+  );
   // music → tape (a wobbling delay that can also sink) → filter → duck
   const mSt = G(1, mVol),
     mDuck = G(1, mSt),
@@ -1990,11 +2163,11 @@ const build = (C, opt = {}) => {
   // wind and water beds, wide
   const dry = G(1, mDuck),
     amb = G(0.11, mDuck),
-    loop = (k, r, to) => {
+    loop = (k: SoundName, r: number, to: AudioNode) => {
       const s = SRC(k, r);
       s.loop = true;
       s.connect(to);
-      s.start(0, r1() * s.buffer.duration * 0.9);
+      s.start(0, r1() * buf(k).duration * 0.9);
       return s;
     };
   const wB = BQ('bandpass', 420, 0.8),
@@ -2027,7 +2200,7 @@ const build = (C, opt = {}) => {
     kD = knob(dng.gain, 0);
   let duckT = -1,
     duckV = 1;
-  const duck = (v, hold, rel) => {
+  const duck = (v: number, hold: number, rel: number) => {
     const t = C.currentTime;
     if (t < duckT && v > duckV) return;
     duckT = t + hold;
@@ -2038,13 +2211,13 @@ const build = (C, opt = {}) => {
     p.setTargetAtTime(1, t + hold, rel);
   };
   let vols = [1, 1, 1];
-  E.out = (v, tau) => {
+  E.out = (v: number, tau: number) => {
     E.mute = !v;
     const t = C.currentTime;
     master.gain.cancelScheduledValues(t);
     master.gain.setTargetAtTime(v ? vols[0] : 0, t, tau);
   };
-  E.setVolume = (m, u, s) => {
+  E.setVolume = (m: number, u: number, s: number) => {
     vols = [m, u, s].map((v, i) => clamp(v ?? vols[i], 0, 1));
     const t = C.currentTime;
     master.gain.setTargetAtTime(vols[0], t, 0.03);
@@ -2066,37 +2239,44 @@ const build = (C, opt = {}) => {
     bass: pw([0, 1, 0.62, 0.4, 0.26, 0.15, 0.1, 0.07, 0.05, 0.035]),
     soft: pw([0, 1, 0.22, 0.12, 0.05, 0.03]),
   };
-  const S = { cuts: {}, n: 0, lamp: 0, danger: 0, boss: 0, hp: 1 }; // last known state of the game
-  const live = [];
-  let cur = null,
+  const S: Pick<Mood, 'cuts' | 'lamp' | 'danger' | 'boss' | 'hp'> & { n: number } = {
+    cuts: {},
+    n: 0,
+    lamp: 0,
+    danger: 0,
+    boss: 0,
+    hp: 1,
+  }; // last known state of the game
+  const live: Track[] = [];
+  let cur = '',
     lit = false,
     quiet = 0; // quiet: until then the hub leaves the melody to an effect
-  const L = (k, T, t, m, d, v) => {
+  const L = (k: string, T: Bus, t: number, m: number, d: number, v: number) => {
     if (E.log) E.log.push({ k, tr: T.name, t: +t.toFixed(3), m, d: +d.toFixed(3), v: +v.toFixed(3) });
   };
-  const keep = (T, n, t0, t1) => {
+  const keep = <N extends AudioScheduledSourceNode>(T: Bus, n: N, t0: number, t1: number) => {
     n.start(t0);
     n.stop(t1);
-    T.src.push(n, t1);
+    T.src.push({ n, end: t1 });
     return n;
   };
 
   // ---- instruments. Each takes the track, a start time, a midi pitch, a level
-  const held = (m) => {
-    const s = SRC(B.warm, mf(m) / B.warm.f0);
+  const held = (w: Sound, m: number) => {
+    const s = SRC(w, mf(m) / w.f0);
     s.loop = true;
     s.loopStart = LEAD / SR;
     s.loopEnd = (LEAD + LOOP) / SR;
     return s;
   };
-  const pad = (T, t, d, m, v, o = {}) => {
+  const pad = (T: PadBus, t: number, d: number, m: number, v: number, o: Sustain = {}) => {
     // sustained choir
-    if (!B.warm) return;
-    const s = held(m),
+    if (!warm) return;
+    const s = held(warm, m),
       g = G(0, o.to || T.pad),
       a = Math.min(o.a ?? 1.5, d * 0.7),
       r = o.r ?? 2.2;
-    v *= B.warm.k;
+    v *= warm.k;
     const p = g.gain;
     p.setValueAtTime(0, t);
     p.linearRampToValueAtTime(v, t + a);
@@ -2105,10 +2285,10 @@ const build = (C, opt = {}) => {
     s.connect(g);
     s.start(t, (LEAD + r1() * LOOP) / SR);
     s.stop(t + d + r * 1.4);
-    T.src.push(s, t + d + r * 1.4);
-    L('pad', T, t, m, d, v / B.warm.k);
+    T.src.push({ n: s, end: t + d + r * 1.4 });
+    L('pad', T, t, m, d, v / warm.k);
   };
-  const rise = (T, t, d, m, v) => {
+  const rise = (T: Track, t: number, d: number, m: number, v: number) => {
     // a note played backwards, arriving at t + d
     const f = mf(m),
       c = OSC('sine', f),
@@ -2128,7 +2308,7 @@ const build = (C, opt = {}) => {
     keep(T, b, t, e);
     L('rise', T, t, m, d, v);
   };
-  const vowel = (to, thru) => {
+  const vowel = (to: GainNode, thru: AudioNode) => {
       const m = G(1);
       for (const [f, q, v] of [
         [560, 3.2, 1.5],
@@ -2139,16 +2319,16 @@ const build = (C, opt = {}) => {
       m.connect(G(0.35, thru));
       return m;
     },
-    vox = (T) => T.vx || (T.vx = vowel(T.air, T.pad)),
-    far = (T) => T.fr || (T.fr = BQ('lowpass', 620, -2, T.plk)); // a mouth, and a long way off
-  const hum = (T, t, a, q, v, end = 1e9) => {
+    vox = (T: Track) => T.vx || (T.vx = vowel(T.air, T.pad)),
+    far = (T: Track) => T.fr || (T.fr = BQ('lowpass', 620, -2, T.plk)); // a mouth, and a long way off
+  const hum = (T: Track, t: number, a: Line, q: number, v: number, end = 1e9) => {
     const e = a[q];
     if (!e) return;
     let g = 1;
     while (g < 14 && q + g < end && !a[(q + g) % a.len]) g++;
     for (const [m, w] of e) pad(T, t, (g - 0.4) * TD, m >= 80 ? m - 12 : m, v * w, { a: 0.1, r: 0.55, to: vox(T) });
   }; // the townsfolk hum along with a written line
-  const glass = (T, t, d, m, v, o = {}) => {
+  const glass = (T: PadBus, t: number, d: number, m: number, v: number, o: Sustain = {}) => {
     // glass: two sines drifting around each other, left and right, and a faint octave
     const f = mf(m),
       g = G(0, o.to || T.pad),
@@ -2165,7 +2345,13 @@ const build = (C, opt = {}) => {
     keep(T, OSC('sine', f * 2.001), t, e).connect(G(0.16, g));
     L('pad', T, t, m, d, v);
   };
-  const ep = (T, t, m, v, o = {}) => {
+  const ep = (
+    T: Track,
+    t: number,
+    m: number,
+    v: number,
+    o: { len?: number; br?: number; ln?: string; to?: AudioNode } = {},
+  ) => {
     // soft rubbery electric piano: starts a little flat and springs up; one line damps its own last note
     const f = mf(m),
       c = OSC('sine', f),
@@ -2183,7 +2369,7 @@ const build = (C, opt = {}) => {
       [c, 1],
       [b, 1],
       [x, 7],
-    ]) {
+    ] as const) {
       n.frequency.setValueAtTime(f * k * s0, t);
       n.frequency.setTargetAtTime(f * k + (n === b ? 0.4 : 0), t + 0.003, 0.017);
     }
@@ -2205,19 +2391,27 @@ const build = (C, opt = {}) => {
     keep(T, c, t, e);
     keep(T, b, t, e);
     keep(T, x, t, t + 0.12);
-    L(o.k || 'ep', T, t, m, q, v);
+    L('ep', T, t, m, q, v);
   };
-  const side = (T, to, p) => {
-    const q = T.pn || (T.pn = {}),
+  const side = (T: Bus, to: AudioNode, p: number) => {
+    const q = (T.pn ??= {}),
       k = (to === T.prc) + ':' + p;
     return q[k] || (q[k] = PAN(p, to));
   }; // panners are shared: one per place and position
-  const smp = (k, T, t, m, v, o = {}) => {
+  const smp = (
+    k: SoundName,
+    T: Track,
+    t: number,
+    m: number,
+    v: number,
+    o: { pan?: number; damp?: number; bend?: number; bt?: number; to?: AudioNode } = {},
+  ) => {
     // struck instruments: kal, mar, bel, str
-    const s = SRC(k, 1),
+    const b = buf(k),
+      s = SRC(b, 1),
       g = G(v, o.pan ? side(T, T.plk, o.pan) : o.to || T.plk),
-      r = mf(m) / s.buffer.f0,
-      e = t + s.buffer.duration / r;
+      r = mf(m) / b.f0,
+      e = t + b.duration / r;
     if (o.bend) {
       s.playbackRate.setValueAtTime(r * o.bend, t);
       s.playbackRate.setTargetAtTime(r, t, o.bt || 0.03);
@@ -2230,18 +2424,25 @@ const build = (C, opt = {}) => {
     keep(T, s, t, o.damp ? Math.min(e, t + o.damp + 0.4) : e);
     L(k, T, t, m, 0.4, v);
   };
-  const drum = (k, T, t, v, r = 1, o = {}) => {
+  const drum = (
+    k: SoundName,
+    T: Bus,
+    t: number,
+    v: number,
+    r = 1,
+    o: { pan?: number; log?: number; f?: number; to?: AudioNode } = {},
+  ) => {
     const s = SRC(k, r),
       g = G(v, o.pan ? side(T, T.prc, o.pan) : o.to || T.prc);
-    s.connect(o.f ? BQ(o.ft || 'lowpass', o.f, o.q || 0, g) : g);
-    keep(T, s, t, t + s.buffer.duration / r);
+    s.connect(o.f ? BQ('lowpass', o.f, 0, g) : g);
+    keep(T, s, t, t + s.buffer!.duration / r);
     if (E.log && o.log !== 0) L(k, T, t, 0, 0.1, v);
   };
-  const bass = (T, t, m, d, v, o = {}) => {
+  const bass = (T: Track, t: number, m: number, d: number, v: number, o: { c?: number; saw?: number } = {}) => {
     // round bass with enough overtones for a phone; o.saw: the growling one, its filter snaps open on every note
     const f = mf(m),
       l = BQ('lowpass', 900, o.saw ? 6 : 1),
-      g = G(0, o.to || T.low),
+      g = G(0, T.low),
       k = o.c || 520,
       os = o.saw ? [OSC('sawtooth', f), OSC('square', f * 2.004)] : [OSC(W.bass, f)];
     os.forEach((c, i) => {
@@ -2264,16 +2465,16 @@ const build = (C, opt = {}) => {
     l.connect(g);
     L('bass', T, t, m, d, v);
   };
-  const ember = (T, t, v) => {
+  const ember = (T: Track, t: number, v: number) => {
     const s = SRC('crk', rr(0.6, 1.3)),
       f = BQ('bandpass', rr(1100, 3200), 0.9),
       g = G(v, PAN(rr(-0.4, 0.4), T.prc));
     s.connect(f);
     f.connect(g);
     s.start(t, r1() * 0.85, rr(0.03, 0.16));
-    T.src.push(s, t + 0.3);
+    T.src.push({ n: s, end: t + 0.3 });
   }; // the lamp itself, close by
-  const breeze = (T, t, d, m, v) => {
+  const breeze = (T: Track, t: number, d: number, m: number, v: number) => {
     const s = SRC('pink', rr(0.8, 1.1)),
       f = BQ('bandpass', mf(m), 55),
       g = G(0, T.pad),
@@ -2286,15 +2487,15 @@ const build = (C, opt = {}) => {
     f.connect(g);
     s.start(t, r1() * 1.1);
     s.stop(t + d);
-    T.src.push(s, t + d);
+    T.src.push({ n: s, end: t + d });
     L('air', T, t, m, d, v);
   }; // wind that has found a note
-  const lead = (T, t, m, d, v, o = {}) => {
+  const lead = (T: Track, t: number, m: number, d: number, v: number) => {
     // brass with a throat: two saws, a vowel, a scoop from below and a late vibrato
     const f = mf(m),
       l = BQ('lowpass', 500, 4),
       k = BQ('peaking', 1000, 1.3, l),
-      g = G(0, o.to || T.plk),
+      g = G(0, T.plk),
       vb = OSC('sine', 5.3),
       vg = G(0);
     k.gain.value = 7;
@@ -2321,7 +2522,7 @@ const build = (C, opt = {}) => {
     p.setTargetAtTime(0, t + d, 0.055);
     L('lead', T, t, m, d, v);
   };
-  const call = (T, t, e, v) => {
+  const call = (T: Track, t: number, e: number[], v: number) => {
     // something far away in the canyon
     const c = OSC('triangle', 1),
       h = OSC('sine', 1),
@@ -2340,7 +2541,7 @@ const build = (C, opt = {}) => {
       for (const [o, k] of [
         [c, 1],
         [h, 2.003],
-      ]) {
+      ] as const) {
         if (i) o.frequency.setTargetAtTime(x * k, u, 0.07);
         else {
           o.frequency.setValueAtTime(x * k * 0.94, t);
@@ -2360,7 +2561,7 @@ const build = (C, opt = {}) => {
     keep(T, h, t, u + 1);
     keep(T, n, t, u + 1);
   };
-  const drip = (T, t, m, v) => {
+  const drip = (T: Track, t: number, m: number, v: number) => {
     const f = mf(m),
       c = OSC('sine', f),
       g = G(0, T.plk),
@@ -2375,7 +2576,7 @@ const build = (C, opt = {}) => {
     L('drip', T, t, m, 0.1, v);
   };
   // sustained voices with real part-writing: a voice that keeps its note is tied over, only the voices that move speak again
-  const prog = (T, P, n, t, o) => {
+  const prog = (T: Track, P: Prog, n: number, t: number, o: Voicing) => {
     let at = n % P.len,
       i = 0;
     while (at >= P[i][0]) {
@@ -2398,9 +2599,8 @@ const build = (C, opt = {}) => {
       }
       ins(T, t + (j > 1 ? j * 0.03 : 0), d * TD, m, j === 1 ? o.b : o.g * (o.v ? o.v[j - 2] : 1), o);
     }
-    return c;
   };
-  const chordAt = (P, n) => {
+  const chordAt = (P: Prog, n: number) => {
     let at = n % P.len,
       i = 0;
     while (at >= P[i][0]) {
@@ -2409,11 +2609,11 @@ const build = (C, opt = {}) => {
     }
     return P[i];
   };
-  const line = (a, n, f) => {
+  const line = (a: Line, n: number, f: (m: number, v: number) => void) => {
     const e = a[n % a.len];
-    if (e) for (const x of e) f(x[0], x[1]);
+    if (e) for (const [m, v] of e) f(m, v);
   };
-  const pump = (T, t, d) => {
+  const pump = (T: Track, t: number, d: number) => {
     const p = T.pmp.gain;
     p.setTargetAtTime(d, t, 0.006);
     p.setTargetAtTime(1, t + 0.07, 0.11);
@@ -2421,7 +2621,7 @@ const build = (C, opt = {}) => {
   const h = (a = 0.012) => r1() * a; // a human hand
 
   // ---- the places. g: [pads, plucks, percussion], lp: pad filter, rev/dly: sends, amb: [wind, its Hz, whistle, water, its Hz], room: size of the reverb
-  const TRK = {
+  const TRK: Record<string, Tune> = {
     dusk: {
       v: 0.278,
       g: [0.5, 0.5, 0],
@@ -2430,7 +2630,7 @@ const build = (C, opt = {}) => {
       dly: 0.3,
       amb: [0.3, 360, 0.1, 0, 900],
       room: 0.8,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         const q = n % 128;
         if (q === 0) {
           breeze(T, t, 60 * TD, 75, 0.5);
@@ -2452,7 +2652,7 @@ const build = (C, opt = {}) => {
       dly: 0.5,
       amb: [0.24, 420, 0.09, 0, 900],
       room: 0.9,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         const q = n % 192;
         prog(T, TIT, n, t, { g: 0.13, b: 0, a: 3.5, r: 5, tab: 'glass' });
         line(TIT_EP, q, (m, v) => ep(T, t + h(), m, v * 1.25, { len: 3.4 }));
@@ -2468,10 +2668,10 @@ const build = (C, opt = {}) => {
       dly: 0.42,
       amb: [0.13, 400, 0.05, 0, 900],
       room: 0.8,
-      mix: (T) => {
+      mix: (T: Track) => {
         T.knob(0.74 + 0.24 * S.lamp + 0.03 * S.n, 1150 + 900 * S.lamp + 190 * S.n);
       },
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         const q = n & 255,
           k = q & 15,
           bar = q >> 4,
@@ -2510,10 +2710,10 @@ const build = (C, opt = {}) => {
       dly: 0.42,
       amb: [0.12, 520, 0.04, 0, 900],
       room: 0.95,
-      mix: (T) => {
+      mix: (T: Track) => {
         T.knob(1, T.n < 96 ? 1400 + T.n * 15 : 3400);
       },
-      f(T, n0, t) {
+      f(T: Track, n0: number, t: number) {
         const n = n0 - 16;
         if (n < 0) {
           if (!n0) prog(T, DWN_IN, 0, t, { g: 0.25, b: 0.24, a: 1.6, r: 1.6 });
@@ -2561,7 +2761,7 @@ const build = (C, opt = {}) => {
       dly: 0.36,
       amb: [0.1, 330, 0.05, 0, 900],
       room: 0.7,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, TWN, n, t, { g: 0.2, b: 0.16, v: [0.8, 1, 0.55], a: 3, r: 3.5 });
         line(TWN_STR, n, (m, v) => {
           if (v > 0.7 || r1() > 0.12) smp('str', T, t + h(0.018), m, v * 0.46);
@@ -2578,7 +2778,7 @@ const build = (C, opt = {}) => {
       dly: 0.5,
       amb: [0.34, 620, 0.12, 0.03, 1500],
       room: 1,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, AQU, n, t, { g: 0.15, b: 0.13, v: [1, 0.9, 0.7, 0.55], a: 2.6, r: 3.6 });
         if (n % 24 === 0 || T.fresh) {
           const c = chordAt(AQU, n);
@@ -2599,7 +2799,7 @@ const build = (C, opt = {}) => {
       dly: 0.3,
       amb: [0.06, 300, 0.03, -1, 950],
       room: 0.75,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         const k = n % 14,
           bar = ((n / 14) | 0) % 16;
         prog(T, WRK, n, t, { g: 0.19, b: 0.2, v: [0.9, 0.9, 0.8, 0.8], a: 2, r: 2.5 });
@@ -2627,7 +2827,7 @@ const build = (C, opt = {}) => {
       dly: 0.4,
       amb: [0.2, 210, 0.07, 0.05, 700],
       room: 1.25,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, CAN, n, t, { g: 0.24, b: 0.34, v: [1, 0.8, 0.6], a: 4, r: 5 });
         for (const [at, e] of CALLS) if (n % 224 === at) call(T, t, e, 0.22);
         if (n % 224 === 128) drum('taiko', T, t, 0.22, 0.5, { f: 220, to: T.plk });
@@ -2641,7 +2841,7 @@ const build = (C, opt = {}) => {
       dly: 0.5,
       amb: [0.05, 150, 0.015, 0.012, 600],
       room: 1.7,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, CAV, n, t, { g: 0.16, b: 0.36, v: [1, 0.7], a: 5, r: 6 });
         const q = n % 256;
         if (r1() < 0.045) drip(T, t + r1() * 0.2, [77, 80, 84, 85, 89, 92, 96][(r1() * 7) | 0], rr(0.12, 0.32));
@@ -2658,7 +2858,7 @@ const build = (C, opt = {}) => {
       dly: 0.5,
       amb: [0.04, 130, 0.012, 0.008, 520],
       room: 1.9,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, CAV, n, t, { g: 0.09, b: 0.32, v: [0.8, 0.5], a: 7, r: 8 });
         if (r1() < 0.01) drip(T, t + r1() * 0.2, [77, 80, 84, 85][(r1() * 4) | 0], rr(0.06, 0.16));
       },
@@ -2671,7 +2871,7 @@ const build = (C, opt = {}) => {
       dly: 0.5,
       amb: [0.03, 200, 0.02, 0.09, 520],
       room: 1.6,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, CIS, n, t, { g: 0.18, b: 0.26, v: [1, 0.9, 0.8], a: 3.5, r: 4.5 });
         const q = n % 192;
         for (const [at, e] of CIS_DROPS) {
@@ -2697,10 +2897,10 @@ const build = (C, opt = {}) => {
       dly: 0.26,
       amb: [0.05, 260, 0.03, 0, 900],
       room: 1.1,
-      mix: (T) => {
+      mix: (T: Track) => {
         T.knob(1, 900 + Math.min(1, T.n / 320) * 1500);
       },
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         const u = Math.min(1, n / 256),
           q = n % 128,
           k = n & 3,
@@ -2736,7 +2936,7 @@ const build = (C, opt = {}) => {
       dly: 0.4,
       amb: [0.62, 480, 0.2, 0, 900],
       room: 0.9,
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         prog(T, ROF, n, t, { g: 0.17, b: 0.3, v: [1, 0.9, 1], a: 5, r: 5 });
         const q = n % 144;
         if (q === 20) glass(T, t, 60 * TD, 84, 0.06, { a: 5, r: 5, to: T.air });
@@ -2752,14 +2952,16 @@ const build = (C, opt = {}) => {
       dly: 0.2,
       amb: [0.16, 420, 0.05, 0, 900],
       room: 0.8,
-      mix: (T) => {
+      mix: (T: Track) => {
         T.knob(1, S.boss === 2 ? 3200 : 2300);
       },
-      f(T, n, t) {
+      f(T: Track, n: number, t: number) {
         const p2 = S.boss === 2;
         if (n < 32) {
           // two bars of drums walking in
-          const e = { 0: 1, 12: 0.5, 16: 0.9, 22: 0.6, 26: 0.7, 28: 0.5, 29: 0.4, 30: 0.8, 31: 0.6 }[n];
+          const e = (
+            { 0: 1, 12: 0.5, 16: 0.9, 22: 0.6, 26: 0.7, 28: 0.5, 29: 0.4, 30: 0.8, 31: 0.6 } as Record<number, number>
+          )[n];
           if (e) drum('taiko', T, t, e, n > 26 ? 1.12 : 0.86);
           if (n === 0) {
             pad(T, t, 30 * TD, 34, 0.5, { a: 1.6, r: 0.4 });
@@ -2884,7 +3086,7 @@ const build = (C, opt = {}) => {
     CODA_AIR = prg([64, 0, 97], [32, 0, 96], [32, 0, 94]);
   DWN_AIR.once = 1;
   const BOS_LD = ln(256, ...BOS_L1, ...BOS_L2);
-  const arp = (T, c, k, bar, t, v) => {
+  const arp = (T: Track, c: Chord, k: number, bar: number, t: number, v: number) => {
     // broken chord, leaning 3+3+2 one bar and 5+3+5+3 the next
     const i = (
       bar & 1
@@ -2905,7 +3107,7 @@ const build = (C, opt = {}) => {
           damp: 0.05,
         });
   };
-  const pulse = (T, k, bar, t, v) => {
+  const pulse = (T: Track, k: number, bar: number, t: number, v: number) => {
     // a brushed two-step at half speed
     const sw = k & 1 ? 0.032 : 0;
     if (k === 0 || k === 10 || (k === 7 && bar % 4 === 3)) drum('taiko', T, t, (k ? 0.2 : 0.27) * v, 0.92, { f: 620 });
@@ -2914,7 +3116,7 @@ const build = (C, opt = {}) => {
     const s = [0, 0, 0.5, 0.2, 0, 0, 0.5, 0.24, 0, 0.2, 0.5, 0, 0, 0.22, 0.5, 0.3][k];
     if (s) drum('hat', T, t + sw, s * 0.16 * v, 0.9, { pan: -0.3, log: 0 });
   };
-  const swell = (T, t, d, v) => {
+  const swell = (T: Track, t: number, d: number, v: number) => {
     const s = SRC('white', 1),
       f = BQ('bandpass', 900, 0.8),
       g = G(0, T.plk),
@@ -2931,50 +3133,57 @@ const build = (C, opt = {}) => {
   };
 
   // ---- transport: one grid for everything, scheduled .3 s ahead from update(); after a gap it joins the grid again instead of catching up
-  const open = (name, t, tau) => {
+  const open = (name: string, t: number, tau: number) => {
     const d = TRK[name],
-      T = {
-        name,
-        d,
-        n: 0,
-        fresh: true,
-        skip: 0,
-        src: [],
-        ln: {},
-        bf: 0,
-        die: 0,
-        end: 0,
-        lev: 1,
-        m: 1,
-        fq: d.lp,
-        tau,
-        ft: t + 4,
-      };
-    T.f = [G(0, mus), G(0, mus), G(0, dry)];
-    T.pmp = G(1, T.f[0]);
-    T.pad = BQ('lowpass', d.lp, -1, T.pmp);
-    T.air = G(1, T.pmp);
-    T.low = G(1, T.f[0]);
-    T.plk = BQ('highpass', 115, -3, T.f[1]);
-    T.prc = G(1, T.f[2]);
-    const r = G(d.rev, mRev),
+      f: Track['f'] = [G(0, mus), G(0, mus), G(0, dry)],
+      pmp = G(1, f[0]),
+      pad = BQ('lowpass', d.lp, -1, pmp),
+      air = G(1, pmp),
+      low = G(1, f[0]),
+      plk = BQ('highpass', 115, -3, f[1]),
+      prc = G(1, f[2]),
+      r = G(d.rev, mRev),
       q = G(d.rev * 0.4, mRev),
       e = G(d.dly, dIn);
-    T.f[0].connect(r);
-    T.f[1].connect(r);
-    T.f[2].connect(q);
-    T.f[1].connect(e);
-    T.x = [r, q, e];
-    T.k = T.f.map((g) => knob(g.gain, 0));
-    T.kf = knob(T.pad.frequency, d.lp);
-    T.knob = (g, f) => {
-      T.m = g;
-      T.fq = f;
+    f[0].connect(r);
+    f[1].connect(r);
+    f[2].connect(q);
+    f[1].connect(e);
+    const T: Track = {
+      name,
+      d,
+      n: 0,
+      fresh: true,
+      skip: 0,
+      src: [],
+      ln: {},
+      bf: 0,
+      die: 0,
+      end: 0,
+      lev: 1,
+      m: 1,
+      fq: d.lp,
+      tau,
+      ft: t + 4,
+      f,
+      pmp,
+      pad,
+      air,
+      low,
+      plk,
+      prc,
+      x: [r, q, e],
+      k: f.map((g) => knob(g.gain, 0)),
+      kf: knob(pad.frequency, d.lp),
+      knob: (g, f) => {
+        T.m = g;
+        T.fq = f;
+      },
     };
     live.push(T);
     return T;
   };
-  const retire = (T, t, tau, hold) => {
+  const retire = (T: Track, t: number, tau: number, hold: number) => {
     if (T.lev || t + hold < T.die) {
       T.lev = 0;
       T.tau = tau;
@@ -2983,16 +3192,18 @@ const build = (C, opt = {}) => {
       T.end = t + hold + tau * 6;
     }
   };
-  const close = (T, t) => {
-    for (let i = 0; i < T.src.length; i += 2)
-      if (T.src[i + 1] > t)
+  const close = (T: Track, t: number) => {
+    for (const { n, end } of T.src)
+      if (end > t)
         try {
-          T.src[i].stop(t);
-        } catch (e) {}
+          n.stop(t);
+        } catch {
+          /* もう止まっている */
+        }
     for (const g of [...T.f, ...T.x]) g.disconnect();
     T.src.length = 0;
   };
-  const go = (name, t) => {
+  const go = (name: string, t: number) => {
     const was = cur;
     cur = name;
     const bos = name === 'boss',
@@ -3026,20 +3237,25 @@ const build = (C, opt = {}) => {
       for (const d of [dL, dR]) d.delayTime.setTargetAtTime(TD * 3, t, 0.06);
     }
   };
-  const DGR = { name: 'danger', src: [], ln: {}, pad: dng, plk: dng, prc: dng },
-    HRT = { name: 'heart', src: [], ln: {}, prc: dry };
+  const DGR: PadBus = { name: 'danger', src: [], pad: dng, prc: dng },
+    HRT: Bus = { name: 'heart', src: [], prc: dry };
   let dg = 0,
     dead = false,
     gT = 0,
     gu = 1;
-  const threat = (t, k, B) => {
+  const threat = (t: number, k: number, B: number) => {
     // combat: a low pulse in 3+3+2 on the bar of the place it happens in, and a semitone that will not resolve
     const v = clamp(dg * 1.15, 0, 1);
     if (k === 0) {
       pad(DGR, t, (B - 1) * TD, 41, 0.5, { a: 0.5, r: 0.8 });
       pad(DGR, t, (B - 1) * TD, 54, 0.13, { a: 0.9, r: 0.8 });
     }
-    const e = { 0: 0.95, 3: 0.42, 6: 0.7, 8: 0.3, 11: 0.5, 12: 0.6, 14: v > 0.6 ? 0.4 : 0, 16: 0.75, 19: 0.4 }[k];
+    const e = (
+      { 0: 0.95, 3: 0.42, 6: 0.7, 8: 0.3, 11: 0.5, 12: 0.6, 14: v > 0.6 ? 0.4 : 0, 16: 0.75, 19: 0.4 } as Record<
+        number,
+        number
+      >
+    )[k];
     if (e) drum('taiko', DGR, t, e * 0.62, k === 0 ? 0.92 : 1.04);
     if (v > 0.45) {
       if (k % 2 === 0) drum('hat', DGR, t, k % 4 === 2 ? 0.16 : 0.08, 0.8, { pan: 0.3, log: 0 });
@@ -3047,7 +3263,7 @@ const build = (C, opt = {}) => {
       if (k === 7 || k === 15) drum('shime', DGR, t, 0.12, 0.82, { pan: 0.3 });
     }
   };
-  const run = (t) => {
+  const run = (t: number) => {
     if (!tkT) tkT = t + 0.06;
     else if (tkT < t + 0.01) {
       const k = Math.ceil((t + 0.05 - tkT) / TD);
@@ -3083,14 +3299,14 @@ const build = (C, opt = {}) => {
     }
   };
   E.update = (dt, s) => {
-    s = s || {};
     dt = dt > 0 && dt < 1 ? dt : 0.016;
-    if (queue.length) buf(queue.shift());
-    if (C.state !== 'running' && !C.startRendering) return;
+    const next = queue.shift();
+    if (next) buf(next);
+    if (C.state !== 'running' && !offline) return;
     const t = C.currentTime;
     S.cuts = s.cuts || {};
     S.n = 0;
-    for (const k in S.cuts) if (S.cuts[k]) S.n++;
+    for (const on of Object.values(S.cuts)) if (on) S.n++;
     S.lamp = clamp(s.lamp || 0, 0, 1);
     S.danger = clamp(s.danger || 0, 0, 1);
     S.boss = s.boss || 0;
@@ -3104,7 +3320,7 @@ const build = (C, opt = {}) => {
         ? 'dawn'
         : S.boss
           ? 'boss'
-          : !TRK[s.zone] || s.zone === 'plaza'
+          : !s.zone || !TRK[s.zone] || s.zone === 'plaza'
             ? lit
               ? 'plaza'
               : 'dusk'
@@ -3134,8 +3350,8 @@ const build = (C, opt = {}) => {
     kD.to(dg * 0.2, 0.25);
     if (!dead) kSt.to(s.paused ? 0.5 : 1, 0.25);
     kLP.to(
-      dead ? 170 : s.hush ? 420 : s.paused ? 750 : Math.min(S.hp < 0.28 ? 5200 : 15000, 15000 * Math.pow(0.2, dg)),
-      dead ? 0.6 : s.hush ? 0.06 : 0.35,
+      dead ? 170 : s.paused ? 750 : Math.min(S.hp < 0.28 ? 5200 : 15000, 15000 * Math.pow(0.2, dg)),
+      dead ? 0.6 : 0.35,
     );
     for (let i = live.length - 1; i >= 0; i--) {
       const T = live[i];
@@ -3164,27 +3380,23 @@ const build = (C, opt = {}) => {
       kAf.to(w > a[3] ? 1150 : a[4], 0.7);
     } else kA.v = -1;
     kRoom.to(TRK[cur].room, 0.8);
-    if (B.warm || E.fail) run(t);
+    if (warm || E.fail) run(t);
     if ((tk & 31) === 0)
       for (const T of [...live, DGR, HRT]) {
         const q = T.src;
         let j = 0;
-        for (let i = 0; i < q.length; i += 2)
-          if (q[i + 1] > t) {
-            q[j++] = q[i];
-            q[j++] = q[i + 1];
-          }
+        for (const s of q) if (s.end > t) q[j++] = s;
         q.length = j;
       }
   };
 
   // ================================================================ effects. A voice = everything one call starts; V is the voice being built
-  const vs = [],
-    lastT = {},
-    flips = {};
-  let V = null;
-  const flip = (k) => (flips[k] = !flips[k]);
-  const fin = (n, t1) => {
+  const vs: Voice[] = [],
+    lastT: Record<string, number> = {},
+    flips: Record<string, boolean> = {};
+  let V: Voice;
+  const flip = (k: string) => (flips[k] = !flips[k]);
+  const fin = (n: AudioScheduledSourceNode, t1: number) => {
     n.stop(t1);
     V.src.push(n);
     if (t1 > V.end) {
@@ -3193,7 +3405,7 @@ const build = (C, opt = {}) => {
     }
     return n;
   };
-  const env = (t, a, d, g, hold = 0, to) => {
+  const env = (t: number, a: number, d: number, g: number, hold = 0, to?: AudioNode) => {
     const n = G(0, to || V.out),
       p = n.gain;
     g *= V.l;
@@ -3204,7 +3416,18 @@ const build = (C, opt = {}) => {
     return n;
   }; // d = seconds to -60 dB
   // shaped noise: f0 → (o.m at the peak) → f1. o: h hold, r rate, to
-  const nz = (k, t, a, d, g, type, f0, f1 = f0, q = 0.8, o = {}) => {
+  const nz = (
+    k: SoundName,
+    t: number,
+    a: number,
+    d: number,
+    g: number,
+    type: BiquadFilterType,
+    f0: number,
+    f1: number = f0,
+    q = 0.8,
+    o: { m?: number; h?: number; r?: number; to?: AudioNode; k?: number } = {},
+  ) => {
     if (type === 'bandpass' && k !== 'white') g *= 2.2;
     const s = SRC(k, (o.r || 1) * rr(0.93, 1.07)),
       f = BQ(type, f0 * V.p, q, env(t, a, d, g, o.h, o.to)),
@@ -3218,11 +3441,20 @@ const build = (C, opt = {}) => {
       p.exponentialRampToValueAtTime(f1 * V.p, t + a + h + d * (o.k || 0.75));
     }
     s.connect(f);
-    s.start(t, r1() * s.buffer.duration * 0.95);
+    s.start(t, r1() * s.buffer!.duration * 0.95);
     fin(s, t + a + h + d + 0.01);
   };
   // a tone: falls like a skin (u = time constant) or glides (s = seconds)
-  const tn = (w, t, a, d, g, f0, f1 = f0, o = {}) => {
+  const tn = (
+    w: OscillatorType | PeriodicWave,
+    t: number,
+    a: number,
+    d: number,
+    g: number,
+    f0: number,
+    f1: number = f0,
+    o: Glide = {},
+  ) => {
     const n = OSC(w, f0 * V.p),
       p = n.frequency,
       h = o.h || 0;
@@ -3236,27 +3468,24 @@ const build = (C, opt = {}) => {
     fin(n, t + a + h + d + 0.01);
     return n;
   };
-  const nt = (w, t, a, d, g, m, o) => tn(w, t, a, d, g, mf(m), undefined, o);
-  const sh = (k, t, g, r = 1, o = {}) => {
+  const nt = (w: OscillatorType, t: number, a: number, d: number, g: number, m: number, o?: Glide) =>
+    tn(w, t, a, d, g, mf(m), undefined, o);
+  const sh = (k: SoundName, t: number, g: number, r = 1, o: { d?: number; ft?: BiquadFilterType; f?: number } = {}) => {
     const s = SRC(k, r * V.p),
-      e = G(g * V.l, o.to || V.out);
-    let d = e;
-    if (o.f) {
-      d = BQ(o.ft || 'lowpass', o.f, o.q || 0, e);
-    }
-    s.connect(d);
+      e = G(g * V.l, V.out);
+    s.connect(o.f ? BQ(o.ft || 'lowpass', o.f, 0, e) : e);
     s.start(t);
-    fin(s, t + s.buffer.duration / (r * V.p));
+    fin(s, t + s.buffer!.duration / (r * V.p));
     if (o.d) {
       e.gain.setValueAtTime(g * V.l, t);
       e.gain.setTargetAtTime(0, t + 0.01, o.d);
     }
   };
-  const click = (t, g, f = 2600) => nz('white', t, 0.0004, 0.013, g, 'highpass', f);
-  const chime = (t, m, g, o) => sh('bel', t, g, mf(m) / 1108.73, o);
-  const bub = (t, f, g) => tn('sine', t, 0.004, 0.075, g, f, f * 1.9, { s: 0.06 });
-  const trem = (t, f, depth, dur, type = 'sine', to) => {
-    const g = G(1 - depth / 2, to || V.out),
+  const click = (t: number, g: number, f = 2600) => nz('white', t, 0.0004, 0.013, g, 'highpass', f);
+  const chime = (t: number, m: number, g: number, o?: { d: number }) => sh('bel', t, g, mf(m) / 1108.73, o);
+  const bub = (t: number, f: number, g: number) => tn('sine', t, 0.004, 0.075, g, f, f * 1.9, { s: 0.06 });
+  const trem = (t: number, f: number, depth: number, dur: number, type: OscillatorType = 'sine') => {
+    const g = G(1 - depth / 2, V.out),
       o = OSC(type, f),
       k = G(depth / 2, g.gain);
     o.connect(k);
@@ -3264,7 +3493,7 @@ const build = (C, opt = {}) => {
     fin(o, t + dur);
     return g;
   };
-  const bpf = (t, f0, f1, s, q, to) => {
+  const bpf = (t: number, f0: number, f1: number, s: number, q: number, to?: GainNode) => {
     const f = BQ('bandpass', f0 * V.p, q, to || V.out);
     if (f1 !== f0) {
       f.frequency.setValueAtTime(f0 * V.p, t);
@@ -3272,7 +3501,15 @@ const build = (C, opt = {}) => {
     }
     return f;
   };
-  const chord = (tab, t, a, h, d, g, ...ms) => {
+  const chord = (
+    tab: 'warm' | 'vox' | 'glass',
+    t: number,
+    a: number,
+    h: number,
+    d: number,
+    g: number,
+    ...ms: number[]
+  ) => {
     if (tab === 'glass') {
       for (const m of ms) {
         const f = mf(m),
@@ -3290,16 +3527,16 @@ const build = (C, opt = {}) => {
       }
       return;
     }
-    if (!B.warm) return;
+    if (!warm) return;
     const to = tab === 'vox' ? vowel(V.out, V.out) : V.out;
     for (const m of ms) {
-      const s = held(m);
-      s.connect(env(t, a, d, g * B.warm.k, h, to));
+      const s = held(warm, m);
+      s.connect(env(t, a, d, g * warm.k, h, to));
       s.start(t, (LEAD + r1() * LOOP) / SR);
       fin(s, t + a + h + d + 0.01);
     }
   };
-  const groan = (t, d, f0, f1, g, c = 420) => {
+  const groan = (t: number, d: number, f0: number, f1: number, g: number, c = 420) => {
     const am = trem(t, rr(13, 19), 0.5, d + 0.1),
       b = bpf(t, c, c * 1.3, d, 3.2, am),
       o = tn('sawtooth', t, d * 0.3, d * 0.5, g * 3, f0, f1, { s: d, h: d * 0.2, to: b }),
@@ -3310,10 +3547,18 @@ const build = (C, opt = {}) => {
     n.start(t, r1());
     fin(n, t + d + 0.05);
   }; // timber or iron under load
-  const HEFT = { grass: 1.9, tile: 1.5, metal: 1.4, water: 1.2, dirt: 0.95, mud: 0.85, wood: 0.9 }; // evens out how loud the grounds are
-  const foot = (t, m, k) => {
+  const HEFT: Record<string, number> = {
+    grass: 1.9,
+    tile: 1.5,
+    metal: 1.4,
+    water: 1.2,
+    dirt: 0.95,
+    mud: 0.85,
+    wood: 0.9,
+  }; // evens out how loud the grounds are
+  const foot = (t: number, m: SfxOpt['mat'], k: number) => {
     // a sole on something; k = weight
-    k *= HEFT[m] || 1;
+    k *= HEFT[m ?? ''] || 1;
     switch (m) {
       case 'wood':
         sh('wood2', t, 0.55 * k, rr(0.72, 0.88));
@@ -3359,34 +3604,34 @@ const build = (C, opt = {}) => {
         sh('stone', t, 0.16 * k, rr(0.85, 1.15));
     }
   };
-  const blow = (t, k, f) => {
+  const blow = (t: number, k: number, f: number) => {
     click(t, 0.75 * k);
     tn('sine', t, 0.0008, 0.17 * f, 0.8 * k, 240 / Math.sqrt(f), 66 / Math.sqrt(f), { u: 0.017 * f });
     tn('triangle', t, 0.0008, 0.09 * f, 0.5 * k, 470 / Math.sqrt(f), 170 / Math.sqrt(f), { u: 0.013 * f });
   }; // click and thump every good hit starts with
-  const quake = (t, k, d) => {
+  const quake = (t: number, k: number, d: number) => {
     tn('sine', t, 0.001, d, 1.4 * k, 145, 34, { u: 0.05 });
     tn('triangle', t, 0.001, d * 0.3, 0.6 * k, 250, 68, { u: 0.03 });
     nz('pink', t, 0.002, d * 0.6, 2.3 * k, 'lowpass', 3400, 130);
   }; // something very heavy meets the ground
-  const links = (t, n, d, g, lo = 0.8, hi = 1.5) => {
+  const links = (t: number, n: number, d: number, g: number, lo = 0.8, hi = 1.5) => {
     for (let i = 0; i < n; i++)
       sh('metal', t + (d * i) / n + ((r1() * d) / n) * 0.7, g * rr(0.5, 1), rr(lo, hi), { d: 0.05 });
   };
-  const rubble = (t, n, d, g, k = 'stone') => {
+  const rubble = (t: number, n: number, d: number, g: number, k: SoundName = 'stone') => {
     for (let i = 0; i < n; i++) {
       const u = r1();
       sh(k, t + d * Math.pow(u, 1.4), g * (1.1 - u) * rr(0.5, 1), rr(0.6, 1.7));
     }
   };
-  const fire = (t, a, h, d, g, f = 1500) => {
+  const fire = (t: number, a: number, h: number, d: number, g: number, f = 1500) => {
     nz('pink', t, a, d, g, 'lowpass', f * 0.3, f * 0.16, 1, { m: f, h });
     nz('crk', t + a * 0.5, a, d * 0.8, g * 0.5, 'bandpass', 2300, 1700, 0.7, { h });
   };
 
   // the intake before a blow: a third of a second, rising, cut short. One register and one matter for every kind of husk, so the ear knows who it
   // is before the eye does. [level, recipe]
-  const WIND = {
+  const WIND: Record<string, [level: number, play: (t: number) => void]> = {
     soldier: [
       0.865,
       (t) => {
@@ -3489,7 +3734,7 @@ const build = (C, opt = {}) => {
   };
 
   // name: [level, room, pitch spread, recipe(start, options), duck [music level, hold, release]]
-  const SFX = {
+  const SFX: Record<string, Effect> = {
     dash: [
       0.246,
       0.1,
@@ -4024,7 +4269,7 @@ const build = (C, opt = {}) => {
       0.12,
       0.03,
       (t, o) => {
-        const w = WIND[o.mat] || WIND.soldier;
+        const w = WIND[o.mat ?? ''] || WIND.soldier;
         V.l = w[0] * rr(0.95, 1.05);
         w[1](t);
       },
@@ -4180,7 +4425,7 @@ const build = (C, opt = {}) => {
           [92, 3.2, b],
           [97, 3, c],
           [92.5, 1, lo],
-        ]) {
+        ] as const) {
           const o = tn('sawtooth', t, 0.05, 0.4, v, f, f * 0.7, { s: 0.5, h: 0.14, to }),
             n = SRC('pink', 0.8),
             k = G(9, o.frequency);
@@ -4679,7 +4924,7 @@ const build = (C, opt = {}) => {
         click(t, 0.3, 4200);
         sh('tile', t, 0.22, 1.5);
         const q = t + 0.06,
-          n = M[((((o.mat | 0) - 1) % 6) + 6) % 6];
+          n = M[((((Number(o.mat) | 0) - 1) % 6) + 6) % 6];
         nz('pink', q, 0.05, 0.5, 1.7, 'lowpass', 220, 240, 1, { m: 1700 });
         fire(q, 0.1, 0.3, 0.8, 0.7, 1200);
         chord('warm', q, 0.2, 0.5, 1.6, 0.34, 49, 56, n - 12);
@@ -4749,7 +4994,7 @@ const build = (C, opt = {}) => {
       0.75,
       0,
       (t, o) => {
-        const m = [68, 73, 75, 80, 77, 75, 78, 77, 73, 75, 73, 75, 80, 77, 75, 73][(o.mat | 0) % 16];
+        const m = [68, 73, 75, 80, 77, 75, 78, 77, 73, 75, 73, 75, 80, 77, 75, 73][(Number(o.mat) | 0) % 16];
         key(t, m, 0.4, 2.2);
         chime(t + 0.01, m + 12, 0.09);
         tn('sine', t, 0.012, 0.9, 0.1, mf(m) * 2);
@@ -5066,7 +5311,7 @@ const build = (C, opt = {}) => {
   };
   // how loud each effect is meant to be: dB below full scale, K-weighted, loudest tenth of a second. The levels above were calibrated to this
   // (tools/audio_*), and it decides who gives way when too much happens at once
-  const DB = {};
+  const DB: Record<string, number> = {};
   for (const [d, l] of Object.entries({
     9: 'boom',
     10: 'plungeHit slam crack',
@@ -5096,10 +5341,10 @@ const build = (C, opt = {}) => {
     34: 'fstep uiMove',
     36: 'step',
   }))
-    for (const k of l.split(' ')) DB[k] = Math.pow(10, -d / 20);
+    for (const k of l.split(' ')) DB[k] = Math.pow(10, -Number(d) / 20);
   for (const k of ['ewind', 'glint', 'lock', 'hurt', 'shortcut']) DB[k] *= 6; // warnings are never the ones that give way
   // the electric piano again, for effects that speak the language of the music
-  const key = (t, m, v, d) => {
+  const key = (t: number, m: number, v: number, d: number) => {
     const f = mf(m),
       c = OSC('sine', f),
       b = OSC('sine', f + 0.5),
@@ -5119,7 +5364,7 @@ const build = (C, opt = {}) => {
     fin(c, t + d);
   };
   // the bird: a syrinx sings two notes at once, here a whole tone apart, both torn; under them the boom a cassowary feels more than hears
-  const scream = (t, d, g, p) => {
+  const scream = (t: number, d: number, g: number, p: number) => {
     const a = trem(t, 29, 0.4, d + 0.3, 'triangle'),
       w = [bpf(t, 800, 1350, 0.13, 1.6, a), bpf(t, 1700, 2500, 0.15, 2.2, a)],
       lo = BQ('lowpass', 900, 0, a),
@@ -5144,7 +5389,7 @@ const build = (C, opt = {}) => {
       [1.122, 1.7, w[0]],
       [1.128, 1.5, w[1]],
       [0.5, 1, lo],
-    ]) {
+    ] as const) {
       const o = OSC('sawtooth', 300),
         f = o.frequency,
         m = p * q;
@@ -5167,10 +5412,9 @@ const build = (C, opt = {}) => {
   };
   E.sfx = (name, o = {}) => {
     const R = SFX[name];
-    if (!R || (C.state !== 'running' && !C.startRendering)) return;
-    o = o || {};
+    if (!R || (C.state !== 'running' && !offline)) return;
     const t = C.currentTime,
-      vol = clamp(Number.isFinite(o.vol) ? o.vol : 1, 0, 1.5),
+      vol = clamp(o.vol ?? 1, 0, 1.5),
       id = name === 'ewind' ? name + o.mat : name;
     if (vol < 0.012 || t - (lastT[id] ?? -9) < 0.035) return;
     let load = 0;
@@ -5194,14 +5438,16 @@ const build = (C, opt = {}) => {
       for (const n of v.src)
         try {
           n.stop(t + 0.05);
-        } catch (e) {}
+        } catch {
+          /* もう止まっている */
+        }
     } // too much at once: the quietest gives way
     lastT[id] = t;
     if (name === 'shortcut' || name === 'kindle') quiet = t + 3.6;
-    const lp = clamp(+o.lp || 0, 0, 1),
-      pan = clamp(+o.pan || 0, -1, 1) * 0.8,
+    const lp = clamp(o.lp ?? 0, 0, 1),
+      pan = clamp(o.pan ?? 0, -1, 1) * 0.8,
       out = G(vol * R[0] * (1 - 0.3 * lp));
-    let n = out;
+    let n: AudioNode = out;
     if (lp > 0.03) {
       n = BQ('lowpass', 15000 * Math.pow(0.022, lp), -2);
       out.connect(n);
@@ -5214,8 +5460,17 @@ const build = (C, opt = {}) => {
       n.connect(p);
       n = p;
     } else n.connect(bus);
-    V = { out, src: [], end: 0, last: null, t0: t, lv: vol * DB[name], p: 1 + rn() * R[2], l: rr(0.9, 1.06) };
-    const v = V;
+    const v: Voice = {
+      out,
+      src: [],
+      end: 0,
+      last: null,
+      t0: t,
+      lv: vol * DB[name],
+      p: 1 + rn() * R[2],
+      l: rr(0.9, 1.06),
+    };
+    V = v;
     R[3](t + 0.004, o);
     if (v.last)
       v.last.onended = () => {
@@ -5229,30 +5484,30 @@ const build = (C, opt = {}) => {
   E.stats = () => ({
     voices: vs.filter((v) => v.end > C.currentTime).length,
     tracks: live.map((T) => T.name),
-    src: live.reduce((a, T) => a + T.src.length / 2, 0),
+    src: live.reduce((a, T) => a + T.src.length, 0),
     made,
     warm: queue.length,
   });
   E.names = Object.keys(SFX);
-  E.ctx = C;
-  E.buf = B;
   return E;
 };
 
 // ================================================================== the public face: every call is safe before init and without WebAudio
-let E = null;
+let E: Engine<AudioContext> | null = null;
+let failed = false;
 const safe =
-  (f) =>
-  (...a) => {
-    if (E)
-      try {
-        return f(...a);
-      } catch (e) {
-        if (!safe.e) {
-          safe.e = e;
-          console.warn('audio', e);
-        }
+  <A extends unknown[], R>(f: (e: Engine<AudioContext>, ...a: A) => R) =>
+  (...a: A): R | undefined => {
+    if (!E) return undefined;
+    try {
+      return f(E, ...a);
+    } catch (e) {
+      if (!failed) {
+        failed = true;
+        console.warn('audio', e);
       }
+      return undefined;
+    }
   };
 export const Audio = {
   init() {
@@ -5260,42 +5515,39 @@ export const Audio = {
       Audio.resume();
       return;
     }
+    if (typeof AudioContext === 'undefined') return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      E = build(new AC({ latencyHint: matchMedia('(pointer: coarse)').matches ? 0.028 : 'interactive' }));
-      /* phones: a little more room against crackling */ Audio.resume();
+      /* phones: a little more room against crackling */
+      const C = new AudioContext({ latencyHint: matchMedia('(pointer: coarse)').matches ? 0.028 : 'interactive' });
+      E = build(C);
+      Audio.resume();
       let on = false;
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-          on = E.ctx.state === 'running';
+          on = C.state === 'running';
           Audio.suspend();
         } else if (on) Audio.resume();
       });
-    } catch (e) {
+    } catch {
       E = null;
     }
   },
-  sfx: safe((n, o) => E.sfx(n, o)),
-  update: safe((dt, s) => E.update(dt, s)),
-  setVolume: safe((m, u, s) => E.setVolume(m, u, s)),
-  suspend: safe(() => {
-    clearTimeout(E.off);
-    E.out(0, 0.012);
-    E.off = setTimeout(() => {
-      const p = E.ctx.suspend();
-      if (p && p.catch) p.catch(() => {});
+  sfx: safe((e, n: string, o?: SfxOpt) => e.sfx(n, o)),
+  update: safe((e, dt: number, s: Partial<Mood>) => e.update(dt, s)),
+  setVolume: safe((e, m: number, u: number, s: number) => e.setVolume(m, u, s)),
+  suspend: safe((e) => {
+    clearTimeout(e.off);
+    e.out(0, 0.012);
+    e.off = setTimeout(() => {
+      e.ctx.suspend().catch(() => {});
     }, 70);
   }),
-  resume: safe(() => {
-    clearTimeout(E.off);
-    if (E.mute) E.out(1, 0.02);
-    if (E.ctx.state !== 'running') {
-      const p = E.ctx.resume();
-      if (p && p.catch) p.catch(() => {});
-    }
+  resume: safe((e) => {
+    clearTimeout(e.off);
+    if (e.mute) e.out(1, 0.02);
+    if (e.ctx.state !== 'running') e.ctx.resume().catch(() => {});
   }),
-  stats: safe(() => E.stats()),
+  stats: safe((e) => e.stats()),
   _build: build,
   _makers: makers,
   _first: FIRST,

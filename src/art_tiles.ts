@@ -3,15 +3,43 @@ import { Pix, RNG, col, mixHex, hash, vnoise } from './core';
 
 const S = 128;
 
+/** 絵の一枚の、置き方 */
+export interface Pin {
+  /** 足元の点。絵の左上から */
+  ax: number;
+  ay: number;
+  /** 風に揺れる幅と、そのために左右に空けた幅 */
+  sw?: number;
+  pad?: number;
+  sway?: number;
+  /** 1: 床に寝かせる、壁に貼る */
+  floor?: number;
+  face?: number;
+}
+/** アトラスの中の一枚。(u, v) から w × h */
+export interface Cell extends Pin {
+  u: number;
+  v: number;
+  w: number;
+  h: number;
+}
+export type CellMap = Record<string, Cell>;
+interface Shelf {
+  x: number;
+  y: number;
+  h: number;
+}
 export class Atlas {
-  constructor(w, h) {
+  pix: Pix;
+  /** 高さの近い絵を並べる段 */
+  shelf: Shelf[] = [];
+  y = 0;
+  map: CellMap = {};
+  constructor(w: number, h: number) {
     this.pix = new Pix(w, h);
-    this.shelf = [];
-    this.y = 0;
-    this.map = {};
   }
-  alloc(w, h) {
-    let best = null;
+  alloc(w: number, h: number) {
+    let best: Shelf | null = null;
     for (const s of this.shelf)
       if (s.h >= h && s.h <= h * 1.6 + 4 && s.x + w <= this.pix.w && (!best || s.h < best.h)) best = s;
     if (!best) {
@@ -24,7 +52,7 @@ export class Atlas {
     best.x += w;
     return r;
   }
-  add(name, src, o = {}) {
+  add(name: string, src: Pix, o: Partial<Pin> = {}) {
     const r = this.alloc(src.w + 1, src.h + 1);
     const p = this.pix;
     for (let j = 0; j < src.h; j++) p.d.set(src.d.subarray(j * src.w, (j + 1) * src.w), (r.y + j) * p.w + r.x);
@@ -35,18 +63,18 @@ export class Atlas {
 }
 export class TPix extends Pix {
   // wrapping writes
-  set(x, y, c) {
+  override set(x: number, y: number, c: number) {
     x = (((x | 0) % this.w) + this.w) % this.w;
     y = (((y | 0) % this.h) + this.h) % this.h;
     this.d[y * this.w + x] = c;
   }
-  get(x, y) {
+  override get(x: number, y: number) {
     x = (((x | 0) % this.w) + this.w) % this.w;
     y = (((y | 0) % this.h) + this.h) % this.h;
     return this.d[y * this.w + x];
   }
 }
-export const voro = (x, y, cell, seed, per) => {
+export const voro = (x: number, y: number, cell: number, seed: number, per: number) => {
   // returns [id, d1, d2, dx, dy]
   const cx = Math.floor(x / cell),
     cy = Math.floor(y / cell),
@@ -75,7 +103,7 @@ export const voro = (x, y, cell, seed, per) => {
     }
   return [id, d1, d2, ox, oy];
 };
-export const crack = (p, r, x, y, n, c, c2) => {
+export const crack = (p: Pix, r: RNG, x: number, y: number, n: number, c: number, c2?: number) => {
   let a = r.r(0, 6.28);
   for (let i = 0; i < n; i++) {
     p.set(x, y, c);
@@ -89,9 +117,18 @@ export const crack = (p, r, x, y, n, c, c2) => {
   }
 };
 
-export const MATS = {};
-const def = (name, face, fn) => {
-  MATS[name] = { name, face, fn };
+type Paint = (p: Pix, r: RNG) => void;
+/** 地面と壁の模様。(u, v) は、アトラスに描いた後で決まる */
+interface Mat {
+  name: string;
+  face: number;
+  fn: Paint;
+  u: number;
+  v: number;
+}
+export const MATS: Record<string, Mat> = {};
+const def = (name: string, face: number, fn: Paint) => {
+  MATS[name] = { name, face, fn, u: 0, v: 0 };
 };
 
 // ---------- tops
@@ -447,7 +484,7 @@ def('cliff', 1, (p, r) => {
     D = 0x33324f,
     DD = 0x27263f,
     hi = 0x6d6d92;
-  const edges = [];
+  const edges: number[] = [];
   let x = 0;
   while (x < S) {
     edges.push(x);
@@ -788,13 +825,13 @@ def('intile', 0, (p, r) => {
   for (let i = 0; i < 7; i++) crack(p, r, r.i(0, 127), r.i(0, 127), r.i(8, 22), col(line), col(mixHex(A, hi, 0.3)));
 });
 
-export const buildMaterials = (atlas) => {
+export const buildMaterials = (atlas: Atlas) => {
   let k = 0;
   for (const n in MATS) {
     const m = MATS[n],
       p = new TPix(S, S);
     m.fn(p, new RNG(1000 + k * 77));
-    m.k = k++;
+    k++;
     const r = atlas.alloc(S, S);
     m.u = r.x;
     m.v = r.y;

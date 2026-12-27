@@ -2,16 +2,27 @@
 import { clamp } from './core';
 import { MATS } from './art_tiles';
 import { INF } from './geom';
+import type { Atlas } from './art_tiles';
+import type { Geo } from './geom';
+import type { Decal, Vec2, Vec3 } from './types';
 
 const CH = 12;
 
 export class Quads {
   // growing vertex store, 28 bytes per vertex
+  /** 頂点の数と、置ける数 */
+  n = 0;
+  cap!: number;
+  buf!: ArrayBuffer;
+  // buf を、値の種類ごとに読み書きする窓
+  f!: Float32Array;
+  u16!: Uint16Array;
+  i16!: Int16Array;
+  u8!: Uint8Array;
   constructor(n = 4096) {
     this.alloc(n);
-    this.n = 0;
   }
-  alloc(n) {
+  alloc(n: number) {
     const b = new ArrayBuffer(n * 28);
     if (this.buf) new Uint8Array(b).set(new Uint8Array(this.buf));
     this.buf = b;
@@ -21,7 +32,23 @@ export class Quads {
     this.u8 = new Uint8Array(b);
     this.cap = n;
   }
-  v(x, y, z, u, v, tx, ty, kind, sky, z0, m1, m2, m3, zt, zb) {
+  v(
+    x: number,
+    y: number,
+    z: number,
+    u: number,
+    v: number,
+    tx: number,
+    ty: number,
+    kind: number,
+    sky: number,
+    z0: number,
+    m1: number,
+    m2: number,
+    m3: number,
+    zt: number,
+    zb: number,
+  ) {
     if (this.n >= this.cap) this.alloc(this.cap * 2);
     const i = this.n++,
       f = i * 7,
@@ -46,33 +73,89 @@ export class Quads {
 }
 
 // push a horizontal quad with four corner heights
-export const topQuad = (q, x0, y0, x1, y1, z, u, v, uw, vh, tx, ty, kind, sky, z0, m1, m2) => {
+export const topQuad = (
+  q: Quads,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  z: number[],
+  u: number,
+  v: number,
+  uw: number,
+  vh: number,
+  tx: number,
+  ty: number,
+  kind: number,
+  sky: number[],
+  z0: number,
+  m1: number,
+  m2: number,
+) => {
   const zt = Math.max(z[0], z[1], z[2], z[3]);
   q.v(x0, y0, z[0], u, v, tx, ty, kind, sky[0], z0, m1, m2, 0, zt, z0);
   q.v(x1, y0, z[1], u + uw, v, tx, ty, kind, sky[1], z0, m1, m2, 0, zt, z0);
   q.v(x1, y1, z[2], u + uw, v + vh, tx, ty, kind, sky[2], z0, m1, m2, 0, zt, z0);
   q.v(x0, y1, z[3], u, v + vh, tx, ty, kind, sky[3], z0, m1, m2, 0, zt, z0);
 };
-export const faceQuad = (q, x0, x1, y, zl, zr, zb, u, v, uw, vl, vr, tx, ty, kind, sky, z0, m1, zt, zbot) => {
+export const faceQuad = (
+  q: Quads,
+  x0: number,
+  x1: number,
+  y: number,
+  zl: number,
+  zr: number,
+  zb: number,
+  u: number,
+  v: number,
+  uw: number,
+  vl: number,
+  vr: number,
+  tx: number,
+  ty: number,
+  kind: number,
+  sky: number,
+  z0: number,
+  m1: number,
+  zt: number,
+  zbot: number,
+) => {
   q.v(x0, y, zl, u, v, tx, ty, kind, sky, z0, m1, 0, 0, zt, zbot);
   q.v(x1, y, zr, u + uw, v + (vl - vr), tx, ty, kind, sky, z0, m1, 0, 0, zt, zbot);
   q.v(x1, y, zb, u + uw, v + vl, tx, ty, kind, sky, z0, m1, 0, 0, zt, zbot);
   q.v(x0, y, zb, u, v + vl, tx, ty, kind, sky, z0, m1, 0, 0, zt, zbot);
 };
 
-export const buildMesh = (geo, decals, atlas) => {
+/** 頂点の列のうち、一区画の分。i: 始まり、n: 数、残りは画面の上での範囲 */
+interface Part {
+  i: number;
+  n: number;
+  ax: number;
+  bx: number;
+}
+export interface MeshData {
+  verts: Uint8Array;
+  idx: Uint32Array;
+  list: (Part & { as: number; bs: number })[];
+  /** 日の影のための三角形 */
+  shadow: Float32Array;
+  slist: (Part & { ay: number; by: number })[];
+  nv: number;
+}
+export const buildMesh = (geo: Geo, decals: Decal[], atlas: Atlas): MeshData => {
   const { W, H } = geo,
-    chunks = [],
+    chunks: { base: Quads; dec: Quads; sh: number[] }[] = [],
     CW = Math.ceil(W / CH),
     CHh = Math.ceil(H / CH);
   for (let i = 0; i < CW * CHh; i++) chunks.push({ base: new Quads(1024), dec: new Quads(256), sh: [] });
-  const chunkOf = (x, y) => chunks[Math.floor(clamp(y, 0, H - 1) / CH) * CW + Math.floor(clamp(x, 0, W - 1) / CH)];
-  let shadow; // triangles for the sun map, kept per block
-  const sq = (a, b, c, d) => {
+  const chunkOf = (x: number, y: number) =>
+    chunks[Math.floor(clamp(y, 0, H - 1) / CH) * CW + Math.floor(clamp(x, 0, W - 1) / CH)];
+  let shadow: number[]; // triangles for the sun map, kept per block
+  const sq = (a: Vec3, b: Vec3, c: Vec3, d: Vec3) => {
     shadow.push(...a, ...b, ...c, ...a, ...c, ...d);
   };
-  const skyC = new Map();
-  const skyAt = (x, y, z) => {
+  const skyC = new Map<number, number>();
+  const skyAt = (x: number, y: number, z: number) => {
     const k = (y * W + x) * 1024 + Math.round((z + 40) * 4);
     let v = skyC.get(k);
     if (v === undefined) {
@@ -81,7 +164,7 @@ export const buildMesh = (geo, decals, atlas) => {
     }
     return v;
   };
-  const relAt = (x, y, ex, ey, z) => {
+  const relAt = (x: number, y: number, ex: number, ey: number, z: number) => {
     // neighbour relation at a shared edge point: 1 = wall, -1 = drop, 0 = level
     const c = geo.col(x, y);
     let g = -INF;
@@ -110,7 +193,7 @@ export const buildMesh = (geo, decals, atlas) => {
         for (const o of c)
           if (o !== s && !o.dyn && !o.ghost && o.a <= s.b + 0.01 && geo.top(o, 0.5, 0.5) > s.b + 0.01) covered = true;
         if (s.b > -33) {
-          const m = MATS[s.m] || MATS.slab,
+          const m = MATS[s.m ?? 'slab'] || MATS.slab,
             u = m.u + (x & 7) * 16,
             v = m.v + (y & 7) * 16;
           let d = 0,
@@ -156,13 +239,13 @@ export const buildMesh = (geo, decals, atlas) => {
           zr = z[2];
         const nb = geo.col(x, y + 1);
         let slant = Math.abs(zl - zr) > 0.01;
-        let segs;
+        let segs: Vec2[];
         if (!slant) {
           segs = [[Math.max(s.a, -33), zl]];
           for (const o of nb) {
             if (o.dyn || o.ghost) continue;
             const ot = Math.min(o.b, o.b + o.gx),
-              nx = [];
+              nx: Vec2[] = [];
             for (const [a, b] of segs) {
               if (o.a >= b || ot <= a) {
                 nx.push([a, b]);
@@ -189,7 +272,7 @@ export const buildMesh = (geo, decals, atlas) => {
             for (const o of nb) {
               if (o.dyn || o.ghost) continue;
               const ot = Math.min(o.b, o.b + o.gx),
-                nx = [];
+                nx: Vec2[] = [];
               for (const [a, b] of segs) {
                 if (o.a >= b || ot <= a) {
                   nx.push([a, b]);
@@ -207,10 +290,10 @@ export const buildMesh = (geo, decals, atlas) => {
           if (b - a < 0.02) continue;
           let fname = s.f;
           if (airS) for (const q of airS) if (q.a < (a + b) / 2 && q.b > (a + b) / 2) fname = q.f;
-          const fm = MATS[fname] || MATS.brick;
+          const fm = MATS[fname ?? 'brick'] || MATS.brick;
           let e = 0;
           const mid = (a + b) / 2;
-          const side = (X) => {
+          const side = (X: number) => {
             for (const o of geo.col(X, y))
               if (!o.dyn && !o.ghost && o.a <= mid && geo.top(o, 0.5, 1) >= mid) {
                 let cov = false;
@@ -387,7 +470,7 @@ export const buildMesh = (geo, decals, atlas) => {
   for (const c of chunks) nv += c.base.n + c.dec.n;
   const out = new Uint8Array(nv * 28),
     idx = new Uint32Array((nv / 4) * 6),
-    list = [];
+    list: MeshData['list'] = [];
   let v = 0,
     i = 0;
   for (const c of chunks) {
@@ -422,7 +505,7 @@ export const buildMesh = (geo, decals, atlas) => {
     }
   }
   const sh = new Float32Array(chunks.reduce((a, c) => a + c.sh.length, 0)),
-    slist = [];
+    slist: MeshData['slist'] = [];
   let o = 0; // position on the sun map: x + z, y - 1.25 z (Gfx.sun)
   for (const { sh: t } of chunks)
     if (t.length) {

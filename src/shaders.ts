@@ -30,7 +30,27 @@ const HOLE = `
 uniform vec4 uHole; uniform float uHoleZ;
 bool holed(float D,float Z){ if(uHole.z<1.||D-Z<uHole.w+7.||Z<uHoleZ+12.) return false; vec2 d=gl_FragCoord.xy-uHole.xy; if(Z<uHoleZ+34.&&abs(d.x)>15.) return false; float q=length(d*vec2(1.,1.12)), b=bayer(ivec2(gl_FragCoord.xy)); if(q>=uHole.z-9.*b) return false; return q<uHole.z*.6-7.*b||b<.86; }
 `;
-export const SH = {};
+/** シェーダーの名前。V: 頂点、F: 画素 */
+export type ShaderName =
+  | 'levelV'
+  | 'levelF'
+  | 'spriteV'
+  | 'spriteF'
+  | 'shadowV'
+  | 'shadowF'
+  | 'shadowSprV'
+  | 'shadowSprF'
+  | 'quadV'
+  | 'lightF'
+  | 'waterV'
+  | 'waterF'
+  | 'fxV'
+  | 'fxF'
+  | 'brightF'
+  | 'blurF'
+  | 'downF'
+  | 'finalF';
+export const SH = {} as Record<ShaderName, string>;
 // ------------------------------------------------------------------ level geometry → G-buffer
 SH.levelV =
   COMMON +

@@ -2,11 +2,14 @@
 import { Geo } from './geom';
 import { RNG, hash } from './core';
 import { levelContent } from './level_content';
+import type { Kit } from './level_content';
+import type { Level, Vec3 } from './types';
 
 export const makeLevel = () => {
   const W = 140,
     H = 112,
     g = new Geo(W, H);
+  // river から後ろの値は、この下と level_content が入れていく
   const L = {
     geo: g,
     W,
@@ -19,31 +22,28 @@ export const makeLevel = () => {
     objs: [],
     lights: [],
     waters: [],
-    cams: [],
-    zones: [],
     falls: [],
     texts: [],
     moths: [],
     birds: [],
-  };
+  } as unknown as Level;
   const R = new RNG(77);
-  const floorD = (name, x, y, z, o = {}) => L.decals.push({ name, x, y, z, ...o });
-  const wallD = (name, x, y, z, o = {}) => L.decals.push({ name, x, y, z, face: 1, ...o });
-  const prop = (name, x, y, z, o = {}) => {
+  const floorD: Kit['floorD'] = (name, x, y, z, o = {}) => L.decals.push({ name, x, y, z, ...o });
+  const wallD: Kit['wallD'] = (name, x, y, z, o = {}) => L.decals.push({ name, x, y, z, face: 1, ...o });
+  const prop: Kit['prop'] = (name, x, y, z, o = {}) => {
     L.props.push({ name, x, y, z, ...o });
     if (o.r) L.solids.push({ x, y, z, r: o.r, h: o.h || 1.6 });
   };
-  const obj = (o) => {
+  const obj: Kit['obj'] = (o) => {
     L.objs.push(o);
     return o;
   };
-  const foe = (type, x, y, z, dir, o = {}) => L.enemies.push({ type, x, y, z, dir, ...o });
-  const item = (kind, x, y, z, o = {}) => L.items.push({ kind, x, y, z, ...o });
-  const light = (x, y, z, r, c, k = 1, o = {}) => L.lights.push({ x, y, z, r, c, k, ...o });
-  const AMB = [1, 0.62, 0.28],
-    CYA = [0.3, 0.9, 1],
-    BLU = [0.5, 0.6, 1],
-    MAG = [1, 0.2, 0.5];
+  const foe: Kit['foe'] = (type, x, y, z, dir, o = {}) => L.enemies.push({ type, x, y, z, dir, ...o });
+  const item: Kit['item'] = (kind, x, y, z, o) => L.items.push({ kind, x, y, z, ...o });
+  const light: Kit['light'] = (x, y, z, r, c, k = 1, o = {}) => L.lights.push({ x, y, z, r, c, k, ...o });
+  const AMB: Vec3 = [1, 0.62, 0.28],
+    CYA: Vec3 = [0.3, 0.9, 1],
+    BLU: Vec3 = [0.5, 0.6, 1];
 
   // =================================================================== 1. rough masses
   g.solid(14, 71, 133, 103, -12, 'sand', 'cliff');
@@ -303,7 +303,8 @@ export const makeLevel = () => {
 
   // =================================================================== 6. under the town: caves
   g.region('cave', { pillars: 1 });
-  const cv = (x0, y0, x1, y1, a, b, m = 'dirt') => g.room('cave', x0, y0, x1, y1, a, b, m, 'cave');
+  const cv = (x0: number, y0: number, x1: number, y1: number, a: number, b: number, m = 'dirt') =>
+    g.room('cave', x0, y0, x1, y1, a, b, m, 'cave');
   cv(43, 62, 51, 69, -12, -8);
   g.carve(45, 70, 47, 70, -12, -8.6, 'dirt');
   g.reg('cave', 45, 70, 47, 70, -8.6, -12);
@@ -348,21 +349,17 @@ export const makeLevel = () => {
   g.carve(81, 65, 83, 67, -7.6, 0.1);
   g.reg('cave', 81, 65, 83, 67, -0.4, -12); // the well shaft
   g.reg('cave', 81, 65, 83, 67, -0.3, -12);
-  for (const [x, y, z] of [
-    [54, 65, 0],
-    [47, 65, 0],
-  ])
-    void [x, y, z];
   cv(82, 56, 83, 60, -12, -6.4, 'slab');
   g.ramp(82, 55, 83, 60, -12, -9, 'n', 'slab', 'brick');
 
   // =================================================================== 7. cistern and great stair
   g.region('cist');
-  const cs = (x0, y0, x1, y1, a, b, m = 'intile', f = 'brick') => g.room('cist', x0, y0, x1, y1, a, b, m, f);
+  const cs = (x0: number, y0: number, x1: number, y1: number, a: number, b: number, m = 'intile', f = 'brick') =>
+    g.room('cist', x0, y0, x1, y1, a, b, m, f);
   cs(64, 36, 96, 54, -15, -4.6, 'slab');
   cs(82, 55, 83, 55, -9.4, -6, 'slab');
   g.ramp(82, 55, 83, 60, -12, -9, 'n', 'slab', 'brick');
-  const wk = (x0, y0, x1, y1) => g.box(x0, y0, x1, y1, -9.6, -9, 'grate', 'metalf');
+  const wk = (x0: number, y0: number, x1: number, y1: number) => g.box(x0, y0, x1, y1, -9.6, -9, 'grate', 'metalf');
   wk(64, 52, 85, 54);
   wk(64, 38, 66, 51);
   wk(64, 36, 70, 38);
@@ -387,8 +384,16 @@ export const makeLevel = () => {
   g.room('throat', 79, 35, 80, 35, -15, -13.2, 'slab', 'brick');
   g.room('throat', 77, 31, 82, 34, -15, -12, 'intile', 'inwall'); // throat of the face
   g.region('shaft', { deep: 1 });
-  /* the room reaches down under the upper flight */ const sf = (x0, y0, x1, y1, a, b, m = 'slab', f = 'brick') =>
-    g.room('shaft', x0, y0, x1, y1, a, b, m, f);
+  /* the room reaches down under the upper flight */ const sf = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    a: number,
+    b: number,
+    m = 'slab',
+    f = 'brick',
+  ) => g.room('shaft', x0, y0, x1, y1, a, b, m, f);
   sf(90, 35, 91, 35, -15, -12.2);
   sf(86, 24, 103, 34, -15, 4);
   g.box(86, 24, 88, 34, -15, 0, 'slab', 'brick');
@@ -404,11 +409,12 @@ export const makeLevel = () => {
   g.region('f1', { solid: 1 });
   g.region('f2', { floor: 6, last: 59 });
   g.region('f3', { floor: 12, last: 59 });
-  const F = (n, x0, y0, x1, y1, a, b, m = 'intile') => g.room(n, x0, y0, x1, y1, a, b, m, 'inwall');
+  const F = (n: string, x0: number, y0: number, x1: number, y1: number, a: number, b: number, m = 'intile') =>
+    g.room(n, x0, y0, x1, y1, a, b, m, 'inwall');
   F('f1', 64, 40, 84, 59, 0, 5.4);
   F('f1', 85, 41, 85, 42, 0, 3.2);
   g.reg('shaft', 85, 41, 85, 42, 3.2, 0);
-  for (const y of [41, 42]) g.regByName.shaft.cells.get(y * W + 85).so = 1; // the way out of the stairwell is seen from inside it
+  for (const y of [41, 42]) g.regByName.shaft.cells.get(y * W + 85)!.so = 1; // the way out of the stairwell is seen from inside it
   g.carve(72, 60, 76, 61, 0, 5, 'slab', 'brick');
   g.reg('f1', 72, 60, 76, 61, 5, 0);
   F('f2', 64, 40, 84, 59, 6, 11.4);
@@ -457,8 +463,10 @@ export const makeLevel = () => {
   g.solid(43, 99, 50, 103, -20, 'rock', 'cliff');
   g.solid(41, 99, 52, 101, -20, 'rock', 'cliff');
   g.region('grave', { solid: 1 });
-  const gv = (x0, y0, x1, y1, b, m = 'dirt', f = 'cave') => g.room('grave', x0, y0, x1, y1, -20, b, m, f),
-    gx = (x0, y0, x1, y1, b, f = 'cave') => g.box(x0, y0, x1, y1, -20, b, 'dirt', f);
+  const gv = (x0: number, y0: number, x1: number, y1: number, b: number, m = 'dirt', f = 'cave') =>
+      g.room('grave', x0, y0, x1, y1, -20, b, m, f),
+    gx = (x0: number, y0: number, x1: number, y1: number, b: number, f = 'cave') =>
+      g.box(x0, y0, x1, y1, -20, b, 'dirt', f);
   gv(46, 94, 47, 98, -17);
   gv(42, 85, 51, 93, -15.6);
   gv(46, 82, 47, 84, -17);
@@ -506,14 +514,14 @@ export const makeLevel = () => {
   for (let y = 76; y < 91; y++)
     for (let x = 45; x < 48; x++) if (hash(x, y, 4) > (y > 86 ? 0.45 : 0.1)) g.paint(x, y, x, y, -12, 'slab'); // a paved way leads from the river to the mouth of the cave: whoever walks along the bank crosses it
   for (let y = 97; y < 99; y++) for (let x = 45; x < 48; x++) if (hash(x, y, 4) > 0.2) g.paint(x, y, x, y, -12, 'slab');
-  const pave = (x0, y0, x1, y1, q = 0.22) =>
+  const pave = (x0: number, y0: number, x1: number, y1: number, q = 0.22) =>
     g.each(x0, y0, x1, y1, (x, y) => {
       if (hash(x, y, 6) > q) g.paint(x, y, x, y, -20, 'slab');
     });
   pave(46, 82, 47, 100, 0.12);
   pave(46, 73, 47, 81);
   pave(32, 72, 45, 74, 0.3); // the same road, down there
-  levelContent(L, { g, R, floorD, wallD, prop, obj, foe, item, light, AMB, CYA, BLU, MAG });
+  levelContent(L, { g, R, floorD, wallD, prop, obj, foe, item, light, AMB, CYA, BLU });
   g.finish();
   for (const c of g.regByName.house.cells.values()) c.zf = c.zb = 2; // the hatch counts as floor, or the wall in front of it would be cut away down to the bottom of the shaft
   return L;

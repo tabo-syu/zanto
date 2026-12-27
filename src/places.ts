@@ -1,10 +1,14 @@
-// ステージの中の決まった場所。地形や物の配置は level.js と level_content.js、ここにはルール・描画・場面が使う座標を置く。
+// ステージの中の決まった場所。地形や物の配置は level.ts と level_content.ts、ここにはルール・描画・場面が使う座標を置く。
 // 単位はタイル（x 東、y 南、z 上）。範囲は [x0, x1, y0, y1, z0, z1]、カメラの行き先は { x, y, z, k: 倍率 }
+import type { Box, CamTo, Shortcut, Vec2, Vec4, XYZ } from './types';
 
 const ALL = Infinity;
 // 範囲の中にいるか。grow: 四方へ広げる長さ
-export const inBox = (p, [x0, x1, y0, y1, z0 = -ALL, z1 = ALL], grow = 0) =>
+export const inBox = (p: XYZ, [x0, x1, y0, y1, z0 = -ALL, z1 = ALL]: Box, grow = 0) =>
   p.x > x0 - grow && p.x < x1 + grow && p.y > y0 - grow && p.y < y1 + grow && p.z > z0 && p.z < z1;
+
+// 数の並びを、長さの決まった組として扱わせる（[] を含めると、配列ではなく組として型が決まる）
+type Place = number | string | [] | Place[] | Box | CamTo | Vec4[] | Vec2[] | { [k: string]: Place };
 
 export const PLACES = {
   // ---------------------------------------------------------------- 高さ
@@ -26,7 +30,7 @@ export const PLACES = {
     f3: 'tower',
     pump: 'works',
     fallcave: 'works',
-  },
+  } as Record<string, string>,
   // 部屋の外。上から順に調べ、どれにも入らなければ広場
   zones: [
     ['roof', [61, 88, -ALL, 66, 11.5, ALL]],
@@ -67,7 +71,10 @@ export const PLACES = {
   // ---------------------------------------------------------------- 仕掛けの場面
   firstLadder: { look: { x: 67.4, y: 62.6, z: 0, k: 1.12 } },
   // 内側からかんぬきを外す戸。出た所を一度見せる
-  doors: { shrine: { x: 79.4, y: 71.4, z: 0, k: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, k: 1.12 } },
+  doors: { shrine: { x: 79.4, y: 71.4, z: 0, k: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, k: 1.12 } } as Record<
+    string,
+    CamTo
+  >,
   greatGate: {
     look: { x: 74.5, y: 61.5, z: 1.5, k: 1.6 },
     slab: { x: 69, y: 62.5, k: 1.45 }, // 続いて、塔の外を上がる昇降台
@@ -126,7 +133,7 @@ export const PLACES = {
   drawbridge: { y0: 76, y1: 79 },
   longLadder: { z0: -16.2, z1: 1.42 }, // この間は、地面の断面を見せる
   // 樽を転がす相手が、狙ってくる範囲
-  rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] },
+  rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] } as Record<string, Box>,
   lastMemory: { id: 'm11', at: [96, 69.7, 4.4] },
   mirrorRoom: [-ALL, 32, -ALL, ALL, -ALL, -19],
 
@@ -160,7 +167,7 @@ export const PLACES = {
       [60, 66.2],
       [73.6, 66.2],
     ],
-  },
+  } as Record<Shortcut, Vec2[]>,
   groovesMid: [67, 65.4],
   // 部屋の窓: x, y, 窓の高さ, 床の高さ
   windows: {
@@ -175,7 +182,7 @@ export const PLACES = {
       [98, 24, 1.4, -4.5],
     ],
     cist: [[94.2, 36, -7, -9]],
-  },
+  } as Record<string, Vec4[]>,
   // 頭上の水道橋と階段。下や陰を歩く間は消して見せる
   overhead: {
     pit: [88.9, 99.6, 73.6, 80.2, 3.4, 5.6], // 流れのあるくぼ地
@@ -209,4 +216,4 @@ export const PLACES = {
     [92, 58],
   ],
   picture: { x0: 5, s0: -7, w: 130, h: 118 }, // 最後の絵に写す範囲
-};
+} satisfies Record<string, Place>;

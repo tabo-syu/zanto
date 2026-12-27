@@ -1,5 +1,7 @@
 // Everything that stands in the stage: mechanisms, enemies, items, lights, dressing.
 import { hash, RNG } from './core';
+import type { Geo } from './geom';
+import type { Decal, FoeDef, FoeType, Item, ItemKind, Level, Light, ObjDef, Prop, Vec3 } from './types';
 
 const PI = Math.PI,
   S = PI / 2,
@@ -7,7 +9,24 @@ const PI = Math.PI,
   E = 0,
   Wd = PI;
 
-export const levelContent = (L, k) => {
+type PutDecal = (name: string, x: number, y: number, z: number, o?: Partial<Decal>) => void;
+/** level.ts が渡す、物を置く道具 */
+export interface Kit {
+  g: Geo;
+  R: RNG;
+  floorD: PutDecal;
+  wallD: PutDecal;
+  prop: (name: string, x: number, y: number, z: number, o?: Partial<Prop>) => void;
+  obj: (o: ObjDef) => void;
+  foe: (type: FoeType, x: number, y: number, z: number, dir: number, o?: Partial<FoeDef>) => void;
+  item: (kind: ItemKind, x: number, y: number, z: number, o: Partial<Item> & { id: string }) => void;
+  light: (x: number, y: number, z: number, r: number, c: Vec3, k?: number, o?: Partial<Light>) => void;
+  AMB: Vec3;
+  CYA: Vec3;
+  BLU: Vec3;
+}
+
+export const levelContent = (L: Level, k: Kit) => {
   const { g, floorD, wallD, prop, obj, foe, item, light, AMB, CYA, BLU } = k;
   L.spawn = { x: 21.5, y: 74.5, z: 0, dir: E };
   L.lamp = { x: 74.5, y: 66.5, z: 0 };
@@ -220,7 +239,7 @@ export const levelContent = (L, k) => {
   foe('boss', 74.5, 41, 18, S, { id: 'boss', once: 1 });
 
   // ================================================================= items
-  // four things that can do something new, each with a price. Three vessels. The rest is what happened here (memory.js), and sparks
+  // four things that can do something new, each with a price. Three vessels. The rest is what happened here (memory.ts), and sparks
   item('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 }); // the lamplighter before you: he never used it
   item('flint', 38.5, 47.5, 2, { id: 'i_yard' }); // dry creepers cover a hole in the wall of the same yard
   item('mask', 96, 69.7, 4, { id: 'i_mask', after: 'rem_m11' }); // left behind where the people of the town put theirs on
@@ -243,7 +262,7 @@ export const levelContent = (L, k) => {
     ['m12', 79.9, 33, -15],
     ['m13', 67.6, 66.6, -12, 'dead_golem'],
     ['m14', 74.5, 52.9, 12, 'dead_watch2'],
-  ])
+  ] as const)
     item('mem', x, y, z, { id, after: o });
   light(76.5, 83.4, -14.4, 3.6, [0.28, 0.5, 0.95], 0.9);
   for (const [id, x, y, z, n] of [
@@ -262,15 +281,15 @@ export const levelContent = (L, k) => {
     ['i_f2', 65, 41, 6, 400],
     ['i_high', 70.3, 63.2, 12, 460],
     ['i_grave', 56.3, 71.8, -20, 520],
-  ])
+  ] as const)
     item('spark', x, y, z, { id, n });
 
   // ================================================================= lights and lamps
-  const post = (x, y, z, on = 1) => {
+  const post = (x: number, y: number, z: number, on = 1) => {
     prop(on ? 'post_on' : 'post', x, y, z, { r: 0.18, h: 2 });
     if (on) light(x + 0.4, y + 0.15, z + 1.9, 5.2, AMB, 0.75, { fl: 1 });
   };
-  const andon = (x, y, z) => {
+  const andon = (x: number, y: number, z: number) => {
     prop('andon', x, y, z, { r: 0.25, h: 1 });
     light(x, y + 0.1, z + 0.7, 4, AMB, 0.7, { fl: 1 });
   };
@@ -303,7 +322,7 @@ export const levelContent = (L, k) => {
     ['s3', 77.4, 62.8],
     ['s2', 84.6, 64.6],
     ['s5', 60.7, 70.4],
-  ])
+  ] as const)
     obj({ t: 'post', id: 'a_' + k, x, y, z: 0, auto: k });
   andon(108.5, 78.4, 8);
   andon(122.6, 81.4, 5);
@@ -362,7 +381,7 @@ export const levelContent = (L, k) => {
     [85.6, 66.4, -6, 'mush2'],
     [89.2, 66.6, -6, 'mush1'],
     [38, 92, -12, 'mush2'],
-  ]) {
+  ] as const) {
     prop(n, x, y, z, n === 'bigmush' ? { r: 0.4, h: 1.4, hi: x === 76.5 || z > -5 ? 13 : 11 } : {});
     if (n === 'bigmush') (L.mushes ||= []).push(L.props[L.props.length - 1]);
     light(x, y, z + 1.2, n === 'bigmush' ? 5.5 : 3.2, BLU, n === 'bigmush' ? 0.85 : 0.5);
@@ -457,7 +476,7 @@ export const levelContent = (L, k) => {
     [39.6, 38, 7, 'crate'],
     [40.6, 38.3, 7, 'jar2'],
     [17.6, 60, 2, 'jar'],
-  ])
+  ] as const)
     prop(n, x, y, z, { brk: 1 });
   prop('tree1', 44, 56.6, 2.7, { r: 0.4, h: 3 });
   prop('tree2', 38.6, 56.8, 2.7, { r: 0.4, h: 3 });
@@ -520,7 +539,7 @@ export const levelContent = (L, k) => {
     light(18.8, y + 0.2, z - 1.7, 4.4, AMB, 0.85, { fl: 1 });
   }
   // where the drop hides behind the platform itself, there is a railing, and it holds: the causeway, the wooden bridge of the town, the lower ramp of the scaffold (tools/slots.js lists such edges)
-  const block = (x, y, z) => L.solids.push({ x, y, z, r: 0.36, h: 1 });
+  const block = (x: number, y: number, z: number) => L.solids.push({ x, y, z, r: 0.36, h: 1 });
   for (let x = 27; x < 55; x++) {
     prop(x % 5 === 2 ? 'railpost' : 'rail', x, 73.02, 0, { rail: 1 });
     block(x + 0.5, 72.72, 0);
@@ -571,12 +590,6 @@ export const levelContent = (L, k) => {
   for (let x = 14; x < 20; x++) wallD('tide', x, 84, -6.6);
   for (let x = 27; x < 35; x++) wallD('tide', x, 71, -5.7);
   // aqueduct
-  for (const [x, n] of [
-    [64, 1],
-    [72, 1],
-    [92, 0.84],
-  ])
-    void [x, n];
   for (const x of [64, 72]) wallD('arch', x, 79, 7);
   wallD('vine2', 60, 80, 7.8);
   wallD('vine1', 75, 80, 7.8);
@@ -633,7 +646,7 @@ export const levelContent = (L, k) => {
     [112, 73, -4, 'crate'],
     [101, 78.6, -4, 'barrel'],
     [106, 73, -4, 'crate'],
-  ])
+  ] as const)
     prop(n, x, y, z, { brk: 1 });
   prop('gear', 112.6, 72.05, -2.7, { nosh: 1 });
   prop('gear', 116.4, 72.05, -3.3, { nosh: 1 });
@@ -642,7 +655,7 @@ export const levelContent = (L, k) => {
     [137.2, 79, 'tree3'],
     [138, 88, 'tree1'],
     [137, 97, 'tree3'],
-  ])
+  ] as const)
     prop(n, x, y, 4);
   prop('tree1', 133.6, 71.6, 8);
   prop('tree3', 137.4, 71.2, 8);
@@ -652,7 +665,7 @@ export const levelContent = (L, k) => {
     [131.4, 91.6, 'rubble3'],
     [132.6, 85, 'rubble2'],
     [130.8, 80.4, 'fern'],
-  ])
+  ] as const)
     prop(n, x, y, -6);
   // canyon bones: a headless giant
   for (let i = 0; i < 7; i++) {
@@ -674,7 +687,7 @@ export const levelContent = (L, k) => {
     [43, 94, 'pillar_m'],
     [30, 94, 'pillar_s'],
     [79.6, 96.2, 'pillar_s'],
-  ])
+  ] as const)
     prop(n, x, y, -12, { r: 0.5, h: 2 });
   for (const [x, y] of [
     [106, 90.5],
@@ -757,7 +770,7 @@ export const levelContent = (L, k) => {
     [70, 58.6, 6, 'jar2'],
     [79, 48, 12, 'crate'],
     [70, 47, 12, 'jar'],
-  ])
+  ] as const)
     prop(n, x, y, z, { brk: 1 });
   prop('gear', 76, 40.05, 9.2, { nosh: 1 });
   prop('gear', 71.6, 40.05, 8.4, { nosh: 1 });
@@ -861,7 +874,7 @@ export const levelContent = (L, k) => {
     for (let x = 4; x < 136; x++)
       for (const s of g.col(x, y)) {
         if (s.m !== 'grass' || s.gx || s.gy) continue;
-        const open = (X, Y) => !g.col(X, Y).some((o) => o.a < s.b - 0.3 && o.b > s.b - 0.3),
+        const open = (X: number, Y: number) => !g.col(X, Y).some((o) => o.a < s.b - 0.3 && o.b > s.b - 0.3),
           h = hash(x, y, 91);
         if (open(x, y + 1)) wallD('lip' + (1 + ((h * 3) | 0)), x, y + 1, s.b);
         if (open(x - 1, y) && h < 0.75) prop(h < 0.4 ? 'grass1' : 'grass3', x + 0.12, y + 0.35 + h * 0.5, s.b);
@@ -870,8 +883,8 @@ export const levelContent = (L, k) => {
   L.decals = L.decals.filter((d) => !d.skip);
 
   // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern
-  const wset = new Map();
-  const wet = (x, y, id) => wset.set(y * L.W + x, id);
+  const wset = new Map<number, number>();
+  const wet = (x: number, y: number, id: number) => wset.set(y * L.W + x, id);
   for (let x = 14; x < 134; x++) {
     const c = L.river(x);
     for (let y = 88; y < 101; y++)
@@ -907,23 +920,24 @@ export const levelContent = (L, k) => {
   for (const [i, id] of wset) {
     const x = i % L.W,
       y = (i / L.W) | 0;
-    const f = (a, b) => (wset.get(b * L.W + a) !== id ? 1 : 0);
+    const f = (a: number, b: number) => (wset.get(b * L.W + a) !== id ? 1 : 0);
     if (id === 2)
       L.waters.push([x, y, id, f(x, y - 1) | (f(x + 1, y) << 1) | (f(x, y + 1) << 2) | (f(x - 1, y) << 3), 1, 1, 1, 1]);
   }
   L.wet = wset;
   // the river keeps a soft field instead of tile edges: 1 in the stream, .5 on the shore line
-  const low = (x, y) => g.col(x, y).some((s) => Math.abs(s.b + 12) < 0.1),
-    isW = (x, y) => {
+  const low = (x: number, y: number) => g.col(x, y).some((s) => Math.abs(s.b + 12) < 0.1),
+    isW = (x: number, y: number) => {
       const v = wset.get(y * L.W + x);
       return v === 0 || v === 1;
     },
-    w01 = (x, y) =>
+    w01 = (x: number, y: number) =>
       isW(x, y) ? 1 : low(x, y) ? 0 : isW(x + 1, y) || isW(x - 1, y) || isW(x, y + 1) || isW(x, y - 1) ? 0.85 : 0;
-  const fc = new Map();
-  const corner = (x, y) => {
+  const fc = new Map<number, number>();
+  const corner = (x: number, y: number) => {
     const k = y * L.W + x;
-    if (fc.has(k)) return fc.get(k);
+    const had = fc.get(k);
+    if (had !== undefined) return had;
     let t = 0,
       n = 0;
     for (let j = -2; j < 2; j++)
@@ -942,7 +956,7 @@ export const levelContent = (L, k) => {
       if (Math.max(...c) < 0.3) continue;
       L.waters.push([x, y, y < 78 ? 1 : (wset.get(y * L.W + x) ?? 0), 0, ...c]);
     }
-  L.shore = (x, y) => {
+  L.shore = (x: number, y: number) => {
     const i = Math.floor(x),
       j = Math.floor(y),
       u = x - i,
@@ -953,13 +967,13 @@ export const levelContent = (L, k) => {
       : 0;
   };
   // body 3: the basin in the fountain court, full to the brim until its plug is turned from below. It feeds a spout next to the very first torii: the water that stops is the thing you remember
-  const bw = new Set();
+  const bw = new Set<number>();
   for (let y = 60; y < 66; y++) for (let x = 26; x < 29; x++) bw.add(y * L.W + x);
   for (let y = 66; y < 71; y++) bw.add(y * L.W + 27);
   for (const i of bw) {
     const x = i % L.W,
       y = (i / L.W) | 0,
-      f = (a, b) => (bw.has(b * L.W + a) ? 0 : 1);
+      f = (a: number, b: number) => (bw.has(b * L.W + a) ? 0 : 1);
     L.waters.push([
       x,
       y,
@@ -1013,7 +1027,7 @@ export const levelContent = (L, k) => {
     L.birds.push({ x, y, z });
 
   // beams along the holes in the floors of the tower
-  const rim = (x0, y0, x1, y1, z, n = 1, e = 1, s = 1, w = 1) => {
+  const rim = (x0: number, y0: number, x1: number, y1: number, z: number, n = 1, e = 1, s = 1, w = 1) => {
     for (let x = x0; x <= x1; x++) {
       if (n) floorD('beamx', x, y0 - 0.3125, z);
       if (s) floorD('beamx', x, y1 + 1, z);
@@ -1039,7 +1053,7 @@ export const levelContent = (L, k) => {
   prop('tablet', 50.2, 97.5, -12, { r: 0.25 });
   L.texts.push({ x: 50.2, y: 97.5, z: -12, s: '消えた灯籠は この下に捨てた\n下りて 戻った者は いない' });
   // a dead lantern remembers: it glows while your own light is near. Where something false lies in wait it stays dark
-  const mem = (x, y, z) => prop('toro', x, y, z, { r: 0.32, h: 1.5, mem: 1 });
+  const mem = (x: number, y: number, z: number) => prop('toro', x, y, z, { r: 0.32, h: 1.5, mem: 1 });
   mem(44.5, 98.2, -12);
   mem(48.5, 98.2, -12);
   mem(43.8, 100.8, -20);
@@ -1100,7 +1114,7 @@ export const levelContent = (L, k) => {
     [57.3, 73.2, -20, 'mush1'],
     [34.6, 71.3, -20, 'mush1'],
     [48.9, 92.6, -20, 'mush1'],
-  ])
+  ] as const)
     prop(k, x, y, z, k === 'jizo' || k === 'tablet' ? { r: 0.25, h: 1 } : {});
   L.texts.push({ x: 47.6, y: 69.3, z: -20, s: '灯籠を守った人たちが\nここに眠っている' });
   foe('soldier', 46.9, 87.5, -20, N, { still: 1 });

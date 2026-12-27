@@ -3,12 +3,69 @@ import { lerp, sat, smooth, damp, hash } from './core';
 import { PUP, OUTC } from './art_chars';
 import { G } from './sim';
 import { V } from './view';
-import { FOLK } from './folk';
+import { isFolk } from './folk';
+import type { Vec3, Vec4, XYZ } from './types';
+import type { FolkPose, ThingKind } from './folk';
 
 const PI = Math.PI;
-// one entry per scene, in the order in which it happened. s: what is said. len: seconds. act: the actors, in tiles from the place
-//   p [[t, x, y, z?], …] way   d [[t, direction]] while it stands   a [[t, pose]]   h [[t, what it holds]]   everything else: a number, or [[t, number], …] in between which it glides
-const S = [
+/** [時刻, 値] の並び。その時刻から、次の値になる */
+type Keys<T> = [number, T][];
+/** ずっと同じ数か、[時刻, 数] の並び。間は滑らかにつなぐ */
+type Track = number | Keys<number>;
+/** 場面に出る人・鳥・物。場所は、場面の起きた所からのタイル数 */
+export interface Actor {
+  k: FolkPose['k'];
+  /** 道のり [時刻, x, y, z?] */
+  p: [t: number, x: number, y: number, z?: number][];
+  /** 立っている間の向き */
+  d?: Keys<number>;
+  /** 向きを変えない */
+  face?: number;
+  /** 0: 動いても歩かない */
+  mvk?: number;
+  /** 姿勢と、手に持つ物 */
+  a?: Keys<FolkPose['pose']>;
+  h?: Keys<FolkPose['hold']>;
+  /** 現れる時刻と、消える時刻 */
+  in?: number;
+  out?: number;
+  /** 鳥の大きさ */
+  g?: number;
+  /** 物の数や、割れ具合 */
+  n?: Keys<number>;
+  a0?: Track;
+  lamp?: Track;
+  lit?: Track;
+  cap?: Track;
+  tip?: Track;
+  fire?: Track;
+  gk?: Track;
+  shake?: Track;
+  wind?: Track;
+  py?: number;
+  /** かぶった灯が、赤く変わる時刻 */
+  bad?: number;
+  real?: number;
+}
+/** 町の記憶の一場面 */
+export interface Scene {
+  id: string;
+  /** 何番目に起きたか */
+  n: number;
+  /** 語られる言葉 */
+  s: string;
+  /** 長さ（秒） */
+  len: number;
+  act: Actor[];
+  /** まわりの暗さ */
+  dark?: Track;
+  /** 風が吹いている間の長さ */
+  wind?: number;
+  /** 言葉が出るまでの時間 */
+  at?: number;
+}
+// one entry per scene, in the order in which it happened
+const TOLD: Omit<Scene, 'n'>[] = [
   {
     id: 'm1',
     s: '屋根の上で 火守りの娘が\n卵を 見つけた',
@@ -396,7 +453,7 @@ const S = [
       [4, 1],
     ],
     act: [
-      ...[-1.2, -0.2, 0.8, 1.8].map((x, i) => ({
+      ...[-1.2, -0.2, 0.8, 1.8].map((x, i): Actor => ({
         k: 'post',
         p: [[0, x, 1.05]],
         lamp: [
@@ -570,12 +627,14 @@ const S = [
     s: '闇の中で 見失わないように\n人は 灯籠を かぶった',
     len: 7,
     dark: 1,
-    act: [
-      ['man', -1.2, 0.4],
-      ['woman', -0.4, 0.05],
-      ['old', 0.45, 0.1],
-      ['teen', 1.25, 0.45],
-    ].map(([k, x, y], i) => ({
+    act: (
+      [
+        ['man', -1.2, 0.4],
+        ['woman', -0.4, 0.05],
+        ['old', 0.45, 0.1],
+        ['teen', 1.25, 0.45],
+      ] as const
+    ).map(([k, x, y], i) => ({
       k,
       p: [[0, x, y]],
       d: [
@@ -816,11 +875,9 @@ const S = [
     ],
   },
 ];
-S.forEach((m, i) => {
-  m.n = i;
-});
+const S: Scene[] = TOLD.map((m, i) => ({ ...m, n: i }));
 // for whoever has found them all: at dawn somebody comes up the stairs. She has kept the fire in the house, as her mother wrote
-export const EPILOGUE = {
+export const EPILOGUE: Scene = {
   id: 'epilogue',
   n: 0,
   s: 'おかえりなさい',
@@ -889,10 +946,10 @@ export const EPILOGUE = {
     },
   ],
 };
-export const memOf = (id) => S.find((m) => m.id === id);
+export const memOf = (id: string) => S.find((m) => m.id === id);
 
 // ------------------------------------------------------------------ where an actor is at a given moment
-const step = (L, t, d) => {
+const step = <T>(L: Keys<T> | undefined, t: number, d: T): [T, T, number] => {
   let v = d,
     was = d,
     t0 = -9;
@@ -905,7 +962,7 @@ const step = (L, t, d) => {
     }
   return [v, was, t - t0];
 };
-const num = (L, t, d) => {
+const num = <D extends number | undefined>(L: Track | undefined, t: number, d: D): number | D => {
   if (L === undefined) return d;
   if (typeof L === 'number') return L;
   if (t <= L[0][0]) return L[0][1];
@@ -913,7 +970,7 @@ const num = (L, t, d) => {
     if (t < L[i][0]) return lerp(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0]));
   return L[L.length - 1][1];
 };
-const where = (P, t) => {
+const where = (P: Actor['p'], t: number) => {
   let s = 0;
   for (let i = 1; i < P.length; i++) {
     const a = P[i - 1],
@@ -934,16 +991,17 @@ const where = (P, t) => {
   }
   const q = P[P.length - 1],
     w = P.length > 1 ? P[P.length - 2] : null;
-  return { x: q[1], y: q[2], z: q[3] || 0, v: 0, s, d: w ? Math.atan2(q[2] - w[2], q[1] - w[1]) : null, last: q[0] };
+  return { x: q[1], y: q[2], z: q[3] || 0, v: 0, s, d: w ? Math.atan2(q[2] - w[2], q[1] - w[1]) : null };
 };
-const pose = (o, t, time, seed) => {
+const pose = (o: Actor, t: number, time: number, seed: number): XYZ & { s: FolkPose } => {
   // everything a puppet needs, for the moment t
   const w = where(o.p, t),
     mv = o.mvk === 0 ? 0 : sat((w.v - 0.12) * 1.6),
-    [dg] = step(o.d, t, undefined);
+    [dg] = step<number | undefined>(o.d, t, undefined);
   const dir = o.face !== undefined ? o.face : mv > 0.2 || dg === undefined ? (w.d ?? PI / 2) : dg;
-  const [a, from, at] = step(o.a, t, o.k === 'bird' ? 'idle' : 'stand'),
-    [hold] = step(o.h, t, null);
+  const [a, from, at] = step<FolkPose['pose']>(o.a, t, o.k === 'bird' ? 'idle' : 'stand'),
+    [hold] = step(o.h, t, null),
+    g = o.g ?? 1;
   return {
     x: w.x,
     y: w.y,
@@ -951,21 +1009,21 @@ const pose = (o, t, time, seed) => {
     s: {
       k: o.k,
       dir,
-      pose: a || 'stand',
-      from: from || 'stand',
+      pose: a,
+      from,
       pk: smooth(0, 0.26, at),
-      ph: w.s * (o.k === 'bird' ? 3.4 / (o.g || 1) : o.k === 'girl' ? 5.4 : 3.6),
+      ph: w.s * (o.k === 'bird' ? 3.4 / g : o.k === 'girl' ? 5.4 : 3.6),
       mv,
       hold,
       lamp: num(o.lamp, t, 1),
       lit: num(o.lit, t, 1),
       cap: num(o.cap, t, 0),
       tip: num(o.tip, t, undefined),
-      g: o.g,
+      g,
       fire: num(o.fire, t, 0),
       gk: num(o.gk, t, 1),
       py: o.py || 0,
-      n: Array.isArray(o.n) ? step(o.n, t, 0)[0] : o.n,
+      n: step(o.n, t, 0)[0],
       shake: num(o.shake, t, 0),
       a: num(o.a0, t, 0),
       wind: num(o.wind, t, 0),
@@ -976,7 +1034,7 @@ const pose = (o, t, time, seed) => {
     },
   };
 };
-const CELL = {
+const CELL: Record<'folk' | ThingKind, Vec4> = {
   folk: [46, 48, 23, 40],
   nest: [16, 10, 8, 8],
   egg: [12, 10, 6, 8],
@@ -989,21 +1047,20 @@ const CELL = {
   boat: [50, 24, 22, 21],
   flame: [24, 30, 12, 27],
 };
-const kindOf = (o) => (o.k === 'bird' ? 'mbird' : FOLK.KIND[o.k] ? 'folk' : 'mthing');
+const kindOf = (o: Actor) => (o.k === 'bird' ? 'mbird' : isFolk(o.k) ? 'folk' : 'mthing');
 
-export const memCell = (o) => {
-  const k = kindOf(o);
-  if (k === 'mbird') {
-    const g = o.g;
+export const memCell = (o: Actor): Vec4 => {
+  if (o.k === 'bird') {
+    const g = o.g ?? 1;
     return [Math.ceil(44 * g + 26), Math.ceil(30 * g + 14), Math.ceil(22 * g + 13), Math.ceil(25 * g + 9)];
   }
-  return CELL[k === 'folk' ? 'folk' : o.k];
+  return CELL[isFolk(o.k) ? 'folk' : o.k];
 };
-const AMB = [1, 0.6, 0.26],
-  MAG = [1, 0.16, 0.46];
+const AMB: Vec3 = [1, 0.6, 0.26],
+  MAG: Vec3 = [1, 0.16, 0.46];
 
 // ------------------------------------------------------------------ drawing one moment of a scene into the world
-const scene = (m, O, t, k, br, still) => {
+const scene = (m: Scene, O: XYZ, t: number, k: number, br: number, still: number) => {
   m.act.forEach((o, i) => {
     let f = (o.in === undefined ? 1 : sat((t - o.in) * 3.2)) * (o.out === undefined ? 1 : sat((o.out - t) * 3.2)) * k;
     if (f < 0.02) return;
@@ -1013,7 +1070,9 @@ const scene = (m, O, t, k, br, still) => {
       z = O.z + q.z;
     const c = V.stage.cell(...memCell(o));
     if (!c) return;
-    PUP[kindOf(o)](V.stage.p, q.s);
+    const bird = o.k === 'bird',
+      L = q.s;
+    PUP[kindOf(o)](V.stage.p, L);
     if (o.real) V.stage.outline(OUTC);
     V.dyn.push({
       x,
@@ -1037,9 +1096,9 @@ const scene = (m, O, t, k, br, still) => {
         1,
         x,
         y + 0.1,
-        z + (o.k === 'bird' ? 0.9 * o.g : 0.6),
-        o.k === 'bird' ? 26 * o.g : 15,
-        o.k === 'bird' ? 24 * o.g : 17,
+        z + (bird ? 0.9 * L.g : 0.6),
+        bird ? 26 * L.g : 15,
+        bird ? 24 * L.g : 17,
         255,
         150,
         60,
@@ -1052,8 +1111,6 @@ const scene = (m, O, t, k, br, still) => {
         2,
         1,
       );
-    const bird = o.k === 'bird',
-      L = q.s;
     f *= still ? 0.42 : 1; /* what waits only glimmers */
     if (L.cap > 0.5 && L.lit > 0.1) V.lamp(x, y + 0.2, z + 1.3, L.hue ? 3 : 3.4, L.hue ? MAG : AMB, 0.6 * f * L.lit);
     else if (L.hold === 'lamp' || L.hold === 'lamps' || L.hold === 'big')
@@ -1061,7 +1118,7 @@ const scene = (m, O, t, k, br, still) => {
     else if (o.k === 'post') V.lamp(x, y + 0.3, z + 1.4, 4, AMB, 0.85 * f * L.lamp);
     else if (o.k === 'floorlamp') V.lamp(x, y + 0.3, z + 0.5, 3.6, AMB, 0.9 * f * L.lamp);
     else if (o.k === 'bowl' || o.k === 'flame') V.lamp(x, y + 0.4, z + 1.2, 7.5, AMB, 1.5 * f * L.lamp);
-    else if (bird && L.fire > 0.05) V.lamp(x, y + 0.3, z + 0.9 * o.g, 3 + 3 * o.g, AMB, 1.2 * f * L.fire);
+    else if (bird && L.fire > 0.05) V.lamp(x, y + 0.3, z + 0.9 * L.g, 3 + 3 * L.g, AMB, 1.2 * f * L.fire);
     if (kindOf(o) === 'folk' && !o.real) V.lamp(x, y + 0.3, z + 0.7, 1.9, AMB, 0.38 * f);
     if (!still && !o.real && G.frame % 5 === i % 5 && kindOf(o) !== 'mthing')
       V.part(
@@ -1153,7 +1210,7 @@ V.scenes = (dt) => {
         );
     if (t > M.end - 1 && G.frame % 2 === 0)
       for (const o of m.act) {
-        if (kindOf(o) === 'mthing' || o.real || o.out < m.len) continue;
+        if (kindOf(o) === 'mthing' || o.real || (o.out !== undefined && o.out < m.len)) continue;
         const w = where(o.p, m.len);
         V.part(
           M.o.x + w.x + (hash(G.frame, 7) - 0.5) * 0.7,
@@ -1172,7 +1229,7 @@ V.scenes = (dt) => {
   if (M && M.m === EPILOGUE) {
     const t = M.t,
       u = sat(t / 4.2),
-      x = M.o.x + lerp(0.1, 0.1, u),
+      x = M.o.x + 0.1,
       y = M.o.y + lerp(9.2, 2.5, smooth(0, 1, u)),
       a = t < 4.1 ? V.at.map['cat' + (((t * 7) | 0) & 1)] : V.at.map[t > 6.5 ? 'cat2' : 'cat0'];
     V.g.sprite({
@@ -1191,11 +1248,11 @@ V.scenes = (dt) => {
     V.g.fx(1, x, y + 0.05, M.o.z + 0.03, 9, 4, 8, 3, 20, 110, 0, 0, 0, 0, 1, 1.2, 0);
     if (t > 5.2 && t < 10.4) V.lamp(M.o.x + 1.4, M.o.y + 1.2, M.o.z + 1, 3.4, AMB, 0.7);
   }
-  V.memK = damp(V.memK || 0, M && M.t < M.end - 0.7 ? num(M.m.dark, M.t, 0.8) : 0, 2.6, dt);
+  V.memK = damp(V.memK, M && M.t < M.end - 0.7 ? num(M.m.dark, M.t, 0.8) : 0, 2.6, dt);
 };
 // the evening gives way while something is remembered
 V.night = (E, k) => {
-  const c = (a, q) => a.map((v) => v * (1 - q * k));
+  const c = ([r, g, b]: Vec3, q: number): Vec3 => [r * (1 - q * k), g * (1 - q * k), b * (1 - q * k)];
   return {
     ...E,
     sunI: E.sunI * (1 - 0.74 * k),

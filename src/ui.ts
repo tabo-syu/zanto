@@ -7,48 +7,231 @@ import { MEMS, memPose, memCell, memKind } from './memory';
 import { ITEM, ZNAMES } from './objs';
 import { iconOf } from './icons';
 import { Stage, PUP } from './art_chars';
+import type { Presses } from './input';
+import type { Scene } from './memory';
+import type { Player } from './sim';
+import type { Flag, Growth, Item, ItemKind, Outlets, Prompt, Stats, Vec2, ZoneNotice } from './types';
+import type { Foe } from './foes';
 
+/** 画面の状態 */
+export type Mode = 'boot' | 'title' | 'play' | 'rest' | 'pause' | 'settings' | 'controls' | 'bag' | 'mem' | 'found';
+/** 遊ぶ人が決める設定。端末に残す */
+export interface Options {
+  vol: number;
+  mus: number;
+  /** 画面の揺れ 0..1 */
+  shake: number;
+  /** 1: 振動させる */
+  hap: number;
+  /** 明るさ -2..4 */
+  lum: number;
+  /** 画質 0..2。-1 は自動で、qa に決めた画質が入る */
+  q: number;
+  qa?: number;
+}
+export interface MenuItem {
+  s: string;
+  /** 右に出る値と、その色 */
+  v?: string;
+  vc?: string;
+  /** 選べない */
+  off?: Flag;
+  f?: (() => void) | null;
+  /** 値を増やす・減らす */
+  adj?: (d: number) => void;
+}
+/** 押せる所 */
+interface Hit {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  f: () => void;
+}
+/** 下に出る言葉。d: 出しておく長さ、at: 離れると消える場所 */
+interface Saying {
+  l: string[];
+  t: number;
+  d: number;
+  at: number[] | null;
+  /** 長い行を、もう分けた */
+  cut?: number;
+}
+type Font = 'dot' | 'min';
+interface TextOpt {
+  size?: number;
+  /** 字の間 */
+  sp?: number;
+  font?: Font;
+  /** c: 真ん中、r: 右にそろえる */
+  al?: 'c' | 'r';
+  /** 影の色。null なら影なし */
+  sh?: string | null;
+}
+/** 教える操作 */
+type Lesson = 'move' | 'atk' | 'dash' | 'heal' | 'shoot' | 'leap' | 'hop' | 'plunge';
+export interface UiState {
+  mode: Mode;
+  /** 選んでいる項目 */
+  sel: number;
+  /** 画面の大きさ（この画面のドット）と、1 ドットの大きさ。k は CSS のピクセルで数えた大きさ */
+  w: number;
+  h: number;
+  s: number;
+  k: number;
+  /** 上の端を空ける幅 */
+  padTop: number;
+  t: number;
+  /** 今の画面を開いた時刻 */
+  t0: number;
+  opt: Options;
+  hits: Hit[];
+  items: MenuItem[] | null;
+  /** 設定を開く前の画面 */
+  from: Mode | null;
+  hasSave: boolean;
+  /** 1: 端末に記録を残せない */
+  noSave: boolean;
+  /** 遊び終えた回数 */
+  won: number;
+  /** 題名の画面の確かめ。1: 記録を消す、2: 次の周へ */
+  confirm: number;
+  seen0: number;
+  /** 暗い画面から戻り始めてからの時間 */
+  fade?: number;
+  /** この時刻までは、押されても選んだことにしない */
+  deaf: number;
+
+  // ---- ルールからの知らせ
+  msg: Saying | null;
+  pops: { a: string; b: string; kind: ItemKind; t: number }[];
+  zoneName: (ZoneNotice & { t: number }) | null;
+  bossName: { t: number } | null;
+  bossWin: { t: number } | null;
+  /** 持久力が足りない、の残り時間 */
+  noSt: number;
+
+  // ---- 遊んでいる間の表示
+  hpGhost: number;
+  /** 前のコマの持ち物。変わったら表示を濃くする */
+  hudS: number;
+  hudA: number;
+  calm: number;
+  /** 表示している火の粉の数 */
+  sp?: number;
+  br: number;
+  /** 減っていく途中の、ボスの体力 */
+  bh?: number;
+  pr: number;
+  prL: Prompt | null;
+  /** 操作の教え方。lessonS: 出した時間、lessonE: 出しておく時刻、lessonM: 次に出す時刻、lessonR: 二度目 */
+  hint: Record<string, number>;
+  hn: Lesson | null;
+  hT: number;
+  /** いま教えている操作 */
+  teach: Lesson | null;
+
+  // ---- 持ち物と、町の記憶
+  cell: number;
+  mlast: string | null;
+  mt: number;
+  fk: ItemKind;
+
+  init: (canvas: HTMLCanvasElement) => void;
+  size: (w: number, h: number, s: number) => void;
+  draw: (dt: number) => void;
+  text: (s: string, x: number, y: number, col?: string, o?: TextOpt) => number;
+  /** 押せる所を押したなら真を返す */
+  tap: (x: number, y: number) => boolean;
+  nav: (p: Presses) => void;
+  go: (m: Mode, sel?: number) => void;
+  back: () => void;
+  clearNotes: () => void;
+  show: Outlets['show'];
+  pop: Outlets['pop'];
+  say: Outlets['say'];
+  found: (k: ItemKind) => void;
+  openRest: () => void;
+  leaveRest: () => void;
+
+  // ---- main.ts が入れる
+  saveOpt: () => void;
+  /** 画質を設定に合わせる */
+  setQ?: () => void;
+  toTitle: () => void;
+  newGame: () => void;
+  loop: () => void;
+  cont: () => void;
+}
 export const UI = {
   mode: 'boot',
   sel: 0,
   w: 480,
   h: 270,
   s: 2,
+  k: 1,
   hits: [],
+  items: null,
   hpGhost: 100,
   t: 0,
+  t0: 0,
   msg: null,
   opt: { vol: 0.8, mus: 0.8, shake: 1, hap: 1, lum: 0, q: -1 },
   hasSave: false,
+  noSave: false,
+  won: 0,
+  confirm: 0,
+  seen0: 0,
+  deaf: 0,
+  from: null,
   hint: {},
+  hn: null,
+  hT: 0,
+  teach: null,
   padTop: 0,
-};
-let cv, c;
-const cache = new Map();
+  hudS: -1,
+  hudA: 0,
+  calm: 0,
+  br: 0,
+  pr: 0,
+  prL: null,
+  cell: 0,
+  mlast: null,
+  mt: 0,
+  back: () => {},
+} as Partial<UiState> as UiState;
+let cv: HTMLCanvasElement, c: CanvasRenderingContext2D;
+/** 描いておいた字 */
+interface Glyph {
+  k: HTMLCanvasElement;
+  w: number;
+  h: number;
+}
+const cache = new Map<string, Glyph>();
 
 // ---- lettering
-const dotG = new Map(); // DotGothic16: one font dot = one UI pixel. Drawn 4x and read at the dot centres, because kanji sit half a dot off the grid
-const dotOf = (ch) => {
+const dotG = new Map<string, { w: number; bits: Vec2[] }>(); // DotGothic16: one font dot = one UI pixel. Drawn 4x and read at the dot centres, because kanji sit half a dot off the grid
+const dotOf = (ch: string) => {
   let g = dotG.get(ch);
   if (g) return g;
   const Q = 4,
     k = document.createElement('canvas');
   k.width = 20 * Q;
   k.height = 21 * Q;
-  const x = k.getContext('2d', { willReadFrequently: true });
+  const x = k.getContext('2d', { willReadFrequently: true })!;
   x.font = 16 * Q + "px 'ZantoDot',monospace";
   const w = Math.max(1, Math.round(x.measureText(ch).width / Q));
   x.textBaseline = 'alphabetic';
   x.fillStyle = '#fff';
   x.fillText(ch, Q, 16 * Q);
   const p = x.getImageData(0, 0, k.width, k.height).data,
-    A = (X, Y) => (X < 0 || Y < 0 || X >= k.width || Y >= k.height ? 0 : p[(Y * k.width + X) * 4 + 3]);
-  let best = null,
+    A = (X: number, Y: number) => (X < 0 || Y < 0 || X >= k.width || Y >= k.height ? 0 : p[(Y * k.width + X) * 4 + 3]);
+  let best: Vec2[] = [],
     bs = 1e9;
   for (const oy of [0, 2])
     for (const ox of [0, 2]) {
       let e = 0;
-      const bits = [];
+      const bits: Vec2[] = [];
       for (let j = 0; j < 20; j++)
         for (let i = 0; i < 19; i++) {
           let n = 0;
@@ -65,13 +248,13 @@ const dotOf = (ch) => {
   dotG.set(ch, g);
   return g;
 };
-const glyphs = (s, col, size, font) => {
+const glyphs = (s: string, col: string, size: number, font: Font): Glyph => {
   const key = s + col + size + font;
   let g = cache.get(key);
   if (g) return g;
   if (cache.size > 500) cache.clear();
   const k = document.createElement('canvas'),
-    x = k.getContext('2d', { willReadFrequently: true });
+    x = k.getContext('2d', { willReadFrequently: true })!;
   if (font !== 'min' && size === 16) {
     const L = [...s].map(dotOf),
       w = L.reduce((a, q) => a + q.w, 0) + 2;
@@ -115,7 +298,7 @@ const glyphs = (s, col, size, font) => {
   cache.set(key, g);
   return g;
 };
-const text = (s, x, y, col = '#fff4e0', o = {}) => {
+const text: UiState['text'] = (s, x, y, col = '#fff4e0', o = {}) => {
   const size = o.size || 16,
     sp = o.sp || 0,
     font = o.font || 'dot';
@@ -142,13 +325,13 @@ const text = (s, x, y, col = '#fff4e0', o = {}) => {
   }
   return w;
 };
-const width = (s, size = 16, font = 'dot') => glyphs(s, '#ffffff', size, font).w;
+const width = (s: string, size = 16, font: Font = 'dot') => glyphs(s, '#ffffff', size, font).w;
 UI.text = text;
-const rect = (x, y, w, h, col) => {
+const rect = (x: number, y: number, w: number, h: number, col: string) => {
   c.fillStyle = col;
   c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 };
-const box = (x, y, w, h, a = 0.82) => {
+const box = (x: number, y: number, w: number, h: number, a = 0.82) => {
   const q = c.globalAlpha;
   c.globalAlpha = q * a;
   rect(x + 1, y, w - 2, h, '#120d20');
@@ -159,13 +342,13 @@ const box = (x, y, w, h, a = 0.82) => {
   rect(x + 1, y + 2, 1, h - 4, '#4a4170');
   rect(x + w - 2, y + 2, 1, h - 4, '#4a4170');
 };
-const icon = {
+const icon: Record<string, string[]> = {
   // tiny pictures: '#' main '+' light '-' dark
   drop: ['...#...', '...#...', '..#+#..', '..#+#..', '.#++##.', '.#+###.', '.#####.', '..###..'],
   spark: ['...+...', '...+...', '..+#+..', '+++#+++', '..+#+..', '...+...', '...+...'],
   handle: ['..###..', '.#...#.', '#..+..#', '#.+++.#', '#..+..#', '.#...#.', '..###..'],
 };
-const pic = (n, x, y, m, l = '#fff2bf', d = '#5a3a30') => {
+const pic = (n: string, x: number, y: number, m: string, l = '#fff2bf', d = '#5a3a30') => {
   const r = icon[n];
   for (let j = 0; j < r.length; j++)
     for (let i = 0; i < r[j].length; i++) {
@@ -173,14 +356,14 @@ const pic = (n, x, y, m, l = '#fff2bf', d = '#5a3a30') => {
       if (q !== '.') rect(x + i, y + j, 1, 1, q === '#' ? m : q === '+' ? l : d);
     }
 };
-const KIND = { drop: '#ffb84e', handle: '#e08a76', spark: '#ffb84e' };
-const hit = (x, y, w, h, f) => {
+const KIND: Record<string, string> = { drop: '#ffb84e', handle: '#e08a76', spark: '#ffb84e' };
+const hit = (x: number, y: number, w: number, h: number, f: () => void) => {
   UI.hits.push({ x, y, w, h, f });
 };
 
 UI.init = (canvas) => {
   cv = canvas;
-  c = cv.getContext('2d');
+  c = cv.getContext('2d')!;
 };
 UI.size = (w, h, s) => {
   UI.w = w;
@@ -209,7 +392,7 @@ UI.clearNotes = () => {
 };
 UI.clearNotes();
 UI.show = (what, o) => {
-  if (what === 'zone') UI.zoneName = { ...o, t: 0 };
+  if (what === 'zone' && o) UI.zoneName = { ...o, t: 0 };
   else if (what === 'boss') UI.bossName = { t: 0 };
   else if (what === 'bossWin') UI.bossWin = { t: 0 };
   else if (what === 'breath') UI.noSt = 0.4;
@@ -222,7 +405,7 @@ UI.say = (s, t = 3, at = null) => {
 };
 
 // ------------------------------------------------------------------ in play
-const hudLife = (p, x, y, hm, W, k) => {
+const hudLife = (p: Player, x: number, y: number, hm: number, W: number, k: number) => {
   // hp: a wick that burns down
   rect(x + 11, y - 1, W + 2, 9, '#120d20');
   rect(x + 12, y, W, 7, '#33264a');
@@ -248,7 +431,7 @@ const hudLife = (p, x, y, hm, W, k) => {
   return low;
 };
 
-const hudLantern = (x, y, low) => {
+const hudLantern = (x: number, y: number, low: boolean) => {
   // little lantern
   rect(x + 1, y - 2, 8, 1, '#8c87a4');
   rect(x + 2, y - 3, 6, 1, '#6b6686');
@@ -258,7 +441,7 @@ const hudLantern = (x, y, low) => {
   rect(x + 1, y + 8, 8, 1, '#8c87a4');
 };
 
-const hudBreath = (p, a0, x, y, dt) => {
+const hudBreath = (p: Player, a0: number, x: number, y: number, dt: number) => {
   const S = Math.round(66 + (p.stMax - 100) * 0.66);
   rect(x + 11, y + 9, S + 2, 5, '#120d20');
   rect(x + 12, y + 10, S, 3, '#24304a');
@@ -275,7 +458,7 @@ const hudBreath = (p, a0, x, y, dt) => {
   }
 };
 
-const hudBag = (p, a0, x, y) => {
+const hudBag = (p: Player, a0: number, x: number, y: number) => {
   for (let i = 0; i < p.dropMax; i++) {
     const q = x + 12 + i * 9;
     if (i < p.drops) pic('drop', q, y + 17, '#f39a45', '#fff2bf');
@@ -296,7 +479,7 @@ const hudBag = (p, a0, x, y) => {
   if (p.has.handle && !G.flags.drain) pic('handle', bx, y + 17, '#e08a76', '#6ff0ec');
 };
 
-const hudSparks = (p) => {
+const hudSparks = (p: Player) => {
   // sparks
   UI.sp =
     UI.sp === undefined
@@ -325,9 +508,9 @@ const foeBars = () => {
   }
 };
 
-const breathAtFeet = (p, a0, dt) => {
+const breathAtFeet = (p: Player, a0: number, dt: number) => {
   const q = p.st < PC.dashC && !p.dead && !G.lock ? 1 : 0;
-  UI.br = damp(UI.br || 0, q, q ? 20 : 8, dt);
+  UI.br = damp(UI.br, q, q ? 20 : 8, dt);
   if (UI.br > 0.05) {
     const [u, v] = V.toScreen(p.x, p.y, p.z),
       X = Math.round(u * UI.w),
@@ -369,7 +552,7 @@ const edgeArrow = () => {
     const [u, v] = V.toScreen(e.x, e.y, e.z);
     const X = Math.round(u * UI.w),
       Y = Math.round(v * UI.h),
-      col = `rgb(${e.c})`;
+      col = `rgb(${e.c.join()})`;
     if (!e.look) {
       rect(X - 6, Y + 7, 13, 3, '#120d20');
       rect(X - 5, Y + 8, 11 * e.k, 1, col);
@@ -390,7 +573,7 @@ const edgeArrow = () => {
   }
 };
 
-const bossBar = (dt) => {
+const bossBar = (dt: number) => {
   // boss
   const b = G.boss;
   if (b && G.bossOn && !b.dead) {
@@ -409,7 +592,7 @@ const bossBar = (dt) => {
   } else UI.bh = undefined;
 };
 
-const hud = (dt) => {
+const hud = (dt: number) => {
   const p = G.player,
     sig = p.drops * 97 + Math.floor(p.ammo) * 13 + p.sparks,
     busy =
@@ -422,9 +605,9 @@ const hud = (dt) => {
       sig !== UI.hudS ||
       G.foes.some((f) => f.alert && !f.dead && Math.hypot(f.x - p.x, f.y - p.y) < 14);
   UI.hudS = sig;
-  UI.calm = busy ? 0 : (UI.calm || 0) + dt; // with everything full and nobody near, the display steps back
+  UI.calm = busy ? 0 : UI.calm + dt; // with everything full and nobody near, the display steps back
   const a0 = (UI.hudA = damp(
-    UI.hudA ?? 0,
+    UI.hudA,
     G.lock || G.ended || p.act === 'rest' ? 0 : UI.calm > 5 ? 0.26 : 1,
     UI.calm > 5 ? 1.6 : 7,
     dt,
@@ -444,9 +627,7 @@ const hud = (dt) => {
   hudSparks(p);
   c.globalAlpha = 1;
   foeBars();
-  {
-    breathAtFeet(p, a0, dt);
-  } // breath, where the eyes are
+  breathAtFeet(p, a0, dt); // breath, where the eyes are
   wayToLost();
   edgeArrow();
   bossBar(dt);
@@ -455,9 +636,9 @@ const keyName = () =>
   In.dev === 'pad'
     ? { use: 'Y', atk: 'X', dash: 'A', shoot: 'RT', heal: 'B' }
     : { use: 'E', atk: 'J', dash: 'Space', shoot: 'L', heal: 'R' };
-const prompt = (dt) => {
+const prompt = (dt: number) => {
   const P = G.prompt;
-  UI.pr = damp(UI.pr || 0, P && !UI.msg ? 1 : 0, 14, dt);
+  UI.pr = damp(UI.pr, P && !UI.msg ? 1 : 0, 14, dt);
   if (P) UI.prL = P;
   if (UI.pr < 0.03 || !UI.prL) return;
   const s = UI.prL.label,
@@ -482,7 +663,7 @@ const prompt = (dt) => {
 };
 const low = () => (UI.w > UI.h ? UI.h - (G.bossOn ? 38 : 8) : UI.h * 0.9); // the lower edge of everything that is said
 // 下に出る 1 つの言葉
-const saying = (m, dt) => {
+const saying = (m: Saying | null, dt: number) => {
   if (m && In.dev === 'touch' && UI.w > UI.h && !m.cut) {
     m.cut = 1;
     m.l = m.l.flatMap((q) => {
@@ -512,7 +693,7 @@ const saying = (m, dt) => {
   }
 };
 
-const messages = (dt) => {
+const messages = (dt: number) => {
   const m = UI.msg;
   saying(m, dt);
   let i = 0,
@@ -629,7 +810,7 @@ const dead = () => {
   c.globalAlpha = 1;
 };
 // first-minutes teaching: one line at a time, gone for good once done
-const HINT = {
+const HINT: Record<Lesson, string[]> = {
   // key: [touch, keyboard, pad]
   move: ['左のスティックで移動', 'WASDで移動', '左スティックで移動'],
   atk: ['剣のボタンで攻撃 長押しで溜め攻撃', 'Jか左クリックで攻撃 長押しで溜め攻撃', 'Xで攻撃 長押しで溜め攻撃'],
@@ -640,7 +821,7 @@ const HINT = {
   hop: ['崖に向かって歩き続けると 飛び降りる'],
   plunge: ['飛び降りながら斬ると 威力が増す'],
 };
-const memo = (dt) => {
+const memo = (dt: number) => {
   const M = G.memo;
   if (!M) return;
   const L = M.m.s.split('\n'),
@@ -664,7 +845,7 @@ const memo = (dt) => {
   c.globalAlpha = 1;
 };
 // 自分でやったことは、もう教えない
-const learnt = (p, h, S) => {
+const learnt = (p: Player, h: UiState['hint'], S: Stats) => {
   if (p.act === 'run' && S.time > 0.8) h.move = 2;
   if (S.swings) h.atk = 2;
   if (S.dash) h.dash = 2;
@@ -676,7 +857,7 @@ const learnt = (p, h, S) => {
 };
 
 // 出している時間を数え、見ていないものは引っこめる
-const countHint = (h, n, dt) => {
+const countHint = (h: UiState['hint'], n: Lesson, dt: number) => {
   const e = n === 'hop' || n === 'plunge' || n === 'leap';
   h[n + 'S'] = (h[n + 'S'] || 0) + dt;
   if (h[n + 'S'] > (e ? 3 : 8)) {
@@ -689,7 +870,7 @@ const countHint = (h, n, dt) => {
   }
 };
 
-const showHint = (n) => {
+const showHint = (n: Lesson) => {
   const q = HINT[n],
     s = q[In.dev === 'touch' ? 0 : In.dev === 'pad' ? 2 : 1] || q[0],
     i = s.indexOf(' '),
@@ -703,14 +884,14 @@ const showHint = (n) => {
   c.globalAlpha = 1;
 };
 
-const hints = (dt) => {
+const hints = (dt: number) => {
   const p = G.player,
     h = UI.hint,
     S = G.stats,
-    near = (r, f) =>
+    near = (r: number, f?: (q: Foe) => boolean) =>
       G.foes.some((q) => !q.dead && !q.hidden && q.alert && Math.hypot(q.x - p.x, q.y - p.y) < r && (!f || f(q)));
   learnt(p, h, S);
-  const hold = (k, on) => {
+  const hold = (k: Lesson, on: Flag | null | undefined) => {
     if (h[k] === 2) return false;
     if (on) h[k + 'E'] = UI.t + 4;
     return (h[k + 'E'] || 0) > UI.t;
@@ -742,8 +923,8 @@ const hints = (dt) => {
             ),
         ),
     );
-  const due = (k) => h[k] !== 2 && !((h[k + 'M'] || 0) > UI.t); // a line that is ignored goes away, and comes back once much later
-  let n = null;
+  const due = (k: Lesson) => h[k] !== 2 && !((h[k + 'M'] || 0) > UI.t); // a line that is ignored goes away, and comes back once much later
+  let n: Lesson | null = null;
   if (h.move !== 2) n = 'move';
   else if (G.bossOn) n = due('heal') && p.hp < 55 && !p.dead && p.drops > 0 ? 'heal' : null;
   else if (leap) n = 'leap';
@@ -758,9 +939,8 @@ const hints = (dt) => {
     UI.hT = 0;
   }
   UI.hT += dt;
-  const on = n && !G.prompt && !UI.msg && !G.lock && UI.hT > 0.4;
-  UI.teach = on ? n : null;
-  if (!on) return;
+  UI.teach = !G.prompt && !UI.msg && !G.lock && UI.hT > 0.4 ? n : null;
+  if (!n || !UI.teach) return;
   if (n !== 'move') {
     countHint(h, n, dt);
   }
@@ -768,9 +948,9 @@ const hints = (dt) => {
 };
 
 // ------------------------------------------------------------------ menus
-const rowH = (n, min = 22) =>
+const rowH = (n: number, min = 22) =>
   In.dev === 'touch' ? clamp(Math.floor((UI.h - 62) / n), min, Math.round(42 / UI.k)) : min; // 42 css px = 7 mm
-const menu = (items, x, y, w, o = {}) => {
+const menu = (items: MenuItem[], x: number, y: number, w: number, o: { lh?: number; once?: number } = {}) => {
   const lh = o.lh || 22,
     mid = (lh - 22) / 2;
   items.forEach((it, i) => {
@@ -781,9 +961,8 @@ const menu = (items, x, y, w, o = {}) => {
       rect(x, Y, 2, lh - 2, '#f39a45');
     }
     text(it.s, x + 12, Y + 1 + mid, it.off ? '#8a7fa8' : on ? '#fff2d8' : '#c8bcdc');
-    if (it.v !== undefined)
-      text(String(it.v), x + w - 10, Y + 1 + mid, it.vc || (on ? '#ffd58a' : '#a89cc0'), { al: 'r' });
-    const go = (d) => () => {
+    if (it.v !== undefined) text(it.v, x + w - 10, Y + 1 + mid, it.vc || (on ? '#ffd58a' : '#a89cc0'), { al: 'r' });
+    const go = (d: number) => () => {
       if (UI.sel === i || o.once !== 0) {
         UI.sel = i;
         act(it, d);
@@ -802,7 +981,7 @@ const menu = (items, x, y, w, o = {}) => {
   });
   UI.items = items;
 };
-const act = (it, d) => {
+const act = (it: MenuItem, d: number) => {
   if (it.off) {
     G.sfx('empty');
     return;
@@ -813,9 +992,9 @@ const act = (it, d) => {
     it.f();
   }
 };
-const navBag = (p) => {
+const navBag = (p: Presses, items: MenuItem[]) => {
   const N = GRID.length,
-    m = UI.items.length,
+    m = items.length,
     s = UI.sel;
   let q = s;
   if (s < N) {
@@ -836,13 +1015,12 @@ const navBag = (p) => {
     return;
   }
   if (p.use || p.atk || (p.dash && In.dev !== 'key')) {
-    const it = UI.items[UI.sel];
+    const it = items[UI.sel];
     if (it && it.f) act(it, 1);
   }
-  return;
 };
 
-const navMem = (p) => {
+const navMem = (p: Presses) => {
   const n = MEMS.length;
   if (p.left || p.up) {
     UI.sel = (UI.sel + n - 1) % n;
@@ -858,23 +1036,22 @@ const navMem = (p) => {
     G.sfx('uiOk');
     UI.back();
   }
-  return;
 };
 
 UI.nav = (p) => {
-  // keyboard / pad navigation, fed by main.js
+  // keyboard / pad navigation, fed by main.ts
   if (UI.mode === 'found') {
     if (p.use || p.atk || p.dash || p.heal || p.shoot || p.back) UI.back();
     return;
   }
   if (UI.mode === 'bag' && UI.items) {
-    return navBag(p);
+    return navBag(p, UI.items);
   }
   if (UI.mode === 'mem') {
     return navMem(p);
   }
   const n = UI.items ? UI.items.length : 0;
-  if (!n) {
+  if (!UI.items || !n) {
     if (UI.mode === 'title' && (p.use || p.atk || p.dash)) UI.t0 = UI.t - 4;
     return;
   }
@@ -897,28 +1074,25 @@ UI.nav = (p) => {
     G.sfx('uiMove');
   }
   if (p.use || p.atk || (p.dash && In.dev !== 'key')) act(it, 1);
-  if (p.back || p.heal) UI.back && UI.back();
+  if (p.back || p.heal) UI.back();
 };
-const pct = (v) => '-  ' + Math.round(v * 10) * 10 + '%  +';
-const step = (k, d, f) => {
-  let v = Math.round((UI.opt[k] + d * 0.1) * 10) / 10;
-  v = clamp(v, 0, 1);
-  UI.opt[k] = v;
-  f && f();
-  UI.saveOpt && UI.saveOpt();
+const pct = (v: number) => '-  ' + Math.round(v * 10) * 10 + '%  +';
+const step = (k: 'vol' | 'mus' | 'shake', d: number) => {
+  UI.opt[k] = clamp(Math.round((UI.opt[k] + d * 0.1) * 10) / 10, 0, 1);
+  UI.saveOpt();
 };
-const settingItems = () => [
-  { s: '全体の音量', v: pct(UI.opt.vol), adj: (d) => step('vol', d) },
-  { s: '音楽', v: pct(UI.opt.mus), adj: (d) => step('mus', d) },
+const settingItems = (): MenuItem[] => [
+  { s: '全体の音量', v: pct(UI.opt.vol), adj: (d: number) => step('vol', d) },
+  { s: '音楽', v: pct(UI.opt.mus), adj: (d: number) => step('mus', d) },
   {
     s: '明るさ',
-    v: '-  ' + (UI.opt.lum || 0) + '  +',
-    adj: (d) => {
-      UI.opt.lum = clamp((UI.opt.lum || 0) + d, -2, 4);
+    v: '-  ' + UI.opt.lum + '  +',
+    adj: (d: number) => {
+      UI.opt.lum = clamp(UI.opt.lum + d, -2, 4);
       UI.saveOpt();
     },
   },
-  { s: '画面の揺れ', v: pct(UI.opt.shake), adj: (d) => step('shake', d) },
+  { s: '画面の揺れ', v: pct(UI.opt.shake), adj: (d: number) => step('shake', d) },
   {
     s: '振動',
     v: UI.opt.hap ? 'あり' : 'なし',
@@ -930,11 +1104,11 @@ const settingItems = () => [
   {
     s: '画質',
     v: '-  ' + ['低', '中', '高', '自動'][UI.opt.q < 0 ? 3 : UI.opt.q] + '  +',
-    adj: (d) => {
+    adj: (d: number) => {
       UI.opt.q = ((UI.opt.q < 0 ? 3 : UI.opt.q) + d + 4) % 4;
       if (UI.opt.q === 3) UI.opt.q = -1;
       UI.saveOpt();
-      UI.setQ && UI.setQ();
+      UI.setQ?.();
     },
   },
   {
@@ -952,9 +1126,9 @@ UI.go = (m, sel = 0) => {
   UI.items = null;
   UI.t0 = UI.t;
 };
-const panel = (w, h, title) => {
+const panel = (w: number, h: number, title: string) => {
   const x = Math.round((UI.w - w) / 2),
-    y = Math.max(Math.min(4, Math.round((UI.h - h) / 2)), Math.round((UI.h - h) / 2 - (UI.padTop || 0) * 0.3));
+    y = Math.max(Math.min(4, Math.round((UI.h - h) / 2)), Math.round((UI.h - h) / 2 - UI.padTop * 0.3));
   c.fillStyle = 'rgba(10,6,20,.5)';
   c.fillRect(0, 0, UI.w, UI.h);
   box(x, y, w, h, 0.93);
@@ -965,10 +1139,10 @@ const panel = (w, h, title) => {
   return [x, y];
 };
 // what an upgrade is worth: cuts in a row and dodges out of a full bar
-const stText = (m) => {
+const stText = (m: number) => {
   const a = G.stCount(m),
     b = G.stCount(m + PC.sta.lv),
-    f = (u, v) => (u === v ? '' + u : u + '→' + v);
+    f = (u: number, v: number) => (u === v ? '' + u : u + '→' + v);
   return '剣 ' + f(a[0], b[0]) + '　回避 ' + f(a[1], b[1]);
 };
 const rest = () => {
@@ -979,7 +1153,7 @@ const rest = () => {
   const w = Math.min(268, UI.w - 16),
     lh = rowH(4.8, 25),
     [x, y] = panel(w, 72 + lh * 4, '灯籠');
-  const mk = (s, k, v) => ({
+  const mk = (s: string, k: Growth, v: string): MenuItem => ({
     s,
     v,
     vc: can ? undefined : '#8a7fa8',
@@ -1065,7 +1239,7 @@ const pause = () => {
         s: 'タイトルへ',
         f: () => {
           G.save();
-          UI.toTitle && UI.toTitle();
+          UI.toTitle();
         },
       },
     ],
@@ -1077,7 +1251,7 @@ const pause = () => {
   UI.back = () => UI.go('play');
 };
 const controls = () => {
-  const L = CONTROLS[In.dev] || CONTROLS.key,
+  const L = CONTROLS[In.dev],
     lp = UI.h < 214 ? 16 : 18,
     lh = rowH(6, 22),
     w = Math.min(346, UI.w - 12),
@@ -1099,9 +1273,9 @@ const settings = () => {
   UI.back = () => UI.go(UI.from || 'pause');
 };
 // ------------------------------------------------------------------ what you have found
-const GRID = ['ember', 'mask', 'flint', 'mirror', 'drop', 'handle'];
+const GRID: ItemKind[] = ['ember', 'mask', 'flint', 'mirror', 'drop', 'handle'];
 const finds = () => {
-  const f = (L) => L.filter((i) => i.kind !== 'spark' && i.kind !== 'mem').length;
+  const f = (L: Item[]) => L.filter((i) => i.kind !== 'spark' && i.kind !== 'mem').length;
   return [f(G.items.filter((i) => i.got)), f(G.L.items)];
 };
 // everything stops: what it is, and which rule it changes
@@ -1183,7 +1357,7 @@ const found = () => {
   hit(-9999, -9999, 29999, 29999, () => UI.back());
 };
 // what is still missing: at least the part of the stage it lies in, once you have been there
-const placeOf = (i) => {
+const placeOf = (i: Item | undefined) => {
   const z = i && G.zoneOf(i);
   return z && G.seen[z] ? ZNAMES[z] : null;
 };
@@ -1194,13 +1368,13 @@ const bag = () => {
     cs = Math.min(46, Math.floor((w - 16) / N)),
     lh = rowH(8.4, 24),
     nd = G.items.filter((i) => i.got && i.kind === 'drop').length,
-    own = (k) => (k === 'drop' ? nd > 0 : !!P.has[k]);
+    own = (k: ItemKind) => (k === 'drop' ? nd > 0 : !!P.has[k]);
   if (UI.sel < N) UI.cell = UI.sel;
-  const S = (UI.cell ??= 0),
+  const S = UI.cell,
     k = GRID[S],
     has = own(k),
-    rows = [];
-  let why = null;
+    rows: MenuItem[] = [];
+  let why: string | null = null;
   if (has && k === 'ember') {
     why = G.canHome();
     rows.push({
@@ -1219,7 +1393,7 @@ const bag = () => {
       off: G.bossOn,
       f: () => {
         UI.go('play');
-        G.wear(!P.mask);
+        G.wear(P.mask ? 0 : 1);
       },
     });
   const [mn, ma] = G.memN();
@@ -1243,7 +1417,7 @@ const bag = () => {
     [x, y] = panel(w, h, '持ち物'),
     gx = x + Math.round((w - N * cs) / 2),
     gy = y + 44;
-  const items = [];
+  const items: MenuItem[] = [];
   GRID.forEach((k, i) => {
     const X = gx + i * cs,
       on = S === i,
@@ -1270,8 +1444,9 @@ const bag = () => {
       f:
         own(k) && (k === 'ember' || k === 'mask')
           ? () => {
-              const r = UI.items[N];
-              r.off ? G.sfx('empty') : r.f();
+              // 使う・かぶるの行
+              if (rows[0].off) G.sfx('empty');
+              else rows[0].f?.();
             }
           : null,
     });
@@ -1283,9 +1458,8 @@ const bag = () => {
   const ty = gy + cs + 6;
   if (has) {
     text(ITEM[k][0], x + 14, ty, '#ffd58a');
-    (why ? [ITEM[k][1].split('\n')[0], why] : ITEM[k][1].split('\n')).forEach((l, i) =>
-      text(l, x + 14, ty + 20 + i * 19, why && i ? '#c08a9a' : '#e8dcf4'),
-    );
+    const L = ITEM[k][1].split('\n');
+    (why ? [L[0], why] : L).forEach((l, i) => text(l, x + 14, ty + 20 + i * 19, why && i ? '#c08a9a' : '#e8dcf4'));
   } else {
     text('まだ 見つけていない', x + 14, ty, '#8a7fa8');
     const z = placeOf(G.L.items.find((i) => i.kind === k));
@@ -1307,16 +1481,16 @@ const bag = () => {
   UI.back = () => UI.go('pause', 1);
 };
 // the memories in the order in which they happened. A small stage plays the one you look at
-let MS = null;
-const show = (m, t) => {
+let MS: { k: HTMLCanvasElement; x: CanvasRenderingContext2D; st: Stage; im: ImageData } | null = null;
+const show = (m: Scene, t: number) => {
   const W = 150,
     H = 58;
   if (!MS) {
     const k = document.createElement('canvas');
     k.width = W;
     k.height = H;
-    MS = { k, x: k.getContext('2d'), st: new Stage(256, 160) };
-    MS.im = MS.x.createImageData(W, H);
+    const x = k.getContext('2d')!;
+    MS = { k, x, st: new Stage(256, 160), im: x.createImageData(W, H) };
   }
   const d = new Uint32Array(MS.im.data.buffer),
     st = MS.st;
@@ -1358,7 +1532,7 @@ const show = (m, t) => {
   MS.x.putImageData(MS.im, 0, 0);
   return MS.k;
 };
-const memPage = (dt) => {
+const memPage = (dt: number) => {
   const L = MEMS,
     n = L.length,
     w = Math.min(316, UI.w - 8),
@@ -1373,12 +1547,12 @@ const memPage = (dt) => {
   text(a + ' / ' + all, x + w - 12, y + 12, '#a89cc0', { al: 'r' });
   const S = UI.sel % n,
     m = L[S],
-    got = (i) => {
+    got = (i: number) => {
       const q = G.items.find((q) => q.id === L[i].id);
       return q && q.got;
     };
   UI.mlast = m.id;
-  UI.mt = (UI.mt || 0) + dt;
+  UI.mt += dt;
   if (UI.mt > m.len + 1.2) UI.mt = 0;
   const X = Math.round(UI.w / 2 - vw / 2),
     Y = y + 43;
@@ -1432,17 +1606,18 @@ const memPage = (dt) => {
   text('戻る', x + 20, by + 1 + (lh - 22) / 2, '#fff2d8');
   UI.back = () => {
     const q = UI.cell;
-    UI.go('bag', GRID.length + (['ember', 'mask'].includes(GRID[q]) && G.player.has[GRID[q]] ? 1 : 0));
+    UI.go('bag', GRID.length + ((GRID[q] === 'ember' || GRID[q] === 'mask') && G.player.has[GRID[q]] ? 1 : 0));
     UI.cell = q;
   };
   hit(x, by, w, lh, () => {
     G.sfx('uiOk');
     UI.back();
   });
-  UI.items = L;
+  UI.items = L.map((q) => ({ s: q.s }));
 };
-let LG = null;
-const logo = (cx, y, sz) => {
+// 題名の字。a: 残、b: 灯、sh: 影
+let LG: { sz: number; a: Glyph; b: HTMLCanvasElement; sh: Glyph[] } | null = null;
+const logo = (cx: number, y: number, sz: number) => {
   // 残 in paper white, 火 burning, 丁 in paper white
   if (!LG || LG.sz !== sz) {
     const a = glyphs('残', '#fff0d8', sz, 'min'),
@@ -1451,7 +1626,7 @@ const logo = (cx, y, sz) => {
     const k = document.createElement('canvas');
     k.width = b.w;
     k.height = b.h;
-    const q = k.getContext('2d');
+    const q = k.getContext('2d')!;
     q.drawImage(b.k, 0, 0);
     const im = q.getImageData(0, 0, b.w, b.h),
       d = im.data,
@@ -1459,11 +1634,11 @@ const logo = (cx, y, sz) => {
     for (let i = 0; i < seen.length; i++) {
       if (seen[i] || !d[i * 4 + 3]) continue;
       const st = [i],
-        cells = [];
+        cells: number[] = [];
       seen[i] = 1;
       let mx = 0;
       while (st.length) {
-        const c0 = st.pop();
+        const c0 = st.pop()!;
         cells.push(c0);
         const X = c0 % b.w,
           Y = (c0 / b.w) | 0;
@@ -1511,7 +1686,7 @@ const logo = (cx, y, sz) => {
   for (const [k, xx] of [
     [LG.sh[0].k, X],
     [LG.sh[1].k, x2],
-  ]) {
+  ] as const) {
     c.drawImage(k, xx + 1, y + 2);
     c.drawImage(k, xx + 2, y + 2);
   }
@@ -1519,7 +1694,7 @@ const logo = (cx, y, sz) => {
   c.drawImage(LG.b, x2, y);
 };
 const title = () => {
-  const t = UI.t - (UI.t0 || 0),
+  const t = UI.t - UI.t0,
     W = UI.w,
     H = UI.h;
   const g = c.createLinearGradient(0, 0, 0, H);
@@ -1548,7 +1723,7 @@ const title = () => {
   if (t > 1.2) UI.seen0 = 1;
   if (c.globalAlpha > 0) {
     const nth = '二三四五六七八九'[(UI.won || 1) - 1] || '次の',
-      items =
+      items: MenuItem[] =
         UI.confirm === 2
           ? [
               {

@@ -1,6 +1,8 @@
 // Hand-placed pixel props and wall/floor decals, painted once into the atlas at start-up.
 import { Pix, RNG, col, glow, half, mixHex, vnoise, hash, clamp } from './core';
 import { crack } from './art_tiles';
+import type { Atlas, Pin } from './art_tiles';
+import type { Vec2 } from './types';
 
 const St = [0x2a253e, 0x4a4564, 0x6b6686, 0x8c87a4, 0xb6b0c6],
   Wd = [0x26182a, 0x4a323e, 0x6d4e52, 0x906e68, 0xba9884],
@@ -14,28 +16,36 @@ const Am = [0x9a4a1e, 0xec8a32, 0xffc35e, 0xfff2bf],
 export const RAMPS = { St, Wd, Bn, Pk, Tl, Mt, Am, Cy, Mg };
 const C = col;
 // cylinder-like vertical shading
-const cyl = (p, x, y, w, h, R, f) => {
+const cyl = (
+  p: Pix,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  R: number[],
+  f?: (c: number, i: number, j: number) => number,
+) => {
   for (let i = 0; i < w; i++) {
     const t = (i + 0.5) / w;
     const k = t < 0.12 ? 2 : t < 0.34 ? 4 : t < 0.62 ? 3 : t < 0.84 ? 2 : 1;
     for (let j = 0; j < h; j++) p.set(x + i, y + j, C(f ? f(R[k], i, j) : R[k]));
   }
 };
-const slab = (p, x, y, w, h, R) => {
+const slab = (p: Pix, x: number, y: number, w: number, h: number, R: number[]) => {
   p.rect(x, y, w, h, C(R[2]));
   p.hl(x, y, w, C(R[4]));
   p.vl(x, y, h, C(R[3]));
   p.vl(x + w - 1, y, h, C(R[1]));
   p.hl(x, y + h - 1, w, C(R[1]));
 };
-const DEF = {};
-const prop = (n, w, h, f, o = {}) => {
+const DEF: Record<string, { w: number; h: number; f: (p: Pix) => void; o: Partial<Pin> }> = {};
+const prop = (n: string, w: number, h: number, f: (p: Pix) => void, o: Partial<Pin> = {}) => {
   DEF[n] = { w, h, f, o };
 };
-const out = (p) => p.outline(C(0x181128));
+const out = (p: Pix) => p.outline(C(0x181128));
 
 // ---- stone lantern (the lamp). lit / unlit
-const lantern = (lit) => (p) => {
+const lantern = (lit: boolean) => (p: Pix) => {
   const R = St;
   slab(p, 5, 44, 22, 5, R);
   slab(p, 7, 40, 18, 4, R);
@@ -77,7 +87,7 @@ const lantern = (lit) => (p) => {
 prop('lantern', 33, 51, lantern(false), { ax: 16, ay: 47 });
 prop('lantern_on', 33, 51, lantern(true), { ax: 16, ay: 47 });
 // street lamp with paper lantern
-const post = (lit) => (p) => {
+const post = (lit: boolean) => (p: Pix) => {
   cyl(p, 6, 6, 3, 34, Wd);
   p.hl(5, 40, 5, C(Wd[1]));
   p.line(7, 7, 14, 4, C(Wd[2]), 1);
@@ -97,7 +107,7 @@ const post = (lit) => (p) => {
 prop('post', 20, 43, post(false), { ax: 7, ay: 41 });
 prop('post_on', 20, 43, post(true), { ax: 7, ay: 41 });
 // small stone lantern of the plaza: one for every way that leads back to the lamp. Nobody lights it by hand, so it must not look like a street lamp
-const toro = (lit) => (p) => {
+const toro = (lit: boolean) => (p: Pix) => {
   const R = St;
   slab(p, 2, 23, 13, 4, R);
   cyl(p, 6, 15, 5, 8, R);
@@ -202,7 +212,7 @@ prop(
   { ay: 13 },
 );
 {
-  const K = {
+  const K: Record<string, number> = {
       W: C(0xf6eee6),
       w: C(0xcfc2cc),
       O: C(0xe08a3e),
@@ -212,7 +222,7 @@ prop(
       k: C(0x4a323e),
       e: glow(0xb6e6b9),
     },
-    art = (l) => (p) => {
+    art = (l: string[]) => (p: Pix) => {
       l.forEach((r, j) => [...r].forEach((q, i) => K[q] && p.set(i + 1, j + 1, K[q])));
       out(p);
     };
@@ -347,7 +357,7 @@ prop(
   { ay: 10 },
 );
 // columns and rubble
-const pillar = (h, brk) => (p) => {
+const pillar = (h: number, brk: number) => (p: Pix) => {
   slab(p, 1, h - 6, 16, 6, St);
   cyl(p, 3, 8, 12, h - 14, St);
   for (let y = 16; y < h - 8; y += 13) {
@@ -395,7 +405,7 @@ for (let k = 1; k <= 3; k++)
     { ay: 6 + k * 3 },
   );
 // plants
-const tuft = (n, w, h, s, R) => (p) => {
+const tuft = (n: number, w: number, h: number, s: number, R: number[]) => (p: Pix) => {
   const r = new RNG(s);
   for (let i = 0; i < n; i++) {
     const x = r.i(2, w - 3),
@@ -476,11 +486,11 @@ prop(
   },
   { ay: 17, sway: 1 },
 );
-const tree = (seed, w, h, R, dense) => (p) => {
+const tree = (seed: number, w: number, h: number, R: number[], dense: number) => (p: Pix) => {
   // trunk by random branching, foliage in flat clusters
   const r = new RNG(seed),
-    tips = [];
-  const br = (x, y, a, l, t) => {
+    tips: Vec2[] = [];
+  const br = (x: number, y: number, a: number, l: number, t: number) => {
     const n = l | 0;
     for (let i = 0; i < n; i++) {
       x += Math.cos(a);
@@ -521,7 +531,7 @@ const tree = (seed, w, h, R, dense) => (p) => {
 prop('tree1', 84, 92, tree(12, 84, 92, Pk, 1), { ay: 88, sway: 0.25 });
 prop('tree2', 64, 74, tree(77, 64, 74, Pk, 0), { ay: 70 });
 prop('tree3', 78, 84, tree(5, 78, 84, Tl, 1), { ay: 80, sway: 0.25 });
-const mush = (s, n) => (p) => {
+const mush = (s: number, n: number) => (p: Pix) => {
   const r = new RNG(s);
   for (let i = 0; i < n; i++) {
     const x = r.i(4, p.w - 6),
@@ -712,7 +722,7 @@ prop(
   },
   { ay: 80 },
 );
-const gateF = (H) => (p) => {
+const gateF = (H: number) => (p: Pix) => {
   const T = [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e];
   for (const x of [8, 73]) {
     cyl(p, x, 15, 7, H - 21, T);
@@ -768,7 +778,7 @@ const FLG = [
     [0x4e1730, 0x7e2438, 0xab3c44, 0xf0dcc0],
   ],
   FLM = ['..#..####', '#.#.#..#.', '#.##...#.', '..#....#.', '.#.#...#.', '.#..#..#.', '#...#.##.'];
-const flagF = (k, g, ph) => (p) => {
+const flagF = (k: number, g: number, ph: number) => (p: Pix) => {
   const [d, m, l, e] = FLG[k].map((h) => C(h)),
     H = 40,
     X = 6,
@@ -828,7 +838,7 @@ prop(
   },
   { ay: 66 },
 );
-const rib = (f) => (p) => {
+const rib = (f: number) => (p: Pix) => {
   for (let t = 0; t <= 1; t += 0.004) {
     const a = -Math.PI * 0.5 - t * Math.PI * 0.62,
       x = 42 + Math.cos(a) * 34,
@@ -990,7 +1000,7 @@ prop(
   },
   { ax: 3, ay: 32 },
 );
-const gearF = (R, rot) => (p) => {
+const gearF = (R: number, rot: number) => (p: Pix) => {
   const c = p.w / 2 - 0.5,
     k0 = R - 7;
   for (let i = 0; i < 12; i++) {
@@ -1020,7 +1030,7 @@ const gearF = (R, rot) => (p) => {
   p.ring(c, c, R * 0.24, 1.4, C(Mt[4]));
   p.disc(c, c, R * 0.1, R * 0.1, C(0xa06a58));
 };
-const gearT = (R, rot) => (p) => {
+const gearT = (R: number, rot: number) => (p: Pix) => {
   const q = new Pix(p.w, p.h);
   gearF(R, rot)(q);
   for (let k = 5; k > 0; k--)
@@ -1030,7 +1040,7 @@ const gearT = (R, rot) => (p) => {
 };
 for (let i = 0; i < 8; i++) prop('gear' + i, 90, 90, gearT(41, (i / 8) * 1.0472), { ax: 45, ay: 45 });
 prop('gear', 66, 66, gearF(32, 0.2), { ax: 33, ay: 33 });
-const wheelF = (rot) => (p) => {
+const wheelF = (rot: number) => (p: Pix) => {
   const c = 97.5;
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * 6.2832 + rot,
@@ -1054,7 +1064,7 @@ const wheelF = (rot) => (p) => {
   p.disc(c, c, 5, 5, C(Mt[3]));
 };
 for (let i = 0; i < 6; i++) prop('wheel' + i, 196, 196, wheelF((i / 6) * 0.3927), { ax: 98, ay: 98 });
-const rail = (name, post) =>
+const rail = (name: string, post: number) =>
   prop(
     name,
     16,
@@ -1393,7 +1403,7 @@ prop(
   92,
   84,
   (p) => {
-    const post = (x, h, w = 6) => {
+    const post = (x: number, h: number, w = 6) => {
       for (let i = 0; i < w; i++)
         for (let y = 82 - h; y < 82; y++) p.set(x + i, y, C(Pk[i < 1 ? 1 : i < 3 ? 2 : i < 5 ? 1 : 0]));
       p.rect(x - 2, 77, w + 4, 6, C(St[2]));
@@ -1454,7 +1464,7 @@ prop(
 const FG = C(0x0b0e2a),
   FG2 = C(0x131a40),
   FGL = C(0x3a4c8e),
-  fgRim = (p) => {
+  fgRim = (p: Pix) => {
     const q = p.d.slice();
     for (let y = 1; y < p.h; y++)
       for (let x = 1; x < p.w; x++)
@@ -1519,7 +1529,7 @@ prop(
       ln = C(0x5c5478),
       l2 = C(0xaaa3bd),
       au = C(0xa07a62);
-    const ring = (r, c, t = 1) => {
+    const ring = (r: number, c: number, t = 1) => {
       for (let a = 0; a < 6.2832; a += 0.5 / r)
         for (let k = 0; k < t; k++) p.set(cx + Math.cos(a) * (r - k), cy + Math.sin(a) * (r - k) * 0.72, c);
     };
@@ -1533,7 +1543,7 @@ prop(
     ring(22, ln);
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * 6.2832;
-      const f = (r, c) => p.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.72, c);
+      const f = (r: number, c: number) => p.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.72, c);
       for (let r = 97; r < 104; r++) f(r, i % 4 ? ln : au);
       if (i % 4 === 0) for (let r = 41; r < 70; r++) f(r, ln);
     }
@@ -1593,7 +1603,7 @@ prop(
     p.disc(23.5, 29, 7, 6, half(0x2c7a88));
     for (let i = 4; i < 48; i += 8)
       for (let k = 0; k < 48; k++) {
-        const f = (x, y, c) => {
+        const f = (x: number, y: number, c: number) => {
           if (Math.hypot(x - 23.5, y - 23.5) < 21) p.set(x, y, c);
         };
         f(i, k, C(Mt[2]));
@@ -1654,7 +1664,7 @@ for (const [k, rx, ry] of [
     Math.round(rx * 32),
     Math.round(ry * 32),
     (p) => {
-      const f = (x, y) =>
+      const f = (x: number, y: number) =>
         k === 5 && y < 54 && x > 83 && x < 132
           ? 0 /* the clean sill of the niche; pit and rock cut themselves out */
           : 1 -
@@ -1801,7 +1811,7 @@ prop(
       h = C(0x7a7498),
       g = C(0x9a745c),
       k = 0.9;
-    const ring = (r, c, t = 1) => {
+    const ring = (r: number, c: number, t = 1) => {
       for (let a = 0; a < 6.2832; a += 0.4 / r)
         for (let i = 0; i < t; i++) p.set(cx + Math.cos(a) * (r - i), cy + Math.sin(a) * (r - i) * k, c);
     };
@@ -2017,7 +2027,7 @@ prop(
   },
   { face: 1, sw: 1 },
 );
-const stringF = (lit) => (p) => {
+const stringF = (lit: number) => (p: Pix) => {
   const n = 6;
   for (let x = 0; x < p.w; x++) p.set(x, 2 + Math.sin((x / (p.w - 1)) * Math.PI) * 9, C(0x2a1c30));
   for (let i = 0; i < n; i++) {
@@ -2037,7 +2047,7 @@ const stringF = (lit) => (p) => {
 prop('string', 112, 26, stringF(0), { ax: 56, ay: 26 });
 prop('string_on', 112, 26, stringF(1), { ax: 56, ay: 26 });
 // ---- wall decals (hang from their top edge)
-const win = (lit) => (p) => {
+const win = (lit: number) => (p: Pix) => {
   p.rect(1, 1, 14, 20, C(Wd[1]));
   p.frame(1, 1, 14, 20, C(Wd[0]));
   p.hl(1, 1, 14, C(Wd[3]));
@@ -2078,7 +2088,7 @@ prop(
   },
   { face: 1 },
 );
-const door = (lit, bar) => (p) => {
+const door = (lit: number, bar: number) => (p: Pix) => {
   p.rect(0, 0, 32, 40, C(Wd[0]));
   p.rect(2, 2, 28, 38, C(Wd[2]));
   for (let x = 2; x < 30; x += 7) {
@@ -2242,7 +2252,7 @@ prop(
       b = C(0x7a7498),
       g = C(0x9a7a5c),
       cx = 87.5;
-    const ring = (r, c, t = 1, y = 88) => {
+    const ring = (r: number, c: number, t = 1, y = 88) => {
       for (let q = 0; q < 6.2832; q += 0.4 / r)
         for (let k = 0; k < t; k++) p.set(cx + Math.cos(q) * (r - k), y + Math.sin(q) * (r - k), c);
     };
@@ -2472,13 +2482,14 @@ prop(
   (p) => {
     // a sleeping stone giant; its open mouth is the way in
     const R = [0x142433, 0x24424f, 0x3a6470, 0x5f8f90, 0xa5cbb8],
-      S5 = (a, b, v) => {
+      S5 = (a: number, b: number, v: number) => {
         const t = clamp((v - a) / (b - a), 0, 1);
         return t * t * (3 - 2 * t);
       },
-      g = (v, s) => Math.exp(-(v / s) * (v / s));
-    const mouth = (x, y) => Math.max(Math.abs(x) - 15.5, y < 94 ? Math.hypot(x, (y - 94) * 1.5) - 15.5 : -99);
-    const H = (x, y) => {
+      g = (v: number, s: number) => Math.exp(-(v / s) * (v / s));
+    const mouth = (x: number, y: number) =>
+      Math.max(Math.abs(x) - 15.5, y < 94 ? Math.hypot(x, (y - 94) * 1.5) - 15.5 : -99);
+    const H = (x: number, y: number) => {
       x -= 63.5;
       const a = Math.abs(x),
         e = 1 - (x / 59) ** 2 - ((y - 58) / 62) ** 2;
@@ -2540,7 +2551,7 @@ prop(
   { face: 1 },
 );
 
-export const buildProps = (atlas) => {
+export const buildProps = (atlas: Atlas) => {
   for (const n in DEF) {
     const d = DEF[n];
     let p = new Pix(d.w, d.h);

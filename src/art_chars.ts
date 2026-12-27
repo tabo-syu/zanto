@@ -1,32 +1,38 @@
 // Characters are drawn live, every frame, as small 3-D rigs flattened to pixels: any facing, any pose.
 import { Pix, col, glow, half, clamp, lerp, sat, hash, easeOut, smooth } from './core';
 import { RAMPS } from './art_props';
+import type { BirdPose } from './boss';
+import type { FolkPose } from './folk';
+import type { Flag, FoeType, ItemKind, PlayerAct, Vec2, Vec3 } from './types';
 
 const { St, Wd, Am, Cy, Mg, Mt } = RAMPS;
 const OUT = col(0x120d20);
-const g3 = (a) => a.map(glow),
-  c3 = (a) => a.map((h) => col(h));
+const g3 = (a: number[]) => a.map(glow),
+  c3 = (a: number[]) => a.map((h) => col(h));
 
 export class CPix extends Pix {
   // clipped writes into one cell of the live page
-  constructor(w, h) {
+  /** 書いてよい範囲。左上 (a, b) から、(c, e) の手前まで */
+  a = 0;
+  b = 0;
+  c: number;
+  e: number;
+  constructor(w: number, h: number) {
     super(w, h);
-    this.a = 0;
-    this.b = 0;
     this.c = w;
     this.e = h;
   }
-  set(x, y, c) {
+  override set(x: number, y: number, c: number) {
     x = Math.floor(x + this.ox);
     y = Math.floor(y + this.oy);
     if (x >= this.a && y >= this.b && x < this.c && y < this.e) this.d[y * this.w + x] = c;
   }
-  get(x, y) {
+  override get(x: number, y: number) {
     x = Math.floor(x + this.ox);
     y = Math.floor(y + this.oy);
     return x >= this.a && y >= this.b && x < this.c && y < this.e ? this.d[y * this.w + x] : 0;
   }
-  rect(x, y, w, h, c) {
+  override rect(x: number, y: number, w: number, h: number, c: number) {
     x = Math.floor(x + this.ox);
     y = Math.floor(y + this.oy);
     const d = this.d,
@@ -36,13 +42,13 @@ export class CPix extends Pix {
       y1 = Math.min(this.e, y + Math.ceil(h));
     for (let j = Math.max(this.b, y); j < y1; j++) for (let i = j * W + x0, e = j * W + x1; i < e; i++) d[i] = c;
   }
-  hl(x, y, w, c) {
+  override hl(x: number, y: number, w: number, c: number) {
     this.rect(x, y, w, 1, c);
   }
-  vl(x, y, h, c) {
+  override vl(x: number, y: number, h: number, c: number) {
     this.rect(x, y, 1, h, c);
   }
-  poly(p, c) {
+  override poly(p: number[], c: number) {
     const n = p.length,
       d = this.d;
     let y0 = 1e9,
@@ -84,16 +90,20 @@ const XS = new Float64Array(64),
   OL = new Int32Array(236 * 210);
 export class Stage {
   // shelf allocator, reset every frame
+  p: CPix;
+  /** 次に置く場所と、いまの段の高さ */
+  x = 0;
+  y = 0;
+  rh = 0;
   constructor(w = 1024, h = 512) {
     this.p = new CPix(w, h);
-    this.reset();
   }
   reset() {
     this.x = 0;
     this.y = 0;
     this.rh = 0;
   }
-  cell(w, h, ax, ay) {
+  cell(w: number, h: number, ax: number, ay: number) {
     const p = this.p;
     if (this.x + w > p.w) {
       this.x = 0;
@@ -117,7 +127,7 @@ export class Stage {
   get rows() {
     return this.y + this.rh;
   }
-  outline(c, rim = 0) {
+  outline(c: number, rim = 0) {
     const p = this.p,
       W = p.w,
       d = p.d;
@@ -140,30 +150,36 @@ export class Stage {
           d[i] = rim;
   }
 }
+/** 奥行きと、そこに描く物。奥から順に描く */
+export type Layer = [depth: number, draw: () => void];
+/** 向きのある体。前、右、上で指した点を、画面の上の点に直す */
 export class Rig {
-  constructor(p, a) {
+  p: CPix;
+  c: number;
+  s: number;
+  L: Layer[] = [];
+  constructor(p: CPix, a: number) {
     this.p = p;
     this.c = Math.cos(a);
     this.s = Math.sin(a);
-    this.L = [];
   }
-  pt(f, r, u) {
+  pt(f: number, r: number, u: number): Vec3 {
     const x = f * this.c - r * this.s,
       y = f * this.s + r * this.c;
     return [x, y - u, y + u * 0.6];
   }
-  ball(f, r, u, R, C, o = 0) {
+  ball(f: number, r: number, u: number, R: number, C: number[], o = 0) {
     const [x, y, d] = this.pt(f, r, u);
     this.L.push([d + o, () => ball(this.p, x, y, R, C)]);
     return this;
   }
-  seg(a, b, C, w = 1, o = 0) {
+  seg(a: Vec3, b: Vec3, C: number, w = 1, o = 0) {
     const A = this.pt(...a),
       B = this.pt(...b);
     this.L.push([(A[2] + B[2]) / 2 + o, () => this.p.line(A[0], A[1], B[0], B[1], C, w)]);
     return this;
   }
-  add(d, f) {
+  add(d: number, f: () => void) {
     this.L.push([d, f]);
     return this;
   }
@@ -172,7 +188,7 @@ export class Rig {
     for (const l of this.L) l[1]();
   }
 }
-export const ball = (p, x, y, R, C) => {
+export const ball = (p: CPix, x: number, y: number, R: number, C: number[]) => {
   // C: [deep, dark, mid, light, hi]
   const ry = R,
     X = Math.floor(x + p.ox),
@@ -188,7 +204,17 @@ export const ball = (p, x, y, R, C) => {
   }
 };
 // robe: stack of rows from hem to neck, shaded left to right
-export const robe = (p, x0, yh, wh, x1, yn, wn, C, o = {}) => {
+export const robe = (
+  p: CPix,
+  x0: number,
+  yh: number,
+  wh: number,
+  x1: number,
+  yn: number,
+  wn: number,
+  C: number[],
+  o: { pow?: number; fold: number; rag?: number; seed?: number },
+) => {
   const n = yh - yn;
   for (let j = 0; j <= n; j++) {
     const t = j / n,
@@ -213,7 +239,7 @@ export const robe = (p, x0, yh, wh, x1, yn, wn, C, o = {}) => {
     }
   }
 };
-export const legs = (p, R, ph, amp, C, hip = 6, w = 2) => {
+export const legs = (p: CPix, R: Rig, ph: number, amp: number, C: number[], hip = 6, w = 2) => {
   for (const s of [-1, 1]) {
     const sw = Math.sin(ph + (s > 0 ? Math.PI : 0)),
       lift = Math.max(0, Math.cos(ph + (s > 0 ? Math.PI : 0))) * amp;
@@ -222,24 +248,72 @@ export const legs = (p, R, ph, amp, C, hip = 6, w = 2) => {
     p.line(hx, hy, fx, fy, C[s > 0 ? 1 : 2], w);
     const X = fx + Math.sign(R.c || 0.1) * (Math.abs(R.c) > 0.4 ? 1 : 0);
     p.set(X, fy, C[0]);
-    if (C.foot) {
-      p.rect(X - 1, fy - (C.iron ? 0 : 1), C.iron ? 3 : 2, 1, C.foot);
-      if (C.iron) {
-        p.set(X - 1, fy + 1, C.iron);
-        p.set(X + 1, fy + 1, C.iron);
-      }
-    }
   }
 };
 
-export const PUP = {};
+/** 敵の絵に渡す値 */
+export interface FoePose {
+  dir: number;
+  /** 歩く足の進み */
+  ph: number;
+  /** 歩いている割合 0..1 */
+  mv: number;
+  /** 灯の明るさ。2: 白く光る */
+  lit: number;
+  phase: 'wind' | 'hit' | 'rec' | null;
+  /** 今の動きがどこまで進んだか 0..1 */
+  at: number;
+  /** 攻撃の番号 */
+  k: number;
+  stun: number;
+  time: number;
+  seed: number;
+  rise?: number;
+  fake: number;
+  hide: number;
+  cape: Vec2;
+}
+/** 主人公の絵に渡す値 */
+export interface PlayerPose {
+  dir: number;
+  act: PlayerAct;
+  at: number;
+  /** 刃が出てからの時間（出る前は負）と、刃の向き */
+  sw: number;
+  blade: number;
+  amber: Flag;
+  back: Flag;
+  ph: number;
+  combo: number;
+  chg: number;
+  scarf: Vec2[];
+  hem: Vec2;
+  time: number;
+  blink: boolean;
+  lampOut: Flag;
+  has: Partial<Record<ItemKind, number>>;
+  mask?: number;
+  /** 倒れてから起きるまで 0..1。倒れていなければ -1 */
+  down: number;
+}
+/** 種類ごとの、体を描く関数 */
+export interface Puppets extends Record<Exclude<FoeType, 'boss'>, (p: CPix, s: FoePose) => void> {
+  player: (p: CPix, s: PlayerPose) => void;
+  /** 落ちた灯籠の頭 */
+  head: (p: CPix, s: { k: FoeType; a: number; lit: number }) => void;
+  bird: (p: CPix, s: { time: number; seed: number; dir: number; fly: Flag; peck: Flag }) => void;
+  boss: (p: CPix, s: BirdPose) => void;
+  folk: (p: CPix, s: FolkPose) => void;
+  mbird: (p: CPix, s: FolkPose) => void;
+  mthing: (p: CPix, s: FolkPose) => void;
+}
+/** boss.ts と folk.ts も、ここに自分の絵を足す */
+export const PUP = {} as Puppets;
 // ---------------------------------------------------------------- the lamplighter
 const HAT = c3([0x74523e, 0xab8458, 0xd8b680, 0xf2dda8, 0xfff6d8]),
   CLK = c3([0x0c1a3c, 0x13305e, 0x1c4a86, 0x2c6eb0, 0x7cc4dc]),
   SCF = [col(0x9c2436), col(0xe2483c), col(0xff8a5a)],
   LEG = c3([0x17132a, 0x2a2442, 0x3a3458]);
-const TABI = Object.assign(LEG.slice(), { foot: col(0xe8e2f0) }),
-  GETA = Object.assign(LEG.slice(), { foot: col(0xb6b0c6), iron: col(0x5a5474) });
 PUP.player = (p, s) => {
   const a = s.dir,
     R = new Rig(p, a),
@@ -328,7 +402,7 @@ PUP.player = (p, s) => {
       p.line(-1, -6, -1, 0, LEG[1], 2);
       const [kx, ky] = R.pt(2 + k * 8, 1, 6);
       p.line(1, -7, kx, ky, LEG[2], 2);
-    } else legs(p, R, ph, amp, H.geta ? GETA : H.tabi ? TABI : LEG, 6 - low * 0.6);
+    } else legs(p, R, ph, amp, LEG, 6 - low * 0.6);
   }
   const back = fy < -0.25; // seen from behind
   const lampSide = 1,
@@ -384,36 +458,19 @@ PUP.player = (p, s) => {
       p.line(A[0], A[1] - 1, B[0], B[1] - 1, i % 5 === 4 ? SCF[1] : SCF[2], 1);
     }
   };
-  const lampFront = Math.sin(a) * 0 + (R.pt(0, 1, 0)[1] > -0.2);
+  const lampFront = R.pt(0, 1, 0)[1] > -0.2;
   if (!lampFront) drawLamp();
   if (!back) scarf();
   // cloak
   const hx = hem[0],
     hy = hem[1];
-  const yH = Math.round(-3 + low * 0.55 + Math.max(-1, Math.min(1, hy)) + bob * 0),
+  const yH = Math.round(-3 + low * 0.55 + Math.max(-1, Math.min(1, hy))),
     yN = Math.round(-15 + low + bob),
     wide = act === 'rest' || act === 'home' ? 7.5 : act === 'dash' ? 5 : 5.4;
   robe(p, hx, yH, wide, bx, yN + by, 2.8, CLK, { pow: 0.75, fold: 4 });
   p.hl(Math.round(hx - wide), yH, Math.round(wide * 2 + 1), CLK[4]);
   if (!back) {
     p.vl(Math.round(bx + fx * 1.5), yN + 4, Math.max(1, yH - yN - 5), CLK[0]);
-  }
-  if (act !== 'rest' && act !== 'die') {
-    const wY = Math.round(yH - 5),
-      sx = fx > 0.2 ? -1 : 1;
-    if (s.doll) {
-      const X = Math.round(hx + sx * 4),
-        q = Math.round(Math.sin(s.time * 3 + (s.ph || 0)) * 0.6);
-      p.rect(X - 1 + q, wY, 3, 1, HAT[2]);
-      p.rect(X + q, wY - 1, 1, 4, HAT[3]);
-      p.set(X + q, wY + 1, SCF[1]);
-    }
-    if (H.chime) {
-      const X = Math.round(hx - sx * 4),
-        q = Math.round(Math.sin(s.time * 4 + 1 + (s.ph || 0)) * 0.6);
-      p.rect(X + q, wY + 1, 2, 2, glow(Am[2]));
-      p.set(X + q, wY, SCF[1]);
-    }
   }
   if (lampFront) drawLamp();
   if (back) scarf();
@@ -462,26 +519,11 @@ PUP.player = (p, s) => {
   p.set(hX - 1, cY - 2, HAT[1]);
   p.set(hX + 3, cY, HAT[0]);
   p.set(hX - 3, cY - 1, HAT[2]);
-  if (H.feather) {
-    const q = fx > 0.15 ? -1 : 1,
-      lift = Math.max(-1, Math.min(1, -(s.vz || 0) / 9)),
-      x0 = hX + q * 4,
-      y0 = cY - 1,
-      x1 = x0 + q * (5 - lift * 2) + Math.sin(s.time * 3.1) * 0.8,
-      y1 = y0 - 7 - lift * 4;
-    p.line(x0, y0, x1, y1, col(0x2f6fb4), 2);
-    p.line(x0, y0, x1, y1, half(0xfff6da), 1);
-    p.rect(x1 - (q < 0 ? 1 : 0), y1 - 1, 2, 2, glow(Am[2]));
-  }
   // sword and arm
   const B0 = glow(0xffffff),
     B1 = glow(Cy[2]),
     B2 = glow(Cy[1]);
-  const blade = (az, el, len, hf = 3, hu = 9, c0 = B0, c1 = B1) => {
-    if (H.pole) {
-      len += 3;
-      hf += 3;
-    }
+  const blade = (az: number, el: number, len: number, hf = 3, hu = 9, c0: number = B0, c1: number = B1) => {
     const ca = Math.cos(az),
       sa = Math.sin(az),
       ce = Math.cos(el),
@@ -548,7 +590,7 @@ PUP.player = (p, s) => {
   }
 };
 // on the ground: thrown on his back, the head away from whoever struck
-const lying = (p, s, fx, H) => {
+const lying = (p: CPix, s: PlayerPose, fx: number, H: PlayerPose['has']) => {
   const d = fx < 0 ? -1 : 1;
   for (const y of [-2, 0]) {
     p.line(d * 3, y - 1, d * 9, y, LEG[1], 2);
@@ -579,11 +621,19 @@ const lying = (p, s, fx, H) => {
   p.rect(lx - 1, ly - 1, 3, 2, glow(Am[3]));
   p.vl(lx + d * 3, ly - 2, 4, OUT);
 };
-const Mtl = (i) => col(Mt[i]);
+const Mtl = (i: number) => col(Mt[i]);
 
 // ---------------------------------------------------------------- lantern heads
 const PAPER = c3([0x2c2236, 0x4c3e52, 0x6e5c6c, 0x8f7c86, 0xb7a4a6]);
-const lantern = (p, x, y, w, h, lit, o = {}) => {
+const lantern = (
+  p: CPix,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  lit: number,
+  o: { box?: Flag; round?: Flag } = {},
+) => {
   // centre-bottom anchored paper lantern. lit 0..1, 2 = white flash
   if (lit > 1.5) {
     w += 2;
@@ -627,7 +677,7 @@ const lantern = (p, x, y, w, h, lit, o = {}) => {
     p.vl(x, y - h, h, hot ? half(Mg[0]) : cap);
   }
 };
-const slit = (p, x, y, fx, fy, w, hot) => {
+const slit = (p: CPix, x: number, y: number, fx: number, fy: number, w: number, hot: number) => {
   // torn face: only when facing us
   if (fy < -0.3) return;
   const c = col(0x150a1c),
@@ -678,7 +728,24 @@ const ROBE = {
   watch: c3([0x14121f, 0x242236, 0x37364e, 0x565873, 0x9aa0b4]),
 };
 export const steel = c3([0x3c3a50, 0x6b6a80, 0xa7a9b8, 0xdfe3ea]);
-const weapon = (R, az, el, len, o = {}) => {
+const weapon = (
+  R: Rig,
+  az: number,
+  el: number,
+  len: number,
+  o: {
+    bx: number;
+    by: number;
+    hot: boolean;
+    w?: number;
+    hu?: number;
+    pole?: number;
+    hf?: number;
+    sh?: number;
+    arm?: number;
+    o?: number;
+  },
+) => {
   const p = R.p,
     ca = Math.cos(az),
     sa = Math.sin(az),
@@ -706,9 +773,9 @@ const weapon = (R, az, el, len, o = {}) => {
 };
 
 // while the lantern is out the head hangs; it comes up as the light comes on
-const bowOf = (s) => (s.phase || s.stun ? 0 : clamp(1.15 - s.lit * 1.9, 0, 1));
+const bowOf = (s: FoePose) => (s.phase || s.stun ? 0 : clamp(1.15 - s.lit * 1.9, 0, 1));
 // ragged mantle over the shoulders: without it a husk is a post
-const mantle = (p, bx, y, w0, w1, h, C, seed) => {
+const mantle = (p: CPix, bx: number, y: number, w0: number, w1: number, h: number, C: number[], seed: number) => {
   for (let j = 0; j < h; j++) {
     const t = j / (h - 1),
       w = lerp(w0, w1, Math.sqrt(t));
@@ -720,7 +787,7 @@ const mantle = (p, bx, y, w0, w1, h, C, seed) => {
   }
 };
 // common stance: s = {dir, ph, mv, lit, act, at (0..1 of the current phase), phase: 'wind'|'hit'|'rec', k (attack index), stun, time}
-const swing = (s, a, from, to) => {
+const swing = (s: FoePose, a: number, from: number, to: number) => {
   if (s.phase === 'wind') return a + from * easeOut(sat(s.at * 1.6));
   if (s.phase === 'hit') return a + lerp(from, to, easeOut(s.at));
   if (s.phase === 'rec') return a + lerp(to, 1.3, smooth(0.4, 1, s.at));
@@ -803,7 +870,7 @@ PUP.shield = (p, s) => {
       [1.5, -8, 2 - dn],
     ].map(([f, r, u]) => S.pt(sf + f, r, u));
     const b = q.map((v) => [v[0] - S.c * 3, v[1] - S.s * 3]);
-    const P = (l) => l.flatMap((v) => [v[0] + bx * 0.5, v[1]]);
+    const P = (l: number[][]) => l.flatMap((v) => [v[0] + bx * 0.5, v[1]]);
     p.poly(P(b), col(Wd[1]));
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4;
@@ -811,16 +878,16 @@ PUP.shield = (p, s) => {
     }
     const front = fy > -0.35 || Math.abs(fx) > 0.5;
     p.poly(P(q), col(front ? Wd[2] : Wd[1]));
-    const m = (u, v) => {
+    const m = (u: number, v: number) => {
       const A = q[0],
         B = q[1],
         D = q[3];
       return [A[0] + (B[0] - A[0]) * u + (D[0] - A[0]) * v + bx * 0.5, A[1] + (B[1] - A[1]) * u + (D[1] - A[1]) * v];
     };
-    const L = (u0, v0, u1, v1, c, w) => {
+    const L = (u0: number, v0: number, u1: number, v1: number, c: number) => {
       const A = m(u0, v0),
         B = m(u1, v1);
-      p.line(A[0], A[1], B[0], B[1], c, w);
+      p.line(A[0], A[1], B[0], B[1], c);
     };
     L(0, 0, 1, 0, col(Wd[4]));
     L(0, 0, 0, 1, col(Wd[3]));
@@ -1003,7 +1070,7 @@ PUP.angler = (p, s) => {
     br = Math.sin(s.time * 3 + s.seed * 9) * 0.4;
   const k = lerp(0.52, 1, Math.min(1, Math.abs(R.c) * 1.35)),
     wd = lerp(1.25, 1, Math.min(1, Math.abs(R.c) * 1.35)),
-    P = (f, r, h) => R.pt(f * k, r * wd, h); // from the front or behind the body is shortened, or it would be a tube
+    P = (f: number, r: number, h: number) => R.pt(f * k, r * wd, h); // from the front or behind the body is shortened, or it would be a tube
   for (const [f, r, o] of [
     [6, 5, 0],
     [6, -5, 3.1],
@@ -1014,8 +1081,8 @@ PUP.angler = (p, s) => {
     const q = f > 0 ? 1 : -1,
       sw = Math.sin(s.ph * 1.3 + o) * 5 * gait + (act === 'hit' ? q * 9 : act === 'wind' ? q * 1.5 : 0),
       l = Math.max(0, Math.cos(s.ph * 1.3 + o)) * 3.4 * gait + (act === 'hit' ? 2.5 : 0),
-      J = [(f + sw * 0.4 - q) * k, r * 1.55 * wd, 4.6 + l * 0.4],
-      T = [(f + sw + 1) * k, r * 1.5 * wd, l + 0.5];
+      J: Vec3 = [(f + sw * 0.4 - q) * k, r * 1.55 * wd, 4.6 + l * 0.4],
+      T: Vec3 = [(f + sw + 1) * k, r * 1.5 * wd, l + 0.5];
     R.seg([f * k, r * wd, u - 1], J, FUR[2], 3).seg(J, T, FUR[1], 3);
     R.add(R.pt(...T)[2] + 1, () => {
       const z = R.pt(T[0] + 1.6, T[1], T[2]);
@@ -1096,7 +1163,6 @@ PUP.angler = (p, s) => {
     p.hl(Math.round(L2[0]) - 1, Math.round(L2[1]) - 2, 3, OUT);
   });
   R.draw();
-  s.lure = L2;
 };
 const STONE = c3(St);
 PUP.golem = (p, s) => {
@@ -1119,7 +1185,7 @@ PUP.golem = (p, s) => {
       R.ball(sw + 1, r * 1.2, 3 + l, 5, STONE, -3);
     }
   }
-  const T = (x, y, w, hh, C = STONE) => {
+  const T = (x: number, y: number, w: number, hh: number, C: number[] = STONE) => {
     p.rect(x, y, w, hh, C[2]);
     p.hl(x, y, w, C[4]);
     p.vl(x, y, hh, C[3]);
@@ -1187,13 +1253,13 @@ PUP.golem = (p, s) => {
       }
       const ca = Math.cos(az),
         sa = Math.sin(az),
-        sh = [lean * 0.8, r * 11, h + 18 + bob],
-        el2 = [
+        sh: Vec3 = [lean * 0.8, r * 11, h + 18 + bob],
+        el2: Vec3 = [
           sh[0] + ca * Math.cos(el) * len * 0.5,
           sh[1] + sa * Math.cos(el) * len * 0.5,
           sh[2] + Math.sin(el) * len * 0.5,
         ],
-        hd = [sh[0] + ca * Math.cos(el) * len, sh[1] + sa * Math.cos(el) * len, sh[2] + Math.sin(el) * len];
+        hd: Vec3 = [sh[0] + ca * Math.cos(el) * len, sh[1] + sa * Math.cos(el) * len, sh[2] + Math.sin(el) * len];
       R.ball(sh[0], sh[1], sh[2], 4.6, STONE);
       R.seg(sh, el2, STONE[2], 5);
       R.seg(el2, hd, STONE[1], 5);

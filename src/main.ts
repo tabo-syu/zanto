@@ -8,37 +8,64 @@ import { PLACES as PL } from './places';
 import { Audio } from './audio';
 import { memOf } from './memory';
 import { makeLevel } from './level';
+import type { Presses } from './input';
+import type { Options } from './ui';
+import type { Input, Save, Vec3, Vec4 } from './types';
 
-const $ = (i) => document.getElementById(i);
+/** index.html にある要素 */
+interface Page {
+  c: HTMLCanvasElement;
+  u: HTMLCanvasElement;
+  pic: HTMLCanvasElement;
+}
+/** このページを載せている側が、新しい版に入れ替える時に渡すもの */
+interface Carried {
+  save: Save | null;
+  /** 遊んでいる途中だった */
+  on: boolean;
+}
+declare global {
+  interface Window {
+    claude?: {
+      hot?: {
+        data?: Carried;
+        snapshot?: (take: () => Carried) => void;
+        ready?: (back: (d?: Carried | null) => void) => void;
+      };
+    };
+  }
+}
+const $ = <I extends string>(i: I) => document.getElementById(i) as I extends keyof Page ? Page[I] : HTMLElement;
 const KEY = 'zanto.save.v1',
   OPT = 'zanto.opt.v1';
-const mem = {},
+// 端末に残す。残せない時は、ページを閉じるまで覚えておく
+const mem: Record<string, string> = {},
   store = {
-    ok: 1,
-    get(k) {
-      let a = null;
-      const b = mem[k] ? JSON.parse(mem[k]) : null;
+    ok: true,
+    get<T extends { t?: number }>(k: string): T | null {
+      let a: T | null = null;
+      const b: T | null = mem[k] ? (JSON.parse(mem[k]) as T) : null;
       try {
-        a = JSON.parse(localStorage.getItem(k));
+        a = JSON.parse(localStorage.getItem(k) ?? 'null') as T | null;
       } catch (e) {
-        if (!(e instanceof SyntaxError)) store.ok = 0;
+        if (!(e instanceof SyntaxError)) store.ok = false;
       }
-      return b && !(a && a.t > b.t) ? b : a;
+      return b && !(a && (a.t ?? 0) > (b.t ?? 0)) ? b : a;
     },
-    set(k, v) {
+    set(k: string, v: unknown) {
       mem[k] = JSON.stringify(v);
       try {
         localStorage.setItem(k, mem[k]);
-        store.ok = 1;
-      } catch (_) {
-        store.ok = 0;
+        store.ok = true;
+      } catch {
+        store.ok = false;
       }
     },
-    del(k) {
+    del(k: string) {
       delete mem[k];
       try {
         localStorage.removeItem(k);
-      } catch (_) {
+      } catch {
         /* same */
       }
     },
@@ -50,8 +77,8 @@ let quality = 2,
   was = 0,
   skipT = 0,
   booted = false;
-const slow = [];
-const I0 = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
+const slow: number[] = [];
+const I0: Input = { mag: 0, ang: 0, aim: null, atk: 0, atkHeld: 0, dash: 0, shoot: 0, heal: 0, use: 0 };
 
 // ------------------------------------------------------------------ layout
 const touchLike = () => In.touch || (matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -93,7 +120,7 @@ const layout = () => {
   UI.k = us / d;
   UI.padTop = t && !port ? 26 : 0;
   In.stickR = port ? 56 : 50;
-  In.stickRest && In.stickRest();
+  In.stickRest?.();
   V.snap = 1;
   const p = $('pic');
   p.width = dw;
@@ -101,20 +128,16 @@ const layout = () => {
   p.style.width = gw + 'px';
   p.style.height = gh + 'px';
   V.dpr = d;
-  const e = shot;
-  if (e && e.cv && !e.done) {
-    e.cv = null;
-    e.n = 0;
+  if (shot && !shot.done) {
+    shot = null;
     V.override = null;
   }
 };
 // ------------------------------------------------------------------ sound placement
 const near = new Set(['ratchet', 'fstep', 'stomp', 'roll', 'step']);
-G.sfx = (n, x, y, z, mat) => {
-  const A = Audio;
-  if (!A) return;
+G.sfx = (n, x, y = 0, z = 0, mat) => {
   if (x === undefined) {
-    A.sfx(n, { vol: 1, pan: 0, lp: 0 });
+    Audio.sfx(n, { vol: 1, pan: 0, lp: 0 });
     return;
   }
   const p = G.player,
@@ -126,7 +149,7 @@ G.sfx = (n, x, y, z, mat) => {
   const v = 1 / (1 + (d / (near.has(n) ? 4 : 7)) ** 2);
   if (v < 0.05) return;
   const other = Math.abs(dz) > 3.2 ? sat((Math.abs(dz) - 3) / 7) : 0;
-  A.sfx(n, { vol: v, pan: clamp(dx / 11, -0.8, 0.8), lp: Math.max(other * 0.8, d > 9 ? 0.35 : 0), mat });
+  Audio.sfx(n, { vol: v, pan: clamp(dx / 11, -0.8, 0.8), lp: Math.max(other * 0.8, d > 9 ? 0.35 : 0), mat });
 };
 // ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は sim.ts）
 let warped = 0;
@@ -144,9 +167,7 @@ G.show = (what, o) => {
 G.vib = (ms) => {
   if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
 };
-const music = (dt) => {
-  const A = Audio;
-  if (!A || !A.update) return;
+const music = (dt: number) => {
   const p = G.player,
     L = G.L.lamp,
     dl = Math.hypot(p.x - L.x, p.y - L.y) + Math.abs(p.z) * 1.4;
@@ -154,7 +175,7 @@ const music = (dt) => {
   for (const f of G.foes)
     if (f.alert && !f.dead && f.st !== 'return' && f.type !== 'boss') {
       const d = Math.hypot(f.x - p.x, f.y - p.y);
-      if (d < 12) dg += f.elite || f.type === 'golem' || f.type === 'watch' ? 1 : 0.4;
+      if (d < 12) dg += f.type === 'golem' || f.type === 'watch' ? 1 : 0.4;
     }
   const f = G.flags,
     b = G.boss;
@@ -171,7 +192,7 @@ const music = (dt) => {
     const d = Math.hypot(w.x - p.x, w.y - p.y, p.z - clamp(p.z, w.z1, w.z0));
     fall = Math.max(fall, sat(1 - d / 13) * Math.min(1, 0.45 + w.w * 0.4));
   }
-  A.update(dt, {
+  Audio.update(dt, {
     fall: G.flags.fallLook ? 0.75 * G.fallK : fall * fall,
     zone: G.zone || 'plaza',
     lamp: G.lampLit ? sat(1 - dl / 22) : 0,
@@ -188,7 +209,7 @@ const music = (dt) => {
 };
 const applyOpt = () => {
   V.shakeK = UI.opt.shake;
-  V.lum = 1 + 0.12 * (UI.opt.lum || 0);
+  V.lum = 1 + 0.12 * UI.opt.lum;
   In.haptic = UI.opt.hap;
   Audio.setVolume(UI.opt.vol, UI.opt.mus, 1);
 };
@@ -198,7 +219,7 @@ UI.saveOpt = () => {
 };
 In.any = () => {
   if (!In.woke) {
-    In.woke = 1;
+    In.woke = true;
     try {
       Audio.init();
       applyOpt();
@@ -210,8 +231,8 @@ In.any = () => {
 };
 
 // ------------------------------------------------------------------ states
-let shown = 0;
-const world = (save) => {
+let shown: number | null = null; // いま見えている世界の、記録の時刻
+const world = (save: Save | null) => {
   UI.clearNotes();
   warped = 0;
   shot = null;
@@ -221,7 +242,7 @@ const world = (save) => {
   $('pic').style.display = 'none';
   G.init(makeLevel(), save);
   V.level();
-  shown = save && save.t;
+  shown = save?.t ?? null;
   V.first = 0;
   V.jump = 1;
   V.snap = 1;
@@ -231,13 +252,13 @@ G.onSave = (s) => {
   store.set(KEY, s);
   UI.hasSave = true;
 };
-let stale = 0;
+let stale = false; // ほかの画面で記録が新しくなった
 addEventListener('storage', (e) => {
-  if (e.key === KEY && UI.mode !== 'title') stale = 1;
+  if (e.key === KEY && UI.mode !== 'title') stale = true;
 });
 const fresh = () => {
   if (stale && booted) {
-    stale = 0;
+    stale = false;
     UI.mode = 'title';
     UI.toTitle();
   }
@@ -249,7 +270,7 @@ const keep = () => {
 addEventListener('pagehide', () => keep());
 UI.toTitle = () => {
   if (UI.mode === 'pause') keep();
-  const s = store.get(KEY);
+  const s = store.get<Save>(KEY);
   UI.noSave = !store.ok;
   UI.hasSave = !!s;
   UI.won = s && s.flags && s.flags.won ? (s.loop || 0) + 1 : 0;
@@ -272,14 +293,16 @@ UI.newGame = () => {
   start();
 };
 UI.loop = () => {
-  const s = G.nextLoop(store.get(KEY));
+  const old = store.get<Save>(KEY);
+  if (!old) return;
+  const s = G.nextLoop(old);
   s.t = Date.now();
   store.set(KEY, s);
   world(s);
   start();
 };
 UI.cont = () => {
-  const s = store.get(KEY);
+  const s = store.get<Save>(KEY);
   if (!s || !s.t || s.t !== shown) world(s);
   start();
 };
@@ -297,14 +320,14 @@ const start = () => {
   In.press = {};
 };
 const PATH = PL.titlePath;
-const cat = (a, b, c, d, t) =>
+const cat = (a: number, b: number, c: number, d: number, t: number) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const titleCam = () => {
   const n = PATH.length,
     q = UI.t / 9 + 1.6,
     i = Math.floor(q),
     t = q - i,
-    P = (k) => PATH[(((i + k) % n) + n) % n];
+    P = (k: number) => PATH[(((i + k) % n) + n) % n];
   V.override = {
     x: cat(P(-1)[0], P(0)[0], P(1)[0], P(2)[0], t),
     s: cat(P(-1)[1], P(0)[1], P(1)[1], P(2)[1], t),
@@ -313,27 +336,39 @@ const titleCam = () => {
 };
 
 // ------------------------------------------------------------------ the last picture: the whole stage, and the way you took
-let shot = null; // 写し取っている途中の絵
+/** 写し取っている途中の絵 */
+interface Panorama {
+  cv: HTMLCanvasElement;
+  cx: CanvasRenderingContext2D;
+  /** 写し終えた枚数と、横・縦の枚数、1 枚の大きさ */
+  n: number;
+  nx: number;
+  ny: number;
+  iw: number;
+  ih: number;
+  done: boolean;
+}
+let shot: Panorama | null = null;
 const PX = { ...PL.picture, k: 0.5 };
-const capture = (e) => {
-  // a few tiles per frame, assembled at half size
-  if (!e.cv) {
-    e.cv = document.createElement('canvas');
-    e.cv.width = PX.w * 16 * PX.k;
-    e.cv.height = PX.h * 16 * PX.k;
-    e.cx = e.cv.getContext('2d');
-    e.cx.imageSmoothingEnabled = true;
-    e.iw = Math.min(V.baseW, V.g.maxW) - 40;
-    e.ih = Math.min(V.baseH, V.g.maxH) - 40;
-    e.nx = Math.ceil((PX.w * 16) / e.iw);
-    e.ny = Math.ceil((PX.h * 16) / e.ih);
-  }
+// assembled at half size
+const panorama = (): Panorama => {
+  const cv = document.createElement('canvas');
+  cv.width = PX.w * 16 * PX.k;
+  cv.height = PX.h * 16 * PX.k;
+  const cx = cv.getContext('2d')!,
+    iw = Math.min(V.baseW, V.g.maxW) - 40,
+    ih = Math.min(V.baseH, V.g.maxH) - 40;
+  cx.imageSmoothingEnabled = true;
+  return { cv, cx, n: 0, nx: Math.ceil((PX.w * 16) / iw), ny: Math.ceil((PX.h * 16) / ih), iw, ih, done: false };
+};
+const capture = (e: Panorama) => {
+  // a few tiles per frame
   const i = e.n++,
     cx = i % e.nx,
     cy = (i / e.nx) | 0;
   if (cy >= e.ny) {
     V.override = null;
-    e.done = 1;
+    e.done = true;
     return;
   }
   const X = PX.x0 * 16 + cx * e.iw + e.iw / 2,
@@ -357,7 +392,7 @@ const capture = (e) => {
   );
 };
 // できた絵のふちをぼかす
-const fadeEdges = (e) => {
+const fadeEdges = (e: Panorama) => {
   G.endPicture();
   const q = e.cx,
     W0 = e.cv.width,
@@ -380,12 +415,18 @@ const fadeEdges = (e) => {
 };
 
 // 歩いてきた道
-const drawWay = (x, P, n, tx, ty) => {
+const drawWay = (
+  x: CanvasRenderingContext2D,
+  P: Vec3[],
+  n: number,
+  tx: (q: Vec3) => number,
+  ty: (q: Vec3) => number,
+) => {
   if (n > 1) {
     x.lineJoin = x.lineCap = 'round';
-    const way = (a, b) => {
+    const way = (a: number, b: number) => {
       x.beginPath();
-      let pr = null;
+      let pr: Vec4 | null = null;
       for (let i = a; i < b; i++) {
         const q = P[i],
           X = tx(q),
@@ -419,7 +460,7 @@ const drawWay = (x, P, n, tx, ty) => {
   }
 };
 
-const drawDeaths = (t, x, tx, ty) => {
+const drawDeaths = (t: number, x: CanvasRenderingContext2D, tx: (q: Vec3) => number, ty: (q: Vec3) => number) => {
   if (t > 10)
     for (const d of G.deaths) {
       x.strokeStyle = 'rgba(255,60,110,.9)';
@@ -436,9 +477,9 @@ const drawDeaths = (t, x, tx, ty) => {
     }
 };
 
-const showPicture = (e, t) => {
+const showPicture = (e: Panorama, t: number) => {
   const c = $('pic'),
-    x = c.getContext('2d'),
+    x = c.getContext('2d')!,
     u = easeIO(sat((t - 5.6) / 3.8));
   const W = c.width,
     H = c.height;
@@ -464,8 +505,8 @@ const showPicture = (e, t) => {
   x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
   const P = G.path,
     n = Math.floor(P.length * smooth(9.2, 18, t));
-  const tx = (q) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
-    ty = (q) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
+  const tx = (q: Vec3) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
+    ty = (q: Vec3) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
   drawWay(x, P, n, tx, ty);
   drawDeaths(t, x, tx, ty);
   const g = x.createRadialGradient(
@@ -482,38 +523,37 @@ const showPicture = (e, t) => {
   x.fillStyle = g;
   x.fillRect(0, 0, W, H);
   x.globalCompositeOperation = 'source-over';
-  return true;
 };
 
-const ending = (dt) => {
+// 終わりの場面を進める。世界を描かなくてよければ真を返す
+const ending = (dt: number) => {
   G.stepEnding(dt);
-  const e = (shot ||= { n: 0 }),
-    t = G.endS.t;
+  const end = G.endS;
+  if (!end) return false;
+  const t = end.t;
   V.white = t > 3.4 ? 0 : 0.85 * smooth(0.7, 1.1, t) * (1 - smooth(1.1, 2.6, t));
-  if (t > 4.4 && !e.done) {
-    if (!e.cv) {
+  if (t > 4.4 && !shot?.done) {
+    if (!shot) {
       const q = $('pic'),
-        qx = q.getContext('2d');
+        qx = q.getContext('2d')!;
       V.frame(0, 1);
       qx.imageSmoothingEnabled = false;
       qx.drawImage(V.canvas, 0, 0, q.width, q.height);
-      q.style.opacity = 1;
+      q.style.opacity = '1';
       q.style.display = 'block';
+      shot = panorama();
     }
-    for (let i = 0; i < 2 && !e.done; i++) capture(e);
+    for (let i = 0; i < 2 && !shot.done; i++) capture(shot);
     return true;
   }
-  if (e.done && !G.endS.pic) {
-    fadeEdges(e);
-  }
-  if (G.endS.pic) {
-    return showPicture(e, G.endS.t);
-  }
-  return false;
+  if (!shot) return false;
+  if (!end.pic) fadeEdges(shot);
+  showPicture(shot, end.t);
+  return true;
 };
 
 // ------------------------------------------------------------------ loop
-const play = (skip, dt) => {
+const play = (skip: boolean, dt: number) => {
   if (G.ended) {
     skip = ending(dt);
   } else {
@@ -541,10 +581,10 @@ const play = (skip, dt) => {
   return skip;
 };
 
-const menuInput = (ui) => {
+const menuInput = (ui: Presses) => {
   const m = UI.mode;
   if (m !== 'play' || G.ended) {
-    if (ui.pause && !G.ended && m !== 'title') UI.back && UI.back();
+    if (ui.pause && !G.ended && m !== 'title') UI.back();
     else UI.nav(ui);
     In.press = {};
   } else if (ui.pause && !G.dead && !G.ended && !G.seq) {
@@ -554,35 +594,35 @@ const menuInput = (ui) => {
 };
 
 // 画面のボタンの見た目
+// 今の見た目。変わった時だけ書き換える
+const seen: { teach: string | null; drops: number; ammo: number } = { teach: null, drops: -1, ammo: -1 };
+const setCount = (id: string, n: number) => {
+  const e = $(id);
+  e.textContent = String(n);
+  e.parentElement!.classList.toggle('none', !n);
+};
 const updateButtons = () => {
   $('use').classList.toggle('show', !!G.prompt && UI.mode === 'play');
-  if (UI.teach !== frame.t) {
-    frame.t = UI.teach;
-    for (const b of document.querySelectorAll('#keys [data-k]')) b.classList.toggle('teach', b.dataset.k === UI.teach);
+  if (UI.teach !== seen.teach) {
+    seen.teach = UI.teach;
+    for (const b of document.querySelectorAll<HTMLElement>('#keys [data-k]'))
+      b.classList.toggle('teach', b.dataset.k === UI.teach);
   }
   document.body.classList.toggle('menu', (UI.mode !== 'play' && UI.mode !== 'found') || !!G.ended);
   /* the card of a find leaves the stick in your hand */ if (G.player) {
     const a = G.player.drops,
       b = Math.floor(G.player.ammo + 0.001);
-    if (a !== frame.a) {
-      frame.a = a;
-      $('nHeal').textContent = a;
-      $('nHeal').parentNode.classList.toggle('none', !a);
-    }
-    if (b !== frame.b) {
-      frame.b = b;
-      $('nShot').textContent = b;
-      $('nShot').parentNode.classList.toggle('none', !b);
-    }
+    if (a !== seen.drops) setCount('nHeal', (seen.drops = a));
+    if (b !== seen.ammo) setCount('nShot', (seen.ammo = b));
   }
 };
 
 // 遅い機械では画質を下げる
-const watchSpeed = (now, dt) => {
+const watchSpeed = (now: number, dt: number) => {
   // step down on slow devices
   if (UI.mode === 'play' && !G.ended && !V.noAuto && !(UI.opt.q >= 0) && now > 6000 && slow.push(dt) >= 60) {
     const m = slow.sort((a, b) => a - b)[30],
-      set = (q) => {
+      set = (q: number) => {
         V.quality = quality = q;
         layout();
       };
@@ -605,7 +645,8 @@ const watchSpeed = (now, dt) => {
   }
 };
 
-const frame = (now) => {
+let failed = false;
+const frame = (now: number) => {
   requestAnimationFrame(frame);
   if (!booted) return;
   const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
@@ -631,8 +672,8 @@ const frame = (now) => {
     try {
       V.frame(dt, UI.mode === 'play' ? acc / DT : 1);
     } catch (err) {
-      if (!V.err) {
-        V.err = err;
+      if (!failed) {
+        failed = true;
         console.error(err);
       }
     }
@@ -649,12 +690,12 @@ const load = async () => {
         Promise.all([f.load("16px 'ZantoDot'", '残灯'), f.load("40px 'ZantoMin'", '残灯')]).catch(() => 0),
         new Promise((r) => setTimeout(r, 4000)),
       ]);
-    const breathe = () => new Promise((r) => setTimeout(r, 0));
+    const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
     await V.initSoft($('c'), breathe);
     await breathe();
     UI.init($('u'));
     UI.opt.lum = touchLike() ? 1 : 0;
-    Object.assign(UI.opt, store.get(OPT) || {});
+    Object.assign(UI.opt, store.get<Options & { t?: number }>(OPT));
     quality = V.quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
     UI.setQ = () => {
       V.quality = quality = UI.opt.q >= 0 ? UI.opt.q : (UI.opt.qa ?? 2);
@@ -662,7 +703,7 @@ const load = async () => {
     };
     applyOpt();
     In.init($('stage'));
-    In.initTouch($('pad'), [...document.querySelectorAll('[data-k]')]);
+    In.initTouch($('pad'), [...document.querySelectorAll<HTMLElement>('[data-k]')]);
     addEventListener(
       'touchstart',
       () => {
@@ -684,7 +725,7 @@ const load = async () => {
       UI.deaf = performance.now() + 220;
     });
     In.uiDown = (cx, cy) => {
-      if (UI.mode === 'pause' && performance.now() < (UI.deaf || 0)) return true;
+      if (UI.mode === 'pause' && performance.now() < UI.deaf) return true;
       /* the click that brings the page back is not a choice */ const r = $('u').getBoundingClientRect();
       return UI.mode !== 'play' || G.ended
         ? UI.tap((cx - r.left) / UI.k, (cy - r.top) / UI.k) || UI.mode !== 'play'
@@ -693,7 +734,7 @@ const load = async () => {
     $('stage').addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
       e.preventDefault();
-      In.any();
+      In.any?.();
       In.dev = 'touch';
       const r = $('u').getBoundingClientRect();
       UI.tap((e.clientX - r.left) / UI.k, (e.clientY - r.top) / UI.k);
@@ -705,7 +746,7 @@ const load = async () => {
       }
     });
     layout();
-    let rt;
+    let rt: number | undefined;
     const halt = () => {
       if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) UI.go('pause');
     };
@@ -742,7 +783,7 @@ const load = async () => {
         booted = true;
         last = performance.now();
         if (UI.mode === 'play' && !G.dead && !G.ended && !G.seq) UI.go('pause');
-      } catch (_) {
+      } catch {
         location.reload();
       }
     });
@@ -758,15 +799,14 @@ const load = async () => {
     last = performance.now();
     // a new version of the hosted page reloads it: take the running game along
     try {
-      const h = self.claude && self.claude.hot;
+      const h = window.claude?.hot;
       if (h) {
-        h.snapshot &&
-          h.snapshot(() => {
-            keep();
-            return { save: store.get(KEY), on: UI.mode !== 'title' && !G.ended && !G.dead ? 1 : 0 };
-          });
-        const back = (d) => {
-          if (!d || !d.save || UI.mode !== 'title') return;
+        h.snapshot?.(() => {
+          keep();
+          return { save: store.get<Save>(KEY), on: UI.mode !== 'title' && !G.ended && !G.dead };
+        });
+        const back = (d?: Carried | null) => {
+          if (!d?.save || UI.mode !== 'title') return;
           store.set(KEY, d.save);
           if (d.on) {
             UI.cont();
@@ -776,16 +816,17 @@ const load = async () => {
         if (h.ready) h.ready(back);
         else back(h.data);
       }
-    } catch (_) {
+    } catch {
       /* not hosted */
     }
   } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
     console.error(e);
     $('load').style.display = 'none';
     $('err').textContent =
-      String(e.message) === 'webgl2'
+      why === 'webgl2'
         ? 'この端末のブラウザは WebGL2 に対応していないため、遊べません。'
-        : '起動に失敗しました: ' + e.message;
+        : '起動に失敗しました: ' + why;
     $('err').style.display = 'flex';
   }
 };

@@ -1,8 +1,9 @@
-// 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は main.js にある
+// 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は main.ts にある
 import { G } from './sim';
 import { lerp, smooth, easeIO, sat } from './core';
 import { PLACES as PL } from './places';
 import { EPILOGUE } from './memory';
+import type { EndState, GreatLamp } from './types';
 
 const GL = PL.greatLamp;
 
@@ -19,7 +20,7 @@ G.ending = () => {
 };
 
 // 町の記憶をすべて見つけていれば、最後の場面を見せる
-const epilogue = (e, gl, dt) => {
+const epilogue = (e: EndState, gl: GreatLamp, dt: number) => {
   const all = G.memN();
   if (all[0] < all[1] || e.t <= 3.4 || e.ep) return;
   const at = GL.epilogue;
@@ -40,7 +41,7 @@ const epilogue = (e, gl, dt) => {
 
 // G.ended の間は、G.step の代わりにこれが時間を進める
 G.stepEnding = (dt) => {
-  const e = G.endS;
+  const e = G.endS!;
   e.t += dt;
   if (e.t > 0.8) G.orb = null;
   const gl = G.ob.greatlamp;
@@ -56,8 +57,9 @@ G.stepEnding = (dt) => {
 
 // 一枚の絵ができた。ここから、歩いた道と記録を順に見せる
 G.endPicture = () => {
-  G.endS.pic = 1;
-  G.endS.t = 5.4;
+  const e = G.endS!;
+  e.pic = 1;
+  e.t = 5.4;
 };
 
 // 灯籠に最初の火を入れた後、塔を下から上まで見せる
@@ -78,5 +80,5 @@ G.stepPan = (dt) => {
 // 題名の画面の後ろで、水車や歯車だけが回る
 G.idle = (dt) => {
   G.time += dt;
-  for (const o of G.objs) if (o.w) o.a = (o.a || 0) + o.w * dt;
+  for (const o of G.objs) if (o.t === 'wheel' || o.t === 'gear') o.a = (o.a || 0) + o.w * dt;
 };

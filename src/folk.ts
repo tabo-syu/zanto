@@ -2,9 +2,49 @@
 // Also the bird, from the chick to the size it had when it still let itself be ridden.
 import { col, glow, lerp, smooth, hash } from './core';
 import { PUP, Rig, ball, robe, legs } from './art_chars';
+import type { CPix } from './art_chars';
+import type { Vec2, Vec3 } from './types';
 
-const G5 = (a) => a.map((h) => glow(h)),
-  C5 = (a) => a.map((h) => col(h));
+export type FolkKind = 'man' | 'woman' | 'girl' | 'teen' | 'keeper' | 'old' | 'watch';
+export type ThingKind = 'nest' | 'egg' | 'shell' | 'floorlamp' | 'post' | 'bowl' | 'crank' | 'vat' | 'boat' | 'flame';
+/** 人の姿勢（表 POSE）と、鳥の姿勢 */
+export type FolkStance = keyof typeof POSE | 'dance';
+export type BirdStance = 'idle' | 'walk' | 'peck' | 'gulp' | 'sit' | 'flap' | 'glide' | 'shield';
+/** 手に持つ物 */
+export type Held = 'lamp' | 'lamps' | 'egg' | 'big' | 'bundle' | 'yoke' | 'cask' | 'snuff' | 'blade';
+/** 町の記憶に出る、人・鳥・物の絵に渡す値 */
+export interface FolkPose {
+  k: FolkKind | ThingKind | 'bird';
+  dir: number;
+  pose: FolkStance | BirdStance;
+  /** 前の姿勢。pk が 0 から 1 になるまでに、from から pose へ変わる */
+  from: FolkStance | BirdStance;
+  pk: number;
+  ph: number;
+  mv: number;
+  hold: Held | null;
+  lamp: number;
+  lit: number;
+  /** 頭にかぶった灯籠 */
+  cap: number;
+  tip?: number;
+  /** 鳥の大きさ */
+  g: number;
+  fire: number;
+  gk: number;
+  py: number;
+  n: number;
+  shake: number;
+  a: number;
+  wind: number;
+  hue: string | null;
+  time: number;
+  seed: number;
+  /** 記憶の色ではなく、本当の色で描く */
+  real?: number;
+}
+const G5 = (a: number[]) => a.map((h) => glow(h)),
+  C5 = (a: number[]) => a.map((h) => col(h));
 // tones: cloth (deep … light), skin, hair, line of the face, bright things, wood
 const EMBER = {
   cl: G5([0x4a1e0a, 0x7e3d10, 0xb8661e, 0xe89a3a, 0xffcf80]),
@@ -30,7 +70,23 @@ const REAL = {
   core: glow(0xfff6da),
   dim: C5([0x2a2440, 0x40385c, 0x5c5478]),
 };
-const KIND = {
+/** 人の体つき。knot からは、髪や持ち物の印 */
+interface FolkBody {
+  h: number;
+  w: number;
+  hd: number;
+  /** 前かがみの深さ */
+  bent?: number;
+  knot?: number;
+  bun?: number;
+  long?: number;
+  alt?: number;
+  bob?: number;
+  hat?: number;
+  bald?: number;
+  band?: number;
+}
+const KIND: Record<FolkKind, FolkBody> = {
   // h height, w width of the hem, hd head
   man: { h: 1, w: 5, hd: 3, knot: 1 },
   woman: { h: 0.95, w: 5.4, hd: 3, bun: 1, long: 1, alt: 1 },
@@ -40,6 +96,13 @@ const KIND = {
   old: { h: 0.86, w: 5, hd: 3, bald: 1, bent: 2 },
   watch: { h: 1.08, w: 5.4, hd: 3, band: 1, knot: 1 },
 };
+interface Stance {
+  low?: number;
+  lean?: number;
+  nod?: number;
+  a: Vec3;
+  b: Vec3;
+}
 const POSE = {
   // low: how far the body sinks; lean: forwards; a, b: hands as [forwards, sideways, height] of a grown-up
   stand: { a: [1, 4.4, 7], b: [1, -4.4, 7] },
@@ -58,20 +121,21 @@ const POSE = {
   push: { lean: 3, a: [7, 2, 11.5], b: [7, -2, 11.5] },
   guard: { low: 1, lean: 1, a: [5, 2, 12], b: [3, -1.6, 9] },
   swing: { low: 2, lean: 3, a: [5, 2.4, 17], b: [3, 0, 15] },
-};
-const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+} satisfies Record<string, Stance>;
+const stance = (n: FolkPose['pose']): Stance | undefined => (POSE as Partial<Record<string, Stance>>)[n];
+const mix = (a: Vec3, b: Vec3, k: number): Vec3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 // s: {k, dir, pose, from, pk (0..1 from → pose), ph, mv (0..1 walking), hold, lit, cap (0..1 a lantern over the head), time, real, dim}
 PUP.folk = (p, s) => {
-  const K = KIND[s.k],
+  const K = KIND[s.k as FolkKind],
     C = s.real ? REAL : EMBER,
     R = new Rig(p, s.dir),
     fx = R.c,
     fy = R.s,
     h = K.h,
-    P = POSE[s.pose] || POSE.stand,
-    Q = POSE[s.from] || P,
+    P: Stance = stance(s.pose) || POSE.stand,
+    Q: Stance = stance(s.from) || P,
     k = s.pk ?? 1,
-    v = (n) => lerp(Q[n] || 0, P[n] || 0, k);
+    v = (n: 'low' | 'lean' | 'nod') => lerp(Q[n] || 0, P[n] || 0, k);
   const mv = s.mv || 0,
     step = Math.abs(Math.sin(s.ph || 0));
   const low = v('low') * h,
@@ -90,10 +154,7 @@ PUP.folk = (p, s) => {
   }
   const A = mix(Q.a, P.a, k),
     B = mix(Q.b, P.b, k);
-  const hands = [
-    [A, 1],
-    [B, -1],
-  ].map(([q, sd]) => {
+  const hand = (q: Vec3, sd: number): Vec2 => {
     let [f, r, u] = q;
     if (mv > 0.3 && (s.pose === 'stand' || !s.pose)) f += Math.sin((s.ph || 0) + (sd > 0 ? Math.PI : 0)) * 3;
     if (s.pose === 'dance') {
@@ -104,8 +165,9 @@ PUP.folk = (p, s) => {
     }
     const [x, y] = R.pt(f * (h * 0.3 + 0.7), r * (h * 0.3 + 0.7), u * h - low);
     return [x + bx * 0.4, y + bob * 0.6];
-  });
-  const arm = (i) => {
+  };
+  const hands: [Vec2, Vec2] = [hand(A, 1), hand(B, -1)];
+  const arm = (i: number) => {
     const sd = i ? -1 : 1,
       [sx, sy] = R.pt(0, sd * 2.6 * (h * 0.4 + 0.6), 0),
       [x, y] = hands[i];
@@ -130,13 +192,13 @@ PUP.folk = (p, s) => {
   // head
   const r = K.hd,
     hx = Math.round(bx * 1.2 + fx * nod * 0.7),
-    hy = Math.round(yS - r - 0.4 + nod * 0.7 + (s.look ? -0.6 : 0));
+    hy = Math.round(yS - r - 0.4 + nod * 0.7);
   const cap = s.cap || 0;
   if (cap < 1) {
     ball(p, hx, hy, r + 0.2, back ? C.hr : C.sk);
     if (!back) {
       const ex = Math.round(fx * 1.6),
-        e = s.blink ? C.sk[1] : C.eye;
+        e = C.eye;
       if (Math.abs(fx) < 0.85) {
         p.set(hx + ex - 1, hy + 1, e);
         p.set(hx + ex + 1, hy + 1, e);
@@ -216,14 +278,24 @@ PUP.folk = (p, s) => {
   if (!back) item();
 };
 // what the hands hold
-const thing = (p, C, s, R, H, h, yS, bx, back) => {
+const thing = (
+  p: CPix,
+  C: typeof EMBER,
+  s: FolkPose,
+  R: Rig,
+  H: [Vec2, Vec2],
+  h: number,
+  yS: number,
+  bx: number,
+  back: boolean,
+) => {
   const n = s.hold;
   if (!n) return;
   const [a, b] = H,
     mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     L = s.lamp ?? 1,
     X = Math.round;
-  const lamp = (x, y) => {
+  const lamp = (x: number, y: number) => {
     x = X(x);
     y = X(y);
     p.set(x, y, C.wd[2]);
@@ -308,7 +380,7 @@ PUP.mbird = (p, s) => {
     k = s.pk ?? 1,
     was = s.from || 'idle',
     T = s.time || 0;
-  const amt = (n) => (po === n ? (was === n ? 1 : k) : was === n ? 1 - k : 0),
+  const amt = (n: BirdStance) => (po === n ? (was === n ? 1 : k) : was === n ? 1 - k : 0),
     sit = amt('sit'),
     peck = amt('peck'),
     gulp = amt('gulp'),
@@ -336,7 +408,7 @@ PUP.mbird = (p, s) => {
       l = (5 + i * 0.9 + Math.sin(T * 2 + i) * 0.4) * g;
     p.line(x, y, x - sd * 1.6 * g, y + l * 0.8, body[i & 1 ? 1 : 2], g > 0.9 ? 2 : 1);
   }
-  const wing = (q) => {
+  const wing = (q: number) => {
     const a = amt('glide') ? 0.15 + Math.sin(T * 7) * 0.06 : amt('shield') ? 0.5 : 0.35 + 0.55 * Math.sin(T * 17);
     for (let i = 0; i < 5; i++) {
       const l = (7 + i * 2.2) * g * fl,
@@ -372,7 +444,7 @@ PUP.mbird = (p, s) => {
   // neck and head
   const c0 = [bx + sd * 4.6 * g, by - 3 * g];
   let hd = [bx + sd * 7.4 * g, by - 11.5 * g + Math.sin(T * 1.7) * 0.5 * g];
-  const to = (q, w) => {
+  const to = (q: Vec2, w: number) => {
     hd = [lerp(hd[0], q[0], w), lerp(hd[1], q[1], w)];
   };
   to([bx + sd * 5 * g, by - 3.4 * g], sit);
@@ -424,7 +496,7 @@ PUP.mthing = (p, s) => {
   const C = s.real ? REAL : EMBER,
     L = s.lamp ?? 1,
     T = s.time || 0;
-  const flame = (x, y, r) => {
+  const flame = (x: number, y: number, r: number) => {
     if (r < 0.4) return;
     for (let j = 0; j < r * 2.6; j++) {
       const t = j / (r * 2.6),
@@ -511,3 +583,4 @@ PUP.mthing = (p, s) => {
   } else if (s.k === 'flame') flame(0, 0, 5 * L);
 };
 export const FOLK = { KIND, POSE, EMBER, REAL };
+export const isFolk = (k: string): k is FolkKind => k in KIND;

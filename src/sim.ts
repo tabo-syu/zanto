@@ -1,13 +1,43 @@
 // World state, physics, damage, the player. No drawing, no DOM: runs headless for the test bots.
 import { clamp, lerp, sat, angDiff, angLerp, approach, RNG, TAU } from './core';
 import { PLACES as PL } from './places';
+import type { Foe } from './foes';
+import type {
+  Blow,
+  BlowKind,
+  Body,
+  Button,
+  DeathCause,
+  EdgeLook,
+  Flag,
+  Flow,
+  Gait,
+  Game,
+  Growth,
+  HitSet,
+  Input,
+  ItemKind,
+  Ladder,
+  MoveResult,
+  PlayState,
+  PlayerAct,
+  PlayerHit,
+  Prop,
+  ScarfKnot,
+  Shot,
+  SoftSpot,
+  Solid,
+  Vec2,
+  Vec3,
+  XYZ,
+} from './types';
 
 const DT = 1 / 60,
   GRAV = 30,
   STEP = 0.42;
 // 1 回の遊びの間だけ続く値。新しく始める時も、続きから始める時も、二周目も、G.init がここから作り直す。
 // 遊びの間に変わる値を G に足すときは、必ずここに書く。地形と物から作る値（objs、items など）は G.init が作る
-const freshState = () => ({
+const freshState = (): PlayState => ({
   // 時間と、画面を止める・遅くする・揺らす効果
   time: 0,
   realT: 0, // 止めたり遅くしたりしない時間
@@ -99,15 +129,15 @@ export const G = {
   openRest: () => {}, // 休む画面を開く
   found: null, // 大事な物を見つけた画面を開く
   onSave: null, // 記録を残す
-  memOf: (id) => ({ id, n: 0, len: 5, act: [] }), // 町の記憶の場面を引く。描画がなければ、長さだけの場面
+  memOf: (id: string) => ({ id, n: 0, s: '', len: 5, act: [] }), // 町の記憶の場面を引く。描画がなければ、長さだけの場面
   foes: [],
-};
+} as unknown as Game;
 G.reset = () => {
   Object.assign(G, freshState());
   Object.assign(G.flow, { d: null, node: -1, t: 0 });
 };
 
-export const rnd = (a = 1, b) => (b === undefined ? G.rng.f() * a : a + (b - a) * G.rng.f());
+export const rnd = (a = 1, b?: number) => (b === undefined ? G.rng.f() * a : a + (b - a) * G.rng.f());
 
 // ------------------------------------------------------------------ particles and one-shot effects
 G.burst = (x, y, z, n, c, o = {}) => {
@@ -148,7 +178,7 @@ G.kick = (a, px) => {
   G.kx = G.kx + Math.cos(a) * px;
   G.ky = G.ky + Math.sin(a) * px;
 }; // the camera is pushed along a blow
-const stepFx = (dt) => {
+const stepFx = (dt: number) => {
   G.stepParts(dt);
   let j = 0;
   for (const f of G.fx) {
@@ -171,10 +201,10 @@ G.addSolid = (s) => {
 G.rmSolid = (s) => {
   s.dead = 1;
 };
-const hitSolids = (e) => {
+const hitSolids = (e: Body) => {
   const W = G.geo.W;
-  let hit = 0;
-  const seen = [];
+  let hit: Solid | null = null;
+  const seen: Solid[] = [];
   for (let ty = Math.floor(e.y - e.r - 0.1); ty <= Math.floor(e.y + e.r + 0.1); ty++)
     for (let tx = Math.floor(e.x - e.r - 0.1); tx <= Math.floor(e.x + e.r + 0.1); tx++) {
       const l = G.solidAt[ty * W + tx];
@@ -201,7 +231,7 @@ const hitSolids = (e) => {
   return hit;
 };
 G.hitSolids = hitSolids;
-const gearAt = (x, y, z) => {
+const gearAt = (x: number, y: number, z: number) => {
   for (const g of G.gears || []) if (Math.abs(z - g.z) < 0.5 && Math.hypot(x - g.x, y - g.y) < g.r) return g;
   return null;
 };
@@ -219,7 +249,7 @@ G.groundAt = (x, y, z, step = STEP) => {
 };
 // move with sub-steps. e.guard: refuse to walk over an edge. returns {edge:[nx,ny]|null, wall:bool}
 G.move = (e, dt) => {
-  const out = { edge: null, wall: 0, land: 0 };
+  const out: MoveResult = { edge: null, wall: 0, land: 0 };
   const L = Math.hypot(e.vx, e.vy) * dt,
     n = Math.max(1, Math.ceil(L / 0.2));
   const sd = dt / n;
@@ -237,7 +267,7 @@ G.move = (e, dt) => {
     }
     if (e.guard && !e.air) {
       const pl = e === G.player,
-        ok = (x, y) => {
+        ok = (x: number, y: number) => {
           const g = G.groundAt(x, y, e.z);
           return g > e.z - 0.62 && !(pl && G.deepWater(x, y, g + 0.01) !== null);
         }; // deep water counts as an edge: you have to mean it
@@ -276,14 +306,14 @@ G.move = (e, dt) => {
       }
     }
     if (e.air) {
-      e.vz -= GRAV * sd * (e.gmul ?? 1);
+      e.vz -= GRAV * sd;
       if (e.vz < -26) e.vz = -26;
       const nz = e.z + e.vz * sd;
       const g2 = G.groundAt(e.x, e.y, e.z, 0.12);
       if (e.vz <= 0 && nz <= g2) {
         e.z = g2;
         e.air = 0;
-        out.land = Math.max(0.001, e.fz - g2);
+        out.land = Math.max(0.001, e.fz! - g2);
         out.vz = e.vz;
         e.vz = 0;
       } else {
@@ -328,7 +358,7 @@ G.wade = (x, y, z) => {
 };
 
 // ------------------------------------------------------------------ flow field for the husks
-const F = { d: null, node: -1, t: 0 };
+const F = { d: null, node: -1, t: 0 } as Flow;
 G.flow = F;
 G.updateFlow = (dt) => {
   F.t -= dt;
@@ -441,58 +471,100 @@ export const PC = {
   ember: { n: 3, t: 1.5 },
 };
 // a body may have a second, softer part that sometimes comes down to where a sword reaches: the nearer of the two is what you hit
-const partOf = (f, q) => (f.soft && f.soft(q)) || f;
-export class Player {
+const partOf = (f: Foe, q: XYZ) => (f.soft && f.soft(q)) || f;
+export class Player implements Body {
+  x = 0;
+  y = 0;
+  z = 0;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  r = 0.3;
+  h = 1.35;
+  dir = 0;
+  air = 0;
+  fz = 0;
+  guard: Flag = 1;
+  float = 0;
+  act: PlayerAct = 'idle';
+  at = 0;
+  ph = 0;
+  combo = 0;
+  hp = 100;
+  st = 100;
+  ammo = 4;
+  drops = 3;
+  inv = 0;
+  stDelay = 0;
+  edgeT = 0;
+  edge: EdgeLook | null = null;
+  chg = 0;
+  chgOn = 0;
+  buf: Button | null = null;
+  bufT = 0;
+  scarf: ScarfKnot[] = [];
+  hem: Vec2 = [0, 0];
+  blink = 0;
+  stepD = 0;
+  dead = 0;
+  safe: Vec3 = [0, 0, 0];
+  safeT = 0;
+  sparks = 0;
+  mudT = 0;
+  lastHit = 0;
+  combT = 0;
+  flash = 0;
+  lampK = 1;
+  lv: Record<Growth, number> = { hp: 0, st: 0, at: 0 };
+  dropMax = 3;
+  ammoMax = 4;
+  /** 拾った大事な物 */
+  has: Partial<Record<ItemKind, number>> = {};
+  doll = 0;
+  // ここから下は、その動きを始める時に入る
+  declare hitSet: HitSet | null;
+  declare fired: number;
+  declare mv: Blow;
+  declare swung: number;
+  declare full: boolean;
+  declare dashDir: number;
+  declare back: boolean;
+  declare perf: number;
+  declare lad: Ladder | null;
+  declare slide: number;
+  declare hang: number;
+  declare landed: number;
+  declare landT: number;
+  declare fell: number;
+  declare offEdge: Flag;
+  declare dashEnd: number;
+  declare healT: number;
+  declare deadT: number;
+  declare why: DeathCause;
+  // 一度もその動きをしていなければ、まだない
+  declare look?: EdgeLook | null;
+  declare calm?: boolean;
+  declare mask?: number;
+  declare drown?: number;
+  declare dn?: number;
+  declare cap?: Prop;
+  declare lowT?: number;
+  declare wantAtk?: number;
+  declare gapped?: number;
+  declare ghosts?: number;
+  declare shotCd: number;
+  declare dashCd: number;
+  declare held: number;
+  declare sharp: number;
+  declare aimed: number;
+  // 伸び縮み。sqD: 長さ、sqT: 残り
+  declare sqT: number;
+  declare sqD: number;
+  declare sx0: number;
+  declare sy0: number;
+  declare nx?: number;
+  declare ny?: number;
   constructor() {
-    Object.assign(this, {
-      x: 0,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      r: 0.3,
-      h: 1.35,
-      dir: 0,
-      air: 0,
-      fz: 0,
-      guard: 1,
-      float: 0,
-      act: 'idle',
-      at: 0,
-      ph: 0,
-      combo: 0,
-      hp: 100,
-      st: 100,
-      ammo: 4,
-      drops: 3,
-      inv: 0,
-      stDelay: 0,
-      edgeT: 0,
-      edge: null,
-      chg: 0,
-      chgOn: 0,
-      buf: null,
-      bufT: 0,
-      scarf: [],
-      hem: [0, 0],
-      blink: 0,
-      stepD: 0,
-      dead: 0,
-      safe: [0, 0, 0],
-      safeT: 0,
-      sparks: 0,
-      mudT: 0,
-      lastHit: 0,
-      combT: 0,
-      flash: 0,
-      lampK: 1,
-    });
-    this.lv = { hp: 0, st: 0, at: 0 };
-    this.dropMax = 3;
-    this.ammoMax = 4;
-    this.has = {};
-    this.doll = 0;
     for (let i = 0; i < 11; i++) this.scarf.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
   }
   get hpMax() {
@@ -510,18 +582,18 @@ export class Player {
   get busy() {
     return !['idle', 'run', 'charge'].includes(this.act);
   }
-  set(act) {
+  set(act: PlayerAct) {
     this.act = act;
     this.at = 0;
     this.hitSet = null;
     this.fired = 0;
   }
-  spend(c) {
+  spend(c: number) {
     const S = PC.sta;
     this.st = Math.max(S.floor, this.st - c);
     this.stDelay = this.calm ? S.calmWait : this.st <= 0 ? S.out : S.wait;
   }
-  place(x, y, z, d) {
+  place(x: number, y: number, z: number, d?: number) {
     this.x = x;
     this.y = y;
     this.z = z;
@@ -537,7 +609,7 @@ export class Player {
     }
   }
   // direction an attack should take: aim device > stick > facing, then bent towards a close target
-  aimDir(I, reach, cone) {
+  aimDir(I: Input, reach: number, cone: number) {
     let a = I.aim !== null ? I.aim : I.mag > 0.3 ? I.ang : this.dir;
     let best = null,
       bs = 1e9;
@@ -560,11 +632,11 @@ export class Player {
     if (best) a = Math.atan2(best.y - this.y, best.x - this.x);
     return a;
   }
-  buffer(k) {
+  buffer(k: Button) {
     this.buf = k;
     this.bufT = 0.25;
   }
-  squash(sx, sy, t) {
+  squash(sx: number, sy: number, t: number) {
     this.sx0 = sx;
     this.sy0 = sy;
     this.sqT = this.sqD = t;
@@ -573,10 +645,10 @@ export class Player {
     return this.st > 0;
   }
   // 回避を始められるか
-  freeDash(go) {
+  freeDash(go: Gait) {
     return this.buf === 'dash' && this.can() && !this.air && !go.mud && this.dashCd <= 0;
   }
-  startDash(I, go) {
+  startDash(I: Input, go: Gait) {
     this.buf = null;
     this.set('dash');
     this.back =
@@ -616,7 +688,7 @@ export class Player {
     G.stats.dash = (G.stats.dash || 0) + 1;
   }
   // 持久力の増減
-  breathe(dt) {
+  breathe(dt: number) {
     if (this.act === 'charge') {
       this.st -= PC.sta.hold * dt;
       if (this.st <= 0) {
@@ -631,7 +703,7 @@ export class Player {
   }
 
   // 押されたボタンを少しの間おぼえておき、動けるようになったら使う
-  readButtons(I, dt) {
+  readButtons(I: Input, dt: number) {
     if ((I.atk || I.dash) && this.st <= 0) {
       G.show('breath');
       G.sfx('empty', this.x, this.y, this.z);
@@ -654,7 +726,7 @@ export class Player {
     }
   }
 
-  inDash(I, go) {
+  inDash(I: Input, go: Gait) {
     const u = this.at / PC.dashT;
     if (this.buf === 'atk' && this.can()) {
       this.wantAtk = 1;
@@ -689,7 +761,7 @@ export class Player {
   }
 
   // 刃が出る瞬間
-  swing(A, m) {
+  swing(A: BlowKind, m: Blow) {
     if (!this.swung) {
       this.swung = 1;
       G.addFx({
@@ -714,7 +786,7 @@ export class Player {
   }
 
   // 斬り、突き、溜め攻撃
-  inBlow(I, A, go, dt) {
+  inBlow(I: Input, A: BlowKind, go: Gait, dt: number) {
     const m = this.mv,
       tot = m.s + m.a + m.r;
     go.steer = 0.12;
@@ -743,7 +815,7 @@ export class Player {
     }
     if (active || (this.at >= m.s && !this.swung)) {
       this.swing(A, m);
-      this.strike(m, A);
+      this.strike(m, A, this.hitSet!);
     }
     if (this.at >= m.s + m.a && this.freeDash(go)) this.startDash(I, go);
     else if (this.at > m.s + m.a && I.atkHeld && A !== 'heavy' && this.held > PC.chargeAt && this.can()) {
@@ -764,7 +836,7 @@ export class Player {
     }
   }
 
-  inCharge(I, go) {
+  inCharge(I: Input, go: Gait) {
     go.spd *= 0.42;
     this.chg = Math.min(1, this.at / PC.chargeFull);
     if (this.chg >= 1 && !this.fired) {
@@ -805,7 +877,7 @@ export class Player {
     }
   }
 
-  inShoot(I, go) {
+  inShoot(I: Input, go: Gait) {
     go.spd *= 0.55;
     if (this.at < 0.13) go.steer = 0.12;
     if (!this.fired && this.at > 0.05) {
@@ -816,7 +888,7 @@ export class Player {
     else if (this.at > 0.2) this.set('idle');
   }
 
-  inHeal(I, go) {
+  inHeal(I: Input, go: Gait) {
     go.spd *= 0.38;
     if (!this.fired && this.at > PC.healAt) {
       this.fired = 1;
@@ -841,7 +913,7 @@ export class Player {
     else if (this.at > PC.healT) this.set('idle');
   }
 
-  inHurt(I, go, dt) {
+  inHurt(I: Input, go: Gait, dt: number) {
     const H = this.dn ? PC.down : PC.flinch;
     go.steer = 0;
     this.vx = approach(this.vx, 0, 26 * dt);
@@ -854,7 +926,7 @@ export class Player {
     }
   }
 
-  inPlunge(I, go, dt) {
+  inPlunge(I: Input, go: Gait, dt: number) {
     go.steer = 0;
     if (this.hang > 0) {
       this.hang -= dt;
@@ -871,7 +943,7 @@ export class Player {
     if (this.landed && this.freeDash(go)) this.startDash(I, go);
   }
 
-  inFall(go) {
+  inFall(go: Gait) {
     go.steer = this.aimed > 0 ? 0.04 : 0.22;
     if (this.buf === 'atk' && this.air) {
       const g = G.groundAt(this.x, this.y, this.z, 0.1);
@@ -888,7 +960,7 @@ export class Player {
   }
 
   // 立っている時と走っている時
-  inWalk(I, go) {
+  inWalk(I: Input, go: Gait) {
     // idle / run
     if (this.buf === 'dash' && go.mud && this.can()) {
       this.buf = null;
@@ -931,7 +1003,7 @@ export class Player {
   }
 
   // スティックの向きへ速度を変え、はしごの前へ寄せる
-  steer(I, go, dt) {
+  steer(I: Input, go: Gait, dt: number) {
     // --- steering
     if (go.steer > 0) {
       const tx = Math.cos(I.ang || 0) * I.mag * go.spd,
@@ -959,7 +1031,7 @@ export class Player {
   }
 
   // きのこの上に落ちると跳ねる
-  bounce(I) {
+  bounce(I: Input) {
     if (this.air && this.vz < -1) {
       const q = G.mushAt(this.x, this.y, this.z);
       if (q && this.z > q.z + 1.1 && this.z < q.z + 2.3) {
@@ -996,11 +1068,11 @@ export class Player {
     }
   }
 
-  nudgeMush(m) {
+  nudgeMush(m: MoveResult) {
     if (m.solid && this.act === 'run' && G.L.mushes)
       for (const q of G.L.mushes)
         if (
-          !(q.boing > G.time - 0.7) &&
+          !(q.boing! > G.time - 0.7) &&
           Math.abs(q.z - this.z) < 0.5 &&
           Math.hypot(q.x - this.x, q.y - this.y) < 0.95
         ) {
@@ -1010,7 +1082,7 @@ export class Player {
         } // it gives when you walk into it: a hint what it is good for
   }
 
-  leanOnEdge(I, m, dt) {
+  leanOnEdge(I: Input, m: MoveResult, dt: number) {
     // --- edges: lean on one for a moment to hop down
     this.edge = null;
     if (m.edge && !this.air && I.mag > 0.5 && (this.act === 'run' || this.act === 'idle')) {
@@ -1023,7 +1095,7 @@ export class Player {
           lx = cap ? cap.x : this.x + nx * 1.05,
           ly = cap ? cap.y : this.y + ny * 1.05,
           g = cap ? cap.z + 1.95 : G.groundAt(lx, ly, this.z - 0.5, 0.1),
-          wet = cap ? null : g > -90 && G.deepWater(lx, ly, g + 0.01),
+          wet = cap ? null : g > -90 ? G.deepWater(lx, ly, g + 0.01) : 0,
           h = this.z - g,
           loss = cap ? 0 : wet ? this.hp : G.fallLoss(h, lx, ly, g),
           dead = loss >= this.hp,
@@ -1110,7 +1182,7 @@ export class Player {
           x = cap ? cap.x : this.x + c * 1.05,
           y = cap ? cap.y : this.y + s * 1.05,
           g = cap ? cap.z + 1.95 : G.groundAt(x, y, this.z - 0.5, 0.1),
-          wet = cap ? null : g > -90 && G.deepWater(x, y, g + 0.01),
+          wet = cap ? null : g > -90 ? G.deepWater(x, y, g + 0.01) : 0,
           h = this.z - g,
           loss = cap ? 0 : wet ? this.hp : G.fallLoss(h, x, y, g);
         if (h > 0.7)
@@ -1132,7 +1204,7 @@ export class Player {
     }
   }
 
-  grabLadderFoot(I, m) {
+  grabLadderFoot(I: Input, m: MoveResult) {
     // a ladder below a deck has no wall behind it: there you take hold when you reach its plane
     if (I.mag > 0.4 && !this.air && !this.busy) {
       const lad = G.ladderFoot(this, I);
@@ -1155,7 +1227,7 @@ export class Player {
     }
   }
 
-  footsteps(go, dt) {
+  footsteps(go: Gait, dt: number) {
     const sp = Math.hypot(this.vx, this.vy);
     if (this.act === 'run') {
       this.ph += sp * dt * 3.1;
@@ -1178,7 +1250,7 @@ export class Player {
   }
 
   // 落ちた時に戻す、足もとの確かな場所
-  rememberFooting(dt) {
+  rememberFooting(dt: number) {
     if (!this.air && !this.float && this.act !== 'hurt') {
       this.safeT += dt;
       const b = G.geo.lastSpan;
@@ -1196,7 +1268,7 @@ export class Player {
   }
 
   // 帰りの火種を使っている間
-  inHome(I, dt) {
+  inHome(I: Input, dt: number) {
     this.vx = this.vy = 0;
     if (G.frame % 2 === 0) {
       const a = this.at * 9 + G.frame,
@@ -1223,7 +1295,7 @@ export class Player {
   }
 
   // 面を着けている間は体力が減っていく。何かしようとすると外れる。使える入力を返す
-  wearMask(I, dt) {
+  wearMask(I: Input, dt: number) {
     if (I.atk || I.dash || I.shoot || I.heal) {
       G.wear(0);
       this.buf = null;
@@ -1250,7 +1322,7 @@ export class Player {
     }
     return I;
   }
-  countDown(dt) {
+  countDown(dt: number) {
     this.at += dt;
     this.inv = Math.max(0, this.inv - dt);
     this.flash = Math.max(0, this.flash - dt);
@@ -1264,7 +1336,7 @@ export class Player {
           (f) => f.alert && !f.dead && !f.hidden && f.st !== 'return' && Math.hypot(f.x - this.x, f.y - this.y) < 14,
         ); // nobody is after you
   }
-  step(I, dt) {
+  step(I: Input, dt: number) {
     // I: {mag, ang, aim, atk, atkHeld, dash, shoot, heal, use}
     this.countDown(dt);
     this.breathe(dt);
@@ -1299,7 +1371,7 @@ export class Player {
     switch (A) {
       // 動けない間
       case 'climb':
-        this.climb(I, dt);
+        this.climb(this.lad!, I, dt);
         return;
       case 'rest':
         this.vx = this.vy = 0;
@@ -1369,7 +1441,7 @@ export class Player {
     if (this.hp < this.hpMax * 0.28) this.lowT = (this.lowT || 0) + dt;
     this.cloth(dt);
   }
-  attack(kind, I) {
+  attack(kind: BlowKind, I: Input) {
     if (this.hitSet && this.hitSet.size) this.sharp = 0;
     this.buf = null;
     if (kind === 'atk') {
@@ -1390,7 +1462,7 @@ export class Player {
     G.stats.swings = (G.stats.swings || 0) + 1;
   }
   // 剣が届くか。b: 当たる所（ボスは頭か足）
-  reaches(f, b, m, kind) {
+  reaches(f: Foe, b: Foe | SoftSpot, m: Blow, kind: string) {
     const dx = b.x - this.x,
       dy = b.y - this.y,
       d = Math.hypot(dx, dy);
@@ -1411,16 +1483,16 @@ export class Player {
       0.25,
     );
   }
-  strike(m, kind) {
+  strike(m: Blow, kind: BlowKind, done: HitSet) {
     // called every active frame, each target once
-    const dmg = (kind === 'heavy' ? (this.full ? m.full : m.d) : m.d) * this.atk * (this.sharp > 0 ? PC.deep : 1),
+    const dmg = (kind === 'heavy' ? (this.full ? m.full! : m.d) : m.d) * this.atk * (this.sharp > 0 ? PC.deep : 1),
       big = kind === 'heavy' || this.sharp > 0 || (kind === 'atk' && this.combo === 2);
     for (const f of G.foes) {
-      if (f.dead || f.hidden || this.hitSet.has(f)) continue;
+      if (f.dead || f.hidden || done.has(f)) continue;
       const b = partOf(f, this),
         soft = b !== f;
       if (!this.reaches(f, b, m, kind)) continue;
-      this.hitSet.add(f);
+      done.add(f);
       const r = f.hurt(soft ? dmg * PC.soft : dmg, Math.atan2(b.y - this.y, b.x - this.x), {
         push: m.push,
         heavy: kind === 'heavy',
@@ -1443,18 +1515,18 @@ export class Player {
     }
     // arrows and pots can be batted back
     for (const s of G.shots) {
-      if (s.mine || s.done || this.hitSet.has(s)) continue;
+      if (s.mine || s.done || done.has(s)) continue;
       const dx = s.x - this.x,
         dy = s.y - this.y,
         d = Math.hypot(dx, dy);
       if (d > m.reach + 0.5 || Math.abs(s.z - this.z - 0.7) > 1.4) continue;
       if (Math.abs(angDiff(this.dir, Math.atan2(dy, dx))) > m.half + 0.35) continue;
-      this.hitSet.add(s);
+      done.add(s);
       G.deflect(s, this);
     }
-    G.hitThings(this, m, big, this.hitSet);
+    G.hitThings(this, m, big, done);
   }
-  fire(I) {
+  fire(I: Input) {
     let a = I.aim !== null ? I.aim : I.mag > 0.3 ? I.ang : this.dir,
       best = null,
       bs = 1e9,
@@ -1524,7 +1596,7 @@ export class Player {
       g: 0,
     });
   }
-  land(h) {
+  land(h: number) {
     const plunge = this.act === 'plunge';
     const w = G.wade(this.x, this.y, this.z);
     this.fell = h;
@@ -1625,7 +1697,7 @@ export class Player {
       this.vx = this.vy = 0;
     }
   }
-  hurt(d, dir, o = {}) {
+  hurt(d: number, dir: number, o: PlayerHit = {}) {
     // returns true if it connected
     d *= PC.blow * (1 + 0.3 * G.loop);
     if (this.dead || G.god || G.lock || G.grace > G.time) return false;
@@ -1688,7 +1760,7 @@ export class Player {
     if (this.hp <= 0) this.die('hit', o.by);
     return true;
   }
-  die(why, by) {
+  die(why: DeathCause, by?: Foe | null) {
     if (this.dead) return;
     this.hp = 0;
     this.dead = 1;
@@ -1697,7 +1769,7 @@ export class Player {
     this.set('die');
     G.onDeath(why, by);
   }
-  startClimb(l, top) {
+  startClimb(l: Ladder, top: number) {
     this.set('climb');
     this.edge = this.look = null;
     this.edgeT = 0;
@@ -1715,8 +1787,7 @@ export class Player {
     this.lad = null;
     this.set('idle');
   }
-  climb(I, dt) {
-    const l = this.lad;
+  climb(l: Ladder, I: Input, dt: number) {
     if (this.buf === 'dash') {
       this.buf = null;
       this.slide = 1;
@@ -1751,7 +1822,7 @@ export class Player {
     }
     this.cloth(dt);
   }
-  cloth(dt) {
+  cloth(dt: number) {
     // scarf: a short verlet-like chain in world space
     const S = this.scarf,
       fx = Math.cos(this.dir),
@@ -1900,7 +1971,7 @@ G.explode = (x, y, z, r, dmg, o = {}) => {
   if (o.fire !== 0) G.fires.push({ x, y, z, r: r * 0.72, t: 0, life: o.fire ?? 2.4, mine: o.mine });
   G.breakWalls(x, y, z, r);
 };
-const shotMeetsPlayer = (s) => {
+const shotMeetsPlayer = (s: Shot) => {
   const p = G.player;
   if (
     Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 0.08 &&
@@ -1921,7 +1992,7 @@ const shotMeetsPlayer = (s) => {
   return false;
 };
 
-const shotMeetsFoes = (s) => {
+const shotMeetsFoes = (s: Shot) => {
   for (const f of G.foes) {
     if (f.dead || f.hidden || s.k === 'pot') continue;
     const b = partOf(f, s);
@@ -1942,7 +2013,7 @@ const shotMeetsFoes = (s) => {
   }
 };
 
-const moveShot = (s, n, dt) => {
+const moveShot = (s: Shot, n: number, dt: number) => {
   const d = dt / n;
   if (s.k === 'pot') s.vz -= 30 * d;
   s.x += s.vx * d;
@@ -1996,7 +2067,7 @@ const moveShot = (s, n, dt) => {
   }
 };
 
-const stepShots = (mine, foes) => {
+const stepShots = (mine: number, foes: number) => {
   for (const s of G.shots) {
     if (s.done) continue;
     const dt = s.mine ? mine : foes;
@@ -2023,11 +2094,11 @@ G.flame = (p) => {
     t: 0,
     life: PC.wave.life,
     dmg: PC.wave.d * p.atk,
-    hit: p.hitSet,
+    hit: p.hitSet!,
   });
   G.sfx('wave', p.x + c, p.y + s, p.z);
 };
-const stepFlames = (dt) => {
+const stepFlames = (dt: number) => {
   for (const f of G.flames) {
     f.t += dt;
     const c = Math.cos(f.dir),
@@ -2080,7 +2151,7 @@ const stepFlames = (dt) => {
   }
   G.flames = G.flames.filter((f) => f.t < f.life);
 };
-const stepFires = (dt) => {
+const stepFires = (dt: number) => {
   for (const f of G.fires) {
     f.t += dt;
     if (G.frame % 4 === 0) {
@@ -2127,7 +2198,7 @@ G.dropHead = (f, dir, v) => {
     still: 0,
   });
 };
-const stepHeads = (dt) => {
+const stepHeads = (dt: number) => {
   for (const h of G.heads) {
     h.t += dt;
     if (h.still) continue;
@@ -2177,7 +2248,7 @@ G.step = (I, dt = DT) => {
   G.hurtFlash = Math.max(0, G.hurtFlash - dt * 3.2);
   if (G.stop > 0) {
     G.stop -= dt;
-    for (const k of ['atk', 'dash', 'shoot', 'heal']) if (I[k]) G.player.buffer(k);
+    for (const k of ['atk', 'dash', 'shoot', 'heal'] as const) if (I[k]) G.player.buffer(k);
     stepFx(dt * 0.25);
     return;
   }

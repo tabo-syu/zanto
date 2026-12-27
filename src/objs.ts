@@ -3,8 +3,44 @@ import { clamp, lerp, sat, angDiff, approach, smooth } from './core';
 import { rnd, G, Player, PC } from './sim';
 import { inBox, PLACES as PL } from './places';
 import { makeFoe } from './foes';
+import type { Geo } from './geom';
+import type {
+  Barrel,
+  Bell,
+  Cat,
+  Flag,
+  Fog,
+  Gate,
+  GreatLamp,
+  Input,
+  Item,
+  ItemKind,
+  Ladder,
+  LampObj,
+  LevelText,
+  Lever,
+  Lift,
+  Mimic,
+  Obj,
+  ObjById,
+  ObjKind,
+  ObjOf,
+  Plank,
+  Post,
+  Prompt,
+  Region,
+  Roller,
+  Shortcut,
+  Span,
+  SpanObj,
+  Spanned,
+  Valve,
+  Vec3,
+  Vine,
+  XYZ,
+} from './types';
 
-export const ITEM = {
+export const ITEM: Record<ItemKind, [name: string, text: string]> = {
   // the lantern raises numbers (body, breath, blade). What lies in the stage lets you do one new thing, and each has its price
   ember: ['帰りの火種', '広場の灯籠へ 帰る\n火の粉は 減らない　三度まで'],
   mask: ['敵の灯籠', 'かぶると 敵に気づかれない\n体力が 減りつづける'],
@@ -18,7 +54,7 @@ export const ITEM = {
 // what you carry follows from what you have picked up
 G.own = () => {
   const p = G.player,
-    h = (p.has = {});
+    h: Player['has'] = (p.has = {});
   let n = 0;
   for (const i of G.items)
     if (i.got) {
@@ -32,7 +68,7 @@ G.memN = () => [
   G.items.filter((i) => i.kind === 'mem' && i.got).length,
   G.L.items.filter((i) => i.kind === 'mem').length,
 ];
-const SURF = {
+const SURF: Record<string, string> = {
   slab: 'stone',
   street: 'stone',
   roof: 'tile',
@@ -51,7 +87,7 @@ G.surface = (e) => {
   if (G.inMud(e.x, e.y, e.z)) return 'mud';
   G.geo.ground(e.x, e.y, e.z);
   const s = G.geo.lastSpan;
-  return s ? SURF[s.m] || 'stone' : 'metal';
+  return s ? SURF[s.m!] || 'stone' : 'metal';
 };
 G.inMud = (x, y, z) =>
   Math.abs(z - PL.river) < 0.3 &&
@@ -62,19 +98,30 @@ G.flag = (k, v = 1) => {
 
 // ------------------------------------------------------------------ set-up
 // 動く足場や壁を、列の並びに 1 枚足す
-const addSpan = (o, x0, y0, x1, y1, a, b, x = {}) => {
-  const geo = G.geo;
-  o.sp = { a, b, gx: 0, gy: 0, m: x.m || 'slab', f: x.f || 'brick', dyn: 1, ...x };
+const addSpan = (
+  o: Partial<Spanned>,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  a: number,
+  b: number,
+  x: Partial<Span> = {},
+) => {
+  const geo = G.geo,
+    sp: Span = { a, b, gx: 0, gy: 0, m: x.m || 'slab', f: x.f || 'brick', dyn: 1, ...x };
+  o.sp = sp;
   geo.each(x0, y0, x1, y1, (X, Y, c) => {
-    c.push(o.sp);
+    c.push(sp);
     geo.sort(c);
   });
   o.cells = [x0, y0, x1, y1];
+  return sp;
 };
 // 敵の通り道をふさぐ・あける
 G.navBlock = (o, v) => {
   const [x0, y0, x1, y1] = o.cells,
-    nav = KINDS[o.t].nav,
+    nav = kindOf(o).nav,
     geo = G.geo;
   geo.each(x0, y0, x1, y1, (x, y, c, i) => {
     for (const n of geo.navAt[i] || [])
@@ -83,7 +130,7 @@ G.navBlock = (o, v) => {
 };
 
 // 柱や木箱の立つ所を、敵の通り道から外す
-const blockUnderSolids = (geo) => {
+const blockUnderSolids = (geo: Geo) => {
   for (const l of G.solidAt)
     if (l)
       for (const s of l) {
@@ -107,7 +154,7 @@ G.init = (L, save) => {
   G.solidAt = [];
   G.loop = save ? save.loop || 0 : 0;
   G.water = { z: new Float32Array(8), on: new Float32Array(8), col: new Float32Array(24) };
-  const wt = (i, z, c) => {
+  const wt = (i: number, z: number, c: Vec3) => {
     G.water.z[i] = z;
     G.water.on[i] = 1;
     G.water.col.set(c, i * 3);
@@ -122,22 +169,23 @@ G.init = (L, save) => {
     if (p.brk) {
       p.solid = G.addSolid({ x: p.x, y: p.y - 0.1, z: p.z, r: 0.4, h: 1, prop: p });
     }
-  G.objs = L.objs.map((o) => ({ ...o }));
+  G.objs = L.objs.map((o) => ({ ...o }) as Obj);
   for (const o of G.objs)
-    if (o.rolled)
+    // a rolled-up ladder is in the way: nobody walks off the edge there by mistake
+    if (o.t === 'ladder' && o.rolled)
       o.stop = [0.05, 0.5, 0.95].map((q) =>
         G.addSolid({ x: o.x + q, y: o.y - 0.05, z: o.z1, r: 0.42, h: 0.9, free: [] }),
       );
-  /* a rolled-up ladder is in the way: nobody walks off the edge there by mistake */ G.ob = {};
+  G.ob = {} as ObjById;
   G.gears = [];
   G.barrels = [];
   for (const o of G.objs) {
     if (o.id) G.ob[o.id] = o;
     o.k = 0;
-    KINDS[o.t].setUp?.(o);
+    kindOf(o).setUp?.(o);
   }
   geo.buildNav();
-  for (const o of G.objs) if (KINDS[o.t].nav) G.navBlock(o, 1);
+  for (const o of G.objs) if (kindOf(o).nav) G.navBlock(o as SpanObj, 1);
   blockUnderSolids(geo);
   G.items = L.items.map((i) => ({ ...i }));
   G.player = new Player();
@@ -158,10 +206,10 @@ G.init = (L, save) => {
   }
 };
 // put every mechanism into the state its flag says, without ceremony
-const unstop = (o) => {
-  for (const q of o.stop) {
+const unstop = (o: Ladder) => {
+  for (const q of o.stop!) {
     q.dead = 1;
-    for (const n of q.free) n.block = 0;
+    for (const n of q.free!) n.block = 0;
   }
 };
 G.applyFlags = () => {
@@ -173,7 +221,7 @@ G.applyFlags = () => {
     const on = o.flag && (f[o.flag] || (o.flag === 's2' && f.s2lid));
     if (!on) continue;
     o.on = 1;
-    KINDS[o.t].restore?.(o);
+    kindOf(o).restore?.(o);
   }
   if (f.s3) f.gateOpen = 1;
   if (f.s1) {
@@ -199,7 +247,7 @@ G.applyFlags = () => {
     l.sp.a = -0.3;
     l.sp.b = 0;
   }
-  for (const k of ['s1', 's2', 's3', 's4', 's5'])
+  for (const k of ['s1', 's2', 's3', 's4', 's5'] as const)
     if (f[k]) {
       G.grooves[k] = 1;
       G.ob['a_' + k].on = 1;
@@ -215,7 +263,7 @@ G.applyFlags = () => {
 };
 
 // ------------------------------------------------------------------ ladders
-const ladOk = (l) => l.t === 'ladder' && !l.rolled;
+const ladOk = (l: Obj): l is Ladder => l.t === 'ladder' && !l.rolled;
 G.ladderTop = (p) => {
   for (const l of G.objs)
     if (
@@ -253,7 +301,7 @@ G.ladderFoot = (p, I) => {
 };
 
 // ------------------------------------------------------------------ breaking and hitting things
-const CR = {
+const CR: Record<string, number[]> = {
   crate: [0x906e68, 0x6d4e52, 0xba9884],
   barrel: [0x906e68, 0x5a6980, 0xba9884],
   jar: [0x855872, 0xb37a86, 0xe3b2a4],
@@ -263,7 +311,7 @@ G.breakProp = (p) => {
   if (p.dead) return;
   p.dead = 1;
   if (p.node) p.node.block = 0;
-  G.rmSolid(p.solid);
+  G.rmSolid(p.solid!);
   const jar = p.name.startsWith('jar');
   G.sfx(jar ? 'jar' : 'crate', p.x, p.y, p.z);
   G.burst(p.x, p.y, p.z + 0.5, 16, CR[p.name] || CR.crate, { sp: 4.5, up: 4, life: 0.8, size: 2 });
@@ -295,7 +343,7 @@ G.kindleAt = (x, y, z) => {
       burnVine(o);
   }
 };
-const burnVine = (o) => {
+const burnVine = (o: Vine) => {
   o.on = 1;
   o.k = 0;
   o.t0 = G.time;
@@ -349,7 +397,7 @@ G.breakWalls = (x, y, z, r) => {
     }
 };
 G.hitThings = (p, m, big, set) => {
-  const inArc = (x, y, z, pad = 0) => {
+  const inArc = (x: number, y: number, z: number, pad = 0) => {
     const dx = x - p.x,
       dy = y - p.y,
       d = Math.hypot(dx, dy);
@@ -400,7 +448,7 @@ G.hitThings = (p, m, big, set) => {
     }
   }
 };
-const dropPlank = (o) => {
+const dropPlank = (o: Plank) => {
   o.on = 1;
   G.flag(o.flag);
   o.anim = 0;
@@ -421,7 +469,7 @@ const dropPlank = (o) => {
     );
   }
 };
-const ringBell = (o, big) => {
+const ringBell = (o: Bell, big: Flag) => {
   o.sw = 1;
   if (!big || o.cd > 0) {
     G.sfx('bellS', o.x, o.y, o.z);
@@ -511,7 +559,7 @@ G.spawnFoes = (first) => {
   for (const p of G.props)
     if (p.dead && p.brk) {
       p.dead = 0;
-      p.solid.dead = 0;
+      p.solid!.dead = 0;
       if (p.node) p.node.block = 1;
     }
   for (const b of G.barrels)
@@ -734,11 +782,11 @@ G.save = () => {
     deaths: G.deaths.slice(-60),
     seen: G.seen,
   };
-  G.onSave && G.onSave(s);
+  G.onSave?.(s);
   return s;
 };
-G.load = (s) => {
-  s = { got: [], sparks: 0, lost: null, lit: 1, ...s };
+G.load = (save) => {
+  const s = { got: [], sparks: 0, lost: null, lit: 1, ...save };
   const p = G.player;
   G.flags = { ...s.flags };
   for (const i of G.items) if (s.got.includes(i.id)) i.got = 1;
@@ -760,7 +808,7 @@ G.load = (s) => {
   if (G.lampLit) p.place(G.L.lamp.x, G.L.lamp.y + 1.3, 0, Math.PI / 2);
   const q = s.at;
   if (q && [q.x, q.y, q.z].every((v) => Math.abs(v) < 200) && q.hp > 0) {
-    const ok = (x, y) => G.groundAt(x, y, q.z, 0.3) > q.z - 0.3,
+    const ok = (x: number, y: number) => G.groundAt(x, y, q.z, 0.3) > q.z - 0.3,
       x0 = q.x,
       y0 = q.y;
     for (let i = 0; i < 90 && !ok(q.x, q.y); i++) {
@@ -796,7 +844,7 @@ G.nextLoop = (s) => {
 // how many cuts in a row, and how many dodges, a full bar is worth
 G.stCount = (max) => {
   const C = PC,
-    n = (f) => {
+    n = (f: (k: number) => number) => {
       let s = max,
         k = 0;
       while (s > 0 && k < 40) s -= f(k++);
@@ -840,14 +888,14 @@ G.first = (k) => {
   G.seen[k] = 1;
   return 1;
 };
-const zoneAt = (p, reg = G.region) => {
+const zoneAt = (p: XYZ, reg: Region | null = G.region) => {
   const z = reg && PL.regionZone[reg.name];
   if (z) return z;
   const found = PL.zones.find((q) => inBox(p, q[1]));
   return found ? found[0] : 'plaza';
 };
 G.zoneOf = (i) => zoneAt(i, G.geo.regionAt(i.x, i.y, i.z + 0.4));
-const NAMES = {
+const NAMES: Record<string, string> = {
   plaza: '塔の下の広場',
   town: '石段の町',
   aqua: '水道橋',
@@ -861,7 +909,7 @@ const NAMES = {
 };
 
 // ------------------------------------------------------------------ scripted moments
-const seqRun = (dt) => {
+const seqRun = (dt: number) => {
   const s = G.seq;
   if (!s) return;
   s.t += dt;
@@ -870,14 +918,14 @@ const seqRun = (dt) => {
     G.seq = null;
     if (!s.keepLock) G.lock = 0;
     if (!s.free) G.grace = G.time + 0.6;
-    s.end && s.end();
+    s.end?.();
   }
 };
 G.play = (len, f, end, o = {}) => {
   G.seq = { t: 0, len, f, end, ...o };
   G.lock = o.free ? 0 : 1;
 };
-const groove = (k) => {
+const groove = (k: Shortcut) => {
   if (G.grooves[k] === undefined) {
     G.grooves[k] = 0;
     G.sfx('groove', G.L.lamp.x, G.L.lamp.y, 0);
@@ -892,7 +940,7 @@ G.openShortcut = (k) => {
 };
 
 // nothing is worked with a hostile lantern at your back: mechanisms are the reward for clearing the way
-const chased = (p) =>
+const chased = (p: Player) =>
   G.foes.some(
     (f) =>
       f.alert &&
@@ -906,10 +954,10 @@ const chased = (p) =>
       G.flowAt(f) < 11,
   );
 // a dead lantern: lighting it is worth one full recovery, once. It stays lit, so it also marks the way you came
-const kindle = (o, p) => {
+const kindle = (o: Post, p: Player) => {
   o.on = 1;
   o.t0 = G.time;
-  G.flag(o.flag);
+  G.flag(o.flag!);
   const n = G.objs.filter((q) => q.t === 'post' && q.flag && q.on).length;
   G.sfx('kindleS', o.x, o.y, o.z, n);
   p.hp = p.hpMax;
@@ -944,7 +992,7 @@ const kindle = (o, p) => {
     G.say('道の明かりを灯すと 体力が全部戻る\n一つにつき 一度だけ', 5);
   } else G.say('道の明かり ' + n + ' / ' + G.L.nPost, 1.8);
 };
-const useMimic = (o, p) => {
+const useMimic = (o: Mimic, p: Player) => {
   const f = G.foes.find((q) => q.id === 'golem' && !q.dead);
   if (!f) return;
   p.mask = 0;
@@ -974,7 +1022,7 @@ const useMimic = (o, p) => {
   return;
 };
 
-const usePost = (o, p) => {
+const usePost = (o: Post, p: Player) => {
   if (o.on) return;
   p.set('light');
   p.dir = Math.atan2(o.y - p.y, o.x - p.x);
@@ -991,7 +1039,7 @@ const usePost = (o, p) => {
   return;
 };
 
-const useLamp = (o, p) => {
+const useLamp = (o: LampObj, p: Player) => {
   if (!G.lampLit) {
     G.lampLit = 1;
     G.lampT = 0;
@@ -1026,7 +1074,7 @@ const useLamp = (o, p) => {
   return;
 };
 
-const useLadder = (o, p) => {
+const useLadder = (o: Ladder, p: Player) => {
   p.set('kick');
   p.dir = Math.PI / 2;
   p.x = lerp(p.x, o.x + 0.5, 0.8);
@@ -1058,7 +1106,7 @@ const useLadder = (o, p) => {
   return;
 };
 
-const useDoor = (o, p) => {
+const useDoor = (o: Gate, p: Player) => {
   if (p.y > o.y + 0.5) {
     G.sfx('locked', p.x, p.y, p.z);
     G.say('向こう側から かんぬきが掛かっている', 3, [p.x, p.y]);
@@ -1205,7 +1253,7 @@ const drainPool = () => {
   );
 };
 
-const startTowerLift = (o) => {
+const startTowerLift = (o: Lever) => {
   G.flag('s4');
   G.ob.s4.active = 1;
   G.sfx('chain', o.x, o.y, o.z);
@@ -1213,8 +1261,8 @@ const startTowerLift = (o) => {
   G.save();
 };
 
-const openBars = (o) => {
-  const t = G.objs.find((q) => q.flag === o.flag && q.t === 'gate');
+const openBars = (o: Lever) => {
+  const t = G.objs.find((q): q is Gate => q.t === 'gate' && q.flag === o.flag);
   G.flag(o.flag);
   if (t) {
     t.on = 1;
@@ -1236,7 +1284,7 @@ const openBars = (o) => {
 };
 
 // 井戸のふたが開く
-const openWell = (o) => {
+const openWell = (o: Lever) => {
   G.sfx('chain', o.x, o.y, o.z);
   G.camTo = PL.well.look;
   const lid = G.ob.welllid;
@@ -1262,7 +1310,7 @@ const openWell = (o) => {
   );
 };
 
-const useLever = (o) => {
+const useLever = (o: Lever) => {
   if (o.on) return;
   o.on = 1;
   o.sw = 0;
@@ -1282,7 +1330,7 @@ const useLever = (o) => {
   return;
 };
 
-const useValve = (o, p) => {
+const useValve = (o: Valve, p: Player) => {
   const [rx, ry, rw, rd] = PL.cistern.ripples;
   if (o.on) return;
   if (!p.has.handle) {
@@ -1320,7 +1368,7 @@ const useValve = (o, p) => {
   return;
 };
 
-const useCat = (o, p) => {
+const useCat = (o: Cat, p: Player) => {
   p.set('light');
   p.dir = Math.atan2(o.y - p.y, o.x - p.x);
   o.pet = G.time;
@@ -1341,7 +1389,7 @@ const useCat = (o, p) => {
   return;
 };
 
-const useFog = (o, p) => {
+const useFog = (o: Fog, p: Player) => {
   G.sfx('fog', p.x, p.y, p.z);
   p.act = 'run';
   const y0 = p.y;
@@ -1358,14 +1406,14 @@ const useFog = (o, p) => {
       p.set('idle');
       o.sp.ghost = 0;
       G.bossOn = 1;
-      G.startBoss && G.startBoss();
+      G.startBoss();
     },
   );
   return;
 };
 
-const use = (o, p) => {
-  const kind = KINDS[o.t];
+const use = (o: Obj, p: Player) => {
+  const kind = kindOf(o);
   if (!kind.anytime && chased(p)) {
     G.sfx('locked', p.x, p.y, p.z);
     G.say(kind.busy || '敵がいる間は 動かせない', 1.5);
@@ -1391,7 +1439,7 @@ const dryFall = () => {
     },
   );
 };
-const moveLift = (o, to) => {
+const moveLift = (o: Lift, to?: number) => {
   if (o.mov) return;
   const s = o.stops;
   o.to = to ?? (Math.abs(o.z - s[0]) < 0.5 ? s[1] : s[0]);
@@ -1401,15 +1449,16 @@ const moveLift = (o, to) => {
   G.sfx(o.id === 'well' ? 'winch' : 'liftGo', o.x0 + 1.5, o.y0 + 1.5, o.z);
 };
 G.moveLift = moveLift;
-const lampSide = (o, p) => {
+const lampSide = (o: GreatLamp, p: Player): Vec3 => {
   const a = Math.atan2(p.y - PL.greatLamp.y, p.x - o.x);
   return [o.x + Math.cos(a) * 1.8, PL.greatLamp.y + Math.sin(a) * 1.8, o.z];
 }; // the great lamp is lit from every side
 G.after = (t, f) => G.timers.push({ t, f });
 
 // touching what is left of a moment: it goes on where it stopped, and leaves a little warmth
-const recall = (i, p) => {
+const recall = (i: Item, p: Player) => {
   const m = G.memOf(i.id);
+  if (!m) return;
   G.memo = { m, o: i, t: 0, end: m.len + 0.6, note: 0, cam: 0 };
   G.flag('rem_' + i.id);
   G.gain(120, i.x, i.y, i.z + 0.6);
@@ -1430,7 +1479,7 @@ const recall = (i, p) => {
 };
 
 // G.after で予約した処理を、時間が来たら動かす
-const runTimers = (dt) => {
+const runTimers = (dt: number) => {
   for (let i = G.timers.length - 1; i >= 0; i--)
     if ((G.timers[i].t -= dt) <= 0) {
       const f = G.timers[i].f;
@@ -1440,7 +1489,7 @@ const runTimers = (dt) => {
 };
 
 // 跳ね橋の壊れた端に立つと、下の霧が分かれる
-const watchBridgeEnd = (p) => {
+const watchBridgeEnd = (p: Player) => {
   {
     const q = G.L.split,
       lip =
@@ -1478,7 +1527,7 @@ const watchBridgeEnd = (p) => {
 };
 
 // いまいる場所を調べ、初めて来た場所の名前を出す
-const watchZone = (p, dt) => {
+const watchZone = (p: Player, dt: number) => {
   const r = p.dead && p.why === 'fall' ? G.region : G.geo.regionAt(p.x, p.y, p.z + 0.4);
   if (r && !G.seen['r_' + r.name]) G.seen['r_' + r.name] = 1;
   if (r !== G.region) {
@@ -1498,7 +1547,7 @@ const watchZone = (p, dt) => {
   }
 };
 
-const lookOverHub = (p, dt) => {
+const lookOverHub = (p: Player, dt: number) => {
   // the first step into the hub: one wide look at everything that will open later
   if (G.hubShot > 0 && !G.seq) {
     G.hubShot -= dt;
@@ -1514,7 +1563,7 @@ const lookOverHub = (p, dt) => {
   }
 };
 
-const lookBackAtBoat = (p) => {
+const lookBackAtBoat = (p: Player) => {
   // out of the basin for the first time: one look down at the boat the journey began with
   if (
     G.flags.s5 &&
@@ -1540,7 +1589,7 @@ const lookBackAtBoat = (p) => {
   }
 };
 
-const birdLooksAtYou = (p) => {
+const birdLooksAtYou = (p: Player) => {
   // the first quiet moment on the terrace: somebody up on the tower is looking at you
   if (
     !G.seen.bird &&
@@ -1566,7 +1615,7 @@ const birdLooksAtYou = (p) => {
   }
 };
 
-const rememberSafeSpot = (p, dt) => {
+const rememberSafeSpot = (p: Player, dt: number) => {
   // a quiet spot to come back to when the page is closed; written out every few seconds
   G.safeT += dt;
   if (G.safeT > 0.5) {
@@ -1578,7 +1627,7 @@ const rememberSafeSpot = (p, dt) => {
       !G.bossOn &&
       !G.seq &&
       !G.lock &&
-      !(p.drown > 0)
+      !(p.drown! > 0)
     ) {
       G.geo.ground(p.x, p.y, p.z);
       const g = G.geo.lastSpan;
@@ -1599,7 +1648,7 @@ const rememberSafeSpot = (p, dt) => {
   }
 };
 
-const recordPath = (p, dt) => {
+const recordPath = (p: Player, dt: number) => {
   // path record for the last picture
   G.pathT += dt;
   if (G.pathT > 0.6 && !p.dead) {
@@ -1612,16 +1661,17 @@ const recordPath = (p, dt) => {
   }
 };
 
+const middle = (o: XYZ): Vec3 => [o.x, o.y, o.z];
 // 近くの調べられる物を選び、ボタンが押されていたら使う
-const updatePrompt = (p, dt) => {
+const updatePrompt = (p: Player, dt: number) => {
   // prompt
-  let b = null,
+  let b: Prompt | null = null,
     bd = 1;
   if (!p.dead && !G.lock && !G.panTower && !p.air && p.act !== 'climb' && p.act !== 'rest')
     for (const o of G.objs) {
-      const kind = KINDS[o.t];
+      const kind = kindOf(o);
       if (!kind.label) continue;
-      const s = kind.at ? kind.at(o, p) : [o.x, o.y, o.z];
+      const s = kind.at ? kind.at(o, p) : middle(o as Obj & XYZ);
       if (Math.abs(p.z - s[2]) > 0.8) continue;
       const d = Math.hypot(p.x - s[0], p.y - s[1]) / (kind.reach || 1.75);
       if (d < bd) {
@@ -1632,10 +1682,10 @@ const updatePrompt = (p, dt) => {
         }
       }
     }
-  let txt = null;
+  let txt: LevelText | null = null;
   for (const t of G.L.texts) if (Math.abs(t.z - p.z) < 0.6 && Math.hypot(t.x - p.x, t.y - p.y) < 1.6) txt = t;
   if (txt && !b) b = { label: '読む', text: txt, x: txt.x, y: txt.y, z: txt.z };
-  if (b && !b.text && !KINDS[b.o.t].anytime) b.off = chased(p);
+  if (b?.o && !kindOf(b.o).anytime) b.off = chased(p);
   G.prompt = b;
   G.useT -= dt;
   if (b && G.useT > -dt && !p.busy) {
@@ -1644,11 +1694,11 @@ const updatePrompt = (p, dt) => {
       if (b.text.know) G.seen[b.text.know] = 1;
       G.say(b.text.s, 4.5, [p.x, p.y]);
       G.sfx('read', p.x, p.y, p.z);
-    } else use(b.o, p);
+    } else if (b.o) use(b.o, p);
   }
 };
 
-const liftSags = (p, o) => {
+const liftSags = (p: Player, o: Lift) => {
   if (o.id === 's4' && !G.flags.s3 && !G.flags.s4) {
     const on = !p.air && Math.abs(p.z - o.z) < 0.3 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
     if (on && !o.was) {
@@ -1661,21 +1711,22 @@ const liftSags = (p, o) => {
   } // it gives a little under your feet: something could move this
 };
 
-const liftMoves = (p, o, dt) => {
-  if (o.mov) {
-    const d = Math.abs(o.to - o.z);
+const liftMoves = (p: Player, o: Lift, dt: number) => {
+  if (o.mov && o.to !== undefined) {
+    const to = o.to,
+      d = Math.abs(to - o.z);
     const near = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1,
       vm = near ? (o.id === 'well' ? 3.6 : 4.2) : 8.5;
     const under =
-      o.to < o.z &&
+      to < o.z &&
       p.x > o.x0 - 0.3 &&
       p.x < o.x1 + 1.3 &&
       p.y > o.y0 - 0.3 &&
       p.y < o.y1 + 1.3 &&
       p.z < o.z - 0.35 &&
       p.z > o.z - 2.6;
-    o.v = under ? 0 : Math.min(o.v + dt * (near ? 2.6 : 12), vm, 0.35 + d * 2.2);
-    o.z = approach(o.z, o.to, o.v * dt);
+    o.v = under ? 0 : Math.min(o.v! + dt * (near ? 2.6 : 12), vm, 0.35 + d * 2.2);
+    o.z = approach(o.z, to, o.v * dt);
     o.sp.a = o.z - 0.3;
     o.sp.b = o.z;
     o.hum = (o.hum || 0) - dt;
@@ -1686,13 +1737,13 @@ const liftMoves = (p, o, dt) => {
     const on = Math.abs(p.z - o.z) < 0.5 && p.x > o.x0 && p.x < o.x1 + 1 && p.y > o.y0 && p.y < o.y1 + 1;
     if (o.id === 'well' && !on && G.slice && !G.sliceUp) G.slice = null;
     if (o.id === 'well' && on) {
-      G.slice = { z: o.z, up: o.to > o.z };
+      G.slice = { z: o.z, up: to > o.z };
       if (!G.flags.s2 && o.z > -1.2) {
         G.openShortcut('s2');
       }
     }
     if (o.id === 's4' && on && !G.grooves.s4 && o.z < 3) G.openShortcut('s4');
-    if (o.z === o.to) {
+    if (o.z === to) {
       o.mov = 0;
       if (near) G.quake(2.6, 0.22);
       G.sfx('liftStop', o.x0 + 1.5, o.y0 + 1.5, o.z);
@@ -1704,7 +1755,7 @@ const liftMoves = (p, o, dt) => {
   }
 };
 
-const liftComesToYou = (p, o, dt) => {
+const liftComesToYou = (p: Player, o: Lift, dt: number) => {
   // the platform comes to meet you: no waiting, no open shaft next to the lamp
   if (o.active && !o.mov && !p.dead) {
     const cx = (o.x0 + o.x1 + 1) / 2,
@@ -1720,7 +1771,7 @@ const liftComesToYou = (p, o, dt) => {
   }
 };
 
-const stepLift = (o, p, dt) => {
+const stepLift = (o: Lift, p: Player, dt: number) => {
   liftSags(p, o);
   if (o.rise) {
     o.z = approach(o.z, o.stops[1], dt * lerp(2, 5, sat(o.z / 6)));
@@ -1732,7 +1783,7 @@ const stepLift = (o, p, dt) => {
   liftComesToYou(p, o, dt);
 };
 
-const stepPlank = (o, p, dt) => {
+const stepPlank = (o: Plank, p: Player, dt: number) => {
   if (o.on && o.k < 1) {
     o.anim = (o.anim || 0) + dt;
     o.k = sat(o.anim / 0.55);
@@ -1749,7 +1800,7 @@ const stepPlank = (o, p, dt) => {
 };
 
 // 樽を蹴って転がす敵がいる場所。近づくと樽が転がってくる
-const stepRoller = (o, p, dt) => {
+const stepRoller = (o: Roller, p: Player, dt: number) => {
   const by = G.foes.find((f) => f.id === o.by && !f.dead);
   if (!by || !by.alert) {
     o.cd = Math.max(o.cd, 0.8);
@@ -1777,8 +1828,8 @@ const stepRoller = (o, p, dt) => {
   }
 };
 
-const stepPost = (o) => {
-  if (o.auto && !o.on && G.grooves[o.auto] > 0.55) {
+const stepPost = (o: Post) => {
+  if (o.auto && !o.on && G.grooves[o.auto]! > 0.55) {
     o.on = 1;
     o.t0 = G.time;
     G.sfx('kindleS', o.x, o.y, o.z, (G.stats.cuts || 1) - 1);
@@ -1794,7 +1845,7 @@ const stepPost = (o) => {
 };
 
 // 井戸や長いはしごで、地面の断面を見せる高さ
-const stepSlice = (p, dt) => {
+const stepSlice = (p: Player, dt: number) => {
   // slab hoisted by the gate, slice after the well ride
   // the long ladder: while you climb the rock is cut at your own height, and all that the shaft passes slides by
   if (p.act === 'climb' && p.lad && p.lad.slice && p.z > PL.longLadder.z0 && p.z < PL.longLadder.z1)
@@ -1810,10 +1861,13 @@ const stepSlice = (p, dt) => {
     if (G.ob.well.z < -1) G.slice = null;
     else G.sliceUp = 1;
   }
-  for (const k in G.grooves) if (G.grooves[k] < 1) G.grooves[k] = Math.min(1, G.grooves[k] + dt * 0.55);
+  for (const k of Object.keys(G.grooves) as Shortcut[]) {
+    const v = G.grooves[k]!;
+    if (v < 1) G.grooves[k] = Math.min(1, v + dt * 0.55);
+  }
 };
 
-const stepBarrel = (p, b, dt) => {
+const stepBarrel = (p: Player, b: Barrel, dt: number) => {
   if (b.dead) return;
   if (b.boom) {
     b.boom -= dt;
@@ -1887,7 +1941,7 @@ const stepBarrel = (p, b, dt) => {
   if (b.life > 9 || b.z < PL.bottom - 8) b.dead = 1;
 };
 
-const stepItem = (p, i) => {
+const stepItem = (p: Player, i: Item) => {
   if (i.got || (i.after && !G.flags[i.after]) || (i.kind === 'mask' && G.memo)) return;
   if (Math.abs(i.z - p.z) < 0.9 && Math.hypot(i.x - p.x, i.y - p.y) < (i.kind === 'mem' ? 1.95 : 1)) {
     if (i.kind === 'mem') {
@@ -1909,7 +1963,7 @@ const stepItem = (p, i) => {
     i.got = 1;
     const d = ITEM[i.kind];
     if (i.kind === 'spark') {
-      G.gain(i.n, i.x, i.y, i.z + 0.4);
+      G.gain(i.n!, i.x, i.y, i.z + 0.4);
       G.pop(d[0], '+' + i.n, i.kind);
     } else {
       G.own();
@@ -1931,7 +1985,7 @@ const stepItem = (p, i) => {
   }
 };
 
-const stepMemo = (I, p, dt) => {
+const stepMemo = (I: Input, p: Player, dt: number) => {
   // what is being remembered goes on by itself. You may walk about in it, or walk away
   if (G.memo) {
     const M = G.memo;
@@ -1970,7 +2024,7 @@ const stepMemo = (I, p, dt) => {
 };
 
 // 落とした火の粉に触れると取り戻す
-const stepLost = (p, dt) => {
+const stepLost = (p: Player, dt: number) => {
   if (G.lost) {
     G.lost.t += dt;
     if (!p.dead && Math.abs(G.lost.z - p.z) < 1.2 && Math.hypot(G.lost.x - p.x, G.lost.y - p.y) < 0.9) {
@@ -1984,7 +2038,7 @@ const stepLost = (p, dt) => {
 };
 
 // ------------------------------------------------------------------ 仕掛けの種類
-// 種類ごとの決まりを 1 か所にまとめた表。新しい仕掛けはここに足す（絵は view.js の DRAW）。
+// 種類ごとの決まりを 1 か所にまとめた表。新しい仕掛けはここに足す（絵は view.ts の DRAW）。
 //   setUp(o)          場に置く時。足場、壁、当たり判定を足す
 //   nav               敵の通り道をふさぐもの。'wall': 壁、'floor': 渡るまでの足場
 //   restore(o)        もう動かした後の姿にする（続きから始めた時）
@@ -1993,12 +2047,26 @@ const stepLost = (p, dt) => {
 //   anytime / busy    敵に追われていても使えるか／使えない時の言葉
 //   use(o, p)         使った時
 //   step(o, p, dt)    毎回の更新
-const openWall = (o) => {
+const openWall = (o: SpanObj) => {
   o.k = 1;
   o.sp.ghost = 1;
-  if (KINDS[o.t].nav) G.navBlock(o, 0);
+  if (kindOf(o).nav) G.navBlock(o, 0);
 };
-const KINDS = {
+/** 仕掛けの種類ごとの決まり（項目の説明は上） */
+interface Kind<O> {
+  setUp?: (o: O) => void;
+  nav?: 'wall' | 'floor';
+  restore?: (o: O) => void;
+  at?: (o: O, p: Player) => Vec3;
+  reach?: number;
+  label?: (o: O, p: Player) => string | null;
+  anytime?: number;
+  busy?: string;
+  use?: (o: O, p: Player) => void;
+  step?: (o: O, p: Player, dt: number) => void;
+}
+const kindOf = (o: Obj) => KINDS[o.t] as Kind<Obj>;
+const KINDS: { [K in ObjKind]: Kind<ObjOf<K>> } = {
   lamp: {
     setUp: (o) => G.addSolid({ x: o.x, y: o.y, z: o.z, r: 0.62, h: 3 }),
     reach: 2.6,
@@ -2077,10 +2145,9 @@ const KINDS = {
       addSpan(o, o.x0, o.y0, o.x1, o.y1, o.z - 0.3, o.z, { nav: 1, m: 'planky', f: 'woodf' });
       o.sp.ghost = 1;
       o.rail = [o.y0 - 1, o.y1 + 1].map((y) => {
-        const r = {};
-        addSpan(r, o.x0, y, o.x1, y, o.z - 0.3, o.z + 0.9, { m: 'planky', f: 'woodf' });
-        r.sp.ghost = 1;
-        return r.sp;
+        const r = addSpan({}, o.x0, y, o.x1, y, o.z - 0.3, o.z + 0.9, { m: 'planky', f: 'woodf' });
+        r.ghost = 1;
+        return r;
       }); /* once it lies its ropes hold: no way down here any more */
     },
     nav: 'floor',
@@ -2192,7 +2259,7 @@ G.stepObjs = (I, dt) => {
   recordPath(p, dt);
   updatePrompt(p, dt);
   // objects
-  for (const o of G.objs) KINDS[o.t].step?.(o, p, dt);
+  for (const o of G.objs) kindOf(o).step?.(o, p, dt);
   stepSlice(p, dt);
   // barrels
   for (const b of G.barrels) {

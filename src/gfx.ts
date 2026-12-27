@@ -3,27 +3,210 @@ import { SH } from './shaders';
 import { clamp } from './core';
 import { Quads, topQuad, faceQuad } from './mesh';
 import { MATS } from './art_tiles';
+import type { CPix } from './art_chars';
+import type { Pix } from './core';
+import type { MeshData } from './mesh';
+import type { Light, Vec2, Vec3, Vec4, Water, XYZ } from './types';
+import type { Atlas } from './art_tiles';
 
 const MAXSPR = 2400,
   MAXFX = 2600;
 
+/** 1 枚の絵。(x, y, z) に、アトラス（または毎回描く紙）の (u, v) から w × h を置く */
+export interface Sprite extends XYZ {
+  u: number;
+  v: number;
+  w: number;
+  h: number;
+  ox: number;
+  oy: number;
+  /** 色を掛ける。128 でそのまま */
+  r?: number;
+  g?: number;
+  b?: number;
+  a?: number;
+  /** 白く光る */
+  flash?: number;
+  /** 1: 左右を入れ替える、2: 床に寝かせる、4: 手前、8: 穴を開けない、16: 影を落とさない、32: 毎回描く人形 */
+  flags?: number;
+  sway?: number;
+  sky?: number;
+  sx?: number;
+  sy?: number;
+}
+/** 場所ごとの光と霧 */
+export interface Env {
+  sunI: number;
+  sun: Vec3;
+  amb: Vec3;
+  ambLo: Vec3;
+  fog: Vec3;
+  fogR: Vec2;
+  bg0: Vec3;
+  bg1: Vec3;
+  void: Vec3;
+  cutA: Vec3;
+  cutB: Vec3;
+  bloom: number;
+  grad0: Vec3;
+  grad1: Vec3;
+  gradK: number;
+  cloud: number;
+  mist: number;
+  shT: Vec3;
+  hiT: Vec3;
+  vig: number;
+  below: number;
+}
+/** 1 コマを描くのに要る値 */
+export interface Frame {
+  cam: Vec2;
+  vw: number;
+  vh: number;
+  time: number;
+  env: Env;
+  lights: Light[];
+  /** 切り口が切り替わる波 [x, y, 半径, …] */
+  wave: Vec4;
+  storey: Vec4;
+  bgW: Vec2;
+  split: Vec4;
+  splitK: Vec2;
+  hole: Vec4;
+  holeZ: number;
+  pz: number;
+  py: number;
+  deep: number;
+  clipped: boolean;
+  bgMix: number;
+  lampSh: number;
+  ground: Vec2;
+  /** アトラスの絵の数。残りは毎回描く人形 */
+  sprAtlas: number;
+  low: number;
+  water: Water;
+  wind: number;
+  dead: number;
+  desat: number;
+  ab: number;
+  flashC: Vec3;
+  flashK: number;
+  fade: number;
+  fadeC: Vec3;
+  white: number;
+  lum: number;
+}
+/** シェーダーと、その変数の場所 */
+interface Prog {
+  p: WebGLProgram;
+  u: Record<string, WebGLUniformLocation | null>;
+  sh: WebGLShader[];
+  name: string;
+}
+type ProgName =
+  | 'level'
+  | 'sprite'
+  | 'shadow'
+  | 'shadowSpr'
+  | 'light'
+  | 'water'
+  | 'fx'
+  | 'bright'
+  | 'blur'
+  | 'down'
+  | 'final';
+type Uniforms = Record<string, number | number[] | Float32Array>;
+/** 頂点の値の並び [場所, 個数, 種類, 位置] */
+type Attr = Vec4;
+/** 同じ四角を、値を変えて並べる */
+interface Batch {
+  vao: WebGLVertexArrayObject;
+  b: WebGLBuffer;
+  stride: number;
+  max: number;
+  n: number;
+  buf: ArrayBuffer;
+  f: Float32Array;
+  u16: Uint16Array;
+  u8: Uint8Array;
+  attrs: Attr[];
+}
+/** にじみのための、縮めた絵の組 */
+interface Blur {
+  w: number;
+  h: number;
+  a: WebGLTexture;
+  b: WebGLTexture;
+  fa: WebGLFramebuffer;
+  fb: WebGLFramebuffer;
+}
 export class Gfx {
-  constructor(canvas) {
+  cv: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  /** 明るさを 1 より上まで持てるか */
+  half: boolean;
+  P: Record<ProgName, Prog>;
+  empty: WebGLVertexArrayObject;
+  spr: Batch;
+  fxb: Batch;
+  sun: Vec2 = [-1.0, 1.25];
+  maxW = 0;
+  maxH = 0;
+  stats: { chunks?: number; spr?: number; fx?: number } = {};
+  dynTex: WebGLTexture;
+  // resize が作る
+  declare g0: WebGLTexture;
+  declare g1: WebGLTexture;
+  declare dep: WebGLTexture;
+  declare lit: WebGLTexture;
+  declare smap: WebGLTexture;
+  declare fG: WebGLFramebuffer;
+  declare fL: WebGLFramebuffer;
+  declare fF: WebGLFramebuffer;
+  declare fS: WebGLFramebuffer;
+  declare bl: Blur[];
+  declare sw: number;
+  declare sh: number;
+  declare rt?: WebGLTexture[];
+  declare fb?: WebGLFramebuffer[];
+  /** 絵の場所。view.ts が入れる */
+  declare parts: Atlas;
+  // setAtlas と setLevel が作る
+  declare atlas: WebGLTexture;
+  declare W: number;
+  declare H: number;
+  declare mesh: MeshData;
+  declare lv: WebGLVertexArrayObject;
+  declare sv: WebGLVertexArrayObject;
+  declare sn: number;
+  /** 動く足場や壁 */
+  declare dq: Quads;
+  declare dvb: WebGLBuffer;
+  declare dv: WebGLVertexArrayObject;
+  declare dsv: WebGLVertexArrayObject;
+  declare wv: WebGLVertexArrayObject;
+  declare wn: number;
+  declare clipA: WebGLTexture;
+  declare clipB: WebGLTexture;
+  declare sm: Vec4;
+  declare nat?: Float32Array;
+  constructor(canvas: HTMLCanvasElement) {
     this.cv = canvas;
-    const gl = (this.gl = canvas.getContext('webgl2', {
+    const gl = canvas.getContext('webgl2', {
       alpha: false,
       antialias: false,
       depth: false,
       stencil: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
-    }));
+    });
     if (!gl) throw new Error('webgl2');
+    this.gl = gl;
     this.half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     gl.getExtension('OES_texture_float_linear');
     gl.disable(gl.DITHER);
-    this.P = {};
-    const pr = (n, v, f) => {
+    this.P = {} as Record<ProgName, Prog>;
+    const pr = (n: ProgName, v: string, f: string) => {
       this.P[n] = this.prog(v, f, n);
     };
     pr('level', SH.levelV, SH.levelF);
@@ -61,16 +244,12 @@ export class Gfx {
       ],
       MAXFX,
     );
-    this.sun = [-1.0, 1.25];
-    this.maxW = 0;
-    this.maxH = 0;
-    this.stats = {};
     this.dynTex = this.tex(1024, 512, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.NEAREST);
   }
-  prog(v, f, name) {
+  prog(v: string, f: string, name: string): Prog {
     const gl = this.gl,
-      mk = (t, s) => {
-        const h = gl.createShader(t);
+      mk = (t: number, s: string) => {
+        const h = gl.createShader(t)!;
         gl.shaderSource(h, s);
         gl.compileShader(h);
         return h;
@@ -84,18 +263,17 @@ export class Gfx {
   ready() {
     // asking for the state of a shader waits for the compiler, so this comes last
     const gl = this.gl;
-    for (const k in this.P) {
-      const { p, u, sh, name } = this.P[k];
+    for (const { p, u, sh, name } of Object.values(this.P)) {
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
         throw new Error(name + ': ' + [gl.getProgramInfoLog(p), ...sh.map((s) => gl.getShaderInfoLog(s))].join(' '));
-      const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
+      const n = Number(gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS)) || 0;
       for (let i = 0; i < n; i++) {
-        const a = gl.getActiveUniform(p, i);
+        const a = gl.getActiveUniform(p, i)!;
         u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
       }
     }
   }
-  tex(w, h, i, f, t, d, filt) {
+  tex(w: number, h: number, i: number, f: number, t: number, d: Uint8Array | null, filt: number) {
     const gl = this.gl,
       x = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, x);
@@ -106,7 +284,7 @@ export class Gfx {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return x;
   }
-  fbo(cols, depth) {
+  fbo(cols: WebGLTexture[], depth?: WebGLTexture) {
     const gl = this.gl,
       f = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -115,7 +293,7 @@ export class Gfx {
     gl.drawBuffers(cols.length ? cols.map((_, i) => gl.COLOR_ATTACHMENT0 + i) : [gl.NONE]);
     return f;
   }
-  instanced(stride, attrs, max) {
+  instanced(stride: number, attrs: Attr[], max: number): Batch {
     const gl = this.gl,
       vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -147,7 +325,7 @@ export class Gfx {
       attrs,
     };
   }
-  resize(vw, vh, maxZoom = 2) {
+  resize(vw: number, vh: number, maxZoom = 2) {
     // game pixels
     const W = Math.ceil((vw * maxZoom) / 2) * 2,
       H = Math.ceil((vh * maxZoom) / 2) * 2;
@@ -162,7 +340,7 @@ export class Gfx {
     this.g0 = this.tex(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, N);
     this.g1 = this.tex(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, N);
     this.dep = this.tex(W, H, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null, N);
-    const hf = this.half ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+    const hf: Vec3 = this.half ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
     this.lit = this.tex(W, H, ...hf, null, N);
     this.fG = this.fbo([this.g0, this.g1], this.dep);
     this.fL = this.fbo([this.lit]);
@@ -184,17 +362,17 @@ export class Gfx {
     this.rt = [this.g0, this.g1, this.dep, this.lit, this.smap, ...this.bl.flatMap((b) => [b.a, b.b])];
     this.fb = [this.fG, this.fL, this.fF, this.fS, ...this.bl.flatMap((b) => [b.fa, b.fb])];
   }
-  setAtlas(pix) {
+  setAtlas(pix: Pix) {
     const gl = this.gl;
     this.atlas = this.tex(pix.w, pix.h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(pix.d.buffer), gl.NEAREST);
   }
-  levelVAO(vb, ib) {
+  levelVAO(vb: WebGLBuffer, ib: WebGLBuffer) {
     const gl = this.gl,
       vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb);
     if (ib) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-    const a = (l, n, t, o) => {
+    const a = (l: number, n: number, t: number, o: number) => {
       gl.enableVertexAttribArray(l);
       gl.vertexAttribPointer(l, n, t, false, 28, o);
     };
@@ -206,7 +384,7 @@ export class Gfx {
     gl.bindVertexArray(null);
     return vao;
   }
-  setLevel(mesh, W, H, water) {
+  setLevel(mesh: MeshData, W: number, H: number, water: number[][]) {
     const gl = this.gl;
     this.W = W;
     this.H = H;
@@ -287,18 +465,18 @@ export class Gfx {
     this.clipA = this.tex(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, full, gl.NEAREST);
     this.clipB = this.tex(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, full, gl.NEAREST);
   }
-  setClip(cur, prev) {
+  setClip(cur: Uint8Array, prev: Uint8Array | null) {
     const gl = this.gl;
     for (const [t, d] of [
       [this.clipA, cur],
       [this.clipB, prev],
-    ])
+    ] as const)
       if (d) {
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.W, this.H, gl.RGBA, gl.UNSIGNED_BYTE, d);
       }
   }
-  uploadDyn(pix, rows) {
+  uploadDyn(pix: CPix, rows: number) {
     const gl = this.gl;
     if (rows <= 0) return;
     gl.bindTexture(gl.TEXTURE_2D, this.dynTex);
@@ -316,7 +494,7 @@ export class Gfx {
   }
   // ---- per frame instance writers
   // o: {x,y,z, u,v,w,h, ox,oy, r,g,b,a (128 = neutral), flash, flags(1 flip 2 floor 4 front 8 nohole 16 noshadow), sway, sky, sx, sy}
-  sprite(s) {
+  sprite(s: Sprite) {
     const b = this.spr;
     if (b.n >= b.max) return;
     const i = b.n++,
@@ -345,7 +523,25 @@ export class Gfx {
     b.f[f + 11] = 0;
   }
   // type, x,y,z, half size px, colour, params, plane(0 vertical, 1 floor, -1 camera), bias, additive
-  fx(t, x, y, z, w, h, r, g, b2, a, p0 = 0, p1 = 0, p2 = 0, p3 = 0, plane = -1, bias = 4, add = 0) {
+  fx(
+    t: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    r: number,
+    g: number,
+    b2: number,
+    a: number,
+    p0 = 0,
+    p1 = 0,
+    p2 = 0,
+    p3 = 0,
+    plane = -1,
+    bias = 4,
+    add = 0,
+  ) {
     const b = this.fxb;
     if (b.n >= b.max) return;
     const i = b.n++,
@@ -374,7 +570,7 @@ export class Gfx {
     this.fxb.n = 0;
     this.dq.n = 0;
   }
-  uni(p, o) {
+  uni(p: Prog, o: Uniforms) {
     const gl = this.gl,
       u = p.u;
     for (const k in o) {
@@ -382,15 +578,12 @@ export class Gfx {
       if (!l) continue;
       const v = o[k];
       if (typeof v === 'number') gl.uniform1f(l, v);
-      else if (v.i !== undefined) {
-        if (v.length === 2) gl.uniform2i(l, v[0], v[1]);
-        else gl.uniform1i(l, v.i);
-      } else if (v.length === 2) gl.uniform2fv(l, v);
+      else if (v.length === 2) gl.uniform2fv(l, v);
       else if (v.length === 3) gl.uniform3fv(l, v);
       else gl.uniform4fv(l, v);
     }
   }
-  bindT(p, list) {
+  bindT(p: Prog, list: [string, WebGLTexture][]) {
     const gl = this.gl;
     list.forEach(([n, t], i) => {
       if (!p.u[n]) return;
@@ -401,7 +594,7 @@ export class Gfx {
     gl.activeTexture(gl.TEXTURE0);
   }
   // 日の光の当たる所を調べるための深さの絵
-  drawSunMap(gl, P, dn, nA, nD, sm) {
+  drawSunMap(gl: WebGL2RenderingContext, P: Gfx['P'], dn: number, nA: number, nD: number, sm: Vec4) {
     let p = P.shadow;
     gl.useProgram(p.p);
     this.uni(p, { uSm: sm, uSunK: this.sun });
@@ -430,11 +623,11 @@ export class Gfx {
   }
 
   // 明るい所のにじみ
-  drawBloom(gl, P, drop, vw, vh) {
+  drawBloom(gl: WebGL2RenderingContext, P: Gfx['P'], drop: () => void, vw: number, vh: number) {
     // --- bloom
     gl.bindVertexArray(this.empty);
     const B = this.bl;
-    const vp = (b, k) => {
+    const vp = (k: number) => {
       const w = Math.ceil(vw / k),
         h = Math.ceil(vh / k);
       gl.viewport(0, 0, w, h);
@@ -445,7 +638,7 @@ export class Gfx {
     gl.useProgram(p.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].fa);
     drop();
-    vp(B[0], 2);
+    vp(2);
     this.bindT(p, [
       ['uT', this.lit],
       ['uG0', this.g0],
@@ -459,7 +652,7 @@ export class Gfx {
         gl.useProgram(p.p);
         gl.bindFramebuffer(gl.FRAMEBUFFER, b.fa);
         drop();
-        const [w, h] = vp(b, k);
+        const [w, h] = vp(k);
         this.uni(p, { uTx: [(1 / b.w) * 0.5 * 2, (1 / b.h) * 0.5 * 2], uMax: [(w - 0.5) / b.w, (h - 0.5) / b.h] });
         this.bindT(p, [['uT', B[i - 1].a]]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -469,7 +662,7 @@ export class Gfx {
       for (let d = 0; d < 2; d++) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, d ? b.fa : b.fb);
         drop();
-        const [w, h] = vp(b, k);
+        const [w, h] = vp(k);
         this.uni(p, {
           uTx: [1 / b.w, 1 / b.h],
           uDir: d ? [0, 1 / b.h] : [1 / b.w, 0],
@@ -481,12 +674,12 @@ export class Gfx {
     }
   }
   // s: scene {cam:[x,y], vw, vh, time, env, lights, wave, hole, holeZ, pz, lampSh, water, sprAtlas (count of atlas sprites first), ...post}
-  render(s) {
+  render(s: Frame) {
     const gl = this.gl,
       { cam, vw, vh, env } = s,
       view = [vw, vh];
     const P = this.P;
-    const upl = (b) => {
+    const upl = (b: Batch) => {
       if (!b.n) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint8Array(b.buf, 0, b.n * b.stride));
@@ -498,7 +691,7 @@ export class Gfx {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.dvb);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint8Array(this.dq.buf, 0, dn * 28));
     }
-    const nA = s.sprAtlas ?? this.spr.n,
+    const nA = s.sprAtlas,
       nD = this.spr.n - nA;
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
@@ -507,7 +700,7 @@ export class Gfx {
     // --- sun map
     const sw = Math.min(this.sw, vw + 620),
       sh = Math.min(this.sh, vh + 180),
-      sm = [Math.floor(cam[0] - 300), Math.floor(cam[1] - 90), sw, sh];
+      sm: Vec4 = [Math.floor(cam[0] - 300), Math.floor(cam[1] - 90), sw, sh];
     this.sm = sm;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fS);
     gl.viewport(0, 0, sw, sh);
@@ -531,10 +724,10 @@ export class Gfx {
       uSt: s.storey,
       uHole: s.hole,
       uHoleZ: s.holeZ,
-      uWind: s.wind ?? 1,
-      uLow: s.low ?? -99,
+      uWind: s.wind,
+      uLow: s.low,
       uPZ: s.pz,
-      uCloud: env.cloud || 0,
+      uCloud: env.cloud,
       uCutA: env.cutA,
       uCutB: env.cutB,
     };
@@ -616,17 +809,17 @@ export class Gfx {
       uBg0: env.bg0,
       uBg1: env.bg1,
       uVoid: env.void,
-      uBgMix: s.bgMix || 0,
-      uBelow: env.below ?? 0.3,
-      uDeep: s.deep || 0,
+      uBgMix: s.bgMix,
+      uBelow: env.below,
+      uDeep: s.deep,
       uL: L,
       uLC: C,
-      uLampSh: s.lampSh || 0,
-      uGround: s.ground || [0, 0],
-      uSplit: s.split || [0, 0, 1, 1],
-      uSplitK: s.splitK || [0, 0],
-      uCloud: env.cloud || 0,
-      uMist: env.mist || 0,
+      uLampSh: s.lampSh,
+      uGround: s.ground,
+      uSplit: s.split,
+      uSplitK: s.splitK,
+      uCloud: env.cloud,
+      uMist: env.mist,
       uWave: s.wave,
       uBgW: s.bgW,
     };
@@ -650,7 +843,7 @@ export class Gfx {
     if (this.wn) {
       p = P.water;
       gl.useProgram(p.p);
-      this.uni(p, { ...lu, uSt: s.storey, uLow: s.low ?? -99 });
+      this.uni(p, { ...lu, uSt: s.storey, uLow: s.low });
       if (p.u.uN) gl.uniform1i(p.u.uN, n);
       gl.uniform1fv(p.u.uWZ, s.water.z);
       gl.uniform1fv(p.u.uWOn, s.water.on);
@@ -689,22 +882,22 @@ export class Gfx {
       uView: view,
       uFull: [this.maxW, this.maxH],
       uTime: s.time,
-      uBloom: env.bloom ?? 1,
+      uBloom: env.bloom,
       uGrad0: env.grad0,
       uGrad1: env.grad1,
       uGradK: env.gradK,
       uShT: env.shT,
       uHiT: env.hiT,
-      uVig: (env.vig ?? 0.35) + (s.dead || 0) * 0.62,
-      uDesat: s.desat || 0,
-      uAb: s.ab || 0,
-      uFlash: s.flashC || [1, 0, 0.4],
-      uFlashK: s.flashK || 0,
-      uDead: s.dead || 0,
-      uWhite: s.white || 0,
+      uVig: env.vig + s.dead * 0.62,
+      uDesat: s.desat,
+      uAb: s.ab,
+      uFlash: s.flashC,
+      uFlashK: s.flashK,
+      uDead: s.dead,
+      uWhite: s.white,
       uLum: s.lum || 1,
-      uFade: s.fade || 0,
-      uFadeC: s.fadeC || [0, 0, 0],
+      uFade: s.fade,
+      uFadeC: s.fadeC,
     });
     this.bindT(p, [
       ['uT', this.lit],
@@ -715,14 +908,14 @@ export class Gfx {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.stats = { chunks: dr, spr: this.spr.n, fx: this.fxb.n };
   }
-  drawSpr(p, nA, nD) {
+  drawSpr(p: Prog, nA: number, nD: number) {
     // atlas sprites first in the buffer, live-drawn puppets after
     const gl = this.gl,
       b = this.spr;
     gl.bindVertexArray(b.vao);
     gl.activeTexture(gl.TEXTURE0);
     if (p.u.uAtlas) gl.uniform1i(p.u.uAtlas, 0);
-    const at = (o) => {
+    const at = (o: number) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
       for (const [l, n, t, of] of b.attrs) gl.vertexAttribPointer(l, n, t, false, b.stride, of + o * b.stride);
     };
@@ -738,8 +931,19 @@ export class Gfx {
     }
   }
   // helper for lifts, doors: textured box in level vertex format
-  box(x0, y0, x1, y1, a, b, top, face, sky = 1, z0 = null) {
-    const T = MATS[top],
+  box(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    a: number,
+    b: number,
+    top: string | null,
+    face: string,
+    sky = 1,
+    z0: number | null = null,
+  ) {
+    const T = top && MATS[top],
       F = MATS[face],
       q = this.dq;
     if (T)
@@ -808,8 +1012,8 @@ export class Gfx {
         }
       }
   }
-  quad(name, x, y, z, w, h, o = {}) {
-    const a = o.e || this.parts.map[name],
+  quad(name: string, x: number, y: number, z: number, w: number, h: number, o: { face?: number; sky?: number } = {}) {
+    const a = this.parts.map[name],
       q = this.dq;
     if (o.face)
       faceQuad(
@@ -829,7 +1033,7 @@ export class Gfx {
         Math.max(0, Math.ceil(y) - 1),
         3,
         o.sky ?? 1,
-        o.z0 ?? -60,
+        -60,
         0,
         z,
         z - h,
@@ -850,7 +1054,7 @@ export class Gfx {
         Math.floor(y + h / 2),
         2,
         [1, 1, 1, 1].map(() => o.sky ?? 1),
-        o.z0 ?? -60,
+        -60,
         0,
         0,
       );

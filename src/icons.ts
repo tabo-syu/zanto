@@ -1,6 +1,6 @@
 // Pictures of the finds, 16 x 16, drawn by hand. One letter per colour, '.' is nothing.
 
-const PAL = {
+const PAL: Record<string, string> = {
   k: '#160e24',
   w: '#fff6da',
   W: '#ffffff',
@@ -26,7 +26,7 @@ const PAL = {
   e: '#e08a76',
   E: '#9c4c4a',
 };
-export const ICON = {
+export const ICON: Record<string, string> = {
   ember: `
 ................
 .......y........
@@ -131,16 +131,16 @@ nNSssssccSSSSzNm
 ......EEEE......`,
 };
 
-const cache = {};
+const cache: Record<string, HTMLCanvasElement> = {};
 // picture as a canvas; o.dim: only a dark shape
-export const iconOf = (n, dim) => {
+export const iconOf = (n: string, dim?: number) => {
   const key = n + (dim ? '-' : '');
   if (cache[key]) return cache[key];
   const r = ICON[n].trim().split('\n'),
     k = document.createElement('canvas');
   k.width = k.height = 18;
-  const x = k.getContext('2d'),
-    on = (i, j) => {
+  const x = k.getContext('2d')!,
+    on = (i: number, j: number) => {
       const q = (r[j] || '')[i];
       return q && q !== '.' && q !== ' ';
     };

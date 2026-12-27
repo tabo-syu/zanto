@@ -1,11 +1,28 @@
 // World geometry: every tile is a column of solid spans [a,b] (b may slope). All collision, sight,
 // cut-away maps, navigation and the render mesh come from this one structure.
 import { clamp } from './core';
+import type { Body, Column, Region, RegionCell, Span, NavNode } from './types';
 
 export const INF = 1e6;
+type Side = 'n' | 'e' | 's' | 'w';
 
 export class Geo {
-  constructor(W, H) {
+  W: number;
+  H: number;
+  cols: Column[];
+  regions: Region[];
+  regByName: Record<string, Region>;
+  EMPTY: Column;
+  air: Map<number, { a: number; b: number; f: string }[]>;
+  /** 列ごとの、いちばん高い所。finish が作る */
+  declare hi: Float32Array;
+  // 敵の歩ける面。buildNav が作る
+  declare nav: NavNode[];
+  declare navAt: (NavNode[] | null)[];
+  declare D4: number[][];
+  /** ground が最後に見つけた区間 */
+  declare lastSpan: Span | null;
+  constructor(W: number, H: number) {
     this.W = W;
     this.H = H;
     this.cols = Array.from({ length: W * H }, () => []);
@@ -14,20 +31,20 @@ export class Geo {
     this.EMPTY = [];
     this.air = new Map(); // idx → [{a,b,f}] : wall material seen from inside a room
   }
-  idx(x, y) {
+  idx(x: number, y: number) {
     return y * this.W + x;
   }
-  col(x, y) {
+  col(x: number, y: number) {
     return x < 0 || y < 0 || x >= this.W || y >= this.H ? this.EMPTY : this.cols[y * this.W + x];
   }
-  each(x0, y0, x1, y1, f) {
+  each(x0: number, y0: number, x1: number, y1: number, f: (x: number, y: number, c: Column, i: number) => void) {
     for (let y = Math.max(0, y0); y <= Math.min(this.H - 1, y1); y++)
       for (let x = Math.max(0, x0); x <= Math.min(this.W - 1, x1); x++)
         f(x, y, this.cols[y * this.W + x], y * this.W + x);
   }
 
   // ---- constructive ops
-  sub(c, a, b, fm, ff) {
+  sub(c: Span[], a: number, b: number, fm?: string, ff?: string) {
     // remove volume [a,b] from a column
     for (let i = c.length - 1; i >= 0; i--) {
       const s = c[i],
@@ -38,10 +55,10 @@ export class Geo {
       if (hi > b + 1e-6) c.push({ ...s, a: b });
     }
   }
-  sort(c) {
+  sort(c: Span[]) {
     c.sort((p, q) => p.a - q.a);
   }
-  box(x0, y0, x1, y1, a, b, m, f) {
+  box(x0: number, y0: number, x1: number, y1: number, a: number, b: number, m: string, f: string) {
     this.each(x0, y0, x1, y1, (x, y, c) => {
       this.sub(c, a, b);
       c.push({ a, b, gx: 0, gy: 0, m, f });
@@ -49,23 +66,23 @@ export class Geo {
     });
     return this;
   }
-  solid(x0, y0, x1, y1, top, m, f, base = -34) {
+  solid(x0: number, y0: number, x1: number, y1: number, top: number, m: string, f: string, base = -34) {
     return this.box(x0, y0, x1, y1, base, top, m, f);
   }
-  clear(x0, y0, x1, y1) {
+  clear(x0: number, y0: number, x1: number, y1: number) {
     this.each(x0, y0, x1, y1, (x, y, c) => {
       c.length = 0;
     });
     return this;
   }
-  carve(x0, y0, x1, y1, a, b, fm, ff) {
+  carve(x0: number, y0: number, x1: number, y1: number, a: number, b: number, fm?: string, ff?: string) {
     this.each(x0, y0, x1, y1, (x, y, c) => {
       this.sub(c, a, b, fm, ff);
       this.sort(c);
     });
     return this;
   }
-  paint(x0, y0, x1, y1, z, m, f) {
+  paint(x0: number, y0: number, x1: number, y1: number, z: number, m: string, f?: string) {
     this.each(x0, y0, x1, y1, (x, y, c) => {
       for (const s of c)
         if (Math.abs(s.b - z) < 0.51) {
@@ -76,12 +93,24 @@ export class Geo {
     return this;
   }
   // slope rising towards dir from z0 (near edge) to z1 (far edge)
-  ramp(x0, y0, x1, y1, z0, z1, dir, m, f, base = -34, thick = 0) {
+  ramp(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    z0: number,
+    z1: number,
+    dir: Side,
+    m: string,
+    f: string,
+    base = -34,
+    thick = 0,
+  ) {
     if (m === 'slab' || m === 'street') m = dir === 'n' || dir === 's' ? 'steps' : 'stepsx';
     const L = dir === 'e' || dir === 'w' ? x1 - x0 + 1 : y1 - y0 + 1,
       g = (z1 - z0) / L;
     this.each(x0, y0, x1, y1, (x, y, c) => {
-      let b,
+      let b = 0,
         gx = 0,
         gy = 0;
       if (dir === 'e') {
@@ -111,33 +140,33 @@ export class Geo {
   }
 
   // ---- interiors (cut-away regions)
-  region(name, o = {}) {
+  region(name: string, o: Partial<Region> = {}) {
     const r = { id: this.regions.length + 1, name, cells: new Map(), extra: [], dark: 1, ...o };
     this.regions.push(r);
     this.regByName[name] = r;
     return r;
   }
-  room(name, x0, y0, x1, y1, zf, zc, fm, ff) {
+  room(name: string, x0: number, y0: number, x1: number, y1: number, zf: number, zc: number, fm: string, ff: string) {
     this.carve(x0, y0, x1, y1, zf, zc, fm);
     if (ff)
       this.each(x0, y0, x1, y1, (x, y, c, i) => {
         if (!this.air.has(i)) this.air.set(i, []);
-        this.air.get(i).push({ a: zf, b: zc, f: ff });
+        this.air.get(i)!.push({ a: zf, b: zc, f: ff });
       });
     this.reg(name, x0, y0, x1, y1, zc, zf);
     return this;
   }
-  reg(name, x0, y0, x1, y1, zc, zlo = -INF) {
+  reg(name: string, x0: number, y0: number, x1: number, y1: number, zc: number, zlo = -INF) {
     const r = this.regByName[name];
     this.each(x0, y0, x1, y1, (x, y, c, i) => r.cells.set(i, { zc, zlo, zf: 0 }));
     return this;
   }
 
   // ---- queries (all in tile units, continuous)
-  top(s, fx, fy) {
+  top(s: Span, fx: number, fy: number) {
     return s.b + s.gx * fx + s.gy * fy;
   }
-  ground(x, y, z, step = 0.42) {
+  ground(x: number, y: number, z: number, step = 0.42) {
     // highest surface not above z+step
     const tx = Math.floor(x),
       ty = Math.floor(y),
@@ -157,14 +186,14 @@ export class Geo {
     this.lastSpan = sp;
     return best;
   }
-  ceiling(x, y, z) {
+  ceiling(x: number, y: number, z: number) {
     // lowest span bottom above z
     const c = this.col(Math.floor(x), Math.floor(y));
     let best = INF;
     for (const s of c) if (!s.ghost && s.a >= z - 0.05 && s.a < best) best = s.a;
     return best;
   }
-  solid3(x, y, lo, hi) {
+  solid3(x: number, y: number, lo: number, hi: number) {
     // is there matter in [lo,hi] at this point
     const tx = Math.floor(x),
       ty = Math.floor(y),
@@ -174,7 +203,7 @@ export class Geo {
     for (const s of c) if (!s.ghost && s.a < hi && s.b + s.gx * fx + s.gy * fy > lo) return true;
     return false;
   }
-  los(ax, ay, az, bx, by, bz, stepLen = 0.3) {
+  los(ax: number, ay: number, az: number, bx: number, by: number, bz: number, stepLen = 0.3) {
     const d = Math.hypot(bx - ax, by - ay, bz - az),
       n = Math.ceil(d / stepLen);
     for (let i = 1; i < n; i++) {
@@ -185,7 +214,7 @@ export class Geo {
     return true;
   }
   // push a vertical cylinder out of walls. e: {x,y,z,r,h}. returns true if touched
-  collide(e, step = 0.42) {
+  collide(e: Body, step = 0.42) {
     let hit = false;
     const r = e.r;
     for (let pass = 0; pass < 3; pass++) {
@@ -283,7 +312,7 @@ export class Geo {
       for (const s of this.cols[i])
         if (!s.dyn) this.hi[i] = Math.max(this.hi[i], s.b + Math.max(0, s.gx) + Math.max(0, s.gy));
   }
-  sky(x, y, z) {
+  sky(x: number, y: number, z: number) {
     // 0..1, how much sky a surface point sees
     let v = 0,
       w = 0;
@@ -299,7 +328,7 @@ export class Geo {
       }
     return w ? clamp((v / w) * 1.12, 0, 1) : 1;
   }
-  regionAt(x, y, z) {
+  regionAt(x: number, y: number, z: number) {
     const i = Math.floor(y) * this.W + Math.floor(x);
     let best = null,
       bz = INF;
@@ -313,13 +342,13 @@ export class Geo {
     return best;
   }
   // 切り口と部屋の床の境目に、ふちの線を引く向き
-  cutEdges(W, H, out, vis, cells) {
+  cutEdges(W: number, H: number, out: Uint8Array, vis: Uint8Array, cells: Map<number, RegionCell>) {
     // edge mask between cut wall and room floor: N,E,S,W
     // (pillars inside a room that go up through its ceiling get the same outline as the walls)
     const pil = new Uint8Array(W * H);
     for (const [i, c] of cells)
       if (this.cols[i].some((s) => !s.dyn && !s.ghost && s.a < c.zc - 0.3 && s.b > c.zc - 0.05)) pil[i] = 1;
-    const on = (k) => vis[k] && !pil[k];
+    const on = (k: number) => vis[k] && !pil[k];
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
         const i = y * W + x;
@@ -337,7 +366,15 @@ export class Geo {
   }
 
   // 部屋の外の空き。部屋から空きをたどって 4 マスまで
-  openAir(W, H, vis, seen, cells, airAt, topAt) {
+  openAir(
+    W: number,
+    H: number,
+    vis: Uint8Array,
+    seen: Uint8Array,
+    cells: Map<number, RegionCell>,
+    airAt: (k: number, z: number) => boolean,
+    topAt: (k: number, z: number) => number,
+  ) {
     let q = [];
     for (const [i, c] of cells) if (airAt(i, c.zf + 1)) q.push([i, c.zf + 1]);
     for (let n = 0; n < 4 && q.length; n++) {
@@ -353,10 +390,10 @@ export class Geo {
   }
 
   // clip height + reveal per tile, RGBA8: R = clip z*4+128, G = reveal, B = edge mask of cut surface, A = light blocker height
-  clipMap(r, flags) {
+  clipMap(r: Region | null, flags: Record<string, number>) {
     const { W, H } = this,
       out = new Uint8Array(W * H * 4);
-    const enc = (z) => clamp(Math.floor(z * 4 + 128 + 1e-3), 0, 255);
+    const enc = (z: number) => clamp(Math.floor(z * 4 + 128 + 1e-3), 0, 255);
     if (!r) {
       for (let i = 0; i < W * H; i++) {
         out[i * 4] = 255;
@@ -409,11 +446,11 @@ export class Geo {
         }
     }
     // open air next to a room belongs to the picture only where the room really opens onto it: walk outwards through the air, four tiles at most
-    const airAt = (k, z) => {
+    const airAt = (k: number, z: number) => {
         for (const s of this.cols[k]) if (!s.ghost && !s.lift && s.a < z && s.b > z) return false;
         return true;
       },
-      topAt = (k, z) => {
+      topAt = (k: number, z: number) => {
         let t = -99;
         for (const s of this.cols[k]) if (!s.ghost && !s.lift && s.b <= z + 0.01 && s.b > t) t = s.b;
         return t;
@@ -433,7 +470,7 @@ export class Geo {
     for (let i = 0; i < W * H; i++) {
       let clip, rv;
       if (vis[i]) {
-        clip = r.cells.get(i).zc;
+        clip = r.cells.get(i)!.zc;
         rv = 1;
       } else {
         rv = rev[i];
@@ -443,7 +480,7 @@ export class Geo {
       out[i * 4 + 1] = Math.round(rv * 255);
       // blocker: top of the span that stands in the room at this tile
       out[i * 4 + 3] = vis[i]
-        ? enc(r.solid || r.cells.get(i).so ? r.cells.get(i).zf : r.cells.get(i).zb)
+        ? enc(r.solid || r.cells.get(i)!.so ? r.cells.get(i)!.zf : r.cells.get(i)!.zb!)
         : seen[i] === 2
           ? enc(topAt(i, zr[i] || 0))
           : 255;
@@ -464,7 +501,7 @@ export class Geo {
     for (let i = 0; i < W * H; i++) {
       const f = i + W < W * H && (vis[i + W] || seen[i + W] > 1) ? 1 : 0;
       out[i * 4 + 1] =
-        (out[i * 4 + 1] & 248) | f | wall[i] | ((vis[i] && (r.solid || r.cells.get(i).so)) || seen[i] === 2 ? 4 : 0);
+        (out[i * 4 + 1] & 248) | f | wall[i] | ((vis[i] && (r.solid || r.cells.get(i)!.so)) || seen[i] === 2 ? 4 : 0);
     }
     return out;
   }
@@ -472,8 +509,8 @@ export class Geo {
   // ---- navigation: one node per standable surface
   buildNav(clear = 1.7) {
     const { W, H } = this;
-    const N = [];
-    const at = Array.from({ length: W * H }, () => null);
+    const N: NavNode[] = [];
+    const at: (NavNode[] | null)[] = Array.from({ length: W * H }, () => null);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const c = this.cols[y * W + x];
@@ -521,7 +558,7 @@ export class Geo {
     this.D4 = D;
     return N;
   }
-  nodeAt(x, y, z, tol = 1.2) {
+  nodeAt(x: number, y: number, z: number, tol = 1.2) {
     const tx = Math.floor(x),
       ty = Math.floor(y);
     if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) return null;
