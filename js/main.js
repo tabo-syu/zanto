@@ -192,18 +192,6 @@
   // ------------------------------------------------------------------ states
   let shown = 0;
   const world = (save) => {
-    G.dawn = 0;
-    G.ended = 0;
-    G.endS = null;
-    G.orb = null;
-    G.bossWin = null;
-    G.dead = null;
-    G.panTower = 0;
-    G.panT = 0;
-    G.zoneName = G.bossName = null;
-    G.camTo = null;
-    G.hurtFlash = G.shake = G.shakeT = G.stop = G.slow = G.sliceUp = G.noSt = G.kx = G.ky = 0;
-    G.waves = [];
     UI.msg = null;
     V.override = null;
     V.fade = 0;
@@ -260,7 +248,6 @@
     UI.hint = {};
     world(null);
     start();
-    G.introT = 0;
   };
   UI.loop = () => {
     const s = G.nextLoop(store.get(KEY));
@@ -584,7 +571,7 @@
         UI.fade = 0.3;
       } // the doll fetched you back from the depths
       if (G.panTower) {
-        G.panT = (G.panT || 0) + dt;
+        G.panT = G.panT + dt;
         const t = G.panT;
         G.lock = 1;
         G.camTo = t < 4.2 ? { x: 74.5, y: 58, z: lerp(2, 20, easeIO(sat(t / 2.6))), k: 1.15 } : null;

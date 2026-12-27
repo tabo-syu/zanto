@@ -5,28 +5,106 @@
   const DT = 1 / 60,
     GRAV = 30,
     STEP = 0.42;
-  const G = (Z.G = {
+  // 1 回の遊びの間だけ続く値。新しく始める時も、続きから始める時も、二周目も、G.init がここから作り直す。
+  // 遊びの間に変わる値を G に足すときは、必ずここに書く。地形と物から作る値（objs、items など）は G.init が作る
+  const freshState = () => ({
+    // 時間と、画面を止める・遅くする・揺らす効果
     time: 0,
-    frame: 0,
+    realT: 0, // 止めたり遅くしたりしない時間
     stop: 0,
     slow: 0,
     shake: 0,
     shakeT: 0,
+    shake0: 0,
+    shakeT0: 0,
+    kx: 0,
+    ky: 0,
+    hurtFlash: 0,
+    timers: [], // G.after の予約
+    // 進み具合
     flags: {},
-    foes: [],
+    stats: { time: 0, deaths: 0, kills: 0 },
+    seen: {},
+    loop: 0,
+    lampLit: 0,
+    ember: Z.PC.ember.n,
+    lost: null, // 落とした火の粉
+    path: [], // 歩いた道（結末の絵に使う）
+    pathT: 0,
+    deaths: [],
+    safe: null, // 続きを始める場所
+    safeT: 0,
+    saveT: 0,
+    slain: {},
+    loadSlain: null,
+    // 主人公のまわり
+    dead: null,
+    grace: 0,
+    prompt: null, // いま調べられる物
+    useT: 0,
+    lampT: 0,
+    gainT: 0,
+    noSt: 0,
+    zone: null,
+    zoneT: 0,
+    region: null,
+    hubShot: 0,
+    warp: 0,
+    lip: false, // 跳ね橋の端に立っている
+    lipT: 0,
+    grooves: {},
+    wind: 0.6,
+    // 敵
+    boss: null,
+    bossOn: 0,
+    tokens: 0,
+    crowd: 0,
+    lastStrike: 0,
+    // 飛んでいる物、広がる物、見えるだけの物
     shots: [],
+    fires: [],
+    flames: [],
+    waves: [],
+    heads: [],
     parts: [],
     fx: [],
     tele: [],
+    // 演出
+    seq: null,
+    lock: 0,
+    memo: null,
+    slice: null,
+    sliceUp: 0,
+    gush: 0,
+    camTo: null,
+    panTower: 0,
+    panT: 0,
+    reveal: null,
+    dirtyClip: 0,
+    view: null,
+    orb: null,
+    dawn: 0,
+    ended: 0,
+    endS: null,
+    // 画面に出す知らせ
     pops: [],
+    zoneName: null,
+    bossName: null,
+    bossWin: null,
+  });
+  // frame と rng は、遊びをまたいで進み続ける（始めるたびに敵が同じ動きをするのを避けるため）
+  const G = (Z.G = {
+    frame: 0,
     rng: new RNG(20261227),
     sfx: () => {},
     vib: () => {},
     say: () => {},
-    ev: {},
-    tokens: 0,
-    stats: {},
+    foes: [],
   });
+  G.reset = () => {
+    Object.assign(G, freshState());
+    Object.assign(G.flow, { d: null, node: -1, t: 0 });
+  };
   Z.DT = DT;
   Z.GRAV = GRAV;
   const rnd = (a = 1, b) => (b === undefined ? G.rng.f() * a : a + (b - a) * G.rng.f());
@@ -91,8 +169,8 @@
     G.stop = Math.max(G.stop, t);
   };
   G.kick = (a, px) => {
-    G.kx = (G.kx || 0) + Math.cos(a) * px;
-    G.ky = (G.ky || 0) + Math.sin(a) * px;
+    G.kx = G.kx + Math.cos(a) * px;
+    G.ky = G.ky + Math.sin(a) * px;
   }; // the camera is pushed along a blow
   const stepParts = (dt) => {
     const P = G.parts,
@@ -1487,7 +1565,7 @@
     }
     hurt(d, dir, o = {}) {
       // returns true if it connected
-      d *= PC.blow * (1 + 0.3 * (G.loop || 0));
+      d *= PC.blow * (1 + 0.3 * G.loop);
       if (this.dead || G.god || G.lock || G.grace > G.time) return false;
       if (this.inv > 0 && !o.pierce) {
         if (this.act === 'dash' && !this.perf) {
@@ -1498,7 +1576,7 @@
             this.sharp = 0.9;
             this.st = Math.min(this.stMax, this.st + PC.sta.perfect);
             this.stDelay = 0;
-            G.slow = Math.max(G.slow || 0, 0.16);
+            G.slow = Math.max(G.slow, 0.16);
             G.stats.perfect = (G.stats.perfect || 0) + 1;
             G.sfx('perfect', this.x, this.y, this.z);
             G.vib(20);
@@ -2015,14 +2093,14 @@
   G.step = (I, dt = DT) => {
     if (I.use) G.useT = 0.2;
     G.frame++;
-    G.realT = (G.realT || 0) + dt;
-    G.kx = (G.kx || 0) * 0.6;
-    G.ky = (G.ky || 0) * 0.6;
+    G.realT += dt;
+    G.kx = G.kx * 0.6;
+    G.ky = G.ky * 0.6;
     if (G.shakeT > 0) {
       G.shakeT -= dt;
       if (G.shakeT <= 0) G.shake = 0;
     }
-    G.hurtFlash = Math.max(0, (G.hurtFlash || 0) - dt * 3.2);
+    G.hurtFlash = Math.max(0, G.hurtFlash - dt * 3.2);
     if (G.stop > 0) {
       G.stop -= dt;
       for (const k of ['atk', 'dash', 'shoot', 'heal']) if (I[k]) G.player.buffer(k);

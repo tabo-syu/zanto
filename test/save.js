@@ -64,7 +64,123 @@ const again = async (g, save = true) => {
 };
 const stored = (g) => g.eval((k) => JSON.parse(localStorage.getItem(k)), KEY);
 
+// G の中身をすべて書き出す。遊びをまたいで進み続ける乱数・コマ数・敵の通し番号だけは除く
+const everything = (g) =>
+  g.eval(() => {
+    const seen = new Map();
+    const lines = [];
+    const walk = (v, name) => {
+      if (typeof v === 'function') return;
+      if (typeof v !== 'object' || v === null) {
+        lines.push(`${name} = ${typeof v === 'number' ? Math.round(v * 1e6) / 1e6 || 0 : v}`);
+        return;
+      }
+      if (seen.has(v)) return;
+      seen.set(v, name);
+      if (ArrayBuffer.isView(v)) lines.push(`${name} = ${[...v]}`);
+      else for (const k of Object.keys(v).sort()) if (k !== 'uid' && !/^e\d+$/.test(v[k])) walk(v[k], `${name}.${k}`);
+    };
+    const skip = ['L', 'geo', 'rng', 'frame', 'flow'];
+    const rest = Object.fromEntries(Object.entries(Z.G).filter(([k]) => !skip.includes(k)));
+    walk(rest, 'G');
+    return lines;
+  });
+const same = (a, b, what) => {
+  const A = new Set(a);
+  const B = new Set(b);
+  const diff = [
+    ...b.filter((l) => !A.has(l)).map((l) => '最初: ' + l),
+    ...a.filter((l) => !B.has(l)).map((l) => '今回: ' + l),
+  ];
+  assert.equal(diff.length, 0, `${what}\n${diff.slice(0, 12).join('\n')}`);
+};
+const seed = (g) =>
+  g.eval(() => {
+    Z.G.rng.s = 12345;
+    Z.G.frame = 1000;
+  });
+// できるだけ多くの値が変わるように遊ぶ
+const mess = async (g) => {
+  await lightLamp(g);
+  await g.place(84.5, 77.5, 8, 0); // 跳ね橋の端
+  await g.step(30);
+  await g.place(70, 75, 0, 0);
+  await g.tap('KeyJ', 10);
+  await g.eval(() => {
+    const G = Z.G;
+    G.player.sparks = 90;
+    G.stop = 0.1;
+    G.slow = 5;
+    G.quake(4, 3);
+    G.sliceUp = 1;
+    G.gush = 0.5;
+    G.after(0.5, () => {
+      G.late = 1;
+      G.player.sparks += 999;
+    });
+    G.after(9, () => {
+      G.player.sparks += 999;
+    });
+    G.lipT = 500;
+    G.explode(72, 75, 0, 2, 5, { fire: 2 });
+  });
+  await g.step(8);
+};
+
 const tests = {
+  async '遊んだあとに始め直した状態が、最初に始めた状態と同じ'(open) {
+    const g = await open();
+    await g.step(200);
+    await seed(g);
+    await g.eval(() => Z.UI.newGame());
+    const first = await everything(g);
+    await g.step(200);
+    await mess(g);
+    await g.eval(() => Z.UI.go('pause'));
+    await g.eval(() => Z.UI.toTitle());
+    await g.step(20);
+    await seed(g);
+    await g.eval(() => Z.UI.newGame());
+    same(await everything(g), first, '始め直した状態');
+    await g.step(120);
+    assert.equal(await g.eval(() => Z.G.player.sparks), 0, '前の遊びの予約が動かない');
+    await g.close();
+  },
+
+  async '続きと二周目も、前の遊びの値が混ざらない'(open) {
+    const g = await open();
+    await begin(g);
+    await mess(g);
+    const save = await g.eval(() => JSON.stringify({ ...Z.G.save(), flags: { won: 1, s1: 1 } }));
+    const load = (loop) =>
+      g.eval(
+        ([k, s, l]) => {
+          localStorage.setItem(k, s);
+          Z.UI.toTitle();
+          Z.dbg.store.set(k, JSON.parse(s));
+          Z.G.rng.s = 12345;
+          Z.G.frame = 1000;
+          if (l) Z.UI.loop();
+          else {
+            Z.UI.mode = 'title';
+            Z.dbg.world(JSON.parse(s));
+            Z.dbg.start();
+          }
+        },
+        [KEY, save, loop],
+      );
+    for (const loop of [0, 1]) {
+      await g.boot();
+      await load(loop);
+      const first = await everything(g);
+      await g.step(60);
+      await mess(g);
+      await load(loop);
+      same(await everything(g), first, loop ? '二周目の状態' : '続きの状態');
+    }
+    await g.close();
+  },
+
   async '続きから始めると、進み具合が同じ'(open) {
     const g = await open();
     await begin(g);

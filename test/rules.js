@@ -1,7 +1,7 @@
 // ルールのテスト。tools のスクリプトを並列に動かし、2 つを確かめる。
 //   1. スクリプト自身の合否（want に一致し、BAD に一致しない）
 //   2. ゲームの状態の移り変わりが、test/base/rules.json の基準と同じ
-// node test/rules.js [--update] [名前の一部]
+// node test/rules.js [--update] [名前の一部,…]
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -75,7 +75,7 @@ const compare = (rec, old) => {
 };
 
 (async () => {
-  const list = TESTS.filter((t) => !only || t.name.includes(only) || t.cmd.includes(only));
+  const list = TESTS.filter((t) => !only || only.split(',').some((s) => t.name.includes(s) || t.cmd.includes(s)));
   let next = 0;
   let bad = 0;
   const worker = async () => {

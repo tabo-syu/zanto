@@ -64,40 +64,11 @@
 
   // ------------------------------------------------------------------ set-up
   G.init = (L, save) => {
+    G.reset();
     G.L = L;
     const geo = (G.geo = L.geo);
     G.solidAt = [];
     G.loop = save ? save.loop || 0 : 0;
-    G.fires = [];
-    G.shots = [];
-    G.flames = [];
-    G.memo = null;
-    G.ember = Z.PC.ember.n;
-    G.parts = [];
-    G.fx = [];
-    G.pops = [];
-    G.grooves = {};
-    G.seq = null;
-    G.lock = 0;
-    G.lost = null;
-    G.slice = null;
-    G.ended = 0;
-    G.bossOn = 0;
-    G.region = null;
-    G.zone = null;
-    G.seen = {};
-    G.boss = null;
-    G.tokens = 0;
-    G.time = 0;
-    G.heads = [];
-    G.lastStrike = 0;
-    G.view = null;
-    G.wind = 0.6;
-    G.dead = null;
-    G.hubShot = 0;
-    G.grace = 0;
-    G.path = [];
-    G.deaths = [];
     G.water = { z: new Float32Array(8), on: new Float32Array(8), col: new Float32Array(24) };
     const wt = (i, z, c) => {
       G.water.z[i] = z;
@@ -180,7 +151,6 @@
       if (o.t === 'roller') o.cd = 1;
     }
     geo.buildNav();
-    G.flow.d = null;
     const blk = (o, v) => {
       const [x0, y0, x1, y1] = o.cells;
       geo.each(x0, y0, x1, y1, (x, y, c, i) => {
@@ -214,11 +184,6 @@
     G.items = L.items.map((i) => ({ ...i }));
     G.player = new Z.Player();
     G.player.place(L.spawn.x, L.spawn.y, L.spawn.z, L.spawn.dir);
-    G.flags = {};
-    G.stats = { time: 0, deaths: 0, kills: 0 };
-    G.lampLit = 0;
-    G.safe = null;
-    G.loadSlain = null;
     if (save) G.load(save);
     G.spawnFoes(1);
     G.applyFlags();
@@ -816,7 +781,6 @@
       G.say('長押しの溜め攻撃なら\n石の体を 崩せる', 5);
     }
     G.save();
-    G.respawned = 1;
   };
 
   // ------------------------------------------------------------------ saving
@@ -832,7 +796,7 @@
               hp: Math.max(1, Math.round(p.hp)),
               drops: p.drops,
               ammo: Math.floor(p.ammo),
-              slain: Object.keys(G.slain || {}),
+              slain: Object.keys(G.slain),
             }
           : null,
       flags: G.flags,
@@ -1531,8 +1495,7 @@
             : o.t === 'fog'
               ? [clamp(G.player.x, 73.3, 75.7), o.y + 0.7, o.z]
               : [o.x, o.y, o.z];
-  const timers = [];
-  G.after = (t, f) => timers.push({ t, f });
+  G.after = (t, f) => G.timers.push({ t, f });
 
   // touching what is left of a moment: it goes on where it stopped, and leaves a little warmth
   const recall = (i, p) => {
@@ -1557,7 +1520,8 @@
   };
 
   G.stepObjs = (I, dt) => {
-    const p = G.player;
+    const p = G.player,
+      timers = G.timers;
     for (let i = timers.length - 1; i >= 0; i--)
       if ((timers[i].t -= dt) <= 0) {
         const f = timers[i].f;
@@ -1566,7 +1530,7 @@
       }
     seqRun(dt);
     if (!G.dead && !G.ended) G.stats.time += dt;
-    if (G.lampLit) G.lampT = (G.lampT || 0) + dt;
+    if (G.lampLit) G.lampT = G.lampT + dt;
     if (G.gainT > 0) G.gainT -= dt;
     // region and zone
     {
@@ -1580,11 +1544,7 @@
           p.y < 80 &&
           p.x > q.x0 - 4.5 &&
           p.x < q.x1 + 3.5;
-      /* he stands where the bridge breaks off: the mist below him parts */ if (
-        lip &&
-        !G.lip &&
-        G.time > (G.lipT || 0)
-      ) {
+      /* he stands where the bridge breaks off: the mist below him parts */ if (lip && !G.lip && G.time > G.lipT) {
         G.sfx('part', q.x0 + 2.5, 77, 2);
         G.lipT = G.time + 20;
       }
@@ -1610,10 +1570,7 @@
     const r = p.dead && p.why === 'fall' ? G.region : G.geo.regionAt(p.x, p.y, p.z + 0.4);
     if (r && !G.seen['r_' + r.name]) G.seen['r_' + r.name] = 1;
     if (r !== G.region) {
-      G.prevRegion = G.region;
       G.region = r;
-      G.regionT = 0;
-      G.regionP = [p.x, p.y];
     }
     const z = zoneAt(p);
     if (z !== G.zone) {
@@ -1696,7 +1653,7 @@
       );
     }
     // a quiet spot to come back to when the page is closed; written out every few seconds
-    G.safeT = (G.safeT || 0) + dt;
+    G.safeT = G.safeT + dt;
     if (G.safeT > 0.5) {
       G.safeT = 0;
       if (
@@ -1719,14 +1676,14 @@
           G.safe = { x: p.x, y: p.y, z: p.z, dir: +p.dir.toFixed(2) };
       }
       if (p.dead) G.safe = null;
-      G.saveT = (G.saveT || 0) + 0.5;
+      G.saveT = G.saveT + 0.5;
       if (G.saveT > 5 && !p.dead && !G.bossOn && !G.seq) {
         G.saveT = 0;
         G.save();
       }
     }
     // path record for the last picture
-    G.pathT = (G.pathT || 0) + dt;
+    G.pathT = G.pathT + dt;
     if (G.pathT > 0.6 && !p.dead) {
       G.pathT = 0;
       const q = G.path[G.path.length - 1];
@@ -1757,7 +1714,7 @@
     if (txt && !b) b = { label: '読む', text: txt, x: txt.x, y: txt.y, z: txt.z };
     if (b && !b.text && !['lamp', 'fog', 'greatlamp', 'mimic'].includes(b.o.t)) b.off = chased(p);
     G.prompt = b;
-    G.useT = (G.useT || 0) - dt;
+    G.useT = G.useT - dt;
     if (b && G.useT > -dt && !p.busy) {
       G.useT = -9;
       if (b.text) {
@@ -1936,11 +1893,8 @@
     }
     for (const k in G.grooves) if (G.grooves[k] < 1) G.grooves[k] = Math.min(1, G.grooves[k] + dt * 0.55);
     // barrels
-    const slow = G.foeK ?? 1,
-      step = dt;
     for (const b of G.barrels) {
       if (b.dead) continue;
-      const dt = b.mine ? step : step * slow;
       if (b.boom) {
         b.boom -= dt;
         if (b.boom <= 0) {
