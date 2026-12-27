@@ -8,6 +8,7 @@ const FILES = [
   'art_chars.js',
   'level.js',
   'level_content.js',
+  'places.js',
   'sim.js',
   'objs.js',
   'foes.js',

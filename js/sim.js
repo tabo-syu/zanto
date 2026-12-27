@@ -2,6 +2,7 @@
 // World state, physics, particles, damage, the player. No drawing, no DOM: runs headless for the test bots.
 (() => {
   const { clamp, lerp, sat, angDiff, angLerp, approach, RNG, INF, TAU } = Z;
+  const PL = Z.PLACES;
   const DT = 1 / 60,
     GRAV = 30,
     STEP = 0.42;
@@ -365,7 +366,7 @@
     return out;
   };
   G.deepWater = (x, y, z) => {
-    if (z < -15.6) return null;
+    if (z < PL.graveRoof) return null;
     /* the graves lie under the river */ const id = G.L.wet.get(Math.floor(y) * G.geo.W + Math.floor(x));
     if (id === undefined) return null;
     const w = G.water;
@@ -375,7 +376,7 @@
   };
   G.wade = (x, y, z) => {
     let id = G.L.wet.get(Math.floor(y) * G.geo.W + Math.floor(x));
-    if (id !== 2 && z < -11 && z > -12.2) id = G.L.shore(x, y) > 0.5 ? 0 : undefined;
+    if (id !== 2 && z < PL.river + 1 && z > PL.river - 0.2) id = G.L.shore(x, y) > 0.5 ? 0 : undefined;
     if (id === undefined || !G.water.on[id] || (id === 3 && z < 1.4)) return 0;
     const d = G.water.z[id] - z;
     return d > 0.02 && d < 1.3 ? d : 0;
@@ -1207,7 +1208,7 @@
         this.drown = 1;
         this.die('water');
       }
-      if (this.z < -22 && !this.dead) {
+      if (this.z < PL.bottom && !this.dead) {
         this.die('fall');
       }
     }
@@ -1882,7 +1883,7 @@
     return null;
   };
   // the gorge lies under mist for whoever looks down from the west: no mark, no promise. After the first visit the marks tell the truth there too
-  G.veiled = (p, g) => !G.region && !G.seen.canyon && p.x < 80 && p.z > -7.5 && g < -10;
+  G.veiled = (p, g) => !G.region && !G.seen.canyon && p.x < PL.pastBridge && p.z > -7.5 && g < -10;
   G.softAt = (x, y, z) =>
     (G.L.soft || []).some((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1 && Math.abs(z - q.z) < 0.6);
   G.fallLoss = (h, x, y, z) => {
@@ -2218,7 +2219,7 @@
         }
       }
     }
-    G.heads = G.heads.filter((h) => h.t < 9 && h.z > -26);
+    G.heads = G.heads.filter((h) => h.t < 9 && h.z > PL.bottom - 4);
   };
 
   // ------------------------------------------------------------------ one tick
