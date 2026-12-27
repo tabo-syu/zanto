@@ -538,7 +538,7 @@ export const levelContent = (L: Level, k: Kit) => {
     light(15.4, y + 0.2, z - 1.7, 4.4, AMB, 0.85, { fl: 1 });
     light(18.8, y + 0.2, z - 1.7, 4.4, AMB, 0.85, { fl: 1 });
   }
-  // where the drop hides behind the platform itself, there is a railing, and it holds: the causeway, the wooden bridge of the town, the lower ramp of the scaffold (tools/slots.js lists such edges)
+  // where the drop hides behind the platform itself, there is a railing, and it holds: the causeway, the wooden bridge of the town, the lower ramp of the scaffold
   const block = (x: number, y: number, z: number) => L.solids.push({ x, y, z, r: 0.36, h: 1 });
   for (let x = 27; x < 55; x++) {
     prop(x % 5 === 2 ? 'railpost' : 'rail', x, 73.02, 0, { rail: 1 });

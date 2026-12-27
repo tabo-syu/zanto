@@ -1,0 +1,361 @@
+// 保存のテスト。実際のページで遊び、読み込み直して、続きが同じになるかを確かめる
+import { describe, expect } from 'vitest';
+import { EAST } from '../../src/testing';
+import type { ItemKind, Vec3 } from '../../src/types';
+import { type GamePage, test } from './game_page';
+
+const SAVE_KEY = 'zanto.save.v1';
+/** 町の、敵のいる場所 */
+const TOWN: Vec3 = [28, 67.4, 2];
+
+/** 続きに引き継がれるべき値 */
+const progress = (game: GamePage) =>
+  game.evaluate(() => {
+    const { G } = Z;
+    const { player } = G;
+    const namesOfTrue = (marks: object) =>
+      Object.entries(marks)
+        .filter(([, value]) => value)
+        .map(([name]) => name)
+        .sort();
+    return {
+      flags: namesOfTrue(G.flags),
+      foundItems: G.items.filter((item) => item.got).map((item) => item.id),
+      belongings: namesOfTrue(player.has),
+      growth: { ...player.lv },
+      sparks: player.sparks,
+      lanternLit: G.lampLit,
+      loop: G.loop,
+      ember: G.ember,
+      deaths: G.stats.deaths,
+      kills: G.stats.kills,
+      dropMax: player.dropMax,
+      lostSparks: G.lost && { x: G.lost.x, y: G.lost.y, z: G.lost.z, count: G.lost.n },
+      seen: namesOfTrue(G.seen),
+      pathLength: G.path.length,
+    };
+  });
+const position = (game: GamePage) =>
+  game.evaluate((): [number, number, number] => [Z.G.player.x, Z.G.player.y, Z.G.player.z]);
+const expectNear = (actual: Vec3, expected: Vec3, tolerance: number) => {
+  for (const [axis, value] of actual.entries()) expect(Math.abs(value - expected[axis])).toBeLessThanOrEqual(tolerance);
+};
+const lightLantern = (game: GamePage) =>
+  game.evaluate(() => {
+    const { G } = Z;
+    G.lampLit = 1;
+    G.flags.s1 = 1;
+    G.flags.court = 1;
+    G.applyFlags();
+  });
+const save = (game: GamePage) =>
+  game.evaluate(() => {
+    Z.G.save();
+  });
+/** ページを開き直して、「つづきから」を選ぶ */
+const continueAfterReload = async (game: GamePage) => {
+  await game.reload();
+  await game.step(200);
+  expect(await game.evaluate(() => Z.UI.hasSave)).toBe(true);
+  await game.tap('Enter', 10);
+  expect(await game.mode()).toBe('play');
+};
+const findItems = (game: GamePage, kinds: ItemKind[]) =>
+  game.evaluate((found) => {
+    const { G } = Z;
+    for (const kind of found) G.items.find((item) => item.kind === kind)!.got = 1;
+    G.own();
+  }, kinds);
+
+/** G の中身をすべて書き出す。遊びをまたいで進み続ける乱数・コマ数・敵の通し番号だけは除く */
+const everything = (game: GamePage) =>
+  game.evaluate(() => {
+    const seen = new Set<object>();
+    const lines: string[] = [];
+    const write = (value: unknown, name: string) => {
+      if (typeof value === 'function') return;
+      if (typeof value !== 'object' || value === null) {
+        lines.push(`${name} = ${JSON.stringify(testing.rounded(value))}`);
+        return;
+      }
+      if (seen.has(value)) return;
+      seen.add(value);
+      if (ArrayBuffer.isView(value)) {
+        lines.push(`${name} = ${(value as Uint8Array).join()}`);
+        return;
+      }
+      for (const [key, child] of Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+        if (key !== 'uid' && !/^e\d+$/.test(String(child))) write(child, `${name}.${key}`);
+    };
+    for (const [name, value] of Object.entries(Z.G))
+      if (!['L', 'geo', 'rng', 'frame', 'flow'].includes(name)) write(value, name);
+    return lines;
+  });
+/** 乱数とコマ数を、決まった値から始める */
+const resetRandom = (game: GamePage) =>
+  game.evaluate(() => {
+    Z.G.rng.s = 12345;
+    Z.G.frame = 1000;
+  });
+/** できるだけ多くの値が変わるように遊ぶ */
+const playRoughly = async (game: GamePage) => {
+  await lightLantern(game);
+  await game.place(84.5, 77.5, 8, EAST); // 跳ね橋の端
+  await game.step(30);
+  await game.place(70, 75, 0, EAST);
+  await game.tap('KeyJ', 10);
+  await game.evaluate(() => {
+    const { G } = Z;
+    G.player.sparks = 90;
+    G.stop = 0.1;
+    G.slow = 5;
+    G.quake(4, 3);
+    G.sliceUp = 1;
+    G.gush = 0.5;
+    // 始め直すと取り消されるはずの予約
+    for (const seconds of [0.5, 9])
+      G.after(seconds, () => {
+        G.player.sparks += 999;
+      });
+    G.lipT = 500;
+    G.explode(72, 75, 0, 2, 5, { fire: 2 });
+  });
+  await game.step(8);
+};
+
+describe.concurrent('保存', () => {
+  test('遊んだあとに始め直した状態が、最初に始めた状態と同じ', async ({ openGame }) => {
+    const game = await openGame();
+    await game.step(200);
+    await resetRandom(game);
+    await game.evaluate(() => Z.UI.newGame());
+    const firstTime = await everything(game);
+    await game.step(200);
+    await playRoughly(game);
+    await game.evaluate(() => Z.UI.go('pause'));
+    await game.evaluate(() => Z.UI.toTitle());
+    await game.step(20);
+    await resetRandom(game);
+    await game.evaluate(() => Z.UI.newGame());
+    expect(await everything(game)).toEqual(firstTime);
+    await game.step(120);
+    // 前の遊びの予約は動かない
+    expect(await game.evaluate(() => Z.G.player.sparks)).toBe(0);
+  });
+
+  test.for([
+    { name: '続き', loop: false },
+    { name: '二周目', loop: true },
+  ])('$nameに、前の遊びの値が混ざらない', async ({ loop }, { openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await playRoughly(game);
+    const saved = await game.evaluate(() => JSON.stringify({ ...Z.G.save(), flags: { won: 1, s1: 1 } }));
+    const load = async () => {
+      await game.evaluate(() => Z.UI.toTitle());
+      await resetRandom(game);
+      await game.evaluate(
+        ([key, text, startsLoop]) => {
+          const record = JSON.parse(text) as NonNullable<Parameters<typeof Z.dbg.world>[0]>;
+          Z.dbg.store.set(key, record);
+          if (startsLoop) Z.UI.loop();
+          else {
+            Z.UI.mode = 'title';
+            Z.dbg.world(record);
+            Z.dbg.start();
+          }
+        },
+        [SAVE_KEY, saved, loop] as const,
+      );
+    };
+    await game.reload();
+    await load();
+    const firstTime = await everything(game);
+    await game.step(60);
+    await playRoughly(game);
+    await load();
+    expect(await everything(game)).toEqual(firstTime);
+  });
+
+  test('続きから始めると、進み具合が同じ', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await lightLantern(game);
+    await game.evaluate(() => {
+      const { G } = Z;
+      const { player, stats } = G;
+      player.sparks = 777;
+      player.lv.hp = 2;
+      player.lv.at = 1;
+      G.ember = 1;
+      stats.deaths = 3;
+      stats.kills = 9;
+      G.lost = { x: 40, y: 67, z: 2, n: 55, t: 0 };
+    });
+    await findItems(game, ['ember', 'mirror', 'drop', 'handle']);
+    const before = await progress(game);
+    await save(game);
+    await continueAfterReload(game);
+    expect(await progress(game)).toEqual(before);
+  });
+
+  test('続きは、最後に立っていた場所から始まる', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await lightLantern(game);
+    await game.place(...TOWN, EAST);
+    await game.evaluate(() => {
+      const { G } = Z;
+      G.foes = [];
+      G.player.hp = 41;
+      G.player.drops = 1;
+      G.player.ammo = 2;
+    });
+    await game.hold('KeyD', 40);
+    await game.step(30);
+    const lastPosition = await position(game);
+    expect(lastPosition[0]).toBeGreaterThan(29);
+    await save(game);
+    await continueAfterReload(game);
+    expectNear(await position(game), lastPosition, 0.6);
+    expect(await game.evaluate(() => ({ hp: Math.round(Z.G.player.hp), drops: Z.G.player.drops }))).toEqual({
+      hp: 41,
+      drops: 1,
+    });
+  });
+
+  test('倒した敵は、続きから始めても倒れたまま', async ({ openGame }) => {
+    const game = await openGame();
+    const countLivingFoes = () => game.evaluate(() => Z.G.foes.filter((foe) => !foe.dead).length);
+    await game.startPlaying();
+    await lightLantern(game);
+    await game.place(...TOWN, EAST);
+    await game.step(30);
+    const before = await countLivingFoes();
+    await game.evaluate(() => {
+      const soldiers = Z.G.foes.filter((foe) => !foe.d.once && foe.type === 'soldier');
+      for (const soldier of soldiers.slice(0, 3)) soldier.kill(0, {});
+    });
+    expect(await countLivingFoes()).toBe(before - 3);
+    await game.step(5);
+    await save(game);
+    await continueAfterReload(game);
+    expect(await countLivingFoes()).toBe(before - 3);
+  });
+
+  test('倒れると火の粉がその場に残り、開き直しても残っている', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await lightLantern(game);
+    await game.place(...TOWN, EAST);
+    await game.evaluate(() => {
+      Z.G.foes = [];
+      Z.G.player.sparks = 300;
+    });
+    await game.step(40);
+    await game.evaluate(() => Z.G.player.hurt(9999, 0, { pierce: 1 }));
+    await game.step(300);
+    const { lostSparks, deaths, sparks } = await progress(game);
+    expect({ deaths, sparks, count: lostSparks?.count }).toEqual({ deaths: 1, sparks: 0, count: 300 });
+    expectNear([lostSparks!.x, lostSparks!.y, lostSparks!.z], TOWN, 1);
+    // 主人公は灯籠へ戻る
+    expectNear(await position(game), [74.5, 68, 0], 3);
+    await continueAfterReload(game);
+    expect((await progress(game)).lostSparks).toEqual(lostSparks);
+  });
+
+  test('はじめからやり直すと、前の進み具合は残らない', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    const firstTime = await progress(game);
+    await lightLantern(game);
+    await game.evaluate(() => {
+      Z.G.player.sparks = 500;
+    });
+    await save(game);
+    await game.reload();
+    await game.step(200);
+    await game.tap('ArrowDown');
+    await game.tap('Enter');
+    await game.tap('ArrowUp');
+    await game.tap('Enter', 72);
+    expect(await game.mode()).toBe('play');
+    expect(await progress(game)).toEqual(firstTime);
+  });
+
+  test('二周目は、持ち物と成長だけを引き継ぐ', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await lightLantern(game);
+    await game.evaluate(() => {
+      Z.G.flags.won = 1;
+      Z.G.player.lv.at = 4;
+    });
+    await findItems(game, ['mirror', 'handle']);
+    await save(game);
+    await game.reload();
+    await game.step(200);
+    await game.tap('ArrowDown');
+    await game.tap('Enter');
+    await game.tap('Enter', 40);
+    expect(await game.mode()).toBe('play');
+    const { loop, growth, belongings, flags, lanternLit } = await progress(game);
+    expect({ loop, attack: growth.at, belongings, flags, lanternLit }).toEqual({
+      loop: 1,
+      attack: 4,
+      belongings: ['mirror'],
+      flags: [],
+      lanternLit: 0,
+    });
+  });
+
+  test('一時停止から題名へ戻ると保存される', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await lightLantern(game);
+    await game.evaluate(() => {
+      Z.G.player.sparks = 123;
+    });
+    await game.tap('Escape');
+    await game.tap('ArrowUp');
+    await game.tap('Enter', 30);
+    expect(await game.mode()).toBe('title');
+    const saved = await game.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+    expect(JSON.parse(saved ?? 'null')).toMatchObject({ sparks: 123 });
+  });
+
+  test('設定が残る', async ({ openGame }) => {
+    const game = await openGame();
+    await game.startPlaying();
+    await game.evaluate(() => {
+      Z.UI.opt.lum = 2;
+      Z.UI.opt.vol = 0.3;
+      Z.UI.saveOpt();
+    });
+    await game.reload();
+    expect(await game.evaluate(() => [Z.UI.opt.lum, Z.UI.opt.vol])).toEqual([2, 0.3]);
+  });
+
+  test('壊れた記録があっても始められる', async ({ openGame }) => {
+    const game = await openGame();
+    await game.evaluate((key) => localStorage.setItem(key, '{"v":3,"flags":'), SAVE_KEY);
+    await game.reload();
+    await game.startPlaying();
+  });
+
+  test('保存の仕組みが使えない設定でも遊べる', async ({ openGame }) => {
+    const game = await openGame({
+      before: () => {
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('blocked', 'SecurityError');
+          },
+        });
+      },
+    });
+    await game.startPlaying();
+    await save(game);
+    await game.step(30);
+    expect(await game.mode()).toBe('play');
+  });
+});
