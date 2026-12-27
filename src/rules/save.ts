@@ -2,6 +2,8 @@
 import { game } from './game_state';
 import type { Save } from './types';
 
+/* oxlint-disable id-length -- 記録の項目は、端末に残っている名前なので、変えられない */
+
 export const saveGame = (): Save => {
   const player = game.player,
     { lost } = game;
@@ -51,3 +53,4 @@ export const nextLoopSave = (save: Save): Save => {
     seen: { ...save.seen, boat: 0, plaza: 0 },
   };
 };
+/* oxlint-enable id-length */

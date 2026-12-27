@@ -140,7 +140,7 @@ export const PLACES = {
   longLadder: { startZ: -16.2, endZ: 1.42 }, // この間は、地面の断面を見せる
   // 樽を転がす相手が、狙ってくる範囲
   rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] } as Record<string, Box>,
-  lastMemory: { id: 'm11', at: [96, 69.7, 4.4] },
+  lastMemory: { id: 'm11', position: [96, 69.7, 4.4] },
   mirrorRoom: [-ALL, 32, -ALL, ALL, -ALL, -19],
 
   // ---------------------------------------------------------------- 一度だけ見せる眺め

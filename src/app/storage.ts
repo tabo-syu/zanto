@@ -8,6 +8,7 @@ const OPTIONS_KEY = 'zanto.opt.v1';
 const remembered: Record<string, string> = {};
 export const store = {
   isAvailable: true,
+  // oxlint-disable-next-line id-length -- 端末に残っている名前なので、変えられない
   get<Value extends { t?: number }>(key: string): Value | null {
     let stored: Value | null = null;
     const kept: Value | null = remembered[key] ? (JSON.parse(remembered[key]) as Value) : null;

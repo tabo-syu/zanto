@@ -85,7 +85,7 @@ test('起動と 1 コマの処理が、遅くなりすぎていない', async ()
 
   const script = fs.readFileSync(GAME_SCRIPT);
   const median = (kind: keyof (typeof rounds)[number]) =>
-    rounds.map((round) => round[kind]).sort((a, b) => a - b)[ROUNDS >> 1];
+    rounds.map((round) => round[kind]).sort((first, second) => first - second)[ROUNDS >> 1];
   const results = {
     '起動して、題名の画面が出るまで（ミリ秒）': { 今回: median('boot'), 上限: 20_000 },
     'ルールを 1 回進める（ミリ秒）': { 今回: median('rules'), 上限: 3 },

@@ -1,306 +1,321 @@
 // 曲の進行。場所や戦いに合わせて曲を切り替え、少し先の音まで予約する
 import type { Track, PadBus, Bus, Engine } from './types';
-import { TDB, TDD, TD0, TDC } from './scores';
+import { BOSS_TICK, DAWN_TICK, PLACE_TICK, BOSS_FAST_TICK } from './scores';
 import { clamp } from '../../math/numbers';
-import { rr } from './random';
+import { randomBetween } from './random';
 import type { Mixer } from './mixer';
 import type { Instruments } from './instruments';
 import type { Tracks } from './tracks';
 
 export const createMusic = (mixer: Mixer, instruments: Instruments, tracks: Tracks) => {
   const {
-    C,
+    context,
     playing,
-    G,
-    mus,
-    dry,
-    BQ,
-    mRev,
-    dIn,
-    knob,
-    dL,
-    dR,
-    dng,
-    S,
+    createGain,
+    musicInput,
+    dryInput,
+    createFilter,
+    musicReverb,
+    delayInput,
+    createKnob,
+    delayLeft,
+    delayRight,
+    dangerGain,
+    gameMood,
     queue,
-    buf,
+    soundOf,
     offline,
     tape,
-    mSt,
-    kSt,
-    kD,
-    kLP,
-    kWf,
-    kHf,
-    kW,
-    kH,
-    kA,
-    kAf,
-    kRoom,
-    E,
+    musicGain,
+    musicGainKnob,
+    dangerKnob,
+    musicFilterKnob,
+    windFrequencyKnob,
+    whistleFrequencyKnob,
+    windKnob,
+    whistleKnob,
+    waterKnob,
+    waterFrequencyKnob,
+    roomKnob,
+    engine,
   } = mixer;
-  const { live, pad, drum } = instruments;
-  const { TRK } = tracks;
+  const { live, playPad, playDrum } = instruments;
+  const { TUNES } = tracks;
 
-  let cur = '',
+  let currentName = '',
     lit = false,
-    tk = 0,
-    tkT = 0;
+    tick = 0,
+    tickTime = 0;
   // ---- transport: one grid for everything, scheduled .3 s ahead from update(); after a gap it joins the grid again instead of catching up
-  const open = (name: string, t: number, tau: number) => {
-    const d = TRK[name],
-      f: Track['f'] = [G(0, mus), G(0, mus), G(0, dry)],
-      pmp = G(1, f[0]),
-      pad = BQ('lowpass', d.lp, -1, pmp),
-      air = G(1, pmp),
-      low = G(1, f[0]),
-      plk = BQ('highpass', 115, -3, f[1]),
-      prc = G(1, f[2]),
-      r = G(d.rev, mRev),
-      q = G(d.rev * 0.4, mRev),
-      e = G(d.dly, dIn);
-    f[0].connect(r);
-    f[1].connect(r);
-    f[2].connect(q);
-    f[1].connect(e);
-    const T: Track = {
+  const openTrack = (name: string, time: number, tau: number) => {
+    const tune = TUNES[name],
+      outputs: Track['outputs'] = [createGain(0, musicInput), createGain(0, musicInput), createGain(0, dryInput)],
+      pump = createGain(1, outputs[0]),
+      padInput = createFilter('lowpass', tune.padCutoff, -1, pump),
+      airInput = createGain(1, pump),
+      bassInput = createGain(1, outputs[0]),
+      pluckInput = createFilter('highpass', 115, -3, outputs[1]),
+      drumInput = createGain(1, outputs[2]),
+      reverbSend = createGain(tune.reverbSend, musicReverb),
+      drumReverbSend = createGain(tune.reverbSend * 0.4, musicReverb),
+      delaySend = createGain(tune.delaySend, delayInput);
+    outputs[0].connect(reverbSend);
+    outputs[1].connect(reverbSend);
+    outputs[2].connect(drumReverbSend);
+    outputs[1].connect(delaySend);
+    const track: Track = {
       name,
-      d,
-      n: 0,
+      tune,
+      tick: 0,
       fresh: true,
       skip: 0,
-      src: [],
-      ln: {},
-      bf: 0,
-      die: 0,
+      sources: [],
+      lastNotes: {},
+      bassFrequency: 0,
+      stopTime: 0,
       end: 0,
-      lev: 1,
-      m: 1,
-      fq: d.lp,
+      level: 1,
+      dynamics: 1,
+      cutoff: tune.padCutoff,
       tau,
-      ft: t + 4,
-      f,
-      pmp,
-      pad,
-      air,
-      low,
-      plk,
-      prc,
-      x: [r, q, e],
-      k: f.map((g) => knob(g.gain, 0)),
-      kf: knob(pad.frequency, d.lp),
-      knob: (g, f) => {
-        T.m = g;
-        T.fq = f;
+      fadeUntil: time + 4,
+      outputs,
+      pump,
+      padInput,
+      airInput,
+      bassInput,
+      pluckInput,
+      drumInput,
+      sends: [reverbSend, drumReverbSend, delaySend],
+      outputKnobs: outputs.map((output) => createKnob(output.gain, 0)),
+      cutoffKnob: createKnob(padInput.frequency, tune.padCutoff),
+      setDynamics: (dynamics, cutoff) => {
+        track.dynamics = dynamics;
+        track.cutoff = cutoff;
       },
     };
-    live.push(T);
-    return T;
+    live.push(track);
+    return track;
   };
-  const retire = (T: Track, t: number, tau: number, hold: number) => {
-    if (T.lev || t + hold < T.die) {
-      T.lev = 0;
-      T.tau = tau;
-      T.ft = t + 60;
-      T.die = t + hold;
-      T.end = t + hold + tau * 6;
+  const retire = (track: Track, time: number, tau: number, hold: number) => {
+    if (track.level || time + hold < track.stopTime) {
+      track.level = 0;
+      track.tau = tau;
+      track.fadeUntil = time + 60;
+      track.stopTime = time + hold;
+      track.end = time + hold + tau * 6;
     }
   };
-  const close = (T: Track, t: number) => {
-    for (const { n, end } of T.src)
-      if (end > t)
+  const closeTrack = (track: Track, time: number) => {
+    for (const { node, end } of track.sources)
+      if (end > time)
         try {
-          n.stop(t);
+          node.stop(time);
         } catch {
           /* もう止まっている */
         }
-    for (const g of [...T.f, ...T.x]) g.disconnect();
-    T.src.length = 0;
+    for (const node of [...track.outputs, ...track.sends]) node.disconnect();
+    track.sources.length = 0;
   };
-  const go = (name: string, t: number) => {
-    const was = cur;
-    cur = name;
-    const bos = name === 'boss',
-      wb = was === 'boss';
-    for (const T of live)
-      if (T.name !== name)
+  const changeTune = (name: string, time: number) => {
+    const previousName = currentName;
+    currentName = name;
+    const toBoss = name === 'boss',
+      fromBoss = previousName === 'boss';
+    for (const track of live)
+      if (track.name !== name)
         retire(
-          T,
-          t,
-          bos ? 0.3 : wb ? 0.35 : name === 'dawn' ? 0.7 : 1.1,
-          bos || wb || name === 'dawn' || was === 'dawn' ? 0 : 2.2,
+          track,
+          time,
+          toBoss ? 0.3 : fromBoss ? 0.35 : name === 'dawn' ? 0.7 : 1.1,
+          toBoss || fromBoss || name === 'dawn' || previousName === 'dawn' ? 0 : 2.2,
         );
-    const T = live.find((q) => q.name === name && !bos);
-    if (T) {
-      T.lev = 1;
-      T.die = 0;
-      T.end = 0;
-      T.tau = 0.8;
-      T.ft = t + 3;
+    const track = live.find((other) => other.name === name && !toBoss);
+    if (track) {
+      track.level = 1;
+      track.stopTime = 0;
+      track.end = 0;
+      track.tau = 0.8;
+      track.fadeUntil = time + 3;
     } else {
-      const N = open(name, t, bos ? 0.02 : wb ? 2 : name === 'dawn' ? 0.5 : was ? 1 : 0.8);
-      if (was === 'dusk' && name === 'plaza') N.n = 232;
+      const opened = openTrack(
+        name,
+        time,
+        toBoss ? 0.02 : fromBoss ? 2 : name === 'dawn' ? 0.5 : previousName ? 1 : 0.8,
+      );
+      if (previousName === 'dusk' && name === 'plaza') opened.tick = 232;
     } // just lit: let the chord bloom before the theme begins
-    const td = bos ? TDB : name === 'dawn' ? TDD : TD0;
-    if (bos || wb) {
-      tk = 0;
-      tkT = t + (bos ? 0.05 : 0.4);
+    const tickSeconds = toBoss ? BOSS_TICK : name === 'dawn' ? DAWN_TICK : PLACE_TICK;
+    if (toBoss || fromBoss) {
+      tick = 0;
+      tickTime = time + (toBoss ? 0.05 : 0.4);
     }
-    if (td !== playing.TD) {
-      playing.TD = td;
-      for (const d of [dL, dR]) d.delayTime.setTargetAtTime(playing.TD * 3, t, 0.06);
+    if (tickSeconds !== playing.tickSeconds) {
+      playing.tickSeconds = tickSeconds;
+      for (const delay of [delayLeft, delayRight]) delay.delayTime.setTargetAtTime(playing.tickSeconds * 3, time, 0.06);
     }
   };
-  const DGR: PadBus = { name: 'danger', src: [], pad: dng, prc: dng },
-    HRT: Bus = { name: 'heart', src: [], prc: dry };
-  let dg = 0,
+  const dangerBus: PadBus = { name: 'danger', sources: [], padInput: dangerGain, drumInput: dangerGain },
+    heartBus: Bus = { name: 'heart', sources: [], drumInput: dryInput };
+  let danger = 0,
     dead = false,
-    gT = 0,
-    gu = 1;
-  const threat = (t: number, k: number, B: number) => {
+    gustTime = 0,
+    gust = 1;
+  const playDanger = (time: number, step: number, barTicks: number) => {
     // combat: a low pulse in 3+3+2 on the bar of the place it happens in, and a semitone that will not resolve
-    const v = clamp(dg * 1.15, 0, 1);
-    if (k === 0) {
-      pad(DGR, t, (B - 1) * playing.TD, 41, 0.5, { a: 0.5, r: 0.8 });
-      pad(DGR, t, (B - 1) * playing.TD, 54, 0.13, { a: 0.9, r: 0.8 });
+    const intensity = clamp(danger * 1.15, 0, 1);
+    if (step === 0) {
+      playPad(dangerBus, time, (barTicks - 1) * playing.tickSeconds, 41, 0.5, { attack: 0.5, release: 0.8 });
+      playPad(dangerBus, time, (barTicks - 1) * playing.tickSeconds, 54, 0.13, { attack: 0.9, release: 0.8 });
     }
-    const e = (
-      { 0: 0.95, 3: 0.42, 6: 0.7, 8: 0.3, 11: 0.5, 12: 0.6, 14: v > 0.6 ? 0.4 : 0, 16: 0.75, 19: 0.4 } as Record<
-        number,
-        number
-      >
-    )[k];
-    if (e) drum('taiko', DGR, t, e * 0.62, k === 0 ? 0.92 : 1.04);
-    if (v > 0.45) {
-      if (k % 2 === 0) drum('hat', DGR, t, k % 4 === 2 ? 0.16 : 0.08, 0.8, { pan: 0.3, log: 0 });
-      if (k === 4 || k === 12 || k === 10) drum('tom', DGR, t, 0.26, 0.8, { pan: -0.3 });
-      if (k === 7 || k === 15) drum('shime', DGR, t, 0.12, 0.82, { pan: 0.3 });
+    const level = (
+      {
+        0: 0.95,
+        3: 0.42,
+        6: 0.7,
+        8: 0.3,
+        11: 0.5,
+        12: 0.6,
+        14: intensity > 0.6 ? 0.4 : 0,
+        16: 0.75,
+        19: 0.4,
+      } as Record<number, number>
+    )[step];
+    if (level) playDrum('taiko', dangerBus, time, level * 0.62, step === 0 ? 0.92 : 1.04);
+    if (intensity > 0.45) {
+      if (step % 2 === 0) playDrum('hat', dangerBus, time, step % 4 === 2 ? 0.16 : 0.08, 0.8, { pan: 0.3, log: 0 });
+      if (step === 4 || step === 12 || step === 10) playDrum('tom', dangerBus, time, 0.26, 0.8, { pan: -0.3 });
+      if (step === 7 || step === 15) playDrum('shime', dangerBus, time, 0.12, 0.82, { pan: 0.3 });
     }
   };
-  const run = (t: number) => {
-    if (!tkT) tkT = t + 0.06;
-    else if (tkT < t + 0.01) {
-      const k = Math.ceil((t + 0.05 - tkT) / playing.TD);
-      tkT += k * playing.TD;
-      tk += k;
-      if (k > 10) {
-        for (const T of live) retire(T, t, 0.15, 0);
-        open(cur, t, 0.5);
+  const scheduleTicks = (time: number) => {
+    if (!tickTime) tickTime = time + 0.06;
+    else if (tickTime < time + 0.01) {
+      const missed = Math.ceil((time + 0.05 - tickTime) / playing.tickSeconds);
+      tickTime += missed * playing.tickSeconds;
+      tick += missed;
+      if (missed > 10) {
+        for (const track of live) retire(track, time, 0.15, 0);
+        openTrack(currentName, time, 0.5);
       } else
-        for (const T of live) {
-          T.n += k;
-          T.skip = k;
+        for (const track of live) {
+          track.tick += missed;
+          track.skip = missed;
         }
     }
-    for (let i = 0; tkT < t + 0.3 && i < 16; i++) {
-      if (cur === 'boss' && (tk & 15) === 0) playing.TD = S.boss === 2 ? TDC : TDB;
-      const here = live.find((T) => T.name === cur),
-        B = (here && here.d.bar) || 16;
-      if (cur !== 'boss' && dg > 0.06) threat(tkT, here ? here.n % B : tk & 15, B);
-      for (const T of live)
-        if (!T.die || tkT < T.die) {
-          T.d.f(T, T.n, tkT);
-          T.n++;
-          T.fresh = false;
-          T.skip = 0;
+    for (let i = 0; tickTime < time + 0.3 && i < 16; i++) {
+      if (currentName === 'boss' && (tick & 15) === 0)
+        playing.tickSeconds = gameMood.boss === 2 ? BOSS_FAST_TICK : BOSS_TICK;
+      const here = live.find((track) => track.name === currentName),
+        barTicks = (here && here.tune.barTicks) || 16;
+      if (currentName !== 'boss' && danger > 0.06)
+        playDanger(tickTime, here ? here.tick % barTicks : tick & 15, barTicks);
+      for (const track of live)
+        if (!track.stopTime || tickTime < track.stopTime) {
+          track.tune.playTick(track, track.tick, tickTime);
+          track.tick++;
+          track.fresh = false;
+          track.skip = 0;
         }
-      if (S.hp < 0.28 && !dead && cur !== 'title' && (tk & 7) === 0) {
-        drum('tom', HRT, tkT, 0.15, 0.6, { f: 700 });
-        drum('tom', HRT, tkT + 0.17, 0.09, 0.55, { f: 600 });
+      if (gameMood.health < 0.28 && !dead && currentName !== 'title' && (tick & 7) === 0) {
+        playDrum('tom', heartBus, tickTime, 0.15, 0.6, { cutoff: 700 });
+        playDrum('tom', heartBus, tickTime + 0.17, 0.09, 0.55, { cutoff: 600 });
       }
-      tk++;
-      tkT += playing.TD;
+      tick++;
+      tickTime += playing.tickSeconds;
     }
   };
-  const update: Engine<unknown>['update'] = (dt, s) => {
+  const update: Engine<unknown>['update'] = (dt, mood) => {
     dt = dt > 0 && dt < 1 ? dt : 0.016;
     const next = queue.shift();
-    if (next) buf(next);
-    if (C.state !== 'running' && !offline) return;
-    const t = C.currentTime;
-    S.cuts = s.cuts || {};
-    S.n = 0;
-    for (const on of Object.values(S.cuts)) if (on) S.n++;
-    S.lamp = clamp(s.lamp || 0, 0, 1);
-    S.danger = clamp(s.danger || 0, 0, 1);
-    S.boss = s.boss || 0;
-    S.hp = s.hp ?? 1;
-    if (s.title) lit = false;
-    else if (s.lit !== undefined) lit = !!s.lit;
-    else if (S.lamp > 0.001) lit = true;
-    const want = s.title
+    if (next) soundOf(next);
+    if (context.state !== 'running' && !offline) return;
+    const time = context.currentTime;
+    gameMood.cuts = mood.cuts || {};
+    gameMood.shortcutCount = 0;
+    for (const isOpen of Object.values(gameMood.cuts)) if (isOpen) gameMood.shortcutCount++;
+    gameMood.lamp = clamp(mood.lamp || 0, 0, 1);
+    gameMood.danger = clamp(mood.danger || 0, 0, 1);
+    gameMood.boss = mood.boss || 0;
+    gameMood.health = mood.health ?? 1;
+    if (mood.title) lit = false;
+    else if (mood.lit !== undefined) lit = !!mood.lit;
+    else if (gameMood.lamp > 0.001) lit = true;
+    const wanted = mood.title
       ? 'title'
-      : s.dawn
+      : mood.dawn
         ? 'dawn'
-        : S.boss
+        : gameMood.boss
           ? 'boss'
-          : !s.zone || !TRK[s.zone] || s.zone === 'plaza'
+          : !mood.zone || !TUNES[mood.zone] || mood.zone === 'plaza'
             ? lit
               ? 'plaza'
               : 'dusk'
-            : s.zone;
-    if (want !== cur) go(want, t);
-    if (!!s.dead !== dead) {
-      dead = !!s.dead;
-      const d = tape.delayTime,
-        g = mSt.gain;
-      g.cancelScheduledValues(t);
+            : mood.zone;
+    if (wanted !== currentName) changeTune(wanted, time);
+    if (!!mood.dead !== dead) {
+      dead = !!mood.dead;
+      const delayTime = tape.delayTime,
+        gain = musicGain.gain;
+      gain.cancelScheduledValues(time);
       if (dead) {
-        d.setValueAtTime(0.024, t);
-        d.linearRampToValueAtTime(0.6, t + 3.2);
-        g.setTargetAtTime(0, t + 0.35, 0.85);
+        delayTime.setValueAtTime(0.024, time);
+        delayTime.linearRampToValueAtTime(0.6, time + 3.2);
+        gain.setTargetAtTime(0, time + 0.35, 0.85);
       } else {
-        d.cancelScheduledValues(t);
-        g.setTargetAtTime(0, t, 0.025);
-        d.setValueAtTime(0.024, t + 0.16);
-        g.setTargetAtTime(1, t + 0.2, 0.6);
-        kSt.v = 1;
+        delayTime.cancelScheduledValues(time);
+        gain.setTargetAtTime(0, time, 0.025);
+        delayTime.setValueAtTime(0.024, time + 0.16);
+        gain.setTargetAtTime(1, time + 0.2, 0.6);
+        musicGainKnob.value = 1;
       }
     }
-    dg +=
-      ((dead || cur === 'boss' || cur === 'title' || cur === 'dawn' ? 0 : S.danger) - dg) *
-      (1 - Math.exp(-dt * (S.danger > dg ? 2.6 : 0.55)));
-    if (dg < 0.004) dg = 0;
-    kD.to(dg * 0.2, 0.25);
-    if (!dead) kSt.to(s.paused ? 0.5 : 1, 0.25);
-    kLP.to(
-      dead ? 170 : s.paused ? 750 : Math.min(S.hp < 0.28 ? 5200 : 15000, 15000 * Math.pow(0.2, dg)),
+    danger +=
+      ((dead || currentName === 'boss' || currentName === 'title' || currentName === 'dawn' ? 0 : gameMood.danger) -
+        danger) *
+      (1 - Math.exp(-dt * (gameMood.danger > danger ? 2.6 : 0.55)));
+    if (danger < 0.004) danger = 0;
+    dangerKnob.moveTo(danger * 0.2, 0.25);
+    if (!dead) musicGainKnob.moveTo(mood.paused ? 0.5 : 1, 0.25);
+    musicFilterKnob.moveTo(
+      dead ? 170 : mood.paused ? 750 : Math.min(gameMood.health < 0.28 ? 5200 : 15000, 15000 * Math.pow(0.2, danger)),
       dead ? 0.6 : 0.35,
     );
     for (let i = live.length - 1; i >= 0; i--) {
-      const T = live[i];
-      if (T.end && t > T.end) {
+      const track = live[i];
+      if (track.end && time > track.end) {
         live.splice(i, 1);
-        close(T, t);
+        closeTrack(track, time);
         continue;
       }
-      if (T.d.mix) T.d.mix(T);
-      const a = t < T.ft ? T.tau : 0.35;
-      for (let j = 0; j < 3; j++) T.k[j].to(T.lev * T.m * T.d.v * T.d.g[j], a);
-      T.kf.to(T.fq, 0.5);
+      if (track.tune.mix) track.tune.mix(track);
+      const tau = time < track.fadeUntil ? track.tau : 0.35;
+      for (let j = 0; j < 3; j++)
+        track.outputKnobs[j].moveTo(track.level * track.dynamics * track.tune.volume * track.tune.balance[j], tau);
+      track.cutoffKnob.moveTo(track.cutoff, 0.5);
     }
-    const a = TRK[cur].amb;
-    if ((gT -= dt) <= 0) {
-      gT = rr(0.8, 2.4);
-      gu = rr(0.55, 1.05);
-      kWf.to(a[1] * rr(0.78, 1.3), 0.9);
-      kHf.to(a[1] * rr(2.1, 3.2), 1.1);
+    const ambience = TUNES[currentName].ambience;
+    if ((gustTime -= dt) <= 0) {
+      gustTime = randomBetween(0.8, 2.4);
+      gust = randomBetween(0.55, 1.05);
+      windFrequencyKnob.moveTo(ambience[1] * randomBetween(0.78, 1.3), 0.9);
+      whistleFrequencyKnob.moveTo(ambience[1] * randomBetween(2.1, 3.2), 1.1);
     }
-    kW.to(a[0] * gu, 1.1);
-    kH.to(a[2] * (gu * 1.6 - 0.7), 1);
-    if (a[3] >= 0) {
-      const w = (s.fall || 0) * 0.1;
-      kA.to(Math.max(a[3], w), 0.7);
-      kAf.to(w > a[3] ? 1150 : a[4], 0.7);
-    } else kA.v = -1;
-    kRoom.to(TRK[cur].room, 0.8);
-    if (playing.warm || E.fail) run(t);
-    if ((tk & 31) === 0)
-      for (const T of [...live, DGR, HRT]) {
-        const q = T.src;
+    windKnob.moveTo(ambience[0] * gust, 1.1);
+    whistleKnob.moveTo(ambience[2] * (gust * 1.6 - 0.7), 1);
+    if (ambience[3] >= 0) {
+      const waterfall = (mood.fall || 0) * 0.1;
+      waterKnob.moveTo(Math.max(ambience[3], waterfall), 0.7);
+      waterFrequencyKnob.moveTo(waterfall > ambience[3] ? 1150 : ambience[4], 0.7);
+    } else waterKnob.value = -1;
+    roomKnob.moveTo(TUNES[currentName].room, 0.8);
+    if (playing.warm || engine.fail) scheduleTicks(time);
+    if ((tick & 31) === 0)
+      for (const bus of [...live, dangerBus, heartBus]) {
+        const sources = bus.sources;
         let j = 0;
-        for (const s of q) if (s.end > t) q[j++] = s;
-        q.length = j;
+        for (const source of sources) if (source.end > time) sources[j++] = source;
+        sources.length = j;
       }
   };
   return { update, live };

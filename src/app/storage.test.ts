@@ -3,6 +3,7 @@ import { store, storedOptions, storeOptions } from './storage';
 
 test('前に残した設定を、同じ名前で読み書きする', () => {
   expect(storedOptions()).toEqual({});
+  // oxlint-disable-next-line id-length -- 端末に残っている名前なので、変えられない
   const stored = { vol: 0.3, mus: 0.5, shake: 0, hap: 0, lum: 2, q: 1, qa: 2, full: 1 };
   store.set('zanto.opt.v1', stored);
   const options = {

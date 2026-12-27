@@ -1,22 +1,23 @@
 // 楽譜
-import type { Chord, Prog, Line } from './types';
+import type { Chord, Progression, Line } from './types';
 
 // ------------------------------------------------------------------ scores. 1 tick = a sixteenth at 72 bpm. Pitches are midi numbers.
-const prg = (...p: Chord[]): Prog => Object.assign(p, { len: p.reduce((a, c) => a + c[0], 0) }); // chords: [ticks, bass, voice, voice, …]
-const ln = (len: number, ...e: number[]): Line => {
-  const r = Array.from({ length: len }, (): Line[number] => null);
-  for (let i = 0; i < e.length; i += 3) (r[e[i]] ??= []).push([e[i + 1], e[i + 2]]);
-  return Object.assign(r, { len });
+const toProgression = (...chords: Chord[]): Progression =>
+  Object.assign(chords, { ticks: chords.reduce((total, chord) => total + chord[0], 0) }); // chords: [ticks, bass, voice, voice, …]
+const toLine = (ticks: number, ...notes: number[]): Line => {
+  const moments = Array.from({ length: ticks }, (): Line[number] => null);
+  for (let i = 0; i < notes.length; i += 3) (moments[notes[i]] ??= []).push([notes[i + 1], notes[i + 2]]);
+  return Object.assign(moments, { ticks });
 }; // line: tick, pitch, level, …
 /** 16 分音符の長さ（秒）。場所、ボス、ボスの後半、夜明け */
-export const TD0 = 60 / 72 / 4,
-  TDB = 60 / 144 / 4,
-  TDC = 60 / 156 / 4,
-  TDD = 60 / 84 / 4;
-export const M = [68, 73, 75, 80, 77, 75]; // the motif: 5 1 2 5 3 2
+export const PLACE_TICK = 60 / 72 / 4,
+  BOSS_TICK = 60 / 144 / 4,
+  BOSS_FAST_TICK = 60 / 156 / 4,
+  DAWN_TICK = 60 / 84 / 4;
+export const MOTIF = [68, 73, 75, 80, 77, 75]; // the motif: 5 1 2 5 3 2
 
 // plaza — A: IV · Vsus · iii · vi · ii · Vsus→V. B: the bass climbs ii iii IV V vi V/7 and reaches the tonic pitch, but under IV.
-export const PLZ = prg(
+export const PLAZA_CHORDS = toProgression(
   [32, 42, 49, 56, 58, 65],
   [16, 44, 49, 56, 58, 66],
   [16, 41, 48, 56, 63, 68],
@@ -32,7 +33,7 @@ export const PLZ = prg(
   [16, 48, 53, 56, 58, 63],
   [32, 49, 54, 58, 61, 65],
 );
-export const PLZ_EP = ln(
+export const PLAZA_PIANO = toLine(
   256,
   6,
   68,
@@ -83,10 +84,30 @@ export const PLZ_EP = ln(
   73,
   0.6,
 );
-export const M_VAR = [M, M, [68, 73, 75, 82, 80, 77], [73, 75, 80, 84, 82, 80]],
-  M_AT = [6, 8, 10, 14, 19, 22]; // after two plain statements it reaches a little higher
-export const PLZ_EP2 = ln(256, 54, 68, 0.45, 56, 75, 0.5, 58, 80, 0.6, 62, 84, 0.74, 67, 82, 0.56, 70, 80, 0.5);
-export const PLZ_EP3 = ln(
+export const MOTIF_VARIATIONS = [MOTIF, MOTIF, [68, 73, 75, 82, 80, 77], [73, 75, 80, 84, 82, 80]],
+  MOTIF_TICKS = [6, 8, 10, 14, 19, 22]; // after two plain statements it reaches a little higher
+export const PLAZA_PIANO_SECOND = toLine(
+  256,
+  54,
+  68,
+  0.45,
+  56,
+  75,
+  0.5,
+  58,
+  80,
+  0.6,
+  62,
+  84,
+  0.74,
+  67,
+  82,
+  0.56,
+  70,
+  80,
+  0.5,
+);
+export const PLAZA_PIANO_THIRD = toLine(
   256,
   130,
   77,
@@ -119,7 +140,7 @@ export const PLZ_EP3 = ln(
   75,
   0.48,
 );
-export const PLZ_BEL = ln(
+export const PLAZA_BELLS = toLine(
   256,
   34,
   82,
@@ -188,7 +209,7 @@ export const PLZ_BEL = ln(
   92,
   0.5,
 );
-export const PLZ_AIR = prg(
+export const PLAZA_AIR = toProgression(
   [64, 0, 92],
   [32, 0, 96],
   [16, 0, 97],
@@ -201,7 +222,7 @@ export const PLZ_AIR = prg(
   [16, 0, 94],
   [32, 0, 97],
 );
-export const PLZ_BAS = ln(
+export const PLAZA_BASS = toLine(
   256,
   0,
   42,
@@ -311,7 +332,7 @@ export const PLZ_BAS = ln(
 );
 
 // dawn — the same theme; a borrowed iv (one new colour: A natural), the first and only V7→I, then a coda that rocks between I and IV/I.
-export const DWN = prg(
+export const DAWN_CHORDS = toProgression(
   [32, 42, 49, 56, 58, 65],
   [16, 41, 49, 56, 61, 68],
   [8, 42, 49, 58, 61, 65],
@@ -328,16 +349,16 @@ export const DWN = prg(
   [8, 44, 49, 54, 58, 63],
   [8, 44, 48, 54, 58, 63],
 );
-DWN.once = 1;
-export const DWN_IN = prg([16, 42, 49, 56, 58, 65]);
-DWN_IN.once = 1;
-export const CODA = prg(
+DAWN_CHORDS.once = 1;
+export const DAWN_INTRO = toProgression([16, 42, 49, 56, 58, 65]);
+DAWN_INTRO.once = 1;
+export const CODA_CHORDS = toProgression(
   [32, 37, 49, 53, 56, 63],
   [32, 37, 49, 54, 58, 65],
   [32, 37, 48, 53, 56, 63],
   [32, 37, 49, 54, 58, 63],
 );
-export const DWN_EP = ln(
+export const DAWN_PIANO = toLine(
   208,
   6,
   68,
@@ -463,7 +484,7 @@ export const DWN_EP = ln(
   84,
   0.8,
 );
-export const CODA_EP = ln(
+export const CODA_PIANO = toLine(
   128,
   0,
   85,
@@ -505,7 +526,7 @@ export const CODA_EP = ln(
   73,
   0.55,
 );
-export const DWN_BEL = ln(
+export const DAWN_BELLS = toLine(
   208,
   26,
   82,
@@ -577,7 +598,7 @@ export const DWN_BEL = ln(
   90,
   0.5,
 );
-export const CODA_BEL = ln(
+export const CODA_BELLS = toLine(
   128,
   1,
   89,
@@ -604,7 +625,7 @@ export const CODA_BEL = ln(
   92,
   0.4,
 );
-export const DWN_BAS = ln(
+export const DAWN_BASS = toLine(
   208,
   32,
   41,
@@ -694,7 +715,7 @@ export const DWN_BAS = ln(
   48,
   0.7,
 );
-export const CODA_BAS = ln(
+export const CODA_BASS = toLine(
   128,
   0,
   37,
@@ -723,8 +744,13 @@ export const CODA_BAS = ln(
 );
 
 // town — vi, hollow: the held fifths have no third, only the plucked line touches it and sighs (3→2, 6→5). Five beats to the bar, long gaps
-export const TWN = prg([40, 46, 53, 60, 65], [40, 42, 53, 60, 65], [40, 39, 54, 58, 65], [40, 41, 54, 58, 63]);
-export const TWN_STR = ln(
+export const TOWN_CHORDS = toProgression(
+  [40, 46, 53, 60, 65],
+  [40, 42, 53, 60, 65],
+  [40, 39, 54, 58, 65],
+  [40, 41, 54, 58, 63],
+);
+export const TOWN_STRINGS = toLine(
   320,
   0,
   46,
@@ -817,7 +843,7 @@ export const TWN_STR = ln(
   60,
   0.45,
 );
-export const TWN_KAL = ln(
+export const TOWN_PIANO = toLine(
   320,
   13,
   73,
@@ -915,7 +941,7 @@ export const TWN_KAL = ln(
 );
 
 // aqueduct — everything in open fifths over IV, three beats, the plaza's motif seen from above in the middle of it
-export const AQU = prg(
+export const AQUEDUCT_CHORDS = toProgression(
   [24, 42, 61, 68, 75, 82],
   [24, 42, 60, 68, 75, 82],
   [24, 42, 61, 68, 77, 82],
@@ -925,7 +951,7 @@ export const AQU = prg(
   [24, 46, 61, 68, 77, 84],
   [24, 44, 63, 70, 77, 84],
 );
-export const AQU_EP = ln(
+export const AQUEDUCT_PIANO = toLine(
   192,
   4,
   87,
@@ -994,7 +1020,7 @@ export const AQU_EP = ln(
   82,
   0.4,
 );
-export const AQU_KAL = ln(
+export const AQUEDUCT_KALIMBA = toLine(
   96,
   0,
   73,
@@ -1029,13 +1055,13 @@ export const AQU_KAL = ln(
 );
 
 // waterworks — ii, seven eighths (2+2+3) to one turn of the wheel
-export const WRK = prg(
+export const WATERWORKS_CHORDS = toProgression(
   [28, 39, 54, 58, 61, 65],
   [28, 39, 54, 56, 60, 63],
   [28, 42, 53, 56, 58, 61],
   [28, 44, 54, 56, 58, 63],
 );
-export const WRK_MAR = ln(
+export const WATERWORKS_MARIMBA = toLine(
   112,
   0,
   51,
@@ -1134,7 +1160,7 @@ export const WRK_MAR = ln(
   61,
   0.5,
 );
-export const WRK_EP = ln(
+export const WATERWORKS_PIANO = toLine(
   224,
   17,
   82,
@@ -1202,33 +1228,53 @@ export const WRK_EP = ln(
 );
 
 // canyon, caves, cistern, tower, roof
-export const CAN = prg([64, 34, 41, 53, 60], [48, 34, 42, 54, 61], [64, 34, 41, 56, 63], [48, 34, 42, 58, 60]);
-export const CALLS: [at: number, notes: number[]][] = [
+export const CANYON_CHORDS = toProgression(
+  [64, 34, 41, 53, 60],
+  [48, 34, 42, 54, 61],
+  [64, 34, 41, 56, 63],
+  [48, 34, 42, 58, 60],
+);
+export const CANYON_CALLS: [start: number, notes: number[]][] = [
   [12, [65, 5, 68, 4, 63, 9]],
   [58, [60, 4, 65, 10]],
   [92, [70, 3, 68, 3, 65, 3, 63, 9]],
   [146, [58, 4, 63, 3, 60, 10]],
   [188, [72, 4, 70, 9]],
 ];
-export const CAV = prg([112, 34, 41, 53], [80, 29, 41, 48], [64, 34, 42, 53]);
-export const CIS = prg([48, 44, 51, 58, 61], [48, 44, 54, 58, 63], [48, 44, 53, 61, 65], [48, 44, 54, 58, 65]);
-export const CIS_DROPS: [at: number, notes: number[]][] = [
+export const CAVE_CHORDS = toProgression([112, 34, 41, 53], [80, 29, 41, 48], [64, 34, 42, 53]);
+export const CISTERN_CHORDS = toProgression(
+  [48, 44, 51, 58, 61],
+  [48, 44, 54, 58, 63],
+  [48, 44, 53, 61, 65],
+  [48, 44, 54, 58, 65],
+);
+export const CISTERN_DROPS: [start: number, notes: number[]][] = [
   [4, [80, 87, 82, 85, 75]],
   [52, [78, 82, 75, 73]],
   [97, [89, 85, 80, 77, 73, 68]],
   [146, [82, 77, 75, 70]],
 ];
-export const TOW = prg([32, 41, 51, 56, 60], [32, 41, 54, 58, 61], [32, 41, 56, 61, 65], [32, 41, 58, 63, 66]);
-export const TOW_CELL = [
+export const TOWER_CHORDS = toProgression(
+  [32, 41, 51, 56, 60],
+  [32, 41, 54, 58, 61],
+  [32, 41, 56, 61, 65],
+  [32, 41, 58, 63, 66],
+);
+export const TOWER_CELLS = [
   [53, 60, 63, 68, 60],
   [54, 61, 65, 70, 61],
   [53, 61, 68, 73, 61],
   [54, 63, 70, 75, 66],
 ];
-export const ROF = prg([80, 41, 54, 58, 60], [64, 41, 54, 58, 61], [80, 41, 53, 58, 60], [64, 41, 51, 58, 61]);
+export const ROOF_CHORDS = toProgression(
+  [80, 41, 54, 58, 60],
+  [64, 41, 54, 58, 61],
+  [80, 41, 53, 58, 60],
+  [64, 41, 51, 58, 61],
+);
 
 // the bird — vi with its real dominant (A natural), sixteenths at 144 (then faster). Its call is the motif turned to minor.
-export const BOS = prg(
+export const BOSS_CHORDS = toProgression(
   [32, 0, 58, 61, 65, 72],
   [32, 0, 58, 61, 65, 70],
   [32, 0, 58, 61, 66, 73],
@@ -1240,7 +1286,7 @@ export const BOS = prg(
   [16, 0, 58, 61, 66, 70],
   [16, 0, 57, 60, 63, 66],
 );
-export const BOS_ROOT = [
+export const BOSS_ROOTS = [
   [34, 32],
   [34, 37],
   [30, 37],
@@ -1258,19 +1304,19 @@ export const BOS_ROOT = [
   [39, 37],
   [29, 33],
 ]; // root and the turning note of each bar
-const BOS_L1 = [
+const BOSS_LEAD_FIRST = [
   0, 65, 3, 3, 70, 3, 6, 72, 6, 12, 77, 6, 18, 73, 4, 22, 72, 12, 38, 70, 5, 44, 68, 4, 48, 65, 6, 54, 61, 9, 64, 66, 3,
   67, 70, 3, 70, 73, 6, 76, 78, 6, 82, 77, 4, 86, 75, 12, 102, 72, 5, 108, 75, 4, 112, 78, 6, 118, 75, 5, 124, 69, 4,
 ];
-const BOS_L2 = [
+const BOSS_LEAD_SECOND = [
   128, 77, 10, 140, 80, 4, 144, 82, 12, 160, 80, 6, 166, 75, 6, 172, 72, 10, 192, 77, 6, 198, 80, 5, 204, 82, 4, 208,
   85, 14, 224, 82, 6, 230, 78, 6, 236, 77, 4, 240, 75, 6, 246, 72, 5, 252, 69, 4,
 ];
 
 // shared figures of the hub theme
-export const PLZ_AIR_LO = [87, 87, 89, 87, 87, 85, 87, 89];
-export const TIT = prg([96, 0, 54, 61, 68], [48, 0, 53, 60, 68], [48, 0, 51, 58, 66]),
-  TIT_EP = ln(
+export const PLAZA_AIR_LOW = [87, 87, 89, 87, 87, 85, 87, 89];
+export const TITLE_CHORDS = toProgression([96, 0, 54, 61, 68], [48, 0, 53, 60, 68], [48, 0, 51, 58, 66]),
+  TITLE_PIANO = toLine(
     192,
     10,
     68,
@@ -1309,7 +1355,7 @@ export const TIT = prg([96, 0, 54, 61, 68], [48, 0, 53, 60, 68], [48, 0, 51, 58,
     75,
     0.5,
   );
-export const DWN_AIR = prg(
+export const DAWN_AIR = toProgression(
     [48, 0, 92],
     [16, 0, 97],
     [16, 0, 94],
@@ -1320,6 +1366,6 @@ export const DWN_AIR = prg(
     [16, 0, 101],
     [16, 0, 99],
   ),
-  CODA_AIR = prg([64, 0, 97], [32, 0, 96], [32, 0, 94]);
-DWN_AIR.once = 1;
-export const BOS_LD = ln(256, ...BOS_L1, ...BOS_L2);
+  CODA_AIR = toProgression([64, 0, 97], [32, 0, 96], [32, 0, 94]);
+DAWN_AIR.once = 1;
+export const BOSS_LEAD = toLine(256, ...BOSS_LEAD_FIRST, ...BOSS_LEAD_SECOND);

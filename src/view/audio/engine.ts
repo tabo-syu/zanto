@@ -7,27 +7,27 @@ import { createEffectVoices } from './effect_voices';
 import { createEffects } from './effects';
 import type { Engine } from './types';
 
-export const build = <Ctx extends AudioContext | OfflineAudioContext>(
-  C: Ctx,
-  opt: { raw?: number; seed?: number } = {},
-): Engine<Ctx> => {
-  const mixer = createMixer(C, opt);
+export const build = <Context extends AudioContext | OfflineAudioContext>(
+  context: Context,
+  options: { raw?: number; seed?: number } = {},
+): Engine<Context> => {
+  const mixer = createMixer(context, options);
   const instruments = createInstruments(mixer);
   const tracks = createTracks(mixer, instruments);
   const music = createMusic(mixer, instruments, tracks);
-  const voices = createEffectVoices(mixer, instruments);
-  const effects = createEffects(mixer, instruments, voices);
-  return Object.assign(mixer.E, {
-    ctx: C,
-    names: Object.keys(effects.SFX),
-    out: mixer.out,
+  const effectVoices = createEffectVoices(mixer, instruments);
+  const effects = createEffects(mixer, instruments, effectVoices);
+  return Object.assign(mixer.engine, {
+    context,
+    names: Object.keys(effects.EFFECTS),
+    fadeMaster: mixer.fadeMaster,
     setVolume: mixer.setVolume,
     update: music.update,
     sfx: effects.sfx,
     stats: () => ({
-      voices: voices.vs.filter((v) => v.end > C.currentTime).length,
-      tracks: music.live.map((T) => T.name),
-      src: music.live.reduce((a, T) => a + T.src.length, 0),
+      voices: effectVoices.voices.filter((voice) => voice.end > context.currentTime).length,
+      tracks: music.live.map((track) => track.name),
+      sources: music.live.reduce((total, track) => total + track.sources.length, 0),
       made: mixer.playing.made,
       warm: mixer.queue.length,
     }),

@@ -1,17 +1,16 @@
 // 音の計算に使う、同じ値から始められる乱数と、音の高さの計算
 
-export const TAU = Math.PI * 2;
-export const mf = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-let rs = 0x1f2e3d4c;
+export const midiToHz = (pitch: number) => 440 * Math.pow(2, (pitch - 69) / 12);
+let state = 0x1f2e3d4c;
 /** 同じ値から始めると、いつも同じ音になる */
 export const seedRandom = (seed: number) => {
-  rs = seed | 0;
+  state = seed | 0;
 };
-export const rn = () => {
-  rs ^= rs << 13;
-  rs ^= rs >>> 17;
-  rs ^= rs << 5;
-  return rs * 4.656612873077393e-10;
+export const randomSigned = () => {
+  state ^= state << 13;
+  state ^= state >>> 17;
+  state ^= state << 5;
+  return state * 4.656612873077393e-10;
 }; // -1..1
-export const r1 = () => rn() * 0.5 + 0.5,
-  rr = (a: number, b: number) => a + (b - a) * (rn() * 0.5 + 0.5);
+export const randomUnit = () => randomSigned() * 0.5 + 0.5,
+  randomBetween = (low: number, high: number) => low + (high - low) * (randomSigned() * 0.5 + 0.5);
