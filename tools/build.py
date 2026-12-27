@@ -5,7 +5,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 import os
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
-order=['core','geom','art_tiles','art_props','art_chars','folk','mesh','shaders','gfx','level','level_content','places','sim','objs','foes','boss','view','memory','input','icons','ui','audio','main']
+order=['core','geom','art_tiles','art_props','art_chars','folk','mesh','shaders','gfx','level','level_content','places','sim','objs','foes','boss','ending','view','memory','input','icons','ui','audio','main']
 src=''.join(open(R+f'js/{n}.js',encoding='utf8').read() for n in order if glob.glob(R+f'js/{n}.js'))
 got=json.loads(subprocess.run(['node',R+'tools/glyphs.js']+[n+'.js' for n in order],capture_output=True,text=True,check=True,encoding='utf8').stdout)
 tpl=open(R+'index.src.html',encoding='utf8').read(); jp=set(c for c in got['text']+tpl if ord(c)>0x2000); dot=jp|set(chr(i) for i in range(32,127))|set('→')

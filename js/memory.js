@@ -1064,7 +1064,7 @@
       else if (bird && L.fire > 0.05) V.lamp(x, y + 0.3, z + 0.9 * o.g, 3 + 3 * o.g, AMB, 1.2 * f * L.fire);
       if (kindOf(o) === 'folk' && !o.real) V.lamp(x, y + 0.3, z + 0.7, 1.9, AMB, 0.38 * f);
       if (!still && !o.real && G.frame % 5 === i % 5 && kindOf(o) !== 'mthing')
-        G.part(
+        V.part(
           x + (hash(G.frame, i) - 0.5) * 0.5,
           y,
           z + hash(G.frame, i, 2) * 1.1,
@@ -1094,9 +1094,10 @@
         continue;
       const d = Math.hypot(i.x - p.x, i.y - p.y),
         near = sat(1.6 - d / 5);
-      i.k = damp(i.k ?? 0, 1, 2, dt);
+      const o = V.own(i);
+      o.k = damp(o.k ?? 0, 1, 2, dt);
       const n = Math.sin(G.time * 1.9 + i.x) * 0.06 + (hash(G.frame >> 2, i.x | 0) < 0.05 ? -0.22 : 0);
-      scene(m, i, 0, i.k, 0.5 + 0.22 * near + n, 1);
+      scene(m, i, 0, o.k, 0.5 + 0.22 * near + n, 1);
       V.g.fx(
         3,
         i.x,
@@ -1117,7 +1118,7 @@
         0.7,
       );
       if (G.frame % 9 === 0)
-        G.part(
+        V.part(
           i.x + (hash(G.frame, 1) - 0.5) * 1.6,
           i.y + (hash(G.frame, 2) - 0.5) * 0.7,
           i.z + 0.1,
@@ -1138,7 +1139,7 @@
       scene(m, M.o, Math.min(t, m.len), k, lerp(0.7, 1, sat(t * 1.4)), 0);
       if (m.wind && t < m.wind)
         for (let i = 0; i < 2; i++)
-          G.part(
+          V.part(
             M.o.x - 6 + hash(G.frame, i) * 3,
             M.o.y - 2.4 + hash(G.frame, i, 2) * 4.4,
             M.o.z + hash(G.frame, i, 3) * 2.6,
@@ -1154,7 +1155,7 @@
         for (const o of m.act) {
           if (kindOf(o) === 'mthing' || o.real || o.out < m.len) continue;
           const w = where(o.p, m.len);
-          G.part(
+          V.part(
             M.o.x + w.x + (hash(G.frame, 7) - 0.5) * 0.7,
             M.o.y + w.y,
             M.o.z + w.z + hash(G.frame, 8) * 1.3,

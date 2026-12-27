@@ -62,6 +62,7 @@ npm run format  # 書式を整える
 | `js/places.js` | ルール・描画・場面が使う、ステージの中の決まった場所 |
 | `js/sim.js` `js/objs.js` | 主人公の動き、仕掛け |
 | `js/foes.js` `js/boss.js` | 敵、ボス |
+| `js/ending.js` | 結末の進み方 |
 | `js/memory.js` `js/folk.js` | 町の記憶の場面 |
 | `js/gfx.js` `js/shaders.js` `js/mesh.js` `js/view.js` | 描画 |
 | `js/art_tiles.js` `js/art_props.js` `js/art_chars.js` | ドット絵（コードで描く） |

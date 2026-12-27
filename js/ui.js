@@ -196,7 +196,24 @@
     }
     return false;
   };
-  G.say = (s, t = 3, at = null) => {
+  // ルールから届いた知らせ。どれも、出してからの時間 t を自分で数えて、終われば消える
+  UI.clearNotes = () => {
+    UI.msg = null;
+    UI.pops = [];
+    UI.zoneName = UI.bossName = UI.bossWin = null;
+    UI.noSt = 0;
+  };
+  UI.clearNotes();
+  UI.show = (what, o) => {
+    if (what === 'zone') UI.zoneName = { ...o, t: 0 };
+    else if (what === 'boss') UI.bossName = { t: 0 };
+    else if (what === 'bossWin') UI.bossWin = { t: 0 };
+    else if (what === 'breath') UI.noSt = 0.4;
+  };
+  UI.pop = (a, b, kind) => {
+    UI.pops.push({ a, b, kind, t: 0 });
+  };
+  UI.say = (s, t = 3, at = null) => {
     UI.msg = { l: s.split('\n'), t: 0, d: t, at };
   };
 
@@ -246,9 +263,9 @@
     rect(x + 12, y + 10, S * sk, 1, '#b6e6b9');
     for (let q = Z.PC.dashC; q < p.stMax - 4; q += Z.PC.dashC)
       rect(x + 12 + Math.round((S * q) / p.stMax), y + 10, 1, 3, '#120d20');
-    if (G.noSt > 0) {
-      G.noSt -= dt;
-      c.globalAlpha = a0 * sat(G.noSt * 5);
+    if (UI.noSt > 0) {
+      UI.noSt -= dt;
+      c.globalAlpha = a0 * sat(UI.noSt * 5);
       rect(x + 11, y + 9, S + 2, 5, '#fff6da');
       c.globalAlpha = a0;
     }
@@ -496,7 +513,7 @@
     saying(m, dt);
     let i = 0,
       j = 0;
-    for (const p of G.pops) {
+    for (const p of UI.pops) {
       p.t += dt;
       if (p.a === '火の粉') {
         const q = p.t < 2 ? sat(p.t * 7) * sat((2 - p.t) * 3) : 0;
@@ -524,12 +541,12 @@
       c.globalAlpha = 1;
       i++;
     }
-    G.pops = G.pops.filter((p) => p.t < 3.4);
-    const z = G.zoneName;
-    if (z && !z.t && z.k !== G.zone) G.zoneName = null;
+    UI.pops = UI.pops.filter((p) => p.t < 3.4);
+    const z = UI.zoneName;
+    if (z && !z.t && z.k !== G.zone) UI.zoneName = null;
     else if (
       z &&
-      !G.pops.length &&
+      !UI.pops.length &&
       !G.dead &&
       !G.bossOn &&
       !G.memo &&
@@ -537,7 +554,7 @@
     ) {
       /* a name waits until the verse has been read, and is dropped when one has left the place by then */ z.t += dt;
       const a = sat((z.t - 0.1) * 1.6) * sat((3.6 - z.t) * 1.4);
-      if (z.t > 3.7) G.zoneName = null;
+      if (z.t > 3.7) UI.zoneName = null;
       else {
         const y = Math.round(UI.h * 0.24),
           bg = c.createLinearGradient(0, y - 8, 0, y + 50);
@@ -555,26 +572,26 @@
         c.globalAlpha = 1;
       }
     } else if (z) {
-      if (z.t > 0.35) G.zoneName = null;
+      if (z.t > 0.35) UI.zoneName = null;
       else z.t = 0;
     } /* once is enough */
-    const bn = G.bossName;
+    const bn = UI.bossName;
     if (bn) {
       bn.t += dt;
       const a = sat(bn.t * 3) * sat((2.6 - bn.t) * 2);
-      if (bn.t > 2.6) G.bossName = null;
+      if (bn.t > 2.6) UI.bossName = null;
       else {
         c.globalAlpha = a;
         text('火喰鳥', UI.w / 2, UI.h * 0.3, '#ffdcb0', { al: 'c', font: 'min', size: 46, sp: 8 });
         c.globalAlpha = 1;
       }
     }
-    const bw = G.bossWin;
+    const bw = UI.bossWin;
     if (bw) {
       bw.t += dt;
       const q = bw.t - 2.2,
         a = sat(q * 1.2) * sat((4.4 - q) * 1.4);
-      if (q > 4.6) G.bossWin = null;
+      if (q > 4.6) UI.bossWin = null;
       else if (a > 0) {
         c.globalAlpha = a;
         const y = UI.h * 0.36;
@@ -998,7 +1015,7 @@
     G.player.set('idle');
     UI.go('play');
   };
-  G.openRest = () => {
+  UI.openRest = () => {
     UI.go('rest', 3);
   };
   const CONTROLS = {
@@ -1086,17 +1103,14 @@
     return [f(G.items.filter((i) => i.got)), f(G.L.items)];
   };
   // everything stops: what it is, and which rule it changes
-  G.found = (k) => {
+  UI.found = (k) => {
     UI.go('found');
     UI.fk = k;
     UI.back = () => {
       if (UI.t - UI.t0 > 1) {
         UI.go('play');
         G.sfx('uiBack');
-        if ((k === 'ember' || k === 'mask') && !G.seen.bag) {
-          G.seen.bag = 1;
-          G.say('一時停止の「持ち物」で 選んで使う', 4);
-        }
+        if ((k === 'ember' || k === 'mask') && G.first('bag')) G.say('一時停止の「持ち物」で 選んで使う', 4);
       }
     };
   };

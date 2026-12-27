@@ -70,7 +70,7 @@
           G.sfx('bossScream', f.x, f.y, f.z);
           G.quake(6, 0.9);
           G.ring(f.x, f.y, f.z + 2.8, 7, 0xffc35e, 0.6, 3);
-          G.bossName = { t: 0 };
+          G.show('boss');
         }
       },
       () => {
@@ -1000,8 +1000,8 @@
     G.slow = 2.2;
     G.quake(12, 1.2);
     G.sfx('bossDie', b.x, b.y, b.z);
-    G.bossWin = { t: 0 };
-    G.orb = { x: b.x, y: b.y, z: b.z + 2, t: 0 };
+    G.show('bossWin');
+    G.orb = { x: b.x, y: b.y, z: b.z + 2 };
     G.ob.fog.sp.ghost = 1;
     G.navBlock(G.ob.fog, 0);
     for (let i = 0; i < 5; i++)

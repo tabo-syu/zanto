@@ -99,8 +99,8 @@ fs.mkdirSync(dir, { recursive: true });
           ev.push('message: ' + UI.msg.l.join(' / '));
           hit = 'message';
         }
-        if (G.zoneName && G.zoneName !== zn) {
-          zn = G.zoneName;
+        if (UI.zoneName && UI.zoneName !== zn) {
+          zn = UI.zoneName;
           ev.push('place name shown: ' + zn.s);
         }
         const n = G.items ? G.items.filter((i) => i.got).length : 0;

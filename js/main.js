@@ -1,5 +1,5 @@
 'use strict';
-// Boot, sizing, the loop, saving, sound placement and the ending.
+// Boot, sizing, the loop, saving, sound placement and the picture at the end.
 (() => {
   const { G, V, UI, In, clamp, lerp, sat, smooth, easeIO } = Z;
   const PL = Z.PLACES;
@@ -95,7 +95,7 @@
     p.style.width = gw + 'px';
     p.style.height = gh + 'px';
     V.dpr = d;
-    const e = G.endS;
+    const e = shot;
     if (e && e.cv && !e.done) {
       e.cv = null;
       e.n = 0;
@@ -121,6 +121,18 @@
     if (v < 0.05) return;
     const other = Math.abs(dz) > 3.2 ? sat((Math.abs(dz) - 3) / 7) : 0;
     A.sfx(n, { vol: v, pan: clamp(dx / 11, -0.8, 0.8), lp: Math.max(other * 0.8, d > 9 ? 0.35 : 0), mat });
+  };
+  // ルールから外への知らせを、描画と画面の表示につなぐ（口の一覧は sim.js）
+  let warped = 0;
+  G.say = UI.say;
+  G.pop = UI.pop;
+  G.found = UI.found;
+  G.openRest = UI.openRest;
+  G.part = V.part;
+  G.stepParts = V.stepParts;
+  G.show = (what, o) => {
+    if (what === 'warp') warped = 1;
+    else UI.show(what, o);
   };
   G.vib = (ms) => {
     if (UI.opt.hap) In.rumble(Math.min(80, ms), ms > 40 ? 0.9 : 0.5);
@@ -193,7 +205,9 @@
   // ------------------------------------------------------------------ states
   let shown = 0;
   const world = (save) => {
-    UI.msg = null;
+    UI.clearNotes();
+    warped = 0;
+    shot = null;
     V.override = null;
     V.fade = 0;
     V.white = 0;
@@ -263,8 +277,7 @@
     start();
   };
   const land = () => {
-    const p = G.player;
-    G.region = G.geo.regionAt(p.x, p.y, p.z + 0.4);
+    G.settle();
     V.jump = 1;
     V.snap = 1;
   };
@@ -293,17 +306,7 @@
   };
 
   // ------------------------------------------------------------------ the last picture: the whole stage, and the way you took
-  G.ending = () => {
-    G.flags.won = 1;
-    G.save();
-    G.ended = 1;
-    G.lock = 1;
-    G.endS = { t: 0, n: 0 };
-    G.player.dir = Math.atan2(PL.greatLamp.y - G.player.y, PL.greatLamp.x - G.player.x);
-    G.player.set('idle');
-    G.sfx('ending');
-    G.camTo = PL.greatLamp.look;
-  };
+  let shot = null; // 写し取っている途中の絵
   const PX = { ...PL.picture, k: 0.5 };
   const capture = (e) => {
     // a few tiles per frame, assembled at half size
@@ -317,7 +320,6 @@
       e.ih = Math.min(V.baseH, V.g.maxH) - 40;
       e.nx = Math.ceil((PX.w * 16) / e.iw);
       e.ny = Math.ceil((PX.h * 16) / e.ih);
-      e.sv = { r: G.region };
     }
     const i = e.n++,
       cx = i % e.nx,
@@ -331,13 +333,9 @@
       Y = PX.s0 * 16 + cy * e.ih + e.ih / 2;
 
     V.override = { x: X / 16, s: Y / 16, zoom: 1 };
-    const sh = G.shake;
-    G.shake = 0;
-
-    V.flat = 1;
+    V.still = V.flat = 1;
     V.frame(0, 1);
-    V.flat = 0;
-    G.shake = sh;
+    V.still = V.flat = 0;
     const k = V.canvas.width / V.vw;
     e.cx.drawImage(
       V.canvas,
@@ -351,36 +349,9 @@
       (V.vh - 40) * PX.k,
     );
   };
-  // 思い出をすべて見つけていれば、最後の場面を見せる
-  const epilogue = (e, gl, dt) => {
-    const at = PL.greatLamp.epilogue;
-    const all = G.memN();
-    if (all[0] >= all[1] && e.t > 3.4 && !e.ep) {
-      const p = G.player;
-      if (!G.memo) {
-        G.memo = { m: Z.EPILOGUE, o: PL.greatLamp.front, t: 0, end: 11.4, note: 0, cam: 9 };
-      }
-      const M = G.memo;
-      M.t += dt;
-      gl.calm = smooth(0, 1.6, M.t) * (1 - smooth(M.end - 1, M.end, M.t));
-      e.t = 3.41;
-      V.white = 0;
-      if (M.t * 1.7 > M.note && M.note < 16)
-        G.sfx('memo', PL.greatLamp.front.x, PL.greatLamp.front.y, PL.greatLamp.front.z, M.note++);
-      G.camTo = { ...at, y: lerp(at.from, at.y, smooth(0, 4, M.t)) };
-      p.dir = lerp(-Math.PI / 2, 0.7, smooth(2.6, 3.4, M.t));
-      if (M.t > M.end) {
-        G.memo = null;
-        e.ep = 1;
-        G.camTo = PL.greatLamp.look;
-      }
-    }
-  };
-
   // できた絵のふちをぼかす
   const fadeEdges = (e) => {
-    e.pic = 1;
-    e.t = 5.4;
+    G.endPicture();
     const q = e.cx,
       W0 = e.cv.width,
       H0 = e.cv.height,
@@ -441,8 +412,8 @@
     }
   };
 
-  const drawDeaths = (e, x, tx, ty) => {
-    if (e.t > 10)
+  const drawDeaths = (t, x, tx, ty) => {
+    if (t > 10)
       for (const d of G.deaths) {
         x.strokeStyle = 'rgba(255,60,110,.9)';
         x.lineWidth = 1.6 * V.dpr * 0.7;
@@ -458,10 +429,10 @@
       }
   };
 
-  const showPicture = (e) => {
+  const showPicture = (e, t) => {
     const c = $('pic'),
       x = c.getContext('2d'),
-      u = easeIO(sat((e.t - 5.6) / 3.8));
+      u = easeIO(sat((t - 5.6) / 3.8));
     const W = c.width,
       H = c.height;
     const fit = Math.min(W / e.cv.width, H / e.cv.height) * 0.97,
@@ -485,11 +456,11 @@
     x.imageSmoothingEnabled = z < 3;
     x.drawImage(e.cv, W / 2 - fx * z, H / 2 - fy * z, e.cv.width * z, e.cv.height * z);
     const P = G.path,
-      n = Math.floor(P.length * smooth(9.2, 18, e.t));
+      n = Math.floor(P.length * smooth(9.2, 18, t));
     const tx = (q) => W / 2 + ((q[0] - PX.x0) * 16 * PX.k - fx) * z,
       ty = (q) => H / 2 + ((q[1] - q[2] - PX.s0) * 16 * PX.k - fy) * z;
     drawWay(x, P, n, tx, ty);
-    drawDeaths(e, x, tx, ty);
+    drawDeaths(t, x, tx, ty);
     const g = x.createRadialGradient(
       W / 2 + (lx - fx) * z,
       H / 2 + (ly - 10 - fy) * z,
@@ -508,22 +479,11 @@
   };
 
   const ending = (dt) => {
-    const e = G.endS;
-    if (!e) return;
-    e.t += dt;
-    const gl = G.ob.greatlamp;
-    if (G.orb) G.orb = e.t > 0.8 ? null : G.orb;
-    gl.lit = smooth(0.8, 3.2, e.t);
-    if (e.t > 0.8 && !e.fl) {
-      e.fl = 1;
-      G.quake(5, 1.2);
-      G.dawn = 1;
-    }
-    V.white = 0.85 * smooth(0.7, 1.1, e.t) * (1 - smooth(1.1, 2.6, e.t));
-    G.time += dt;
-    epilogue(e, gl, dt);
-    if (e.t > 4.4 && !e.done) {
-      V.white = 0;
+    G.stepEnding(dt);
+    const e = (shot ||= { n: 0 }),
+      t = G.endS.t;
+    V.white = t > 3.4 ? 0 : 0.85 * smooth(0.7, 1.1, t) * (1 - smooth(1.1, 2.6, t));
+    if (t > 4.4 && !e.done) {
       if (!e.cv) {
         const q = $('pic'),
           qx = q.getContext('2d');
@@ -536,11 +496,11 @@
       for (let i = 0; i < 2 && !e.done; i++) capture(e);
       return true;
     }
-    if (e.done && !e.pic) {
+    if (e.done && !G.endS.pic) {
       fadeEdges(e);
     }
-    if (e.pic) {
-      return showPicture(e);
+    if (G.endS.pic) {
+      return showPicture(e, G.endS.t);
     }
     return false;
   };
@@ -553,27 +513,16 @@
       acc = Math.min(acc + dt, 0.09);
       while (acc >= Z.DT) {
         V.prev();
-        G.step(UI.mode === 'play' ? In.sample() : I0, Z.DT);
+        G.step({ ...(UI.mode === 'play' ? In.sample() : I0), view: V.view }, Z.DT);
         acc -= Z.DT;
       }
     }
-    if (G.warp) {
-      G.warp = 0;
+    if (warped) {
+      warped = 0;
       land();
       UI.fade = 0.3;
     } // the doll fetched you back from the depths
-    if (G.panTower) {
-      G.panT = G.panT + dt;
-      const t = G.panT;
-      G.lock = 1;
-      G.camTo = t < 4.2 ? { ...PL.towerPan, z: lerp(PL.towerPan.z0, PL.towerPan.z1, easeIO(sat(t / 2.6))) } : null;
-      if (t > 5) {
-        G.panTower = 0;
-        G.panT = 0;
-        G.lock = 0;
-        G.camTo = null;
-      }
-    }
+    G.stepPan(dt);
     if (G.dead && G.dead.t > 3.1) {
       V.fade = sat((G.dead.t - 3.1) * 2.4);
       if (G.dead.t > 3.7) {
@@ -668,11 +617,10 @@
     if (UI.mode === 'play' || UI.mode === 'rest') {
       skip = play(skip, dt);
     } else if (UI.mode === 'title') {
-      G.time += dt;
-      for (const o of G.objs) if (o.w) o.a = (o.a || 0) + o.w * dt;
+      G.idle(dt);
       titleCam();
     }
-    if (UI.mode !== 'title' && !(G.endS && !G.endS.done && G.endS.t > 4.4)) V.override = null;
+    if (UI.mode !== 'title' && !(G.endS && !(shot && shot.done) && G.endS.t > 4.4)) V.override = null;
     if (!skip)
       try {
         V.frame(dt, UI.mode === 'play' ? acc / Z.DT : 1);

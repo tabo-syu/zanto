@@ -215,6 +215,10 @@
       V.built = 1;
     }
     V.amb = [];
+    V.parts = [];
+    V.view = null;
+    V.clipN = 0;
+    V.revealed = null;
     V.clip0 = L.geo.clipMap(null, {});
     V.curClip = V.oldClip = V.clip0;
     V.st0 = V.st1 = [0, 0];
@@ -225,17 +229,16 @@
     V.snap = 1;
     V.ambient = L.moths.map((m, i) => ({ ...m, i }));
     V.birds = L.birds.map((b, i) => ({ ...b, hx: b.x, hy: b.y, hz: b.z, i, fly: 0, dir: i }));
-    for (const p of G.props) {
-      p.sk = Math.round(255 * L.geo.sky(clamp(Math.floor(p.x), 0, L.W - 1), clamp(Math.floor(p.y), 0, L.H - 1), p.z));
-      p.at = V.at.map[p.name];
-    }
-    V.sortProps = G.props.filter((p) => p.at);
-    V.mems = V.sortProps.filter((p) => p.mem);
+    // 置物。p は G の物、ほかは描くための値（a: 絵、sk: 空の明るさ、mk と on: 記憶の灯籠のともり具合）
+    const items = G.props
+      .filter((p) => V.at.map[p.name])
+      .map((p) => ({ p, a: V.at.map[p.name], sk: skyAt(p.x, p.y, p.z), mk: 0, on: 0 }));
+    V.mems = items.filter((e) => e.p.mem);
     V.memN = 0;
     V.blocks = [];
-    for (const p of V.sortProps) {
-      const i = (p.x >> 3) + 32 * ((p.y - p.z + 32) >> 3);
-      (V.blocks[i] ||= []).push(p);
+    for (const e of items) {
+      const i = (e.p.x >> 3) + 32 * ((e.p.y - e.p.z + 32) >> 3);
+      (V.blocks[i] ||= []).push(e);
     }
   };
   V.size = (dw, dh, bw, bh) => {
@@ -272,6 +275,78 @@
     );
   };
   V.drawn = drawn;
+  // 描くためだけの値（前のコマの位置、灯のにじみ、隠れているかなど）は、G の物に書かず、物ごとにここへ置く
+  const looks = new WeakMap();
+  const own = (o) => {
+    let v = looks.get(o);
+    if (!v) looks.set(o, (v = {}));
+    return v;
+  };
+  V.own = own;
+  // 前の tick の位置と今の位置の間を取る
+  const between = (e, al) => {
+    const q = own(e);
+    return [lerp(q.px ?? e.x, e.x, al), lerp(q.py ?? e.y, e.y, al), lerp(q.pz ?? e.z, e.z, al)];
+  };
+
+  // ------------------------------------------------------------------ particles
+  V.part = (x, y, z, vx, vy, vz, life, size, c, o = {}) => {
+    if (V.parts.length > 900) V.parts.shift();
+    V.parts.push({
+      x,
+      y,
+      z,
+      vx,
+      vy,
+      vz,
+      life,
+      t: 0,
+      size,
+      c,
+      g: o.g ?? 1,
+      drag: o.drag ?? 1.5,
+      em: o.em ?? 0,
+      floor: o.floor ?? 1,
+      sway: o.sway || 0,
+      fade: o.fade ?? 1,
+      gz: -Infinity,
+      kind: o.kind || 0,
+    });
+  };
+  V.stepParts = (dt) => {
+    const P = V.parts,
+      geo = G.geo;
+    let j = 0;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      p.t += dt;
+      if (p.t >= p.life) continue;
+      const k = Math.exp(-p.drag * dt);
+      p.vx *= k;
+      p.vy *= k;
+      p.vz -= Z.GRAV * 0.75 * p.g * dt;
+      if (p.sway) {
+        p.vx += Math.sin(p.t * 5 + i) * p.sway * dt;
+        p.vy += Math.cos(p.t * 4 + i * 2) * p.sway * dt;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      if (p.floor && p.vz < 0) {
+        const g = geo.ground(p.x, p.y, p.z + 0.3, 0.2);
+        if (p.z < g) {
+          p.z = g;
+          p.vz *= -0.35;
+          p.vx *= 0.55;
+          p.vy *= 0.55;
+          if (Math.abs(p.vz) < 0.6) p.vz = 0;
+        }
+      }
+      P[j++] = p;
+    }
+    P.length = j;
+  };
+
   const occluded = (p) => {
     const fog = G.ob.fog;
     for (const o of [0, -0.22, 0.22])
@@ -551,6 +626,7 @@
 
   // 壁や屋根のむこうから追ってくる者の灯は、透けて見える
   const foeBehindWall = (f, x, y, z, hz) => {
+    const o = own(f);
     // someone who is after you behind a wall, a roof or under a walkway: his lantern shows through
     if (
       !f.fly &&
@@ -559,17 +635,17 @@
       Math.abs(z - G.player.z) < 7 &&
       Math.hypot(x - G.player.x, y - G.player.y) < 8
     ) {
-      if ((f.occT = (f.occT ?? f.seed * 0.12) - V.dt) < 0) {
-        f.occT = 0.12;
-        f.occ = occluded(f);
+      if ((o.occT = (o.occT ?? f.seed * 0.12) - V.dt) < 0) {
+        o.occT = 0.12;
+        o.occ = occluded(f);
       }
-      if (f.occ) {
+      if (o.occ) {
         const b = clamp(1700 - (y + hz) * 16, 0, 640);
         V.g.fx(1, x, y, hz, 11, 11, 255, 42, 110, 170, 0, 0, 0, 0, -1, b, 1);
         px(x - 0.09, y, hz, 2, 0xffc0d4, 235, 0.6, b);
         px(x + 0.11, y, hz, 2, 0xffc0d4, 235, 0.6, b);
       }
-    } else f.occ = 0;
+    } else o.occ = 0;
   };
 
   const foeBar = (f, x, y, z) => {
@@ -609,9 +685,8 @@
   const drawFoe = (f, al) => {
     if (f.hidden) return;
     const c = LOOK[f.type].cell;
-    const x = lerp(f.px ?? f.x, f.x, al),
-      y = lerp(f.py ?? f.y, f.y, al),
-      z = lerp(f.pz ?? f.z, f.z, al);
+    const o = own(f),
+      [x, y, z] = between(f, al);
     if (
       f.type === 'boss'
         ? G.region ||
@@ -636,7 +711,7 @@
       s.at = 1 - f.kick / 0.4;
     }
     PUP[f.type](V.stage.p, s);
-    V.stage.outline(OUTC, (f.sk ?? 255) < 110 && f.type !== 'boss' ? RIM : 0);
+    V.stage.outline(OUTC, (o.sk ?? 255) < 110 && f.type !== 'boss' ? RIM : 0);
     let a = 255,
       sx = 1,
       sy = 1;
@@ -652,8 +727,8 @@
       sy = 1 - 0.45 * u;
       sx = 1 + 0.22 * u;
     }
-    const sk = (f.sk = f.skT === G.frame >> 4 ? f.sk : skyAt(x, y, z));
-    f.skT = G.frame >> 4;
+    const sk = (o.sk = o.skT === G.frame >> 4 ? o.sk : skyAt(x, y, z));
+    o.skT = G.frame >> 4;
     V.dyn.push({
       x: x + shv,
       y,
@@ -748,7 +823,7 @@
     if (!fake) V.g.fx(3, x, y, z + 0.04, 14, 14, k[0], k[1], k[2], 70, 7 + Math.sin(t) * 1.2, 1.1, 0, 0, 1, 1.3, 0.7);
     light(x, y, z + 0.6, big ? 2.6 : 1.7, big ? CYA : AMB, big ? 0.5 : 0.36);
     if (big && G.frame % 14 === 0)
-      G.part(x + hash(G.frame, 1) * 0.6 - 0.3, y + hash(G.frame, 2) * 0.4 - 0.2, z + 0.2, 0, 0, 0.8, 0.9, 1, c, {
+      V.part(x + hash(G.frame, 1) * 0.6 - 0.3, y + hash(G.frame, 2) * 0.4 - 0.2, z + 0.2, 0, 0, 0.8, 0.9, 1, c, {
         g: 0,
         em: 1,
         floor: 0,
@@ -861,7 +936,7 @@
     }
     if (!p.dead && p.st <= 0 && G.frame % 22 === 0)
       for (let i = 0; i < 3; i++)
-        G.part(
+        V.part(
           x + Math.cos(p.dir) * 0.3 + (i - 1) * 0.08,
           y + 0.1,
           z + 0.95,
@@ -993,7 +1068,6 @@
                   : p.act === 'light'
                     ? p.at / 0.8
                     : p.at;
-    p.blink = (G.time * 0.31 + 3) % 1 < 0.04;
     // the blade rides just behind the head of its own smear
     let sw = 0,
       blade = 0;
@@ -1019,7 +1093,7 @@
       scarf: S,
       hem: p.hem,
       time: G.time,
-      blink: p.blink,
+      blink: (G.time * 0.31 + 3) % 1 < 0.04,
       lampOut: p.dead && p.at > 0.5,
       has: p.has,
       mask: p.mask,
@@ -1040,7 +1114,7 @@
       qk = p.sqT > 0 ? p.sqT / p.sqD : 0,
       sx = lerp(1, p.sx0 || 1, qk),
       sy = lerp(1, p.sy0 || 1, qk);
-    const sink = (p.sink = damp(p.sink || 0, !p.air && G.inMud(x, y, z) ? 4 : 0, 14, V.dt)),
+    const sink = (own(p).sink = damp(own(p).sink || 0, !p.air && G.inMud(x, y, z) ? 4 : 0, 14, V.dt)),
       si = Math.round(sink);
     const o = {
       x,
@@ -1098,7 +1172,7 @@
           16,
         );
       if ((G.frame + (e > 0 ? 7 : 0)) % 11 === 0)
-        G.part(x, y + 0.1, z + 0.2, (hash(G.frame, 1) - 0.5) * 0.4, 0, 1.3, 1.3, 1, 0xffc35e, {
+        V.part(x, y + 0.1, z + 0.2, (hash(G.frame, 1) - 0.5) * 0.4, 0, 1.3, 1.3, 1, 0xffc35e, {
           g: -0.03,
           em: 1,
           floor: 0,
@@ -1121,7 +1195,7 @@
       glowAt(o.x, o.y, o.z + 1.9, 36, 0xec8a32, 88 * q);
       glowAt(o.x, o.y + 0.1, o.z + 1.9, 15, 0xffe2a0, 90);
       if (G.frame % 9 === 0)
-        G.part(
+        V.part(
           o.x + hash(G.frame, 1) - 0.5,
           o.y + 0.2,
           o.z + 2,
@@ -1144,9 +1218,9 @@
       skullFire(o, T, k);
       return;
     }
-    o.sky ??= skyAt(o.x, o.y, o.z);
+    const sky = (own(o).sky ??= skyAt(o.x, o.y, o.z));
     if (o.auto) {
-      spr(at[o.on ? 'toro_on' : 'toro'], o.x, o.y, o.z, { sky: o.sky });
+      spr(at[o.on ? 'toro_on' : 'toro'], o.x, o.y, o.z, { sky });
       if (o.on) {
         const q = 1 + Math.sin(G.time * 7.3 + o.x) * 0.04 + Math.sin(G.time * 12.9 + o.y) * 0.03,
           e = 1 - sat(T / 1.6);
@@ -1155,7 +1229,7 @@
       }
       return;
     }
-    spr(at[o.on ? 'post_on' : 'post'], o.x, o.y, o.z, { sky: o.sky });
+    spr(at[o.on ? 'post_on' : 'post'], o.x, o.y, o.z, { sky });
     if (o.on) {
       const q = 1 + Math.sin(G.time * 7.3 + o.x) * 0.04 + Math.sin(G.time * 12.9 + o.y) * 0.03;
       light(
@@ -1336,7 +1410,7 @@
     spr(up ? at.cat2 : Math.sin(G.time * 2.1) > 0 ? at.cat0 : at.cat1, o.x, o.y, o.z, { sky: 130 });
     V.g.fx(1, o.x, o.y + 0.05, o.z + 0.03, 11, 5, 8, 3, 20, 130, 0, 0, 0, 0, 1, 1.2, 0);
     if (up && T < 2.4 && G.frame % 24 === 0)
-      G.part(o.x + 0.1, o.y, o.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 0xffa0b4, { g: -0.02, em: 1, floor: 0 });
+      V.part(o.x + 0.1, o.y, o.z + 0.9, 0.12, 0, 0.8, 1.2, 2, 0xffa0b4, { g: -0.02, em: 1, floor: 0 });
   };
 
   const drawBell = (o, at, p) => {
@@ -1375,7 +1449,7 @@
       glowAt(x, y, z + 0.4, 90 * lit, 0xffa94a, 150 * lit * q);
       glowAt(x, y, z + 0.2, 40 * lit, 0xfff2bf, 200 * lit * lerp(1, q, 0.5));
       for (let i = 0; i < 3 * lit; i++)
-        G.part(
+        V.part(
           x + (hash(G.frame, i) - 0.5) * 2.6,
           y + 0.2,
           z - 0.4,
@@ -1429,7 +1503,7 @@
       glowAt(l.x, l.y, l.z + 0.7 + b, 8, 0xfff2bf, 220);
       light(l.x, l.y, l.z + 0.8, 4, AMB, 0.9);
       if (G.frame % 5 === 0)
-        G.part(l.x + hash(G.frame, 4) - 0.5, l.y, l.z + 0.2, 0, 0, 1.6, 1, 1, 0xffc35e, {
+        V.part(l.x + hash(G.frame, 4) - 0.5, l.y, l.z + 0.2, 0, 0, 1.6, 1, 1, 0xffc35e, {
           g: 0,
           em: 1,
           floor: 0,
@@ -1836,7 +1910,7 @@
       px(x, y, z, 3, 0xfff2bf, 255, 0.9, 9);
       glowAt(x, y, z, 15, 0xec8a32, 190);
       for (let i = 0; i < 2; i++)
-        G.part(
+        V.part(
           x + hash(G.frame, i + 40) * 0.3 - 0.15,
           y,
           z + hash(G.frame, i + 50) * 0.3 - 0.15,
@@ -1852,7 +1926,7 @@
     glowAt(x, y, z + 0.2, 9, s.mine ? 0xffa94a : 0xff4a7e, 160);
     light(x, y, z, 2.6, s.mine ? AMB : MAG, 0.6);
     if (G.frame % 2 === 0)
-      G.part(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, s.mine ? 0xffc35e : 0xff6a9c, { g: 0, em: 1, floor: 0 });
+      V.part(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, s.mine ? 0xffc35e : 0xff6a9c, { g: 0, em: 1, floor: 0 });
     if (!s.refl) area(4, s.tx, s.ty, s.tz, 1.45, 230, 23, sat(s.t / s.T));
   };
 
@@ -1880,9 +1954,7 @@
 
   const drawShots = (al) => {
     for (const s of G.shots) {
-      const x = lerp(s.px ?? s.x, s.x, al),
-        y = lerp(s.py ?? s.y, s.y, al),
-        z = lerp(s.pz ?? s.z, s.z, al);
+      const [x, y, z] = between(s, al);
       if (s.k === 'pot') {
         drawPot(s, x, y, z);
       } else {
@@ -1969,7 +2041,7 @@
   };
 
   const drawParts = (g) => {
-    for (const q of G.parts) {
+    for (const q of V.parts) {
       if (!inView(q.x, q.y - q.z, 6)) continue;
       const u = q.t / q.life,
         k = rgb(q.kind === 'fire' ? (u < 0.18 ? 0xfff2bf : u < 0.4 ? 0xffc35e : u < 0.68 ? 0xec7a32 : 0xc8285a) : q.c);
@@ -2023,18 +2095,17 @@
     if (G.orb) {
       const o = G.orb,
         to = PL.greatLamp.orb;
-      o.t += V.dt;
-      const k = smooth(1.4, 5, o.t),
+      const t = (own(o).t = (own(o).t || 0) + V.dt);
+      const k = smooth(1.4, 5, t),
         x = lerp(o.x, to[0], k),
         y = lerp(o.y, to[1], k),
-        z = lerp(o.z, to[2], k) + Math.sin(o.t * 2) * 0.2;
+        z = lerp(o.z, to[2], k) + Math.sin(t * 2) * 0.2;
       if (!G.ended) {
         glowAt(x, y, z, 40, 0xec8a32, 150);
         glowAt(x, y, z, 16, 0xfff2bf, 240);
         light(x, y, z, 9, AMB, 1.2);
-        G.orbP = [x, y, z];
         if (G.frame % 2 === 0)
-          G.part(x, y, z, hash(G.frame, 1) - 0.5, hash(G.frame, 2) - 0.5, 0.6, 0.9, 1, 0xffc35e, {
+          V.part(x, y, z, hash(G.frame, 1) - 0.5, hash(G.frame, 2) - 0.5, 0.6, 0.9, 1, 0xffc35e, {
             g: 0.1,
             em: 1,
             floor: 0,
@@ -2060,23 +2131,24 @@
   // the dead lanterns remember: one glows while your own light is near, and each adds a note. Beside a false light they stay dark
   const memories = (dt) => {
     const p = G.player;
-    for (const q of V.mems) {
+    for (const e of V.mems) {
+      const q = e.p;
       if (!inView(q.x, q.y - q.z, 60) || !drawn(q.x, q.y, q.z)) {
-        q.mk = q.on = 0;
+        e.mk = e.on = 0;
         continue;
       }
       const d = Math.hypot(q.x - p.x, q.y - p.y),
         near =
           !p.dead &&
           Math.abs(q.z - p.z) < 2.5 &&
-          d < (q.on ? 3.4 : 2.7) &&
+          d < (e.on ? 3.4 : 2.7) &&
           !G.foes.some((f) => f.st === 'bait' && !f.dead && Math.hypot(f.x - q.x, f.y - q.y) < 2.4),
         stay = p.has.mirror && Z.inBox(q, PL.mirrorRoom);
-      if (near && !q.on && !(q.mk > 0.35)) G.sfx('memo', q.x, q.y, q.z, V.memN++);
-      q.on = near ? 1 : 0;
-      q.mk = damp(q.mk || 0, near || stay ? 1 : 0, near || stay ? 7 : 0.9, dt);
-      if (q.mk > 0.02) {
-        const k = q.mk * (0.94 + Math.sin(G.time * 8 + q.x * 5) * 0.04 + Math.sin(G.time * 13 + q.y * 3) * 0.03);
+      if (near && !e.on && !(e.mk > 0.35)) G.sfx('memo', q.x, q.y, q.z, V.memN++);
+      e.on = near ? 1 : 0;
+      e.mk = damp(e.mk, near || stay ? 1 : 0, near || stay ? 7 : 0.9, dt);
+      if (e.mk > 0.02) {
+        const k = e.mk * (0.94 + Math.sin(G.time * 8 + q.x * 5) * 0.04 + Math.sin(G.time * 13 + q.y * 3) * 0.03);
         light(q.x, q.y + 0.3, q.z + 1.1, 3.6, AMB, 0.9 * k);
         glowAt(q.x, q.y + 0.1, q.z + 1.1, 15, 0xffb050, 120 * k);
       }
@@ -2144,7 +2216,7 @@
   const chimney = () => {
     const sm = G.L.smoke;
     if (sm && !G.region && G.frame % 11 === 0 && inView(sm[0], sm[1] - sm[2], 60))
-      G.part(
+      V.part(
         sm[0] + hash(G.frame, 5) * 0.3,
         sm[1],
         sm[2],
@@ -2253,7 +2325,7 @@
       light(...at.lights[1], 7, [1, 0.56, 0.42], 0.7 * k);
       if (G.frame % 4 === 0) {
         const q = hash(G.frame, 1) * 9;
-        G.part(
+        V.part(
           at.motes[0] + q * 0.55 + hash(G.frame, 3) * 3,
           at.motes[1] - q,
           at.motes[2] + hash(G.frame, 2) * 2.6,
@@ -2297,7 +2369,7 @@
       V.g.fx(1, ...at.spot, 34, 26, 255, 206, 140, 190 * k, 0, 0, 0, 0, 1, 1.4, 1);
       light(...at.light, 7.5, [1, 0.74, 0.46], 1.5 * k);
       if (G.frame % 8 === 0)
-        G.part(
+        V.part(
           at.motes[0] + (hash(G.frame, 1) - 0.5) * 2.4,
           at.motes[1],
           at.motes[2] + hash(G.frame, 2) * 6,
@@ -2325,7 +2397,7 @@
       light(...at.lights[0], 8, [1, 0.74, 0.46], 1.5 * k);
       light(...at.lights[1], 6, [1, 0.74, 0.46], 1.2 * k);
       if (G.frame % 8 === 0)
-        G.part(
+        V.part(
           at.motes[0] + (hash(G.frame, 1) - 0.5) * 2.4,
           at.motes[1],
           at.motes[2] + hash(G.frame, 2) * 4,
@@ -2377,8 +2449,9 @@
     for (const f of G.L.falls) {
       const q = f.gone ? (G.fallK ?? 1) : 1;
       const on = (G.region ? G.region.name === (f.reg || 'fallcave') || (f.gone && G.flags.fallLook) : !f.reg) ? 1 : 0;
-      f.v = V.jumped ? on : damp(f.v ?? on, on, on ? 5 : 16, V.dt);
-      /* fades in with the outside, or it would hang in the cut-open room for a moment */ if (q < 0.02 || f.v < 0.03)
+      const o = own(f);
+      o.v = V.jumped ? on : damp(o.v ?? on, on, on ? 5 : 16, V.dt);
+      /* fades in with the outside, or it would hang in the cut-open room for a moment */ if (q < 0.02 || o.v < 0.03)
         continue;
       if (f.flag && !G.water.on[3]) continue;
       const S = f.y,
@@ -2399,7 +2472,7 @@
         90,
         190,
         205,
-        220 * Math.min(1, q * 1.6) * f.v,
+        220 * Math.min(1, q * 1.6) * o.v,
         f.x,
         0,
         0,
@@ -2408,8 +2481,8 @@
         1,
         0.1,
       );
-      if (f.v > 0.5 && G.frame % 2 === 0)
-        G.part(
+      if (o.v > 0.5 && G.frame % 2 === 0)
+        V.part(
           f.x + (hash(G.frame, 1) - 0.5) * f.w,
           S + 0.3,
           f.z1 + 0.1,
@@ -2431,7 +2504,7 @@
         190,
         230,
         235,
-        255 * q * f.v,
+        255 * q * o.v,
         G.time * 0.7,
         G.time * 0.2,
         1,
@@ -2543,8 +2616,9 @@
 
   // 部屋に出入りした時、見せる範囲を切り替える
   const switchClip = (r) => {
+    const at = G.reveal !== V.revealed ? G.reveal : null;
     const c = r === OVER ? overClip() : r ? clipOf(r) : V.clip0;
-    if (r === V.region && !G.reveal) {
+    if (r === V.region && !at) {
       V.curClip = c;
       V.g.setClip(c, null);
     } else {
@@ -2557,8 +2631,8 @@
       V.g.setClip(c, V.oldClip);
       V.quick = 0;
       V.curClip = c;
-      V.wave = G.reveal ? [...G.reveal, 0, 0] : [p.x, p.y, 0, 0];
-      G.reveal = null;
+      V.wave = at ? [...at, 0, 0] : [p.x, p.y, 0, 0];
+      V.revealed = G.reveal;
       V.waveT = 0;
       if (V.jump) {
         V.wave[2] = 9999;
@@ -2568,7 +2642,7 @@
       }
     }
     V.region = r;
-    G.dirtyClip = 0;
+    V.clipN = G.clipN;
   };
 
   const warmClips = (geo) => {
@@ -2592,7 +2666,7 @@
       V.region = undefined;
       V.quick = 1;
     }
-    if (r !== V.region || G.dirtyClip) {
+    if (r !== V.region || G.clipN !== V.clipN) {
       switchClip(r);
     } else if (V.jump) V.jump = 0;
     else {
@@ -2627,12 +2701,17 @@
       vh = Math.min(V.g.maxH, Math.round((V.baseH * c.zoom) / 2) * 2);
     V.vw = vw;
     V.vh = vh;
-    const sk = G.shake * (V.shakeK ?? 1) * (G.shakeT0 ? sat(G.shakeT / G.shakeT0) : 0);
+    const sk = (V.still ? 0 : G.shake) * (V.shakeK ?? 1) * (G.shakeT0 ? sat(G.shakeT / G.shakeT0) : 0);
     V.x0 = Math.round(V.fx - vw / 2 + (sk ? (hash(G.frame, 1) - 0.5) * sk * 2 : 0));
     V.y0 = Math.round(V.fy - vh * (V.anchorY || 0.5) + (sk ? (hash(G.frame, 2) - 0.5) * sk * 2 : 0));
     V.x0 += Math.round(G.kx);
     V.y0 += Math.round(G.ky);
-    G.view = [V.x0 / 16 + vw / 32, V.y0 / 16 + vh / 32, vw / 32, vh / 32];
+    /* ルールは、これを入力として受け取る（main.js） */ V.view = [
+      V.x0 / 16 + vw / 32,
+      V.y0 / 16 + vh / 32,
+      vw / 32,
+      vh / 32,
+    ];
     return { vw, vh };
   };
 
@@ -2644,9 +2723,10 @@
       psy = (ly - lz) * 16 - 11;
     for (let by = Math.max(0, (V.y0 - 110 + 512) >> 7), b1 = (V.y0 + V.vh + 110 + 512) >> 7; by <= b1; by++)
       for (let bx = Math.max(0, (V.x0 - 110) >> 7), b2 = Math.min(31, (V.x0 + V.vw + 110) >> 7); bx <= b2; bx++)
-        for (const q of V.blocks[bx + 32 * by] || NONE) {
+        for (const e of V.blocks[bx + 32 * by] || NONE) {
+          const q = e.p;
           if (q.dead || !inView(q.x, q.y - q.z, 110)) continue;
-          const a = q.mk > 0.3 ? V.at.map.toro_on : q.at;
+          const a = e.mk > 0.3 ? V.at.map.toro_on : e.a;
           if (a.h > 34 && a.w > 20 && !q.down && q.y + q.z > ly + lz + 0.2) {
             const x0 = q.x * 16 - a.ax,
               y0 = (q.y - q.z) * 16 - a.ay;
@@ -2665,7 +2745,7 @@
           o.oy = q.down ? 0 : -a.ay;
           o.flags = (q.flip ? 1 : 0) | (q.nosh || q.rail ? 16 : 0);
           o.sway = Math.round((a.sway || 0) * 255);
-          o.sky = q.sk;
+          o.sky = e.sk;
           if (q.boing > G.time - 1.2) {
             const t = G.time - q.boing,
               k = (q.bk || 1) * Math.exp(-4.5 * t) * Math.cos(21 * t);
@@ -2755,16 +2835,17 @@
     for (const f of G.L.flags || []) {
       if (!inView(f.x, f.y - f.z - 1.5, 50)) continue;
       const g = gustAt(f.x, f.y);
-      f.a = (f.a ?? f.s * 9) + dt * (3.4 + g * 2.4);
+      const o = own(f);
+      o.a = (o.a ?? f.s * 9) + dt * (3.4 + g * 2.4);
       spr(
         V.at.map[
-          'flag' + f.k + Math.min(3, Math.round(g * 3.3)) + '_' + (((Math.floor((f.a / TAU) * 12) % 12) + 12) % 12)
+          'flag' + f.k + Math.min(3, Math.round(g * 3.3)) + '_' + (((Math.floor((o.a / TAU) * 12) % 12) + 12) % 12)
         ],
         f.x,
         f.y,
         f.z,
         {
-          sky: (f.sk ??= skyAt(f.x, f.y, f.z)),
+          sky: (o.sk ??= skyAt(f.x, f.y, f.z)),
           a:
             f.y > ly &&
             Math.abs(lx - f.x - 0.4) < 1.5 &&
@@ -2832,9 +2913,7 @@
     V.dt = dt;
     const p = G.player,
       g = V.g;
-    const lx = lerp(p.px ?? p.x, p.x, al),
-      ly = lerp(p.py ?? p.y, p.y, al),
-      lz = lerp(p.pz ?? p.z, p.z, al);
+    const [lx, ly, lz] = between(p, al);
     camera(dt, p, lx, ly, lz);
     const { vw, vh } = placeWindow();
     mixEnv(G.dawn ? 'dawn' : mood(G.zone || 'plaza'), V.first ? 1 - Math.exp(-1.7 * dt) : 1);
@@ -2927,9 +3006,10 @@
   V.toScreen = (x, y, z) => [(x * 16 - V.x0) / V.vw, ((y - z) * 16 - V.y0) / V.vh];
   V.prev = () => {
     const s = (e) => {
-      e.px = e.x;
-      e.py = e.y;
-      e.pz = e.z;
+      const o = own(e);
+      o.px = e.x;
+      o.py = e.y;
+      o.pz = e.z;
     };
     s(G.player);
     for (const f of G.foes) s(f);

@@ -144,6 +144,42 @@ const record = () => {
     if (rows > 0) h.draw = bytes(pix.d.buffer, pix.w * Math.min(pix.h, rows) * 4, h.draw);
     return upload.call(g, pix, rows);
   };
+  // 描画と画面の表示は、ルールの状態 G を読むだけのはず。画像を残すコマで、描く前と後の G を項目ごとに比べる
+  // （G.geo は除く。地面の高さを調べる計算が、直前の答えを覚えておく場所だから）
+  const contents = () => {
+    const out = {};
+    for (const k in Z.G) {
+      if (k === 'geo') continue;
+      const seen = new Map();
+      const walk = (v) => {
+        if (typeof v === 'function') return '';
+        if (typeof v !== 'object' || !v) return String(v);
+        if (v === Z.G.geo || ArrayBuffer.isView(v)) return v.length < 5000 ? v.join() : '';
+        if (seen.has(v)) return '#' + seen.get(v);
+        seen.set(v, seen.size);
+        let s = '{';
+        for (const n in v) s += n + ':' + walk(v[n]) + ',';
+        return s + '}';
+      };
+      out[k] = D.hash(walk(Z.G[k]), 0x811c9dc5);
+    }
+    return out;
+  };
+  for (const [name, o, f] of [
+    ['V.frame', Z.V, 'frame'],
+    ['UI.draw', Z.UI, 'draw'],
+  ]) {
+    const inner = o[f];
+    o[f] = (...a) => {
+      if (!paint) return inner(...a);
+      const was = contents();
+      const r = inner(...a);
+      const now = contents();
+      const bad = Object.keys({ ...was, ...now }).filter((k) => was[k] !== now[k]);
+      if (bad.length) console.error(`${name} が G を書き換えた: ${bad.join('、')}`);
+      return r;
+    };
+  }
   window.hashOf = (a) => D.hex(bytes(a.buffer, a.byteLength & ~3, 0x811c9dc5));
   const step = Z.G.step;
   Z.G.step = (I, dt) => {
