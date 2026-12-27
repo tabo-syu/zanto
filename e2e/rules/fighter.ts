@@ -1,7 +1,7 @@
 // 人の代わりに戦う。敵の構えを少し遅れて見て、当たる直前に回避し、隙に斬り、減ったら回復する
 import { angDiff, G, isBoss, PC, RNG } from '../../src/rules';
-import type { Foe } from '../../src/foes';
-import type { Input, XY } from '../../src/types';
+import type { Foe } from '../../src/rules/foes';
+import type { Input, XY } from '../../src/rules/types';
 import { findPath } from './walker';
 
 type Action = Partial<Input>;

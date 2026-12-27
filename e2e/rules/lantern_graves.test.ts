@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { G, makeLevel } from '../../src/rules';
-import { NORTH, SOUTH } from '../../src/testing';
+import { NORTH, SOUTH } from '../../src/rules/testing';
 import { expectSameHistory, said, tick } from './session';
 import { climb, interact, wait, walk, walkTo, walkUntil } from './walker';
 

@@ -6,6 +6,6 @@
     "tsBuildInfoFile": "node_modules/.cache/tsc/node.tsbuildinfo",
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.test.ts", "src/testing.ts", "e2e", "tools", "vitest.config.ts"],
+  "include": ["src/**/*.test.ts", "src/rules/testing.ts", "e2e", "tools", "vitest.config.ts"],
   "exclude": []
 }

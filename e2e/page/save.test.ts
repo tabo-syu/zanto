@@ -1,7 +1,7 @@
 // 保存のテスト。実際のページで遊び、読み込み直して、続きが同じになるかを確かめる
 import { describe, expect } from 'vitest';
-import { EAST } from '../../src/testing';
-import type { ItemKind, Vec3 } from '../../src/types';
+import { EAST } from '../../src/rules/testing';
+import type { ItemKind, Vec3 } from '../../src/rules/types';
 import { type GamePage, test } from './game_page';
 
 const SAVE_KEY = 'zanto.save.v1';

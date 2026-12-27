@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { G, makeLevel } from '../../src/rules';
-import { NORTH, SOUTH } from '../../src/testing';
+import { NORTH, SOUTH } from '../../src/rules/testing';
 import { expectSameHistory, play, tick } from './session';
 
 test('広場の下のくぼみには、上からきのこで跳ねて入り、回避で出られる。下からは入れない', () => {

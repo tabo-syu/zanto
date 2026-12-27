@@ -2,8 +2,8 @@
 // 近道や扉が 1 つずつ開いていくどの時点でも、行ける所から広場の灯籠へ必ず戻れることを確かめる
 import { expect, test } from 'vitest';
 import { G } from '../../src/rules';
-import { startGame } from '../../src/testing';
-import type { NavNode, Obj, XYZ } from '../../src/types';
+import { startGame } from '../../src/rules/testing';
+import type { NavNode, Obj, XYZ } from '../../src/rules/types';
 
 /** これより高い所から落ちると、助からない */
 const DEADLY_HEIGHT = 10.3;
