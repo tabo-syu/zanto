@@ -29,7 +29,7 @@ describe.concurrent('画面', () => {
         const atlas = new zanto.Atlas(2048, 2048);
         zanto.buildMaterials(atlas);
         zanto.buildProps(atlas);
-        return testing.hashOfArray(atlas.pix.d);
+        return testing.hashOfArray(atlas.image.pixels);
       }),
     );
     screen.expectSameAsBaseline();

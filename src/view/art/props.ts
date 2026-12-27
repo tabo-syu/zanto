@@ -1,234 +1,249 @@
 // Hand-placed pixel props and wall/floor decals, painted once into the atlas at start-up.
-import { Pix, col, glow, half, mixHex, vnoise } from './pixels';
+import { PixelImage, solid, glow, halfGlow, mixColors, valueNoise, solidColors } from './pixels';
 import { Random, hash } from '../../math/random';
 import { clamp } from '../../math/numbers';
-import { crack } from './tiles';
-import type { Atlas, Pin } from './tiles';
+import { drawCrack } from './tiles';
+import type { Atlas, Placement } from './tiles';
 import type { Vec2 } from '../../math/vector';
 
-const St = [0x2a253e, 0x4a4564, 0x6b6686, 0x8c87a4, 0xb6b0c6],
-  Wd = [0x26182a, 0x4a323e, 0x6d4e52, 0x906e68, 0xba9884],
-  Bn = [0x3a3250, 0x6f6582, 0xa79bae, 0xd9cdd2, 0xf6eee6];
-const Pk = [0x53284f, 0x8f3f6b, 0xc66079, 0xef9a96, 0xffd3bb],
-  Tl = [0x113a47, 0x1b5b63, 0x2f877e, 0x62b697, 0xb6e6b9],
-  Mt = [0x20283a, 0x3a465c, 0x5a6980, 0x8294aa, 0xb9cad6];
-const Am = [0x9a4a1e, 0xec8a32, 0xffc35e, 0xfff2bf],
-  Cy = [0x14606f, 0x27b0c0, 0x6ff0ec, 0xdcfffb],
-  Mg = [0x7a1450, 0xe0256e, 0xff6a9c, 0xffd3de];
-export const RAMPS = { St, Wd, Bn, Pk, Tl, Mt, Am, Cy, Mg };
-const C = col;
+const STONE = [0x2a253e, 0x4a4564, 0x6b6686, 0x8c87a4, 0xb6b0c6],
+  WOOD = [0x26182a, 0x4a323e, 0x6d4e52, 0x906e68, 0xba9884],
+  BONE = [0x3a3250, 0x6f6582, 0xa79bae, 0xd9cdd2, 0xf6eee6];
+const PINK = [0x53284f, 0x8f3f6b, 0xc66079, 0xef9a96, 0xffd3bb],
+  TEAL = [0x113a47, 0x1b5b63, 0x2f877e, 0x62b697, 0xb6e6b9],
+  METAL = [0x20283a, 0x3a465c, 0x5a6980, 0x8294aa, 0xb9cad6];
+const AMBER = [0x9a4a1e, 0xec8a32, 0xffc35e, 0xfff2bf],
+  CYAN = [0x14606f, 0x27b0c0, 0x6ff0ec, 0xdcfffb],
+  MAGENTA = [0x7a1450, 0xe0256e, 0xff6a9c, 0xffd3de];
+export const PALETTE = {
+  stone: STONE,
+  wood: WOOD,
+  bone: BONE,
+  pink: PINK,
+  teal: TEAL,
+  metal: METAL,
+  amber: AMBER,
+  cyan: CYAN,
+  magenta: MAGENTA,
+};
 // cylinder-like vertical shading
-const cyl = (
-  p: Pix,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  R: number[],
-  f?: (c: number, i: number, j: number) => number,
-) => {
-  for (let i = 0; i < w; i++) {
-    const t = (i + 0.5) / w;
-    const k = t < 0.12 ? 2 : t < 0.34 ? 4 : t < 0.62 ? 3 : t < 0.84 ? 2 : 1;
-    for (let j = 0; j < h; j++) p.set(x + i, y + j, C(f ? f(R[k], i, j) : R[k]));
+const drawCylinder = (image: PixelImage, x: number, y: number, width: number, height: number, shades: number[]) => {
+  for (let i = 0; i < width; i++) {
+    const ratio = (i + 0.5) / width;
+    const shade = ratio < 0.12 ? 2 : ratio < 0.34 ? 4 : ratio < 0.62 ? 3 : ratio < 0.84 ? 2 : 1;
+    for (let j = 0; j < height; j++) image.set(x + i, y + j, solid(shades[shade]));
   }
 };
-const slab = (p: Pix, x: number, y: number, w: number, h: number, R: number[]) => {
-  p.rect(x, y, w, h, C(R[2]));
-  p.hl(x, y, w, C(R[4]));
-  p.vl(x, y, h, C(R[3]));
-  p.vl(x + w - 1, y, h, C(R[1]));
-  p.hl(x, y + h - 1, w, C(R[1]));
+const drawSlab = (image: PixelImage, x: number, y: number, width: number, height: number, shades: number[]) => {
+  image.rect(x, y, width, height, solid(shades[2]));
+  image.row(x, y, width, solid(shades[4]));
+  image.column(x, y, height, solid(shades[3]));
+  image.column(x + width - 1, y, height, solid(shades[1]));
+  image.row(x, y + height - 1, width, solid(shades[1]));
 };
-const DEF: Record<string, { w: number; h: number; f: (p: Pix) => void; o: Partial<Pin> }> = {};
-const prop = (n: string, w: number, h: number, f: (p: Pix) => void, o: Partial<Pin> = {}) => {
-  DEF[n] = { w, h, f, o };
+const PROPS: Record<
+  string,
+  { width: number; height: number; paint: (image: PixelImage) => void; placement: Partial<Placement> }
+> = {};
+const defineProp = (
+  name: string,
+  width: number,
+  height: number,
+  paint: (image: PixelImage) => void,
+  placement: Partial<Placement> = {},
+) => {
+  PROPS[name] = { width, height, paint, placement };
 };
-const out = (p: Pix) => p.outline(C(0x181128));
+const outline = (image: PixelImage) => image.outline(solid(0x181128));
 
 // ---- stone lantern (the lamp). lit / unlit
-const lantern = (lit: boolean) => (p: Pix) => {
-  const R = St;
-  slab(p, 5, 44, 22, 5, R);
-  slab(p, 7, 40, 18, 4, R);
-  cyl(p, 11, 26, 10, 14, R);
-  p.hl(11, 32, 10, C(R[1]));
-  p.hl(11, 33, 10, C(R[4]));
-  slab(p, 6, 22, 20, 4, R);
-  p.hl(8, 26, 16, C(R[0]));
-  p.rect(9, 12, 14, 10, C(R[1]));
-  p.rect(9, 12, 2, 10, C(R[3]));
-  p.rect(21, 12, 2, 10, C(R[1]));
-  p.rect(15, 12, 2, 10, C(R[2]));
-  const w = lit ? [glow(Am[2]), glow(Am[3])] : [C(0x1b1530), C(0x241c3c)];
+const paintLantern = (lit: boolean) => (image: PixelImage) => {
+  const shades = STONE;
+  drawSlab(image, 5, 44, 22, 5, shades);
+  drawSlab(image, 7, 40, 18, 4, shades);
+  drawCylinder(image, 11, 26, 10, 14, shades);
+  image.row(11, 32, 10, solid(shades[1]));
+  image.row(11, 33, 10, solid(shades[4]));
+  drawSlab(image, 6, 22, 20, 4, shades);
+  image.row(8, 26, 16, solid(shades[0]));
+  image.rect(9, 12, 14, 10, solid(shades[1]));
+  image.rect(9, 12, 2, 10, solid(shades[3]));
+  image.rect(21, 12, 2, 10, solid(shades[1]));
+  image.rect(15, 12, 2, 10, solid(shades[2]));
+  const windowColors = lit ? [glow(AMBER[2]), glow(AMBER[3])] : [solid(0x1b1530), solid(0x241c3c)];
   for (const x of [11, 17]) {
-    p.rect(x, 13, 4, 8, w[0]);
-    p.rect(x + 1, 15, 2, 5, w[1]);
+    image.rect(x, 13, 4, 8, windowColors[0]);
+    image.rect(x + 1, 15, 2, 5, windowColors[1]);
   }
-  p.poly([2, 12, 30, 12, 24, 6, 8, 6], C(R[2]));
-  p.hl(2, 11, 28, C(R[1]));
-  p.hl(3, 10, 26, C(R[3]));
-  p.hl(8, 6, 16, C(R[4]));
-  p.set(1, 10, C(R[3]));
-  p.set(1, 9, C(R[3]));
-  p.set(30, 10, C(R[2]));
-  p.set(30, 9, C(R[2]));
-  p.set(2, 11, C(R[2]));
-  p.rect(13, 3, 6, 3, C(R[2]));
-  p.hl(13, 3, 6, C(R[4]));
-  p.rect(14, 0, 4, 3, C(R[3]));
-  p.vl(14, 0, 3, C(R[4]));
+  image.polygon([2, 12, 30, 12, 24, 6, 8, 6], solid(shades[2]));
+  image.row(2, 11, 28, solid(shades[1]));
+  image.row(3, 10, 26, solid(shades[3]));
+  image.row(8, 6, 16, solid(shades[4]));
+  image.set(1, 10, solid(shades[3]));
+  image.set(1, 9, solid(shades[3]));
+  image.set(30, 10, solid(shades[2]));
+  image.set(30, 9, solid(shades[2]));
+  image.set(2, 11, solid(shades[2]));
+  image.rect(13, 3, 6, 3, solid(shades[2]));
+  image.row(13, 3, 6, solid(shades[4]));
+  image.rect(14, 0, 4, 3, solid(shades[3]));
+  image.column(14, 0, 3, solid(shades[4]));
   if (lit) {
-    for (const x of [8, 23]) p.vl(x, 13, 8, half(Am[1]));
+    for (const x of [8, 23]) image.column(x, 13, 8, halfGlow(AMBER[1]));
   }
-  p.set(9, 45, C(Tl[2]));
-  p.set(10, 45, C(Tl[3]));
-  p.hl(20, 46, 4, C(Tl[2]));
-  out(p);
+  image.set(9, 45, solid(TEAL[2]));
+  image.set(10, 45, solid(TEAL[3]));
+  image.row(20, 46, 4, solid(TEAL[2]));
+  outline(image);
 };
-prop('lantern', 33, 51, lantern(false), { ax: 16, ay: 47 });
-prop('lantern_on', 33, 51, lantern(true), { ax: 16, ay: 47 });
+defineProp('lantern', 33, 51, paintLantern(false), { anchorX: 16, anchorY: 47 });
+defineProp('lantern_on', 33, 51, paintLantern(true), { anchorX: 16, anchorY: 47 });
 // street lamp with paper lantern
-const post = (lit: boolean) => (p: Pix) => {
-  cyl(p, 6, 6, 3, 34, Wd);
-  p.hl(5, 40, 5, C(Wd[1]));
-  p.line(7, 7, 14, 4, C(Wd[2]), 1);
-  p.line(7, 8, 14, 5, C(Wd[1]), 1);
-  p.vl(14, 5, 3, C(Wd[0]));
-  const g = lit ? [glow(Am[1]), glow(Am[2]), glow(Am[3])] : [C(0x5b4a5c), C(0x776476), C(0x8d7a88)];
-  p.hl(12, 8, 5, C(0x2a1c30));
-  p.rect(11, 9, 7, 8, g[0]);
-  p.rect(12, 9, 5, 8, g[1]);
-  p.rect(13, 10, 3, 6, g[2]);
-  for (const y of [11, 13, 15]) p.hl(11, y, 7, lit ? half(0xd8782c) : C(0x4c3c50));
-  p.hl(12, 17, 5, C(0x2a1c30));
-  p.set(14, 18, C(0xc66079));
-  p.set(14, 19, C(0xc66079));
-  out(p);
+const paintPost = (lit: boolean) => (image: PixelImage) => {
+  drawCylinder(image, 6, 6, 3, 34, WOOD);
+  image.row(5, 40, 5, solid(WOOD[1]));
+  image.line(7, 7, 14, 4, solid(WOOD[2]), 1);
+  image.line(7, 8, 14, 5, solid(WOOD[1]), 1);
+  image.column(14, 5, 3, solid(WOOD[0]));
+  const paperColors = lit
+    ? [glow(AMBER[1]), glow(AMBER[2]), glow(AMBER[3])]
+    : [solid(0x5b4a5c), solid(0x776476), solid(0x8d7a88)];
+  image.row(12, 8, 5, solid(0x2a1c30));
+  image.rect(11, 9, 7, 8, paperColors[0]);
+  image.rect(12, 9, 5, 8, paperColors[1]);
+  image.rect(13, 10, 3, 6, paperColors[2]);
+  for (const y of [11, 13, 15]) image.row(11, y, 7, lit ? halfGlow(0xd8782c) : solid(0x4c3c50));
+  image.row(12, 17, 5, solid(0x2a1c30));
+  image.set(14, 18, solid(0xc66079));
+  image.set(14, 19, solid(0xc66079));
+  outline(image);
 };
-prop('post', 20, 43, post(false), { ax: 7, ay: 41 });
-prop('post_on', 20, 43, post(true), { ax: 7, ay: 41 });
+defineProp('post', 20, 43, paintPost(false), { anchorX: 7, anchorY: 41 });
+defineProp('post_on', 20, 43, paintPost(true), { anchorX: 7, anchorY: 41 });
 // small stone lantern of the plaza: one for every way that leads back to the lamp. Nobody lights it by hand, so it must not look like a street lamp
-const toro = (lit: boolean) => (p: Pix) => {
-  const R = St;
-  slab(p, 2, 23, 13, 4, R);
-  cyl(p, 6, 15, 5, 8, R);
-  slab(p, 3, 12, 11, 3, R);
-  p.rect(4, 6, 9, 6, C(R[1]));
-  p.vl(4, 6, 6, C(R[3]));
-  const w = lit ? [glow(Am[2]), glow(Am[3])] : [C(0x1b1530), C(0x241c3c)];
-  p.rect(6, 7, 5, 5, w[0]);
-  p.rect(7, 8, 3, 3, w[1]);
-  p.poly([0, 6, 16, 6, 12, 2, 4, 2], C(R[2]));
-  p.hl(1, 5, 15, C(R[1]));
-  p.hl(2, 4, 13, C(R[3]));
-  p.hl(4, 2, 9, C(R[4]));
-  p.rect(7, 0, 3, 2, C(R[3]));
-  p.set(4, 24, C(Tl[2]));
-  p.set(5, 24, C(Tl[3]));
-  p.set(12, 25, C(Tl[2]));
-  out(p);
+const paintSmallLantern = (lit: boolean) => (image: PixelImage) => {
+  const shades = STONE;
+  drawSlab(image, 2, 23, 13, 4, shades);
+  drawCylinder(image, 6, 15, 5, 8, shades);
+  drawSlab(image, 3, 12, 11, 3, shades);
+  image.rect(4, 6, 9, 6, solid(shades[1]));
+  image.column(4, 6, 6, solid(shades[3]));
+  const windowColors = lit ? [glow(AMBER[2]), glow(AMBER[3])] : [solid(0x1b1530), solid(0x241c3c)];
+  image.rect(6, 7, 5, 5, windowColors[0]);
+  image.rect(7, 8, 3, 3, windowColors[1]);
+  image.polygon([0, 6, 16, 6, 12, 2, 4, 2], solid(shades[2]));
+  image.row(1, 5, 15, solid(shades[1]));
+  image.row(2, 4, 13, solid(shades[3]));
+  image.row(4, 2, 9, solid(shades[4]));
+  image.rect(7, 0, 3, 2, solid(shades[3]));
+  image.set(4, 24, solid(TEAL[2]));
+  image.set(5, 24, solid(TEAL[3]));
+  image.set(12, 25, solid(TEAL[2]));
+  outline(image);
 };
-prop('toro', 17, 29, toro(false), { ax: 8, ay: 26 });
-prop('toro_on', 17, 29, toro(true), { ax: 8, ay: 26 });
+defineProp('toro', 17, 29, paintSmallLantern(false), { anchorX: 8, anchorY: 26 });
+defineProp('toro_on', 17, 29, paintSmallLantern(true), { anchorX: 8, anchorY: 26 });
 // ---- the lit house: a sunken hearth with a kettle, a bed, a writing desk, and who lives there now
-prop(
+defineProp(
   'irori',
   36,
   28,
-  (p) => {
-    p.rect(1, 7, 34, 17, C(Wd[3]));
-    p.hl(1, 7, 34, C(Wd[4]));
-    p.vl(1, 7, 17, C(Wd[4]));
-    p.vl(34, 8, 16, C(Wd[2]));
-    p.rect(1, 24, 34, 3, C(Wd[1]));
-    p.hl(1, 24, 34, C(Wd[2]));
-    p.rect(5, 10, 26, 11, C(0x4c3c50));
-    p.hl(5, 10, 26, C(0x2a1c30));
-    p.hl(5, 11, 26, C(0x3a2c42));
-    const r = new Random(5);
-    for (let i = 0; i < 46; i++) p.set(r.integer(6, 29), r.integer(12, 20), C(r.chance(0.5) ? 0x776476 : 0x5b4a5c));
-    p.disc(18, 16.5, 7, 3.2, half(Am[0]));
-    p.disc(18, 16.5, 5, 2.2, glow(Am[1]));
-    p.disc(18, 17, 2.8, 1.2, glow(Am[2]));
-    p.rect(10, 16, 16, 2, C(0x2a1c30));
-    p.line(11, 15, 24, 18, C(Wd[1]));
-    p.disc(18, 9, 5.6, 4.6, C(Mt[1]));
-    p.disc(16.6, 8, 3.4, 2.8, C(Mt[2]));
-    p.hl(14, 6, 3, C(Mt[3]));
-    p.hl(13, 5, 10, C(Mt[0]));
-    p.hl(16, 4, 4, C(Mt[2]));
-    p.set(24, 8, C(Mt[1]));
-    p.set(25, 7, C(Mt[2]));
-    p.line(13, 5, 15, 1, C(Mt[1]));
-    p.line(23, 5, 21, 1, C(Mt[1]));
-    p.hl(15, 0, 7, C(Mt[1]));
-    p.hl(14, 12, 8, half(Am[0]));
-    out(p);
+  (image) => {
+    image.rect(1, 7, 34, 17, solid(WOOD[3]));
+    image.row(1, 7, 34, solid(WOOD[4]));
+    image.column(1, 7, 17, solid(WOOD[4]));
+    image.column(34, 8, 16, solid(WOOD[2]));
+    image.rect(1, 24, 34, 3, solid(WOOD[1]));
+    image.row(1, 24, 34, solid(WOOD[2]));
+    image.rect(5, 10, 26, 11, solid(0x4c3c50));
+    image.row(5, 10, 26, solid(0x2a1c30));
+    image.row(5, 11, 26, solid(0x3a2c42));
+    const random = new Random(5);
+    for (let i = 0; i < 46; i++)
+      image.set(random.integer(6, 29), random.integer(12, 20), solid(random.chance(0.5) ? 0x776476 : 0x5b4a5c));
+    image.disc(18, 16.5, 7, 3.2, halfGlow(AMBER[0]));
+    image.disc(18, 16.5, 5, 2.2, glow(AMBER[1]));
+    image.disc(18, 17, 2.8, 1.2, glow(AMBER[2]));
+    image.rect(10, 16, 16, 2, solid(0x2a1c30));
+    image.line(11, 15, 24, 18, solid(WOOD[1]));
+    image.disc(18, 9, 5.6, 4.6, solid(METAL[1]));
+    image.disc(16.6, 8, 3.4, 2.8, solid(METAL[2]));
+    image.row(14, 6, 3, solid(METAL[3]));
+    image.row(13, 5, 10, solid(METAL[0]));
+    image.row(16, 4, 4, solid(METAL[2]));
+    image.set(24, 8, solid(METAL[1]));
+    image.set(25, 7, solid(METAL[2]));
+    image.line(13, 5, 15, 1, solid(METAL[1]));
+    image.line(23, 5, 21, 1, solid(METAL[1]));
+    image.row(15, 0, 7, solid(METAL[1]));
+    image.row(14, 12, 8, halfGlow(AMBER[0]));
+    outline(image);
   },
-  { ax: 18, ay: 17 },
+  { anchorX: 18, anchorY: 17 },
 );
-prop(
+defineProp(
   'futon',
   42,
   26,
-  (p) => {
-    p.rect(0, 1, 42, 24, C(0xb3a0a8));
-    p.rect(1, 1, 40, 22, C(0xd9cdd2));
-    p.hl(1, 1, 40, C(0xf6eee6));
-    p.rect(33, 5, 6, 14, C(0xf6eee6));
-    p.vl(38, 5, 14, C(0xb3a0a8));
-    p.rect(0, 2, 29, 22, C(0x2c5a86));
-    p.vl(28, 2, 22, C(0x7ea6c4));
-    p.vl(27, 2, 22, C(0x4a80a8));
-    p.hl(0, 23, 29, C(0x1d3d60));
+  (image) => {
+    image.rect(0, 1, 42, 24, solid(0xb3a0a8));
+    image.rect(1, 1, 40, 22, solid(0xd9cdd2));
+    image.row(1, 1, 40, solid(0xf6eee6));
+    image.rect(33, 5, 6, 14, solid(0xf6eee6));
+    image.column(38, 5, 14, solid(0xb3a0a8));
+    image.rect(0, 2, 29, 22, solid(0x2c5a86));
+    image.column(28, 2, 22, solid(0x7ea6c4));
+    image.column(27, 2, 22, solid(0x4a80a8));
+    image.row(0, 23, 29, solid(0x1d3d60));
     for (let j = 0; j < 4; j++)
       for (let i = 0; i < 5; i++) {
         const x = 3 + i * 5 + (j & 1) * 2,
           y = 5 + j * 5;
-        p.set(x, y, C(0x9cc4dc));
-        p.set(x + 1, y + 1, C(0x9cc4dc));
-        p.set(x + 1, y - 1, C(0x9cc4dc));
-        p.set(x + 2, y, C(0x9cc4dc));
+        image.set(x, y, solid(0x9cc4dc));
+        image.set(x + 1, y + 1, solid(0x9cc4dc));
+        image.set(x + 1, y - 1, solid(0x9cc4dc));
+        image.set(x + 2, y, solid(0x9cc4dc));
       }
-    p.line(2, 14, 14, 20, C(0x1d3d60));
+    image.line(2, 14, 14, 20, solid(0x1d3d60));
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'desk',
   26,
   17,
-  (p) => {
-    p.rect(1, 3, 24, 8, C(Wd[3]));
-    p.hl(1, 3, 24, C(Wd[4]));
-    p.rect(1, 11, 24, 2, C(Wd[2]));
-    p.rect(2, 13, 3, 3, C(Wd[1]));
-    p.rect(21, 13, 3, 3, C(Wd[1]));
-    p.rect(7, 4, 10, 6, C(0xf6eee6));
-    for (const x of [9, 11, 14]) p.vl(x, 5, 4, C(0x4c3c50));
-    p.line(19, 9, 22, 4, C(0x2a1c30));
-    p.set(22, 4, C(0xd9cdd2));
-    out(p);
+  (image) => {
+    image.rect(1, 3, 24, 8, solid(WOOD[3]));
+    image.row(1, 3, 24, solid(WOOD[4]));
+    image.rect(1, 11, 24, 2, solid(WOOD[2]));
+    image.rect(2, 13, 3, 3, solid(WOOD[1]));
+    image.rect(21, 13, 3, 3, solid(WOOD[1]));
+    image.rect(7, 4, 10, 6, solid(0xf6eee6));
+    for (const x of [9, 11, 14]) image.column(x, 5, 4, solid(0x4c3c50));
+    image.line(19, 9, 22, 4, solid(0x2a1c30));
+    image.set(22, 4, solid(0xd9cdd2));
+    outline(image);
   },
-  { ay: 13 },
+  { anchorY: 13 },
 );
 {
-  const K: Record<string, number> = {
-      W: C(0xf6eee6),
-      w: C(0xcfc2cc),
-      O: C(0xe08a3e),
-      o: C(0xb8622c),
-      B: C(0x443a58),
-      n: C(0xef9a96),
-      k: C(0x4a323e),
+  const letterColors: Record<string, number> = {
+      W: solid(0xf6eee6),
+      w: solid(0xcfc2cc),
+      O: solid(0xe08a3e),
+      o: solid(0xb8622c),
+      B: solid(0x443a58),
+      n: solid(0xef9a96),
+      k: solid(0x4a323e),
       e: glow(0xb6e6b9),
     },
-    art = (l: string[]) => (p: Pix) => {
-      l.forEach((r, j) => [...r].forEach((q, i) => K[q] && p.set(i + 1, j + 1, K[q])));
-      out(p);
+    paintLetters = (rows: string[]) => (image: PixelImage) => {
+      rows.forEach((row, j) =>
+        [...row].forEach((letter, i) => letterColors[letter] && image.set(i + 1, j + 1, letterColors[letter])),
+      );
+      outline(image);
     };
-  const cat = [
+  const catPictures = [
     `
 ......WWOOOW....
 ....WWWOOOOWWW..
@@ -263,191 +278,212 @@ WWWnWWWWWOOWWBBW
 ..WWwWwOOOOOOwww
 ...wwwwoooooooo.`,
   ];
-  cat.forEach((s, i) =>
-    prop('cat' + i, 18, 12, art(s.trim().split('\n').length === 10 ? s.slice(1).split('\n') : s.split('\n')), {
-      ax: 8,
-      ay: 9,
-    }),
+  catPictures.forEach((picture, i) =>
+    defineProp(
+      'cat' + i,
+      18,
+      12,
+      paintLetters(picture.trim().split('\n').length === 10 ? picture.slice(1).split('\n') : picture.split('\n')),
+      {
+        anchorX: 8,
+        anchorY: 9,
+      },
+    ),
   );
 }
-prop(
+defineProp(
   'andon',
   14,
   20,
-  (p) => {
-    p.rect(3, 4, 8, 12, glow(Am[1]));
-    p.rect(4, 5, 6, 10, glow(Am[2]));
-    p.rect(5, 7, 4, 6, glow(Am[3]));
-    p.frame(2, 3, 10, 14, C(Wd[0]));
-    p.vl(7, 4, 12, half(Am[0]));
-    p.hl(1, 2, 12, C(Wd[2]));
-    p.vl(3, 16, 3, C(Wd[1]));
-    p.vl(10, 16, 3, C(Wd[1]));
-    out(p);
+  (image) => {
+    image.rect(3, 4, 8, 12, glow(AMBER[1]));
+    image.rect(4, 5, 6, 10, glow(AMBER[2]));
+    image.rect(5, 7, 4, 6, glow(AMBER[3]));
+    image.frame(2, 3, 10, 14, solid(WOOD[0]));
+    image.column(7, 4, 12, halfGlow(AMBER[0]));
+    image.row(1, 2, 12, solid(WOOD[2]));
+    image.column(3, 16, 3, solid(WOOD[1]));
+    image.column(10, 16, 3, solid(WOOD[1]));
+    outline(image);
   },
-  { ay: 18 },
+  { anchorY: 18 },
 );
 // breakables
-prop(
+defineProp(
   'crate',
   17,
   19,
-  (p) => {
-    p.rect(1, 1, 14, 6, C(Wd[3]));
-    p.hl(1, 1, 14, C(Wd[4]));
-    p.vl(5, 1, 6, C(Wd[2]));
-    p.vl(10, 1, 6, C(Wd[2]));
-    p.rect(1, 7, 14, 10, C(Wd[2]));
-    p.frame(1, 7, 14, 10, C(Wd[1]));
-    p.line(2, 8, 13, 15, C(Wd[3]));
-    p.line(2, 9, 13, 16, C(Wd[1]));
-    p.hl(1, 7, 14, C(Wd[3]));
-    out(p);
+  (image) => {
+    image.rect(1, 1, 14, 6, solid(WOOD[3]));
+    image.row(1, 1, 14, solid(WOOD[4]));
+    image.column(5, 1, 6, solid(WOOD[2]));
+    image.column(10, 1, 6, solid(WOOD[2]));
+    image.rect(1, 7, 14, 10, solid(WOOD[2]));
+    image.frame(1, 7, 14, 10, solid(WOOD[1]));
+    image.line(2, 8, 13, 15, solid(WOOD[3]));
+    image.line(2, 9, 13, 16, solid(WOOD[1]));
+    image.row(1, 7, 14, solid(WOOD[3]));
+    outline(image);
   },
-  { ay: 16 },
+  { anchorY: 16 },
 );
-prop(
+defineProp(
   'barrel',
   15,
   20,
-  (p) => {
-    p.disc(7, 4, 5.5, 3, C(Wd[3]));
-    p.disc(7, 4, 3.6, 1.6, C(Wd[1]));
-    cyl(p, 1, 5, 12, 12, Wd);
-    p.hl(1, 7, 12, C(Mt[2]));
-    p.hl(1, 14, 12, C(Mt[2]));
-    p.disc(7, 4, 5.5, 3, C(Wd[3]));
-    p.disc(7, 4, 4, 1.8, C(Wd[1]));
-    p.hl(2, 17, 10, C(Wd[0]));
-    out(p);
+  (image) => {
+    image.disc(7, 4, 5.5, 3, solid(WOOD[3]));
+    image.disc(7, 4, 3.6, 1.6, solid(WOOD[1]));
+    drawCylinder(image, 1, 5, 12, 12, WOOD);
+    image.row(1, 7, 12, solid(METAL[2]));
+    image.row(1, 14, 12, solid(METAL[2]));
+    image.disc(7, 4, 5.5, 3, solid(WOOD[3]));
+    image.disc(7, 4, 4, 1.8, solid(WOOD[1]));
+    image.row(2, 17, 10, solid(WOOD[0]));
+    outline(image);
   },
-  { ay: 17 },
+  { anchorY: 17 },
 );
-prop(
+defineProp(
   'jar',
   13,
   17,
-  (p) => {
-    const R = [0x2f2440, 0x5a3d5a, 0x855872, 0xb37a86, 0xe3b2a4];
-    p.disc(6, 9, 5, 5.5, C(R[2]));
-    p.disc(5, 8, 3.2, 3.6, C(R[3]));
-    p.set(3, 6, C(R[4]));
-    p.set(4, 5, C(R[4]));
-    p.rect(3, 2, 7, 2, C(R[3]));
-    p.hl(3, 1, 7, C(R[1]));
-    p.hl(4, 4, 5, C(R[1]));
-    p.hl(2, 10, 9, C(R[1]));
-    p.disc(9, 11, 1.8, 2.6, C(R[1]));
-    out(p);
+  (image) => {
+    const shades = [0x2f2440, 0x5a3d5a, 0x855872, 0xb37a86, 0xe3b2a4];
+    image.disc(6, 9, 5, 5.5, solid(shades[2]));
+    image.disc(5, 8, 3.2, 3.6, solid(shades[3]));
+    image.set(3, 6, solid(shades[4]));
+    image.set(4, 5, solid(shades[4]));
+    image.rect(3, 2, 7, 2, solid(shades[3]));
+    image.row(3, 1, 7, solid(shades[1]));
+    image.row(4, 4, 5, solid(shades[1]));
+    image.row(2, 10, 9, solid(shades[1]));
+    image.disc(9, 11, 1.8, 2.6, solid(shades[1]));
+    outline(image);
   },
-  { ay: 14 },
+  { anchorY: 14 },
 );
-prop(
+defineProp(
   'jar2',
   16,
   13,
-  (p) => {
-    const R = [0x232e44, 0x35506a, 0x4d7889, 0x76a8a8, 0xb9dcc8];
-    p.disc(7.5, 6.5, 6.5, 4.6, C(R[2]));
-    p.disc(6, 5.5, 4, 2.6, C(R[3]));
-    p.hl(4, 1, 7, C(R[1]));
-    p.hl(4, 2, 7, C(R[3]));
-    p.hl(2, 8, 11, C(R[1]));
-    p.set(4, 4, C(R[4]));
-    out(p);
+  (image) => {
+    const shades = [0x232e44, 0x35506a, 0x4d7889, 0x76a8a8, 0xb9dcc8];
+    image.disc(7.5, 6.5, 6.5, 4.6, solid(shades[2]));
+    image.disc(6, 5.5, 4, 2.6, solid(shades[3]));
+    image.row(4, 1, 7, solid(shades[1]));
+    image.row(4, 2, 7, solid(shades[3]));
+    image.row(2, 8, 11, solid(shades[1]));
+    image.set(4, 4, solid(shades[4]));
+    outline(image);
   },
-  { ay: 10 },
+  { anchorY: 10 },
 );
 // columns and rubble
-const pillar = (h: number, brk: number) => (p: Pix) => {
-  slab(p, 1, h - 6, 16, 6, St);
-  cyl(p, 3, 8, 12, h - 14, St);
-  for (let y = 16; y < h - 8; y += 13) {
-    p.hl(3, y, 12, C(St[1]));
-    p.hl(3, y + 1, 12, C(St[4]));
+const paintPillar = (height: number, isBroken: number) => (image: PixelImage) => {
+  drawSlab(image, 1, height - 6, 16, 6, STONE);
+  drawCylinder(image, 3, 8, 12, height - 14, STONE);
+  for (let y = 16; y < height - 8; y += 13) {
+    image.row(3, y, 12, solid(STONE[1]));
+    image.row(3, y + 1, 12, solid(STONE[4]));
   }
-  if (brk) {
-    const r = new Random(h);
+  if (isBroken) {
+    const random = new Random(height);
     for (let x = 2; x < 16; x++) {
-      const c = 8 + r.integer(0, 6) + (x > 9 ? x - 9 : 0);
-      for (let y = 0; y < c; y++) p.set(x, y, 0);
-      p.set(x, c, C(St[4]));
+      const top = 8 + random.integer(0, 6) + (x > 9 ? x - 9 : 0);
+      for (let y = 0; y < top; y++) image.set(x, y, 0);
+      image.set(x, top, solid(STONE[4]));
     }
   } else {
-    slab(p, 1, 3, 16, 5, St);
-    p.hl(1, 2, 16, C(St[4]));
+    drawSlab(image, 1, 3, 16, 5, STONE);
+    image.row(1, 2, 16, solid(STONE[4]));
   }
-  p.hl(4, h - 3, 5, C(Tl[2]));
-  p.set(5, h - 4, C(Tl[3]));
-  out(p);
+  image.row(4, height - 3, 5, solid(TEAL[2]));
+  image.set(5, height - 4, solid(TEAL[3]));
+  outline(image);
 };
-prop('pillar_s', 19, 26, pillar(25, 1), { ay: 21 });
-prop('pillar_m', 19, 44, pillar(43, 1), { ay: 39 });
-prop('pillar_t', 19, 66, pillar(65, 0), { ay: 61 });
-for (let k = 1; k <= 3; k++)
-  prop(
-    'rubble' + k,
-    14 + k * 6,
-    8 + k * 3,
-    (p) => {
-      const r = new Random(k * 31);
-      const w = p.w - 2,
-        h = p.h - 2;
-      for (let i = 0; i < 3 + k * 3; i++) {
-        const s = r.integer(3, 4 + k * 2),
-          x = r.integer(1, w - s),
-          y = h - s + r.integer(-(k * 2), 0);
-        const t = Math.max(1, y);
-        p.poly([x, t + s, x, t + 2, x + s * 0.4, t, x + s, t + 1, x + s, t + s], C(St[2]));
-        p.hl(x + 1, t + 1, Math.max(1, s - 2), C(St[4]));
-        p.vl(x + s - 1, t + 2, s - 2, C(St[1]));
+defineProp('pillar_s', 19, 26, paintPillar(25, 1), { anchorY: 21 });
+defineProp('pillar_m', 19, 44, paintPillar(43, 1), { anchorY: 39 });
+defineProp('pillar_t', 19, 66, paintPillar(65, 0), { anchorY: 61 });
+for (let size = 1; size <= 3; size++)
+  defineProp(
+    'rubble' + size,
+    14 + size * 6,
+    8 + size * 3,
+    (image) => {
+      const random = new Random(size * 31);
+      const width = image.width - 2,
+        height = image.height - 2;
+      for (let i = 0; i < 3 + size * 3; i++) {
+        const stoneSize = random.integer(3, 4 + size * 2),
+          x = random.integer(1, width - stoneSize),
+          y = height - stoneSize + random.integer(-(size * 2), 0);
+        const ratio = Math.max(1, y);
+        image.polygon(
+          [
+            x,
+            ratio + stoneSize,
+            x,
+            ratio + 2,
+            x + stoneSize * 0.4,
+            ratio,
+            x + stoneSize,
+            ratio + 1,
+            x + stoneSize,
+            ratio + stoneSize,
+          ],
+          solid(STONE[2]),
+        );
+        image.row(x + 1, ratio + 1, Math.max(1, stoneSize - 2), solid(STONE[4]));
+        image.column(x + stoneSize - 1, ratio + 2, stoneSize - 2, solid(STONE[1]));
       }
-      out(p);
+      outline(image);
     },
-    { ay: 6 + k * 3 },
+    { anchorY: 6 + size * 3 },
   );
 // plants
-const tuft = (n: number, w: number, h: number, s: number, R: number[]) => (p: Pix) => {
-  const r = new Random(s);
-  for (let i = 0; i < n; i++) {
-    const x = r.integer(2, w - 3),
-      t = r.integer(1, h - 5),
-      l = x + r.integer(-2, 2),
-      c = r.pick([R[2], R[2], R[3], R[1]]);
-    p.line(x, h - 1, l, t, C(c));
-    p.set(l, t, C(R[4]));
-    p.set(x, h - 1, C(R[1]));
-  }
-};
-prop('grass1', 14, 10, tuft(6, 14, 10, 3, Tl), { ay: 9, sway: 1 });
-prop('grass2', 18, 13, tuft(9, 18, 13, 5, Tl), { ay: 12, sway: 1 });
-prop('grass3', 12, 8, tuft(5, 12, 8, 9, Tl), { ay: 7, sway: 1 });
-prop('grassp', 14, 11, tuft(6, 14, 11, 7, Pk), { ay: 10, sway: 1 });
-prop(
+const paintTuft =
+  (count: number, width: number, height: number, seed: number, shades: number[]) => (image: PixelImage) => {
+    const random = new Random(seed);
+    for (let i = 0; i < count; i++) {
+      const x = random.integer(2, width - 3),
+        tipY = random.integer(1, height - 5),
+        tipX = x + random.integer(-2, 2),
+        color = random.pick([shades[2], shades[2], shades[3], shades[1]]);
+      image.line(x, height - 1, tipX, tipY, solid(color));
+      image.set(tipX, tipY, solid(shades[4]));
+      image.set(x, height - 1, solid(shades[1]));
+    }
+  };
+defineProp('grass1', 14, 10, paintTuft(6, 14, 10, 3, TEAL), { anchorY: 9, sway: 1 });
+defineProp('grass2', 18, 13, paintTuft(9, 18, 13, 5, TEAL), { anchorY: 12, sway: 1 });
+defineProp('grass3', 12, 8, paintTuft(5, 12, 8, 9, TEAL), { anchorY: 7, sway: 1 });
+defineProp('grassp', 14, 11, paintTuft(6, 14, 11, 7, PINK), { anchorY: 10, sway: 1 });
+defineProp(
   'reed',
   16,
   28,
-  (p) => {
-    const r = new Random(4);
+  (image) => {
+    const random = new Random(4);
     for (let i = 0; i < 7; i++) {
-      const x = r.integer(4, 11),
-        t = r.integer(2, 12),
-        l = x + r.integer(-3, 3);
-      p.line(x, 27, l, t, C(r.pick([Tl[1], Tl[2], Tl[3]])));
+      const x = random.integer(4, 11),
+        tipY = random.integer(2, 12),
+        tipX = x + random.integer(-3, 3);
+      image.line(x, 27, tipX, tipY, solid(random.pick([TEAL[1], TEAL[2], TEAL[3]])));
       if (i < 4) {
-        p.vl(l, t - 1, 5, C(0x7a4a50));
-        p.set(l, t - 2, C(0xba8a78));
+        image.column(tipX, tipY - 1, 5, solid(0x7a4a50));
+        image.set(tipX, tipY - 2, solid(0xba8a78));
       }
     }
   },
-  { ay: 27, sway: 1 },
+  { anchorY: 27, sway: 1 },
 );
-prop(
+defineProp(
   'fern',
   24,
   16,
-  (p) => {
-    for (const [dx, dy] of [
+  (image) => {
+    for (const [leafX, leafY] of [
       [-10, -6],
       [-8, -10],
       [-3, -12],
@@ -455,110 +491,112 @@ prop(
       [8, -10],
       [10, -5],
     ])
-      for (let t = 0; t <= 1; t += 0.07) {
-        const x = 12 + dx * t,
-          y = 14 + dy * Math.sin(t * 2.2) * 0.95;
-        p.set(x, y, C(Tl[2]));
-        p.set(x, y + 1, C(t > 0.8 ? Tl[2] : Tl[1]));
-        if (((t * 14) | 0) % 2) p.set(x, y - 1, C(Tl[3]));
+      for (let ratio = 0; ratio <= 1; ratio += 0.07) {
+        const x = 12 + leafX * ratio,
+          y = 14 + leafY * Math.sin(ratio * 2.2) * 0.95;
+        image.set(x, y, solid(TEAL[2]));
+        image.set(x, y + 1, solid(ratio > 0.8 ? TEAL[2] : TEAL[1]));
+        if (((ratio * 14) | 0) % 2) image.set(x, y - 1, solid(TEAL[3]));
       }
   },
-  { ay: 14, sway: 1 },
+  { anchorY: 14, sway: 1 },
 );
-prop(
+defineProp(
   'bush',
   28,
   20,
-  (p) => {
-    p.disc(9, 12, 8, 6.5, C(Tl[1]));
-    p.disc(18, 11, 8.5, 7, C(Tl[1]));
-    p.disc(12, 8, 7, 5.5, C(Tl[2]));
-    p.disc(19, 8, 6, 4.5, C(Tl[2]));
-    const r = new Random(8);
+  (image) => {
+    image.disc(9, 12, 8, 6.5, solid(TEAL[1]));
+    image.disc(18, 11, 8.5, 7, solid(TEAL[1]));
+    image.disc(12, 8, 7, 5.5, solid(TEAL[2]));
+    image.disc(19, 8, 6, 4.5, solid(TEAL[2]));
+    const random = new Random(8);
     for (let i = 0; i < 26; i++) {
-      const x = r.integer(3, 24),
-        y = r.integer(3, 14);
-      if (p.get(x, y)) {
-        p.set(x, y, C(Tl[3]));
-        p.set(x + 1, y, C(Tl[3]));
-        if (r.chance(0.4)) p.set(x, y - 1, C(Tl[4]));
+      const x = random.integer(3, 24),
+        y = random.integer(3, 14);
+      if (image.get(x, y)) {
+        image.set(x, y, solid(TEAL[3]));
+        image.set(x + 1, y, solid(TEAL[3]));
+        if (random.chance(0.4)) image.set(x, y - 1, solid(TEAL[4]));
       }
     }
-    out(p);
+    outline(image);
   },
-  { ay: 17, sway: 1 },
+  { anchorY: 17, sway: 1 },
 );
-const tree = (seed: number, w: number, h: number, R: number[], dense: number) => (p: Pix) => {
-  // trunk by random branching, foliage in flat clusters
-  const r = new Random(seed),
-    tips: Vec2[] = [];
-  const br = (x: number, y: number, a: number, l: number, t: number) => {
-    const n = l | 0;
-    for (let i = 0; i < n; i++) {
-      x += Math.cos(a);
-      y += Math.sin(a);
-      a += r.between(-0.16, 0.16);
-      const k = Math.max(1, Math.round(t * (1 - (i / n) * 0.4)));
-      p.rect(Math.round(x - k / 2), Math.round(y), k, 1, C(Wd[2]));
-      p.set(Math.round(x - k / 2), Math.round(y), C(Wd[3]));
-      p.set(Math.round(x + k / 2 - 0.6), Math.round(y), C(Wd[1]));
-    }
-    if (t > 1.6) {
-      br(x, y, a - r.between(0.35, 0.8), l * r.between(0.55, 0.8), t * 0.6);
-      br(x, y, a + r.between(0.35, 0.8), l * r.between(0.55, 0.8), t * 0.6);
-      if (r.chance(0.4)) br(x, y, a + r.between(-0.3, 0.3), l * 0.6, t * 0.5);
-    } else tips.push([x, y]);
-  };
-  br(w / 2, h - 3, -Math.PI / 2, h * 0.3, 6);
-  p.line(w / 2 - 5, h - 2, w / 2 - 2, h - 7, C(Wd[2]), 2);
-  p.line(w / 2 + 5, h - 2, w / 2 + 2, h - 7, C(Wd[1]), 2);
-  if (dense) {
-    const cl = tips.map(([x, y]) => [x, y, r.between(6, 11)]);
-    for (const [x, y, q] of cl) p.disc(x, y + 2, q, q * 0.7, C(R[0]));
-    for (const [x, y, q] of cl) p.disc(x - 1, y, q * 0.92, q * 0.62, C(R[1]));
-    for (const [x, y, q] of cl) p.disc(x - 2, y - 2, q * 0.7, q * 0.45, C(R[2]));
-    for (const [x, y, q] of cl) {
-      for (let i = 0; i < q * 1.6; i++) {
-        const X = x + r.between(-q, q * 0.6),
-          Y = y + r.between(-q * 0.7, q * 0.3);
-        if (p.get(X, Y)) {
-          p.hl(X, Y, 2, C(r.chance(0.35) ? R[4] : R[3]));
-        }
+const paintTree =
+  (seed: number, width: number, height: number, shades: number[], isDense: number) => (image: PixelImage) => {
+    // trunk by random branching, foliage in flat clusters
+    const random = new Random(seed),
+      tips: Vec2[] = [];
+    const growBranch = (x: number, y: number, angle: number, length: number, thickness: number) => {
+      const steps = length | 0;
+      for (let i = 0; i < steps; i++) {
+        x += Math.cos(angle);
+        y += Math.sin(angle);
+        angle += random.between(-0.16, 0.16);
+        const width = Math.max(1, Math.round(thickness * (1 - (i / steps) * 0.4)));
+        image.rect(Math.round(x - width / 2), Math.round(y), width, 1, solid(WOOD[2]));
+        image.set(Math.round(x - width / 2), Math.round(y), solid(WOOD[3]));
+        image.set(Math.round(x + width / 2 - 0.6), Math.round(y), solid(WOOD[1]));
       }
-      for (let i = 0; i < 4; i++) p.vl(x + r.between(-q, q), y + q * 0.3, r.integer(2, 5), C(R[1]));
+      if (thickness > 1.6) {
+        growBranch(x, y, angle - random.between(0.35, 0.8), length * random.between(0.55, 0.8), thickness * 0.6);
+        growBranch(x, y, angle + random.between(0.35, 0.8), length * random.between(0.55, 0.8), thickness * 0.6);
+        if (random.chance(0.4)) growBranch(x, y, angle + random.between(-0.3, 0.3), length * 0.6, thickness * 0.5);
+      } else tips.push([x, y]);
+    };
+    growBranch(width / 2, height - 3, -Math.PI / 2, height * 0.3, 6);
+    image.line(width / 2 - 5, height - 2, width / 2 - 2, height - 7, solid(WOOD[2]), 2);
+    image.line(width / 2 + 5, height - 2, width / 2 + 2, height - 7, solid(WOOD[1]), 2);
+    if (isDense) {
+      const clusters = tips.map(([x, y]) => [x, y, random.between(6, 11)]);
+      for (const [x, y, radius] of clusters) image.disc(x, y + 2, radius, radius * 0.7, solid(shades[0]));
+      for (const [x, y, radius] of clusters) image.disc(x - 1, y, radius * 0.92, radius * 0.62, solid(shades[1]));
+      for (const [x, y, radius] of clusters) image.disc(x - 2, y - 2, radius * 0.7, radius * 0.45, solid(shades[2]));
+      for (const [x, y, radius] of clusters) {
+        for (let i = 0; i < radius * 1.6; i++) {
+          const spotX = x + random.between(-radius, radius * 0.6),
+            spotY = y + random.between(-radius * 0.7, radius * 0.3);
+          if (image.get(spotX, spotY)) {
+            image.row(spotX, spotY, 2, solid(random.chance(0.35) ? shades[4] : shades[3]));
+          }
+        }
+        for (let i = 0; i < 4; i++)
+          image.column(x + random.between(-radius, radius), y + radius * 0.3, random.integer(2, 5), solid(shades[1]));
+      }
     }
+    outline(image);
+  };
+defineProp('tree1', 84, 92, paintTree(12, 84, 92, PINK, 1), { anchorY: 88, sway: 0.25 });
+defineProp('tree2', 64, 74, paintTree(77, 64, 74, PINK, 0), { anchorY: 70 });
+defineProp('tree3', 78, 84, paintTree(5, 78, 84, TEAL, 1), { anchorY: 80, sway: 0.25 });
+const paintMushrooms = (seed: number, count: number) => (image: PixelImage) => {
+  const random = new Random(seed);
+  for (let i = 0; i < count; i++) {
+    const x = random.integer(4, image.width - 6),
+      height = random.integer(4, image.height - 6),
+      y = image.height - 2;
+    image.column(x, y - height, height, solid(0x8a86b8));
+    image.set(x + 1, y - height + 1, solid(0x5b5790));
+    const capRadius = random.integer(2, 4);
+    image.disc(x, y - height, capRadius, capRadius * 0.6, halfGlow(0x7f94e8));
+    image.row(x - capRadius + 1, y - height - 1, capRadius, glow(0xbccaff));
+    image.set(x, y - height + 1, solid(0x4d4a86));
   }
-  out(p);
 };
-prop('tree1', 84, 92, tree(12, 84, 92, Pk, 1), { ay: 88, sway: 0.25 });
-prop('tree2', 64, 74, tree(77, 64, 74, Pk, 0), { ay: 70 });
-prop('tree3', 78, 84, tree(5, 78, 84, Tl, 1), { ay: 80, sway: 0.25 });
-const mush = (s: number, n: number) => (p: Pix) => {
-  const r = new Random(s);
-  for (let i = 0; i < n; i++) {
-    const x = r.integer(4, p.w - 6),
-      h = r.integer(4, p.h - 6),
-      y = p.h - 2;
-    p.vl(x, y - h, h, C(0x8a86b8));
-    p.set(x + 1, y - h + 1, C(0x5b5790));
-    const q = r.integer(2, 4);
-    p.disc(x, y - h, q, q * 0.6, half(0x7f94e8));
-    p.hl(x - q + 1, y - h - 1, q, glow(0xbccaff));
-    p.set(x, y - h + 1, C(0x4d4a86));
-  }
-};
-prop('mush1', 16, 14, mush(3, 3), { ay: 12 });
-prop('mush2', 24, 20, mush(6, 5), { ay: 18 });
-prop('mush3', 14, 26, mush(9, 2), { ay: 24 });
-prop(
+defineProp('mush1', 16, 14, paintMushrooms(3, 3), { anchorY: 12 });
+defineProp('mush2', 24, 20, paintMushrooms(6, 5), { anchorY: 18 });
+defineProp('mush3', 14, 26, paintMushrooms(9, 2), { anchorY: 24 });
+defineProp(
   'bigmush',
   44,
   52,
-  (p) => {
-    cyl(p, 18, 22, 8, 27, [0x2c2a52, 0x55528c, 0x7a78b4, 0x9d9cd2, 0xc6c8f0]);
-    p.disc(22, 18, 20, 11, C(0x4e58a8));
-    p.disc(20, 15, 17, 8, half(0x7486e0));
-    p.disc(16, 12, 9, 4, half(0x9fb0fa));
+  (image) => {
+    drawCylinder(image, 18, 22, 8, 27, [0x2c2a52, 0x55528c, 0x7a78b4, 0x9d9cd2, 0xc6c8f0]);
+    image.disc(22, 18, 20, 11, solid(0x4e58a8));
+    image.disc(20, 15, 17, 8, halfGlow(0x7486e0));
+    image.disc(16, 12, 9, 4, halfGlow(0x9fb0fa));
     for (const [x, y] of [
       [10, 17],
       [20, 20],
@@ -566,785 +604,817 @@ prop(
       [34, 20],
       [25, 11],
     ])
-      p.disc(x, y, 2, 1.4, glow(0xd8e0ff));
-    for (let x = 6; x < 39; x += 3) p.vl(x, 26, 2, C(0x343a7c));
-    p.hl(4, 25, 36, C(0x343a7c));
-    out(p);
+      image.disc(x, y, 2, 1.4, glow(0xd8e0ff));
+    for (let x = 6; x < 39; x += 3) image.column(x, 26, 2, solid(0x343a7c));
+    image.row(4, 25, 36, solid(0x343a7c));
+    outline(image);
   },
-  { ay: 48 },
+  { anchorY: 48 },
 );
 // statues, tablets, signs
-prop(
+defineProp(
   'statue',
   28,
   54,
-  (p) => {
-    slab(p, 2, 44, 24, 8, St);
-    p.poly([6, 44, 22, 44, 19, 18, 9, 18], C(St[2]));
-    p.poly([6, 44, 12, 44, 12, 18, 9, 18], C(St[3]));
-    for (const x of [10, 14, 17]) p.line(x, 22, x - 1 + (x > 13 ? 2 : 0), 43, C(St[1]));
-    p.disc(14, 15, 7, 4, C(St[3]));
-    p.poly([7, 16, 14, 26, 21, 16], C(St[2]));
-    p.rect(11, 22, 6, 5, C(St[3]));
-    p.hl(11, 22, 6, C(St[4]));
-    p.hl(11, 11, 5, C(St[4]));
-    p.hl(12, 10, 4, C(St[1]));
-    p.hl(4, 45, 8, C(Tl[2]));
-    p.set(6, 44, C(Tl[3]));
-    out(p);
+  (image) => {
+    drawSlab(image, 2, 44, 24, 8, STONE);
+    image.polygon([6, 44, 22, 44, 19, 18, 9, 18], solid(STONE[2]));
+    image.polygon([6, 44, 12, 44, 12, 18, 9, 18], solid(STONE[3]));
+    for (const x of [10, 14, 17]) image.line(x, 22, x - 1 + (x > 13 ? 2 : 0), 43, solid(STONE[1]));
+    image.disc(14, 15, 7, 4, solid(STONE[3]));
+    image.polygon([7, 16, 14, 26, 21, 16], solid(STONE[2]));
+    image.rect(11, 22, 6, 5, solid(STONE[3]));
+    image.row(11, 22, 6, solid(STONE[4]));
+    image.row(11, 11, 5, solid(STONE[4]));
+    image.row(12, 10, 4, solid(STONE[1]));
+    image.row(4, 45, 8, solid(TEAL[2]));
+    image.set(6, 44, solid(TEAL[3]));
+    outline(image);
   },
-  { ay: 48 },
+  { anchorY: 48 },
 );
-prop(
+defineProp(
   'statue2',
   30,
   40,
-  (p) => {
-    slab(p, 2, 31, 26, 7, St);
-    p.poly([5, 31, 25, 31, 22, 16, 9, 14], C(St[2]));
-    p.disc(15, 12, 6, 6, C(St[2]));
-    p.disc(13, 11, 4.5, 4.5, C(St[3]));
-    p.poly([9, 7, 21, 7, 15, 1], C(St[3]));
-    p.hl(7, 8, 16, C(St[4]));
-    p.hl(12, 12, 1, C(St[0]));
-    p.hl(16, 12, 1, C(St[0]));
-    p.line(7, 24, 15, 27, C(St[4]));
-    p.hl(18, 32, 7, C(Tl[2]));
-    out(p);
+  (image) => {
+    drawSlab(image, 2, 31, 26, 7, STONE);
+    image.polygon([5, 31, 25, 31, 22, 16, 9, 14], solid(STONE[2]));
+    image.disc(15, 12, 6, 6, solid(STONE[2]));
+    image.disc(13, 11, 4.5, 4.5, solid(STONE[3]));
+    image.polygon([9, 7, 21, 7, 15, 1], solid(STONE[3]));
+    image.row(7, 8, 16, solid(STONE[4]));
+    image.row(12, 12, 1, solid(STONE[0]));
+    image.row(16, 12, 1, solid(STONE[0]));
+    image.line(7, 24, 15, 27, solid(STONE[4]));
+    image.row(18, 32, 7, solid(TEAL[2]));
+    outline(image);
   },
-  { ay: 34 },
+  { anchorY: 34 },
 );
-prop(
+defineProp(
   'tablet',
   18,
   22,
-  (p) => {
-    p.poly([2, 20, 16, 20, 15, 5, 11, 1, 6, 1, 3, 4], C(St[2]));
-    p.vl(3, 5, 14, C(St[4]));
-    p.hl(6, 1, 5, C(St[4]));
-    p.vl(15, 6, 14, C(St[1]));
-    for (const [y, a, b] of [
+  (image) => {
+    image.polygon([2, 20, 16, 20, 15, 5, 11, 1, 6, 1, 3, 4], solid(STONE[2]));
+    image.column(3, 5, 14, solid(STONE[4]));
+    image.row(6, 1, 5, solid(STONE[4]));
+    image.column(15, 6, 14, solid(STONE[1]));
+    for (const [y, startX, length] of [
       [6, 6, 5],
       [9, 5, 7],
       [12, 6, 4],
       [15, 5, 6],
     ])
-      p.hl(a, y, b, glow(Cy[1]));
-    out(p);
+      image.row(startX, y, length, glow(CYAN[1]));
+    outline(image);
   },
-  { ay: 19 },
+  { anchorY: 19 },
 );
-prop(
+defineProp(
   'moor',
   12,
   20,
-  (p) => {
-    cyl(p, 3, 4, 6, 14, Wd);
-    p.disc(6, 4.5, 3, 1.6, C(Wd[4]));
+  (image) => {
+    drawCylinder(image, 3, 4, 6, 14, WOOD);
+    image.disc(6, 4.5, 3, 1.6, solid(WOOD[4]));
     for (const y of [8, 10]) {
-      p.hl(2, y, 8, C(0xb79a78));
-      p.hl(3, y + 1, 7, C(0x7c6350));
+      image.row(2, y, 8, solid(0xb79a78));
+      image.row(3, y + 1, 7, solid(0x7c6350));
     }
-    p.line(9, 10, 11, 15, C(0x9c7a5c));
-    out(p);
+    image.line(9, 10, 11, 15, solid(0x9c7a5c));
+    outline(image);
   },
-  { ay: 17 },
+  { anchorY: 17 },
 );
-prop(
+defineProp(
   'coil',
   16,
   10,
-  (p) => {
-    p.disc(8, 5, 6.5, 3.6, C(0x7c6350));
-    p.disc(8, 4.4, 5.4, 2.8, C(0xb79a78));
-    p.disc(8, 4.6, 3.6, 1.7, C(0x7c6350));
-    p.disc(8, 4.6, 2.2, 1, C(0x3c2c38));
-    p.line(13, 6, 15, 9, C(0xb79a78));
-    out(p);
+  (image) => {
+    image.disc(8, 5, 6.5, 3.6, solid(0x7c6350));
+    image.disc(8, 4.4, 5.4, 2.8, solid(0xb79a78));
+    image.disc(8, 4.6, 3.6, 1.7, solid(0x7c6350));
+    image.disc(8, 4.6, 2.2, 1, solid(0x3c2c38));
+    image.line(13, 6, 15, 9, solid(0xb79a78));
+    outline(image);
   },
-  { ay: 8 },
+  { anchorY: 8 },
 );
-prop(
+defineProp(
   'tide',
   16,
   14,
-  (p) => {
-    const r = new Random(31);
-    for (const [y, c, k] of [
+  (image) => {
+    const random = new Random(31);
+    for (const [y, color, density] of [
       [0, 0xa8b0c8, 0.86],
       [1, 0x6f7a9e, 0.7],
       [4, 0x7f8ab0, 0.55],
       [8, 0x5c6690, 0.42],
     ])
-      for (let x = 0; x < 16; x++) if (r.next() < k) p.set(x, y + (r.next() < 0.18 ? 1 : 0), C(c));
+      for (let x = 0; x < 16; x++)
+        if (random.next() < density) image.set(x, y + (random.next() < 0.18 ? 1 : 0), solid(color));
     for (let i = 0; i < 5; i++) {
-      const x = r.integer(1, 14);
-      p.vl(x, 2, r.integer(2, 9), C(0x4a7a78));
+      const x = random.integer(1, 14);
+      image.column(x, 2, random.integer(2, 9), solid(0x4a7a78));
     }
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'sign',
   18,
   24,
-  (p) => {
-    cyl(p, 8, 10, 2, 13, Wd);
-    p.rect(1, 3, 15, 8, C(Wd[2]));
-    p.hl(1, 3, 15, C(Wd[4]));
-    p.hl(1, 10, 15, C(Wd[1]));
-    p.line(4, 7, 11, 7, C(Bn[3]));
-    p.line(9, 5, 11, 7, C(Bn[3]));
-    p.line(9, 9, 11, 7, C(Bn[3]));
-    out(p);
+  (image) => {
+    drawCylinder(image, 8, 10, 2, 13, WOOD);
+    image.rect(1, 3, 15, 8, solid(WOOD[2]));
+    image.row(1, 3, 15, solid(WOOD[4]));
+    image.row(1, 10, 15, solid(WOOD[1]));
+    image.line(4, 7, 11, 7, solid(BONE[3]));
+    image.line(9, 5, 11, 7, solid(BONE[3]));
+    image.line(9, 9, 11, 7, solid(BONE[3]));
+    outline(image);
   },
-  { ay: 22 },
+  { anchorY: 22 },
 );
-prop(
+defineProp(
   'torii',
   100,
   84,
-  (p) => {
-    cyl(p, 16, 20, 8, 62, [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e]);
-    cyl(p, 76, 20, 8, 62, [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e]);
-    p.rect(10, 26, 80, 6, C(0xa03c58));
-    p.hl(10, 26, 80, C(0xd0706a));
-    p.hl(10, 31, 80, C(0x5c2040));
-    p.poly([2, 8, 98, 6, 92, 17, 8, 17], C(0x8c3452));
-    p.hl(6, 16, 88, C(0x4c1c3a));
-    p.poly([0, 4, 50, 7, 100, 2, 98, 9, 50, 11, 2, 9], C(St[1]));
-    p.line(2, 5, 50, 8, C(St[3]));
-    p.line(50, 8, 98, 4, C(St[3]));
-    p.rect(46, 17, 8, 9, C(0x6c2648));
-    p.rect(64, 6, 14, 26, 0);
-    p.line(63, 8, 60, 31, C(0x4c1c3a));
-    slab(p, 13, 76, 14, 7, St);
-    slab(p, 73, 76, 14, 7, St);
-    out(p);
+  (image) => {
+    drawCylinder(image, 16, 20, 8, 62, [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e]);
+    drawCylinder(image, 76, 20, 8, 62, [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e]);
+    image.rect(10, 26, 80, 6, solid(0xa03c58));
+    image.row(10, 26, 80, solid(0xd0706a));
+    image.row(10, 31, 80, solid(0x5c2040));
+    image.polygon([2, 8, 98, 6, 92, 17, 8, 17], solid(0x8c3452));
+    image.row(6, 16, 88, solid(0x4c1c3a));
+    image.polygon([0, 4, 50, 7, 100, 2, 98, 9, 50, 11, 2, 9], solid(STONE[1]));
+    image.line(2, 5, 50, 8, solid(STONE[3]));
+    image.line(50, 8, 98, 4, solid(STONE[3]));
+    image.rect(46, 17, 8, 9, solid(0x6c2648));
+    image.rect(64, 6, 14, 26, 0);
+    image.line(63, 8, 60, 31, solid(0x4c1c3a));
+    drawSlab(image, 13, 76, 14, 7, STONE);
+    drawSlab(image, 73, 76, 14, 7, STONE);
+    outline(image);
   },
-  { ay: 80 },
+  { anchorY: 80 },
 );
-const gateF = (H: number) => (p: Pix) => {
-  const T = [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e];
+const paintGate = (height: number) => (image: PixelImage) => {
+  const shades = [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e];
   for (const x of [8, 73]) {
-    cyl(p, x, 15, 7, H - 21, T);
-    slab(p, x - 2, H - 8, 11, 6, St);
-    p.rect(x, H - 15, 7, 5, C(0x2a2138));
-    p.hl(x, H - 15, 7, C(0x54496a));
+    drawCylinder(image, x, 15, 7, height - 21, shades);
+    drawSlab(image, x - 2, height - 8, 11, 6, STONE);
+    image.rect(x, height - 15, 7, 5, solid(0x2a2138));
+    image.row(x, height - 15, 7, solid(0x54496a));
   }
-  p.rect(3, 22, 82, 5, C(T[2]));
-  p.hl(3, 22, 82, C(0xd0706a));
-  p.hl(3, 26, 82, C(0x5c2040));
-  p.poly([2, 7, 86, 7, 82, 14, 6, 14], C(0x8c3452));
-  p.hl(5, 13, 78, C(0x4c1c3a));
-  p.poly([0, 1, 10, 4, 78, 4, 88, 1, 86, 7, 2, 7], C(St[1]));
-  p.line(1, 2, 10, 5, C(St[3]));
-  p.hl(10, 4, 68, C(St[3]));
-  p.line(78, 5, 86, 2, C(St[3]));
-  p.rect(39, 14, 10, 8, C(0x3a1a34));
-  p.rect(40, 14, 8, 7, C(0xc79a62));
-  p.vl(43, 15, 5, C(0x5a3a3a));
-  p.vl(45, 15, 5, C(0x5a3a3a));
+  image.rect(3, 22, 82, 5, solid(shades[2]));
+  image.row(3, 22, 82, solid(0xd0706a));
+  image.row(3, 26, 82, solid(0x5c2040));
+  image.polygon([2, 7, 86, 7, 82, 14, 6, 14], solid(0x8c3452));
+  image.row(5, 13, 78, solid(0x4c1c3a));
+  image.polygon([0, 1, 10, 4, 78, 4, 88, 1, 86, 7, 2, 7], solid(STONE[1]));
+  image.line(1, 2, 10, 5, solid(STONE[3]));
+  image.row(10, 4, 68, solid(STONE[3]));
+  image.line(78, 5, 86, 2, solid(STONE[3]));
+  image.rect(39, 14, 10, 8, solid(0x3a1a34));
+  image.rect(40, 14, 8, 7, solid(0xc79a62));
+  image.column(43, 15, 5, solid(0x5a3a3a));
+  image.column(45, 15, 5, solid(0x5a3a3a));
   for (const x of [22, 34, 54, 66]) {
-    p.rect(x, 27, 3, 3, C(Bn[4]));
-    p.rect(x + 1, 30, 3, 3, C(Bn[3]));
-    p.set(x + 1, 33, C(Bn[2]));
+    image.rect(x, 27, 3, 3, solid(BONE[4]));
+    image.rect(x + 1, 30, 3, 3, solid(BONE[3]));
+    image.set(x + 1, 33, solid(BONE[2]));
   }
-  out(p);
+  outline(image);
 };
-prop('torii2', 88, 66, gateF(66), { ay: 62 });
-prop('torii3', 88, 92, gateF(92), { ay: 88 }); // whole gates for the long stair, the second one tall enough to frame whoever stands behind it
-prop(
+defineProp('torii2', 88, 66, paintGate(66), { anchorY: 62 });
+defineProp('torii3', 88, 92, paintGate(92), { anchorY: 88 }); // whole gates for the long stair, the second one tall enough to frame whoever stands behind it
+defineProp(
   'boat',
   78,
   36,
-  (p) => {
-    p.poly([2, 14, 14, 30, 60, 32, 76, 12, 66, 18, 14, 19], C(Wd[2]));
-    p.poly([2, 14, 14, 19, 66, 18, 76, 12, 62, 15, 16, 16], C(Wd[1]));
-    p.line(2, 14, 14, 19, C(Wd[4]));
-    p.line(14, 19, 66, 18, C(Wd[4]));
-    p.line(66, 18, 76, 12, C(Wd[4]));
-    p.line(8, 21, 66, 24, C(Wd[1]));
-    p.line(12, 26, 62, 28, C(Wd[1]));
-    p.poly([34, 22, 44, 21, 46, 30, 37, 31], C(Wd[0]));
-    p.line(30, 17, 40, 1, C(Wd[3]), 2);
-    p.line(39, 1, 54, 8, C(Wd[2]));
-    p.poly([40, 3, 54, 9, 46, 14], C(0x8a7c94));
-    out(p);
+  (image) => {
+    image.polygon([2, 14, 14, 30, 60, 32, 76, 12, 66, 18, 14, 19], solid(WOOD[2]));
+    image.polygon([2, 14, 14, 19, 66, 18, 76, 12, 62, 15, 16, 16], solid(WOOD[1]));
+    image.line(2, 14, 14, 19, solid(WOOD[4]));
+    image.line(14, 19, 66, 18, solid(WOOD[4]));
+    image.line(66, 18, 76, 12, solid(WOOD[4]));
+    image.line(8, 21, 66, 24, solid(WOOD[1]));
+    image.line(12, 26, 62, 28, solid(WOOD[1]));
+    image.polygon([34, 22, 44, 21, 46, 30, 37, 31], solid(WOOD[0]));
+    image.line(30, 17, 40, 1, solid(WOOD[3]), 2);
+    image.line(39, 1, 54, 8, solid(WOOD[2]));
+    image.polygon([40, 3, 54, 9, 46, 14], solid(0x8a7c94));
+    outline(image);
   },
-  { ay: 30 },
+  { anchorY: 30 },
 );
 // tall cloth banner on a pole: 12 phases of the wave at 4 strengths of wind, 0 indigo (town) and 1 red (tower)
-const FLG = [
+const FLAG_COLORS = [
     [0x141c3e, 0x20306a, 0x2f4a94, 0xd9cdd2],
     [0x4e1730, 0x7e2438, 0xab3c44, 0xf0dcc0],
   ],
-  FLM = ['..#..####', '#.#.#..#.', '#.##...#.', '..#....#.', '.#.#...#.', '.#..#..#.', '#...#.##.'];
-const flagF = (k: number, g: number, ph: number) => (p: Pix) => {
-  const [d, m, l, e] = FLG[k].map((h) => C(h)),
-    H = 40,
-    X = 6,
-    Y = 56;
-  p.rect(X - 1, Y - H - 10, 2, H + 10, C(Wd[2]));
-  p.vl(X - 1, Y - H - 10, H + 10, C(Wd[4]));
-  p.hl(X - 2, Y - H - 11, 4, C(Wd[4]));
-  p.hl(X, Y - H - 7, 13, C(Wd[3]));
-  for (let j = 0; j < H; j++) {
-    const u = j / H,
-      a = (ph / 12) * 6.2832 - j * 0.21,
-      o = g * 5 * u * u;
+  FLAG_MARK = ['..#..####', '#.#.#..#.', '#.##...#.', '..#....#.', '.#.#...#.', '.#..#..#.', '#...#.##.'];
+const paintFlag = (design: number, wind: number, phase: number) => (image: PixelImage) => {
+  const [dark, mid, light, mark] = solidColors(FLAG_COLORS[design]),
+    clothHeight = 40,
+    poleX = 6,
+    baseY = 56;
+  image.rect(poleX - 1, baseY - clothHeight - 10, 2, clothHeight + 10, solid(WOOD[2]));
+  image.column(poleX - 1, baseY - clothHeight - 10, clothHeight + 10, solid(WOOD[4]));
+  image.row(poleX - 2, baseY - clothHeight - 11, 4, solid(WOOD[4]));
+  image.row(poleX, baseY - clothHeight - 7, 13, solid(WOOD[3]));
+  for (let j = 0; j < clothHeight; j++) {
+    const ratio = j / clothHeight,
+      waveAngle = (phase / 12) * 6.2832 - j * 0.21,
+      blow = wind * 5 * ratio * ratio;
     for (let i = 0; i < 11; i++) {
-      if (j > H - 7 && hash(i >> 1, k * 9 + 5, 4) * 7 < j - H + 7) continue;
-      const q = a + i * 0.42,
-        c = Math.cos(q),
-        r = Math.hypot(i - 5, (j - 8) * 0.95),
-        G = FLM[j - 18],
-        mk = Math.abs(r - 3.4) < 0.7 || r < 1 || (G && G[i - 1] === '#');
-      p.set(
-        X + 1 + i + Math.round((o * i) / 10),
-        Y - H - 6 + j + Math.round((Math.sin(q) * u * 1.7 * i) / 10 - (o * 0.5 * i) / 10),
-        mk ? e : c > 0.45 ? l : c < -0.4 ? d : m,
+      if (j > clothHeight - 7 && hash(i >> 1, design * 9 + 5, 4) * 7 < j - clothHeight + 7) continue;
+      const angle = waveAngle + i * 0.42,
+        wave = Math.cos(angle),
+        distance = Math.hypot(i - 5, (j - 8) * 0.95),
+        markRow = FLAG_MARK[j - 18],
+        isMark = Math.abs(distance - 3.4) < 0.7 || distance < 1 || (markRow && markRow[i - 1] === '#');
+      image.set(
+        poleX + 1 + i + Math.round((blow * i) / 10),
+        baseY - clothHeight - 6 + j + Math.round((Math.sin(angle) * ratio * 1.7 * i) / 10 - (blow * 0.5 * i) / 10),
+        isMark ? mark : wave > 0.45 ? light : wave < -0.4 ? dark : mid,
       );
     }
   }
-  out(p);
+  outline(image);
 };
-for (const k of [0, 1])
-  for (let g = 0; g < 4; g++)
-    for (let i = 0; i < 12; i++) prop('flag' + k + g + '_' + i, 26, 60, flagF(k, g / 3, i), { ax: 6, ay: 56 });
+for (const design of [0, 1])
+  for (let wind = 0; wind < 4; wind++)
+    for (let i = 0; i < 12; i++)
+      defineProp('flag' + design + wind + '_' + i, 26, 60, paintFlag(design, wind / 3, i), { anchorX: 6, anchorY: 56 });
 // bones of the giant
-prop(
+defineProp(
   'skull',
   96,
   74,
-  (p) => {
-    p.disc(50, 32, 40, 28, C(Bn[2]));
-    p.disc(46, 28, 36, 23, C(Bn[3]));
-    p.disc(38, 20, 22, 11, C(Bn[4]));
-    p.poly([18, 44, 84, 46, 76, 68, 28, 68], C(Bn[2]));
-    p.poly([18, 44, 60, 46, 56, 66, 28, 66], C(Bn[3]));
-    p.disc(34, 39, 10, 9, C(Bn[0]));
-    p.disc(64, 40, 9, 8.5, C(Bn[0]));
-    p.disc(36, 41, 6, 6, C(0x231a38));
-    p.disc(65, 42, 6, 5.6, C(0x231a38));
-    p.poly([48, 45, 53, 45, 55, 54, 46, 54], C(Bn[0]));
+  (image) => {
+    image.disc(50, 32, 40, 28, solid(BONE[2]));
+    image.disc(46, 28, 36, 23, solid(BONE[3]));
+    image.disc(38, 20, 22, 11, solid(BONE[4]));
+    image.polygon([18, 44, 84, 46, 76, 68, 28, 68], solid(BONE[2]));
+    image.polygon([18, 44, 60, 46, 56, 66, 28, 66], solid(BONE[3]));
+    image.disc(34, 39, 10, 9, solid(BONE[0]));
+    image.disc(64, 40, 9, 8.5, solid(BONE[0]));
+    image.disc(36, 41, 6, 6, solid(0x231a38));
+    image.disc(65, 42, 6, 5.6, solid(0x231a38));
+    image.polygon([48, 45, 53, 45, 55, 54, 46, 54], solid(BONE[0]));
     for (let x = 30; x < 76; x += 6) {
-      p.rect(x, 60, 5, 10, C(x < 58 ? Bn[4] : Bn[2]));
-      p.vl(x + 5, 59, 11, C(Bn[0]));
+      image.rect(x, 60, 5, 10, solid(x < 58 ? BONE[4] : BONE[2]));
+      image.column(x + 5, 59, 11, solid(BONE[0]));
     }
-    const r = new Random(3);
-    crack(p, r, 58, 6, 30, C(Bn[1]));
-    crack(p, r, 24, 14, 16, C(Bn[1]));
-    p.hl(10, 62, 18, C(Tl[2]));
-    out(p);
+    const random = new Random(3);
+    drawCrack(image, random, 58, 6, 30, solid(BONE[1]));
+    drawCrack(image, random, 24, 14, 16, solid(BONE[1]));
+    image.row(10, 62, 18, solid(TEAL[2]));
+    outline(image);
   },
-  { ay: 66 },
+  { anchorY: 66 },
 );
-const rib = (f: number) => (p: Pix) => {
-  for (let t = 0; t <= 1; t += 0.004) {
-    const a = -Math.PI * 0.5 - t * Math.PI * 0.62,
-      x = 42 + Math.cos(a) * 34,
-      y = 50 + Math.sin(a) * 46,
-      w = 2.5 + 2.5 * Math.sin(t * 3.1);
-    p.disc(x, y, w, w, C(Bn[2]));
+const paintRib = (isMirrored: number) => (image: PixelImage) => {
+  for (let ratio = 0; ratio <= 1; ratio += 0.004) {
+    const angle = -Math.PI * 0.5 - ratio * Math.PI * 0.62,
+      x = 42 + Math.cos(angle) * 34,
+      y = 50 + Math.sin(angle) * 46,
+      radius = 2.5 + 2.5 * Math.sin(ratio * 3.1);
+    image.disc(x, y, radius, radius, solid(BONE[2]));
   }
-  for (let t = 0; t <= 1; t += 0.004) {
-    const a = -Math.PI * 0.5 - t * Math.PI * 0.62,
-      x = 41 + Math.cos(a) * 34,
-      y = 49 + Math.sin(a) * 46,
-      w = 0.8 + 1.2 * Math.sin(t * 3.1);
-    p.disc(x, y, w, w, C(Bn[4]));
+  for (let ratio = 0; ratio <= 1; ratio += 0.004) {
+    const angle = -Math.PI * 0.5 - ratio * Math.PI * 0.62,
+      x = 41 + Math.cos(angle) * 34,
+      y = 49 + Math.sin(angle) * 46,
+      radius = 0.8 + 1.2 * Math.sin(ratio * 3.1);
+    image.disc(x, y, radius, radius, solid(BONE[4]));
   }
-  if (f) {
-    const q = p.d.slice();
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) p.d[y * p.w + x] = q[y * p.w + p.w - 1 - x];
+  if (isMirrored) {
+    const before = image.pixels.slice();
+    for (let y = 0; y < image.height; y++)
+      for (let x = 0; x < image.width; x++)
+        image.pixels[y * image.width + x] = before[y * image.width + image.width - 1 - x];
   }
-  out(p);
+  outline(image);
 };
-prop('rib', 48, 78, rib(0), { ax: 10, ay: 72 });
-prop('rib_r', 48, 78, rib(1), { ax: 38, ay: 72 });
-prop(
+defineProp('rib', 48, 78, paintRib(0), { anchorX: 10, anchorY: 72 });
+defineProp('rib_r', 48, 78, paintRib(1), { anchorX: 38, anchorY: 72 });
+defineProp(
   'spine',
   26,
   18,
-  (p) => {
-    p.disc(13, 9, 11, 7, C(Bn[2]));
-    p.disc(11, 8, 8, 4.6, C(Bn[4]));
-    p.vl(13, 0, 7, C(Bn[3]));
-    p.vl(14, 0, 7, C(Bn[1]));
-    p.hl(4, 13, 18, C(Bn[1]));
-    out(p);
+  (image) => {
+    image.disc(13, 9, 11, 7, solid(BONE[2]));
+    image.disc(11, 8, 8, 4.6, solid(BONE[4]));
+    image.column(13, 0, 7, solid(BONE[3]));
+    image.column(14, 0, 7, solid(BONE[1]));
+    image.row(4, 13, 18, solid(BONE[1]));
+    outline(image);
   },
-  { ay: 13 },
+  { anchorY: 13 },
 );
-prop(
+defineProp(
   'bones',
   22,
   12,
-  (p) => {
-    p.line(2, 9, 14, 5, C(Bn[3]), 2);
-    p.disc(17, 6, 3.2, 3, C(Bn[3]));
-    p.set(16, 6, C(Bn[0]));
-    p.set(18, 6, C(Bn[0]));
-    p.line(5, 4, 12, 10, C(Bn[2]), 2);
-    out(p);
+  (image) => {
+    image.line(2, 9, 14, 5, solid(BONE[3]), 2);
+    image.disc(17, 6, 3.2, 3, solid(BONE[3]));
+    image.set(16, 6, solid(BONE[0]));
+    image.set(18, 6, solid(BONE[0]));
+    image.line(5, 4, 12, 10, solid(BONE[2]), 2);
+    outline(image);
   },
-  { ay: 9 },
+  { anchorY: 9 },
 );
-prop(
+defineProp(
   'corpse',
   26,
   13,
-  (p) => {
-    p.poly([2, 10, 6, 5, 15, 4, 22, 7, 23, 11, 5, 12], C(0x3c3a5c));
-    p.poly([6, 6, 14, 5, 18, 8, 9, 9], C(0x54527c));
-    p.disc(20, 8, 3, 2.6, C(0x8d7a88));
-    p.hl(18, 6, 4, C(0xb3a0a8));
-    p.line(3, 11, 0, 12, C(Bn[2]));
-    p.line(12, 11, 16, 12, C(0x2a2846));
-    out(p);
+  (image) => {
+    image.polygon([2, 10, 6, 5, 15, 4, 22, 7, 23, 11, 5, 12], solid(0x3c3a5c));
+    image.polygon([6, 6, 14, 5, 18, 8, 9, 9], solid(0x54527c));
+    image.disc(20, 8, 3, 2.6, solid(0x8d7a88));
+    image.row(18, 6, 4, solid(0xb3a0a8));
+    image.line(3, 11, 0, 12, solid(BONE[2]));
+    image.line(12, 11, 16, 12, solid(0x2a2846));
+    outline(image);
   },
-  { ay: 9 },
+  { anchorY: 9 },
 );
 // machinery
-prop(
+defineProp(
   'lever',
   16,
   22,
-  (p) => {
-    slab(p, 2, 14, 12, 7, Mt);
-    p.line(8, 14, 3, 3, C(Mt[3]), 2);
-    p.disc(3, 3, 2.2, 2.2, glow(Cy[1]));
-    p.set(2, 2, glow(Cy[3]));
-    p.hl(5, 16, 6, glow(Cy[1]));
-    out(p);
+  (image) => {
+    drawSlab(image, 2, 14, 12, 7, METAL);
+    image.line(8, 14, 3, 3, solid(METAL[3]), 2);
+    image.disc(3, 3, 2.2, 2.2, glow(CYAN[1]));
+    image.set(2, 2, glow(CYAN[3]));
+    image.row(5, 16, 6, glow(CYAN[1]));
+    outline(image);
   },
-  { ay: 17 },
+  { anchorY: 17 },
 );
-prop(
+defineProp(
   'lever_dn',
   16,
   22,
-  (p) => {
-    slab(p, 2, 14, 12, 7, Mt);
-    p.line(8, 14, 13, 6, C(Mt[3]), 2);
-    p.disc(13, 5, 2.2, 2.2, glow(Am[1]));
-    p.set(12, 4, glow(Am[3]));
-    p.hl(5, 16, 6, glow(Am[1]));
-    out(p);
+  (image) => {
+    drawSlab(image, 2, 14, 12, 7, METAL);
+    image.line(8, 14, 13, 6, solid(METAL[3]), 2);
+    image.disc(13, 5, 2.2, 2.2, glow(AMBER[1]));
+    image.set(12, 4, glow(AMBER[3]));
+    image.row(5, 16, 6, glow(AMBER[1]));
+    outline(image);
   },
-  { ay: 17 },
+  { anchorY: 17 },
 );
 // the same valve while its wheel is missing: only the square spindle sticks out
-prop(
+defineProp(
   'valve0',
   26,
   30,
-  (p) => {
-    cyl(p, 11, 16, 4, 12, Mt);
-    slab(p, 5, 24, 16, 5, Mt);
-    p.rect(9, 13, 8, 4, C(Mt[2]));
-    p.hl(9, 13, 8, C(Mt[4]));
-    p.hl(9, 16, 8, C(Mt[0]));
-    p.rect(11, 6, 4, 7, C(Mt[3]));
-    p.vl(11, 6, 7, C(Mt[4]));
-    p.vl(14, 6, 7, C(Mt[1]));
-    p.rect(12, 7, 2, 2, glow(Cy[2]));
-    p.hl(11, 5, 4, C(Mt[4]));
-    out(p);
+  (image) => {
+    drawCylinder(image, 11, 16, 4, 12, METAL);
+    drawSlab(image, 5, 24, 16, 5, METAL);
+    image.rect(9, 13, 8, 4, solid(METAL[2]));
+    image.row(9, 13, 8, solid(METAL[4]));
+    image.row(9, 16, 8, solid(METAL[0]));
+    image.rect(11, 6, 4, 7, solid(METAL[3]));
+    image.column(11, 6, 7, solid(METAL[4]));
+    image.column(14, 6, 7, solid(METAL[1]));
+    image.rect(12, 7, 2, 2, glow(CYAN[2]));
+    image.row(11, 5, 4, solid(METAL[4]));
+    outline(image);
   },
-  { ay: 26 },
+  { anchorY: 26 },
 );
-prop(
+defineProp(
   'valve',
   26,
   30,
-  (p) => {
-    cyl(p, 11, 16, 4, 12, Mt);
-    slab(p, 5, 24, 16, 5, Mt);
-    p.ring(13, 11, 9, 3, C(0xa8484e));
-    p.ring(13, 10, 9, 1, C(0xe08a76));
+  (image) => {
+    drawCylinder(image, 11, 16, 4, 12, METAL);
+    drawSlab(image, 5, 24, 16, 5, METAL);
+    image.ring(13, 11, 9, 3, solid(0xa8484e));
+    image.ring(13, 10, 9, 1, solid(0xe08a76));
     for (let i = 0; i < 6; i++) {
-      const a = i * 1.047;
-      p.line(13, 11, 13 + Math.cos(a) * 7, 11 + Math.sin(a) * 7, C(0xa8484e));
+      const angle = i * 1.047;
+      image.line(13, 11, 13 + Math.cos(angle) * 7, 11 + Math.sin(angle) * 7, solid(0xa8484e));
     }
-    p.disc(13, 11, 2.2, 2.2, glow(Cy[2]));
-    out(p);
+    image.disc(13, 11, 2.2, 2.2, glow(CYAN[2]));
+    outline(image);
   },
-  { ay: 26 },
+  { anchorY: 26 },
 );
-prop(
+defineProp(
   'winch',
   24,
   20,
-  (p) => {
-    slab(p, 1, 13, 22, 6, Wd);
-    cyl(p, 4, 5, 3, 9, Wd);
-    cyl(p, 17, 5, 3, 9, Wd);
-    p.rect(5, 6, 14, 5, C(Wd[3]));
-    for (let x = 7; x < 17; x += 2) p.vl(x, 6, 5, C(Wd[4]));
-    p.disc(20, 8, 3, 3, C(Mt[2]));
-    p.disc(20, 8, 1.2, 1.2, glow(Cy[2]));
-    out(p);
+  (image) => {
+    drawSlab(image, 1, 13, 22, 6, WOOD);
+    drawCylinder(image, 4, 5, 3, 9, WOOD);
+    drawCylinder(image, 17, 5, 3, 9, WOOD);
+    image.rect(5, 6, 14, 5, solid(WOOD[3]));
+    for (let x = 7; x < 17; x += 2) image.column(x, 6, 5, solid(WOOD[4]));
+    image.disc(20, 8, 3, 3, solid(METAL[2]));
+    image.disc(20, 8, 1.2, 1.2, glow(CYAN[2]));
+    outline(image);
   },
-  { ay: 16 },
+  { anchorY: 16 },
 );
-prop(
+defineProp(
   'chainv',
   7,
   32,
-  (p) => {
+  (image) => {
     for (let y = 0; y < 32; y += 8) {
-      p.frame(1, y, 5, 5, C(Mt[2]));
-      p.vl(1, y, 5, C(Mt[4]));
-      p.vl(3, y + 4, 5, C(Mt[3]));
+      image.frame(1, y, 5, 5, solid(METAL[2]));
+      image.column(1, y, 5, solid(METAL[4]));
+      image.column(3, y + 4, 5, solid(METAL[3]));
     }
   },
-  { ax: 3, ay: 32 },
+  { anchorX: 3, anchorY: 32 },
 );
-const gearF = (R: number, rot: number) => (p: Pix) => {
-  const c = p.w / 2 - 0.5,
-    k0 = R - 7;
+const paintGear = (radius: number, rotation: number) => (image: PixelImage) => {
+  const center = image.width / 2 - 0.5,
+    rimRadius = radius - 7;
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * 6.2832 + rot;
-    for (let k = k0 - 2; k < R; k += 0.5)
-      for (let w = -4; w <= 4; w += 0.5)
-        p.set(
-          c + Math.cos(a) * k - Math.sin(a) * w,
-          c + Math.sin(a) * k + Math.cos(a) * w,
-          C(k > R - 1.6 ? Mt[3] : Mt[2]),
+    const angle = (i / 12) * 6.2832 + rotation;
+    for (let distance = rimRadius - 2; distance < radius; distance += 0.5)
+      for (let offset = -4; offset <= 4; offset += 0.5)
+        image.set(
+          center + Math.cos(angle) * distance - Math.sin(angle) * offset,
+          center + Math.sin(angle) * distance + Math.cos(angle) * offset,
+          solid(distance > radius - 1.6 ? METAL[3] : METAL[2]),
         );
   }
-  p.disc(c, c, k0, k0, C(Mt[2]));
-  p.ring(c, c, k0 - 0.3, 2, C(Mt[3]));
-  p.disc(c, c, k0 - 5, k0 - 5, C(Mt[1]));
+  image.disc(center, center, rimRadius, rimRadius, solid(METAL[2]));
+  image.ring(center, center, rimRadius - 0.3, 2, solid(METAL[3]));
+  image.disc(center, center, rimRadius - 5, rimRadius - 5, solid(METAL[1]));
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * 6.2832 + rot;
-    for (let k = 4; k < k0 - 3; k += 0.5)
-      for (let w = -3; w <= 3; w += 0.5)
-        p.set(
-          c + Math.cos(a) * k - Math.sin(a) * w,
-          c + Math.sin(a) * k + Math.cos(a) * w,
-          C(w < -1.6 ? Mt[3] : w > 1.6 ? 0x46546a : Mt[2]),
+    const angle = (i / 6) * 6.2832 + rotation;
+    for (let distance = 4; distance < rimRadius - 3; distance += 0.5)
+      for (let offset = -3; offset <= 3; offset += 0.5)
+        image.set(
+          center + Math.cos(angle) * distance - Math.sin(angle) * offset,
+          center + Math.sin(angle) * distance + Math.cos(angle) * offset,
+          solid(offset < -1.6 ? METAL[3] : offset > 1.6 ? 0x46546a : METAL[2]),
         );
   }
-  p.disc(c, c, R * 0.24, R * 0.24, C(Mt[2]));
-  p.ring(c, c, R * 0.24, 1.4, C(Mt[4]));
-  p.disc(c, c, R * 0.1, R * 0.1, C(0xa06a58));
+  image.disc(center, center, radius * 0.24, radius * 0.24, solid(METAL[2]));
+  image.ring(center, center, radius * 0.24, 1.4, solid(METAL[4]));
+  image.disc(center, center, radius * 0.1, radius * 0.1, solid(0xa06a58));
 };
-const gearT = (R: number, rot: number) => (p: Pix) => {
-  const q = new Pix(p.w, p.h);
-  gearF(R, rot)(q);
-  for (let k = 5; k > 0; k--)
-    for (let y = 0; y < p.h - k; y++)
-      for (let x = 0; x < p.w; x++) if (q.d[y * p.w + x]) p.d[(y + k) * p.w + x] = C(k > 3 ? 0x141a2a : 0x232c40);
-  for (let i = 0; i < q.d.length; i++) if (q.d[i]) p.d[i] = q.d[i];
+const paintThickGear = (radius: number, rotation: number) => (image: PixelImage) => {
+  const gear = new PixelImage(image.width, image.height);
+  paintGear(radius, rotation)(gear);
+  for (let depth = 5; depth > 0; depth--)
+    for (let y = 0; y < image.height - depth; y++)
+      for (let x = 0; x < image.width; x++)
+        if (gear.pixels[y * image.width + x])
+          image.pixels[(y + depth) * image.width + x] = solid(depth > 3 ? 0x141a2a : 0x232c40);
+  for (let i = 0; i < gear.pixels.length; i++) if (gear.pixels[i]) image.pixels[i] = gear.pixels[i];
 };
-for (let i = 0; i < 8; i++) prop('gear' + i, 90, 90, gearT(41, (i / 8) * 1.0472), { ax: 45, ay: 45 });
-prop('gear', 66, 66, gearF(32, 0.2), { ax: 33, ay: 33 });
-const wheelF = (rot: number) => (p: Pix) => {
-  const c = 97.5;
+for (let i = 0; i < 8; i++)
+  defineProp('gear' + i, 90, 90, paintThickGear(41, (i / 8) * 1.0472), { anchorX: 45, anchorY: 45 });
+defineProp('gear', 66, 66, paintGear(32, 0.2), { anchorX: 33, anchorY: 33 });
+const paintWheel = (rotation: number) => (image: PixelImage) => {
+  const center = 97.5;
   for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * 6.2832 + rot,
-      ca = Math.cos(a),
-      sa = Math.sin(a);
-    for (let k = 10; k < 86; k += 0.5)
-      for (let w = -2; w <= 2; w += 0.5)
-        p.set(c + ca * k - sa * w, c + sa * k + ca * w, C(w < -0.6 ? Wd[3] : w > 1 ? Wd[1] : Wd[2]));
-    for (let k = 78; k < 96; k += 0.5)
-      for (let w = -9; w <= 1; w += 0.5)
-        p.set(c + ca * k - sa * w, c + sa * k + ca * w, C(k > 93 || w < -7.4 || w > 0 ? Wd[1] : Wd[2]));
+    const angle = (i / 16) * 6.2832 + rotation,
+      cos = Math.cos(angle),
+      sin = Math.sin(angle);
+    for (let distance = 10; distance < 86; distance += 0.5)
+      for (let offset = -2; offset <= 2; offset += 0.5)
+        image.set(
+          center + cos * distance - sin * offset,
+          center + sin * distance + cos * offset,
+          solid(offset < -0.6 ? WOOD[3] : offset > 1 ? WOOD[1] : WOOD[2]),
+        );
+    for (let distance = 78; distance < 96; distance += 0.5)
+      for (let offset = -9; offset <= 1; offset += 0.5)
+        image.set(
+          center + cos * distance - sin * offset,
+          center + sin * distance + cos * offset,
+          solid(distance > 93 || offset < -7.4 || offset > 0 ? WOOD[1] : WOOD[2]),
+        );
   }
-  p.ring(97, 97, 88, 5, C(Wd[2]));
-  p.ring(97, 97, 88, 1, C(Wd[4]));
-  p.ring(97, 97, 84, 1, C(Wd[0]));
-  p.ring(97, 97, 62, 4, C(Wd[2]));
-  p.ring(97, 97, 62, 1, C(Wd[3]));
-  p.ring(97, 97, 59, 1, C(Wd[0]));
-  p.disc(c, c, 14, 14, C(Mt[1]));
-  p.ring(97, 97, 14, 2, C(Mt[3]));
-  p.disc(c, c, 5, 5, C(Mt[3]));
+  image.ring(97, 97, 88, 5, solid(WOOD[2]));
+  image.ring(97, 97, 88, 1, solid(WOOD[4]));
+  image.ring(97, 97, 84, 1, solid(WOOD[0]));
+  image.ring(97, 97, 62, 4, solid(WOOD[2]));
+  image.ring(97, 97, 62, 1, solid(WOOD[3]));
+  image.ring(97, 97, 59, 1, solid(WOOD[0]));
+  image.disc(center, center, 14, 14, solid(METAL[1]));
+  image.ring(97, 97, 14, 2, solid(METAL[3]));
+  image.disc(center, center, 5, 5, solid(METAL[3]));
 };
-for (let i = 0; i < 6; i++) prop('wheel' + i, 196, 196, wheelF((i / 6) * 0.3927), { ax: 98, ay: 98 });
-const rail = (name: string, post: number) =>
-  prop(
+for (let i = 0; i < 6; i++)
+  defineProp('wheel' + i, 196, 196, paintWheel((i / 6) * 0.3927), { anchorX: 98, anchorY: 98 });
+const defineRail = (name: string, hasPost: number) =>
+  defineProp(
     name,
     16,
     17,
-    (p) => {
+    (image) => {
       // stone balustrade, one tile
-      p.rect(0, 13, 16, 3, C(St[2]));
-      p.hl(0, 13, 16, C(St[3]));
-      p.hl(0, 16, 16, C(St[0]));
+      image.rect(0, 13, 16, 3, solid(STONE[2]));
+      image.row(0, 13, 16, solid(STONE[3]));
+      image.row(0, 16, 16, solid(STONE[0]));
       for (const x of [2, 7, 12]) {
-        p.rect(x, 7, 3, 6, C(St[1]));
-        p.vl(x, 7, 6, C(St[2]));
-        p.set(x + 1, 9, C(St[2]));
-        p.hl(x, 7, 3, C(St[0]));
+        image.rect(x, 7, 3, 6, solid(STONE[1]));
+        image.column(x, 7, 6, solid(STONE[2]));
+        image.set(x + 1, 9, solid(STONE[2]));
+        image.row(x, 7, 3, solid(STONE[0]));
       }
-      p.rect(0, 3, 16, 4, C(St[2]));
-      p.hl(0, 3, 16, C(St[4]));
-      p.hl(0, 4, 16, C(St[3]));
-      p.hl(0, 6, 16, C(St[1]));
-      if (post) {
-        p.rect(4, 0, 8, 17, C(St[2]));
-        p.vl(4, 1, 15, C(St[3]));
-        p.vl(11, 1, 15, C(St[1]));
-        p.rect(3, 0, 10, 3, C(St[3]));
-        p.hl(3, 0, 10, C(St[4]));
-        p.hl(3, 2, 10, C(St[1]));
-        p.hl(4, 16, 8, C(St[0]));
-        p.set(7, 8, C(St[1]));
-        p.set(8, 8, C(St[1]));
-        p.set(7, 9, C(St[4]));
+      image.rect(0, 3, 16, 4, solid(STONE[2]));
+      image.row(0, 3, 16, solid(STONE[4]));
+      image.row(0, 4, 16, solid(STONE[3]));
+      image.row(0, 6, 16, solid(STONE[1]));
+      if (hasPost) {
+        image.rect(4, 0, 8, 17, solid(STONE[2]));
+        image.column(4, 1, 15, solid(STONE[3]));
+        image.column(11, 1, 15, solid(STONE[1]));
+        image.rect(3, 0, 10, 3, solid(STONE[3]));
+        image.row(3, 0, 10, solid(STONE[4]));
+        image.row(3, 2, 10, solid(STONE[1]));
+        image.row(4, 16, 8, solid(STONE[0]));
+        image.set(7, 8, solid(STONE[1]));
+        image.set(8, 8, solid(STONE[1]));
+        image.set(7, 9, solid(STONE[4]));
       }
     },
-    { ax: 0, ay: 14 },
+    { anchorX: 0, anchorY: 14 },
   );
-rail('rail', 0);
-rail('railpost', 1);
+defineRail('rail', 0);
+defineRail('railpost', 1);
 // the footbridge while it still stands: hinge on the right, tip up on the left, two ropes to its posts
-prop(
+defineProp(
   'footbridge',
   100,
   132,
-  (p) => {
-    const hx = 52,
-      tx = 26,
-      up = 74;
+  (image) => {
+    const hingeX = 52,
+      tipX = 26,
+      rise = 74;
     for (let i = 0; i < 8; i++) {
-      const y = up + 8 + i * 6,
-        c = [Wd[2], Wd[3], Wd[2], Wd[1]][i & 3];
-      p.poly([hx, y, hx, y + 5, tx, y + 5 - up, tx, y - up], C(c));
-      p.line(hx, y, tx, y - up, C(Wd[3]), 1);
-      p.line(hx, y + 5, tx, y + 5 - up, C(Wd[0]), 1);
+      const y = rise + 8 + i * 6,
+        color = [WOOD[2], WOOD[3], WOOD[2], WOOD[1]][i & 3];
+      image.polygon([hingeX, y, hingeX, y + 5, tipX, y + 5 - rise, tipX, y - rise], solid(color));
+      image.line(hingeX, y, tipX, y - rise, solid(WOOD[3]), 1);
+      image.line(hingeX, y + 5, tipX, y + 5 - rise, solid(WOOD[0]), 1);
     }
-    p.poly([tx - 1, 8, tx + 1, 8, tx + 1, 54, tx - 1, 54], C(Wd[4]));
-    p.line(hx - 6, up + 0, hx - 6, up + 46, C(Mt[1]), 1);
-    p.line(tx + 5, 2, tx + 5, 48, C(Mt[1]), 1);
-    p.line(hx - 14, up - 24, hx - 14, up + 22, C(Mt[1]), 1);
+    image.polygon([tipX - 1, 8, tipX + 1, 8, tipX + 1, 54, tipX - 1, 54], solid(WOOD[4]));
+    image.line(hingeX - 6, rise + 0, hingeX - 6, rise + 46, solid(METAL[1]), 1);
+    image.line(tipX + 5, 2, tipX + 5, 48, solid(METAL[1]), 1);
+    image.line(hingeX - 14, rise - 24, hingeX - 14, rise + 22, solid(METAL[1]), 1);
     for (const y of [77, 119]) {
-      cyl(p, 58, y - 26, 4, 32, Wd);
-      p.hl(57, y - 26, 6, C(Wd[4]));
-      p.rect(60, y - 20, 3, 2, C(Mt[2]));
-      const y1 = y === 77 ? 9 : 52;
-      for (let k = 0; k <= 46; k++) {
-        const t = k / 46;
-        p.set(tx + (59 - tx) * t, y1 + (y - 24 - y1) * t + Math.sin(t * Math.PI) * 6, C(k & 1 ? 0xd9b98a : 0x9c7a5c));
+      drawCylinder(image, 58, y - 26, 4, 32, WOOD);
+      image.row(57, y - 26, 6, solid(WOOD[4]));
+      image.rect(60, y - 20, 3, 2, solid(METAL[2]));
+      const ropeTop = y === 77 ? 9 : 52;
+      for (let step = 0; step <= 46; step++) {
+        const ratio = step / 46;
+        image.set(
+          tipX + (59 - tipX) * ratio,
+          ropeTop + (y - 24 - ropeTop) * ratio + Math.sin(ratio * Math.PI) * 6,
+          solid(step & 1 ? 0xd9b98a : 0x9c7a5c),
+        );
       }
     }
-    out(p);
+    outline(image);
   },
-  { ax: 52, ay: 131 },
+  { anchorX: 52, anchorY: 131 },
 );
 // water running down the wooden trough
-prop(
+defineProp(
   'trough',
   16,
   112,
-  (p) => {
-    p.rect(0, 0, 16, 112, C(Wd[2]));
-    p.rect(0, 0, 2, 112, C(Wd[4]));
-    p.vl(2, 0, 112, C(Wd[0]));
-    p.rect(14, 0, 2, 112, C(Wd[3]));
-    p.vl(13, 0, 112, C(Wd[0]));
-    p.rect(3, 0, 10, 112, C(0x2a7f8e));
-    const r = new Random(5);
+  (image) => {
+    image.rect(0, 0, 16, 112, solid(WOOD[2]));
+    image.rect(0, 0, 2, 112, solid(WOOD[4]));
+    image.column(2, 0, 112, solid(WOOD[0]));
+    image.rect(14, 0, 2, 112, solid(WOOD[3]));
+    image.column(13, 0, 112, solid(WOOD[0]));
+    image.rect(3, 0, 10, 112, solid(0x2a7f8e));
+    const random = new Random(5);
     for (let i = 0; i < 46; i++) {
-      const x = r.integer(4, 11),
-        y = r.integer(0, 104);
-      p.vl(x, y, r.integer(3, 9), C(r.chance(0.4) ? 0xa8ecea : 0x4fb3bb));
+      const x = random.integer(4, 11),
+        y = random.integer(0, 104);
+      image.column(x, y, random.integer(3, 9), solid(random.chance(0.4) ? 0xa8ecea : 0x4fb3bb));
     }
     for (let y = 10; y < 112; y += 26) {
-      p.rect(0, y, 16, 3, C(Wd[3]));
-      p.hl(0, y + 2, 16, C(Wd[0]));
+      image.rect(0, y, 16, 3, solid(WOOD[3]));
+      image.row(0, y + 2, 16, solid(WOOD[0]));
     }
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'railw',
   16,
   14,
-  (p) => {
-    p.rect(0, 2, 16, 2, C(Wd[3]));
-    p.hl(0, 4, 16, C(Wd[0]));
-    p.rect(0, 8, 16, 1, C(Wd[2]));
-    cyl(p, 2, 1, 3, 12, Wd);
+  (image) => {
+    image.rect(0, 2, 16, 2, solid(WOOD[3]));
+    image.row(0, 4, 16, solid(WOOD[0]));
+    image.rect(0, 8, 16, 1, solid(WOOD[2]));
+    drawCylinder(image, 2, 1, 3, 12, WOOD);
   },
-  { ax: 0, ay: 12 },
+  { anchorX: 0, anchorY: 12 },
 );
-prop(
+defineProp(
   'bars',
   80,
   80,
-  (p) => {
+  (image) => {
     for (let x = 3; x < 80; x += 9) {
-      cyl(p, x, 0, 3, 80, Mt);
+      drawCylinder(image, x, 0, 3, 80, METAL);
     }
     for (const y of [10, 38, 66]) {
-      p.rect(0, y, 80, 4, C(Mt[2]));
-      p.hl(0, y, 80, C(Mt[4]));
-      p.hl(0, y + 3, 80, C(Mt[0]));
-      for (let x = 4; x < 80; x += 9) p.set(x, y + 1, C(Mt[4]));
+      image.rect(0, y, 80, 4, solid(METAL[2]));
+      image.row(0, y, 80, solid(METAL[4]));
+      image.row(0, y + 3, 80, solid(METAL[0]));
+      for (let x = 4; x < 80; x += 9) image.set(x, y + 1, solid(METAL[4]));
     }
     for (let x = 3; x < 80; x += 9) {
-      p.set(x, 79, C(Mt[4]));
-      p.set(x + 1, 79, C(Mt[4]));
+      image.set(x, 79, solid(METAL[4]));
+      image.set(x + 1, 79, solid(METAL[4]));
     }
   },
-  { ax: 40, ay: 80 },
+  { anchorX: 40, anchorY: 80 },
 );
-prop(
+defineProp(
   'brazier',
   76,
   46,
-  (p) => {
-    const Z4 = [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92];
-    p.poly([4, 14, 72, 14, 58, 34, 18, 34], C(Z4[2]));
-    p.poly([4, 14, 30, 14, 30, 34, 18, 34], C(Z4[3]));
-    p.disc(37.5, 13, 35, 8, C(Z4[1]));
-    p.disc(37.5, 13, 31, 6, C(0x1c1528));
-    p.ring(37, 13, 35, 1, C(Z4[4]), 0.23);
-    p.hl(12, 24, 52, C(Z4[1]));
-    p.hl(12, 25, 52, C(Z4[4]));
-    p.rect(26, 34, 24, 6, C(Z4[2]));
-    p.hl(26, 34, 24, C(Z4[4]));
-    p.rect(20, 40, 36, 5, C(Z4[1]));
-    p.hl(20, 40, 36, C(Z4[3]));
-    for (const x of [16, 30, 45, 58]) p.disc(x, 19, 2, 2, C(Z4[4]));
-    const r = new Random(3);
-    for (let i = 0; i < 14; i++) p.rect(r.integer(14, 58), r.integer(9, 15), r.integer(2, 6), 2, C(0x3a2c3c));
-    out(p);
+  (image) => {
+    const bronze = [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92];
+    image.polygon([4, 14, 72, 14, 58, 34, 18, 34], solid(bronze[2]));
+    image.polygon([4, 14, 30, 14, 30, 34, 18, 34], solid(bronze[3]));
+    image.disc(37.5, 13, 35, 8, solid(bronze[1]));
+    image.disc(37.5, 13, 31, 6, solid(0x1c1528));
+    image.ring(37, 13, 35, 1, solid(bronze[4]), 0.23);
+    image.row(12, 24, 52, solid(bronze[1]));
+    image.row(12, 25, 52, solid(bronze[4]));
+    image.rect(26, 34, 24, 6, solid(bronze[2]));
+    image.row(26, 34, 24, solid(bronze[4]));
+    image.rect(20, 40, 36, 5, solid(bronze[1]));
+    image.row(20, 40, 36, solid(bronze[3]));
+    for (const x of [16, 30, 45, 58]) image.disc(x, 19, 2, 2, solid(bronze[4]));
+    const random = new Random(3);
+    for (let i = 0; i < 14; i++)
+      image.rect(random.integer(14, 58), random.integer(9, 15), random.integer(2, 6), 2, solid(0x3a2c3c));
+    outline(image);
   },
-  { ay: 42 },
+  { anchorY: 42 },
 );
 // the frame of a passage into the rock: stone jambs, a rope, and darkness that hangs from the lintel, so that a hole in a cliff is seen as one
-prop(
+defineProp(
   'maw',
   64,
   66,
-  (p) => {
-    const dk = C(0x0b0816);
+  (image) => {
+    const darkness = solid(0x0b0816);
     for (let y = 11; y < 44; y++)
       for (let x = 7; x < 57; x++) {
-        const q = (y - 11) / 33,
-          e = Math.min(x - 7, 56 - x) / 9,
-          d = 1 - q * 1.15 + Math.max(0, 0.5 - e) * 0.5;
-        if (((x & 1) * 2 + (y & 1) * 3 + (((x >> 1) + (y >> 1)) & 1) * 0.5 + 0.4) / 6 < d) p.set(x, y, dk);
+        const ratio = (y - 11) / 33,
+          edge = Math.min(x - 7, 56 - x) / 9,
+          density = 1 - ratio * 1.15 + Math.max(0, 0.5 - edge) * 0.5;
+        if (((x & 1) * 2 + (y & 1) * 3 + (((x >> 1) + (y >> 1)) & 1) * 0.5 + 0.4) / 6 < density)
+          image.set(x, y, darkness);
       }
     for (const x of [0, 56]) {
       for (let i = 0; i < 8; i++)
-        for (let y = 9; y < 64; y++) p.set(x + i, y, C(St[i < 1 ? 3 : i < 3 ? 4 : i < 6 ? 2 : 1]));
+        for (let y = 9; y < 64; y++) image.set(x + i, y, solid(STONE[i < 1 ? 3 : i < 3 ? 4 : i < 6 ? 2 : 1]));
       for (const y of [22, 37, 52]) {
-        p.hl(x, y, 8, C(St[1]));
-        p.hl(x, y + 1, 8, C(St[4]));
+        image.row(x, y, 8, solid(STONE[1]));
+        image.row(x, y + 1, 8, solid(STONE[4]));
       }
-      p.rect(x - 1, 59, 10, 6, C(St[2]));
-      p.hl(x - 1, 59, 10, C(St[4]));
-      p.hl(x - 1, 64, 10, C(St[0]));
+      image.rect(x - 1, 59, 10, 6, solid(STONE[2]));
+      image.row(x - 1, 59, 10, solid(STONE[4]));
+      image.row(x - 1, 64, 10, solid(STONE[0]));
     }
-    slab(p, 0, 2, 64, 9, St);
-    p.hl(0, 1, 64, C(St[4]));
+    drawSlab(image, 0, 2, 64, 9, STONE);
+    image.row(0, 1, 64, solid(STONE[4]));
     for (const x of [14, 29, 44]) {
-      p.rect(x, 4, 6, 4, C(St[1]));
-      p.hl(x, 8, 6, C(St[3]));
+      image.rect(x, 4, 6, 4, solid(STONE[1]));
+      image.row(x, 8, 6, solid(STONE[3]));
     }
     for (let x = 6; x < 58; x++) {
       const y = (13 + Math.sin(((x - 6) / 52) * Math.PI) * 5) | 0;
-      p.set(x, y, C((x >> 1) & 1 ? 0xd9b27a : 0x9a7048));
-      p.set(x, y + 1, C((x >> 1) & 1 ? 0x9a7048 : 0xd9b27a));
-      p.set(x, y + 2, C(0x5a3d3a));
+      image.set(x, y, solid((x >> 1) & 1 ? 0xd9b27a : 0x9a7048));
+      image.set(x, y + 1, solid((x >> 1) & 1 ? 0x9a7048 : 0xd9b27a));
+      image.set(x, y + 2, solid(0x5a3d3a));
     }
     for (const x of [15, 25, 37, 47]) {
       const y = (16 + Math.sin(((x - 6) / 52) * Math.PI) * 5) | 0;
-      p.rect(x, y, 3, 3, C(Bn[4]));
-      p.rect(x - 1, y + 3, 3, 3, C(Bn[3]));
-      p.rect(x, y + 6, 3, 3, C(Bn[4]));
+      image.rect(x, y, 3, 3, solid(BONE[4]));
+      image.rect(x - 1, y + 3, 3, 3, solid(BONE[3]));
+      image.rect(x, y + 6, 3, 3, solid(BONE[4]));
     }
-    out(p);
+    outline(image);
   },
-  { ax: 32, ay: 64 },
+  { anchorX: 32, anchorY: 64 },
 );
 // a railing of poles for wooden bridges and decks
-prop(
+defineProp(
   'wrail',
   18,
   14,
-  (p) => {
+  (image) => {
     for (const y of [3, 8]) {
-      p.hl(0, y, 17, C(Wd[3]));
-      p.hl(0, y + 1, 17, C(Wd[1]));
+      image.row(0, y, 17, solid(WOOD[3]));
+      image.row(0, y + 1, 17, solid(WOOD[1]));
     }
     for (const x of [1, 9]) {
-      p.rect(x, 1, 2, 11, C(Wd[2]));
-      p.vl(x, 1, 11, C(Wd[4]));
-      p.hl(x, 0, 2, C(Wd[4]));
+      image.rect(x, 1, 2, 11, solid(WOOD[2]));
+      image.column(x, 1, 11, solid(WOOD[4]));
+      image.row(x, 0, 2, solid(WOOD[4]));
     }
-    out(p);
+    outline(image);
   },
-  { ax: 0, ay: 11 },
+  { anchorX: 0, anchorY: 11 },
 );
 // the bell that fell from its frame: it lies on its side with the mouth towards you, cracked, moss on its back. Struck hard it still rings
-prop(
+defineProp(
   'bellF',
   74,
   52,
-  (p) => {
-    const B5 = [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92],
-      cx = 15,
-      cy = 24,
-      R = 21,
-      L = 60,
-      r = new Random(41);
+  (image) => {
+    const bronze = [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92],
+      mouthX = 15,
+      centerY = 24,
+      radius = 21,
+      crownX = 60,
+      random = new Random(41);
     for (let y = 0; y < 52; y++)
       for (let x = 0; x < 74; x++) {
-        for (let k = 0; k < 1; k++) {
-          const v0 = (y - cy) / R;
-          if (Math.abs(v0) >= 1) continue;
-          const e0 = Math.sqrt(1 - v0 * v0) * 8,
-            ax = x - e0;
-          if (ax < cx - 8 || x < cx) continue;
-          const t = (x - cx) / (L - cx);
-          const rr =
-            R *
-            (1 - 0.16 * Math.pow(Math.max(0, t), 1.6)) *
-            (t > 0.82 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.82) / 0.24, 2))) : 1);
-          const v = (y - cy - (R - rr) * 0.35) / rr;
-          if (Math.abs(v) >= 1 || t > 1.02) continue;
-          const e = Math.sqrt(1 - v * v) * 8,
-            s = x - e;
-          const q = v + (vnoise(x * 0.16, y * 0.2, 5) - 0.5) * 0.16;
-          let c = q < -0.86 ? 2 : q < -0.42 ? 4 : q < -0.05 ? 3 : q < 0.36 ? 2 : q < 0.74 ? 1 : 0;
-          const band = [18, 21, 36, 39, 52].some((b) => Math.abs(s - b) < 0.8),
-            hi = [19, 37, 53].some((b) => Math.abs(s - b) < 0.8);
-          if (band) c = Math.max(0, c - 1);
-          else if (hi) c = Math.min(4, c + 1);
-          if (s > 40 && s < 51 && Math.floor(s) % 4 === 1 && Math.floor((v + 1) * 9) % 3 === 1) c = Math.min(4, c + 1);
-          p.set(x, y, C(B5[c]));
-        }
+        const mouthRatio = (y - centerY) / radius;
+        if (Math.abs(mouthRatio) >= 1) continue;
+        const mouthCurve = Math.sqrt(1 - mouthRatio * mouthRatio) * 8,
+          innerX = x - mouthCurve;
+        if (innerX < mouthX - 8 || x < mouthX) continue;
+        const ratio = (x - mouthX) / (crownX - mouthX);
+        const bodyRadius =
+          radius *
+          (1 - 0.16 * Math.pow(Math.max(0, ratio), 1.6)) *
+          (ratio > 0.82 ? Math.sqrt(Math.max(0, 1 - Math.pow((ratio - 0.82) / 0.24, 2))) : 1);
+        const heightRatio = (y - centerY - (radius - bodyRadius) * 0.35) / bodyRadius;
+        if (Math.abs(heightRatio) >= 1 || ratio > 1.02) continue;
+        const curve = Math.sqrt(1 - heightRatio * heightRatio) * 8,
+          alongX = x - curve;
+        const distance = heightRatio + (valueNoise(x * 0.16, y * 0.2, 5) - 0.5) * 0.16;
+        let shade =
+          distance < -0.86
+            ? 2
+            : distance < -0.42
+              ? 4
+              : distance < -0.05
+                ? 3
+                : distance < 0.36
+                  ? 2
+                  : distance < 0.74
+                    ? 1
+                    : 0;
+        const isBand = [18, 21, 36, 39, 52].some((bandX) => Math.abs(alongX - bandX) < 0.8),
+          isHighlight = [19, 37, 53].some((bandX) => Math.abs(alongX - bandX) < 0.8);
+        if (isBand) shade = Math.max(0, shade - 1);
+        else if (isHighlight) shade = Math.min(4, shade + 1);
+        if (alongX > 40 && alongX < 51 && Math.floor(alongX) % 4 === 1 && Math.floor((heightRatio + 1) * 9) % 3 === 1)
+          shade = Math.min(4, shade + 1);
+        image.set(x, y, solid(bronze[shade]));
       }
     // mouth
     for (let y = 0; y < 52; y++)
       for (let x = 0; x < 30; x++) {
-        const q = Math.hypot((x - cx) / 9, (y - cy) / (R + 1));
-        if (q > 1) continue;
-        const a = (y - cy) / R;
-        p.set(
+        const lightRatio = Math.hypot((x - mouthX) / 9, (y - centerY) / (radius + 1));
+        if (lightRatio > 1) continue;
+        const heightRatio = (y - centerY) / radius;
+        image.set(
           x,
           y,
-          C(
-            q > 0.86
-              ? a < -0.1
-                ? B5[4]
-                : a < 0.45
-                  ? B5[3]
-                  : B5[2]
-              : q > 0.76
-                ? B5[1]
-                : x > cx + 2 && a > -0.3
+          solid(
+            lightRatio > 0.86
+              ? heightRatio < -0.1
+                ? bronze[4]
+                : heightRatio < 0.45
+                  ? bronze[3]
+                  : bronze[2]
+              : lightRatio > 0.76
+                ? bronze[1]
+                : x > mouthX + 2 && heightRatio > -0.3
                   ? 0x2a2038
-                  : x > cx - 2
+                  : x > mouthX - 2
                     ? 0x1d1630
                     : 0x140f24,
           ),
@@ -1367,57 +1437,57 @@ prop(
       [34, 26],
       [35, 25],
     ]) {
-      p.set(x, y, C(0x140f24));
-      p.set(x, y + 1, C(B5[1]));
-      p.set(x + 1, y - 1, C(B5[4]));
+      image.set(x, y, solid(0x140f24));
+      image.set(x, y + 1, solid(bronze[1]));
+      image.set(x + 1, y - 1, solid(bronze[4]));
     }
-    p.disc(20.5, 36, 3.2, 3.2, C(0x140f24));
-    p.disc(21, 38, 1.8, 1.6, 0);
+    image.disc(20.5, 36, 3.2, 3.2, solid(0x140f24));
+    image.disc(21, 38, 1.8, 1.6, 0);
     // dragon loop at the crown
-    p.rect(60, 18, 5, 12, C(B5[1]));
-    p.rect(65, 15, 5, 5, C(B5[2]));
-    p.rect(65, 28, 5, 5, C(B5[1]));
-    p.rect(68, 19, 3, 10, C(B5[2]));
-    p.hl(61, 18, 4, C(B5[3]));
-    p.hl(65, 15, 5, C(B5[4]));
+    image.rect(60, 18, 5, 12, solid(bronze[1]));
+    image.rect(65, 15, 5, 5, solid(bronze[2]));
+    image.rect(65, 28, 5, 5, solid(bronze[1]));
+    image.rect(68, 19, 3, 10, solid(bronze[2]));
+    image.row(61, 18, 4, solid(bronze[3]));
+    image.row(65, 15, 5, solid(bronze[4]));
     // moss on the back
     for (let i = 0; i < 46; i++) {
-      const x = r.integer(26, 58),
-        y = (3 + Math.abs(x - 42) * 0.16 + r.integer(0, 5)) | 0;
-      p.set(x, y, C(Tl[r.integer(1, 3)]));
-      p.set(x + 1, y, C(Tl[r.integer(1, 2)]));
+      const x = random.integer(26, 58),
+        y = (3 + Math.abs(x - 42) * 0.16 + random.integer(0, 5)) | 0;
+      image.set(x, y, solid(TEAL[random.integer(1, 3)]));
+      image.set(x + 1, y, solid(TEAL[random.integer(1, 2)]));
     }
     for (const x of [31, 46, 53])
-      for (let j = 0; j < 7 + (x % 5); j++) p.set(x + (j % 3 === 2 ? 1 : 0), 7 + j, C(Tl[2]));
+      for (let j = 0; j < 7 + (x % 5); j++) image.set(x + (j % 3 === 2 ? 1 : 0), 7 + j, solid(TEAL[2]));
     // chocks: broken timber
-    p.poly([24, 47, 58, 44, 60, 48, 25, 51], C(Wd[2]));
-    p.line(25, 47, 58, 44, C(Wd[4]));
-    p.line(26, 50, 58, 47, C(Wd[0]));
-    p.poly([4, 46, 20, 44, 21, 48, 5, 50], C(Wd[2]));
-    p.line(5, 46, 20, 44, C(Wd[3]));
-    out(p);
+    image.polygon([24, 47, 58, 44, 60, 48, 25, 51], solid(WOOD[2]));
+    image.line(25, 47, 58, 44, solid(WOOD[4]));
+    image.line(26, 50, 58, 47, solid(WOOD[0]));
+    image.polygon([4, 46, 20, 44, 21, 48, 5, 50], solid(WOOD[2]));
+    image.line(5, 46, 20, 44, solid(WOOD[3]));
+    outline(image);
   },
-  { ax: 36, ay: 47 },
+  { anchorX: 36, anchorY: 47 },
 );
 // what is left of its frame
-prop(
+defineProp(
   'bellframe',
   92,
   84,
-  (p) => {
-    const post = (x: number, h: number, w = 6) => {
-      for (let i = 0; i < w; i++)
-        for (let y = 82 - h; y < 82; y++) p.set(x + i, y, C(Pk[i < 1 ? 1 : i < 3 ? 2 : i < 5 ? 1 : 0]));
-      p.rect(x - 2, 77, w + 4, 6, C(St[2]));
-      p.hl(x - 2, 77, w + 4, C(St[4]));
-      p.hl(x - 2, 82, w + 4, C(St[0]));
+  (image) => {
+    const drawPost = (x: number, height: number, width = 6) => {
+      for (let i = 0; i < width; i++)
+        for (let y = 82 - height; y < 82; y++) image.set(x + i, y, solid(PINK[i < 1 ? 1 : i < 3 ? 2 : i < 5 ? 1 : 0]));
+      image.rect(x - 2, 77, width + 4, 6, solid(STONE[2]));
+      image.row(x - 2, 77, width + 4, solid(STONE[4]));
+      image.row(x - 2, 82, width + 4, solid(STONE[0]));
     };
-    post(8, 66);
-    post(76, 44);
-    for (let i = 0; i < 6; i++) p.vl(76 + i, 38, [3, 1, 4, 2, 5, 3][i], 0);
-    p.poly([2, 14, 46, 21, 47, 28, 2, 20], C(Pk[1]));
-    p.line(2, 14, 46, 21, C(Pk[3]), 1);
-    p.line(3, 20, 46, 27, C(Pk[0]), 1);
+    drawPost(8, 66);
+    drawPost(76, 44);
+    for (let i = 0; i < 6; i++) image.column(76 + i, 38, [3, 1, 4, 2, 5, 3][i], 0);
+    image.polygon([2, 14, 46, 21, 47, 28, 2, 20], solid(PINK[1]));
+    image.line(2, 14, 46, 21, solid(PINK[3]), 1);
+    image.line(3, 20, 46, 27, solid(PINK[0]), 1);
     for (const [x, y] of [
       [46, 21],
       [47, 23],
@@ -1426,1153 +1496,1247 @@ prop(
       [47, 26],
       [48, 25],
     ])
-      p.set(x, y, C(Wd[3])); // the beam, broken off in the middle
-    p.poly([0, 8, 26, 10, 27, 15, 0, 13], C(St[1]));
-    p.hl(0, 8, 14, C(St[3]));
-    p.line(0, 8, 26, 10, C(St[3])); // a rest of the roof
-    p.rect(8, 40, 6, 3, C(Bn[2]));
-    p.rect(8, 42, 6, 1, C(Bn[0]));
-    p.vl(40, 28, 12, C(Mt[2]));
-    p.vl(41, 28, 9, C(Mt[1]));
-    for (let y = 29; y < 40; y += 3) p.set(40, y, C(Mt[4])); // rope and a torn chain
-    p.poly([50, 74, 84, 60, 86, 64, 53, 79], C(Pk[1]));
-    p.line(50, 74, 84, 60, C(Pk[3]), 1);
-    p.line(53, 79, 86, 64, C(Pk[0]), 1);
-    out(p);
+      image.set(x, y, solid(WOOD[3])); // the beam, broken off in the middle
+    image.polygon([0, 8, 26, 10, 27, 15, 0, 13], solid(STONE[1]));
+    image.row(0, 8, 14, solid(STONE[3]));
+    image.line(0, 8, 26, 10, solid(STONE[3])); // a rest of the roof
+    image.rect(8, 40, 6, 3, solid(BONE[2]));
+    image.rect(8, 42, 6, 1, solid(BONE[0]));
+    image.column(40, 28, 12, solid(METAL[2]));
+    image.column(41, 28, 9, solid(METAL[1]));
+    for (let y = 29; y < 40; y += 3) image.set(40, y, solid(METAL[4])); // rope and a torn chain
+    image.polygon([50, 74, 84, 60, 86, 64, 53, 79], solid(PINK[1]));
+    image.line(50, 74, 84, 60, solid(PINK[3]), 1);
+    image.line(53, 79, 86, 64, solid(PINK[0]), 1);
+    outline(image);
   },
-  { ax: 46, ay: 80 },
+  { anchorX: 46, anchorY: 80 },
 );
-prop(
+defineProp(
   'bell',
   40,
   50,
-  (p) => {
-    cyl(p, 5, 14, 30, 30, [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92]);
-    p.disc(20, 14, 15, 11, C(0x86685e));
-    p.disc(17, 12, 10, 7, C(0xb8966c));
-    p.hl(3, 43, 34, C(0xe8cf92));
-    p.rect(3, 44, 34, 4, C(0x86685e));
-    p.hl(3, 47, 34, C(0x2e2436));
-    p.hl(5, 28, 30, C(0x5a4450));
-    p.hl(5, 30, 30, C(0xe8cf92));
-    p.rect(17, 0, 6, 4, C(0x5a4450));
-    for (const x of [9, 16, 23, 30]) for (const y of [20, 24]) p.set(x, y, C(0xe8cf92));
-    out(p);
+  (image) => {
+    drawCylinder(image, 5, 14, 30, 30, [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92]);
+    image.disc(20, 14, 15, 11, solid(0x86685e));
+    image.disc(17, 12, 10, 7, solid(0xb8966c));
+    image.row(3, 43, 34, solid(0xe8cf92));
+    image.rect(3, 44, 34, 4, solid(0x86685e));
+    image.row(3, 47, 34, solid(0x2e2436));
+    image.row(5, 28, 30, solid(0x5a4450));
+    image.row(5, 30, 30, solid(0xe8cf92));
+    image.rect(17, 0, 6, 4, solid(0x5a4450));
+    for (const x of [9, 16, 23, 30]) for (const y of [20, 24]) image.set(x, y, solid(0xe8cf92));
+    outline(image);
   },
-  { ay: 48 },
+  { anchorY: 48 },
 );
 
 // ---- near things: only shapes at the lower edge of the picture, they pass faster than the ground
-const FG = C(0x0b0e2a),
-  FG2 = C(0x131a40),
-  FGL = C(0x3a4c8e),
-  fgRim = (p: Pix) => {
-    const q = p.d.slice();
-    for (let y = 1; y < p.h; y++)
-      for (let x = 1; x < p.w; x++)
-        if (q[y * p.w + x] && (!q[(y - 1) * p.w + x] || !q[y * p.w + x - 1])) p.d[y * p.w + x] = FGL;
+const NEAR_DARK = solid(0x0b0e2a),
+  NEAR_MID = solid(0x131a40),
+  NEAR_RIM = solid(0x3a4c8e),
+  drawNearRim = (image: PixelImage) => {
+    const before = image.pixels.slice();
+    for (let y = 1; y < image.height; y++)
+      for (let x = 1; x < image.width; x++)
+        if (before[y * image.width + x] && (!before[(y - 1) * image.width + x] || !before[y * image.width + x - 1]))
+          image.pixels[y * image.width + x] = NEAR_RIM;
   };
-prop(
+defineProp(
   'fg1',
   200,
   130,
-  (p) => {
-    for (const [x0, h, s] of [
+  (image) => {
+    for (const [baseX, height, scale] of [
       [30, 112, 1],
       [92, 126, 1.2],
       [150, 104, 0.9],
     ])
-      for (let t = 0; t <= 1; t += 0.003) {
-        const a = -0.1 + t * 1.7,
-          x = x0 + (1 - Math.cos(a)) * 34 * s,
-          y = 132 - Math.sin(Math.min(1.57, a + 0.1)) * h,
-          w = 10 * s * (1 - t * 0.7);
-        p.disc(x, y, w, w, FG);
-        if (w > 3) p.disc(x + w * 0.3, y, w * 0.45, w * 0.5, FG2);
+      for (let ratio = 0; ratio <= 1; ratio += 0.003) {
+        const angle = -0.1 + ratio * 1.7,
+          x = baseX + (1 - Math.cos(angle)) * 34 * scale,
+          y = 132 - Math.sin(Math.min(1.57, angle + 0.1)) * height,
+          radius = 10 * scale * (1 - ratio * 0.7);
+        image.disc(x, y, radius, radius, NEAR_DARK);
+        if (radius > 3) image.disc(x + radius * 0.3, y, radius * 0.45, radius * 0.5, NEAR_MID);
       }
-    fgRim(p);
+    drawNearRim(image);
   },
-  { ay: 130 },
+  { anchorY: 130 },
 );
-prop(
+defineProp(
   'fg2',
   170,
   130,
-  (p) => {
-    const r = new Random(12);
-    for (const [x, y, w] of [
+  (image) => {
+    const random = new Random(12);
+    for (const [x, y, radius] of [
       [44, 34, 30],
       [118, 62, 22],
     ]) {
-      p.rect(x - 4, y, 9, 130 - y, FG);
-      p.disc(x, y, w, w * 0.5, FG);
-      p.disc(x + 4, y + 3, w * 0.6, w * 0.2, FG2);
+      image.rect(x - 4, y, 9, 130 - y, NEAR_DARK);
+      image.disc(x, y, radius, radius * 0.5, NEAR_DARK);
+      image.disc(x + 4, y + 3, radius * 0.6, radius * 0.2, NEAR_MID);
     }
     for (let i = 0; i < 22; i++) {
-      const x = r.integer(6, 164),
-        t = r.integer(40, 96),
-        l = x + r.integer(-9, 9);
-      p.line(x, 129, l, t, FG, 2);
-      p.line(l, t, l + r.integer(-3, 3), t - 6, FG, 1);
-      if (i % 3 === 0) p.rect(l - 1, t - 2, 4, 10, FG);
+      const x = random.integer(6, 164),
+        tipY = random.integer(40, 96),
+        tipX = x + random.integer(-9, 9);
+      image.line(x, 129, tipX, tipY, NEAR_DARK, 2);
+      image.line(tipX, tipY, tipX + random.integer(-3, 3), tipY - 6, NEAR_DARK, 1);
+      if (i % 3 === 0) image.rect(tipX - 1, tipY - 2, 4, 10, NEAR_DARK);
     }
-    fgRim(p);
+    drawNearRim(image);
   },
-  { ay: 130, sway: 0.4 },
+  { anchorY: 130, sway: 0.4 },
 );
 // ---- floor decals
-prop(
+defineProp(
   'mural',
   224,
   160,
-  (p) => {
-    const cx = 111.5,
-      cy = 79.5,
-      ln = C(0x5c5478),
-      l2 = C(0xaaa3bd),
-      au = C(0xa07a62);
-    const ring = (r: number, c: number, t = 1) => {
-      for (let a = 0; a < 6.2832; a += 0.5 / r)
-        for (let k = 0; k < t; k++) p.set(cx + Math.cos(a) * (r - k), cy + Math.sin(a) * (r - k) * 0.72, c);
+  (image) => {
+    const centerX = 111.5,
+      centerY = 79.5,
+      lineColor = solid(0x5c5478),
+      lightColor = solid(0xaaa3bd),
+      goldColor = solid(0xa07a62);
+    const drawRing = (radius: number, color: number, thickness = 1) => {
+      for (let angle = 0; angle < 6.2832; angle += 0.5 / radius)
+        for (let inset = 0; inset < thickness; inset++)
+          image.set(
+            centerX + Math.cos(angle) * (radius - inset),
+            centerY + Math.sin(angle) * (radius - inset) * 0.72,
+            color,
+          );
     };
-    ring(108, ln, 2);
-    ring(105, l2);
-    ring(96, ln);
-    ring(72, ln, 2);
-    ring(69, l2);
-    ring(40, ln, 2);
-    ring(37, au);
-    ring(22, ln);
+    drawRing(108, lineColor, 2);
+    drawRing(105, lightColor);
+    drawRing(96, lineColor);
+    drawRing(72, lineColor, 2);
+    drawRing(69, lightColor);
+    drawRing(40, lineColor, 2);
+    drawRing(37, goldColor);
+    drawRing(22, lineColor);
     for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * 6.2832;
-      const f = (r: number, c: number) => p.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.72, c);
-      for (let r = 97; r < 104; r++) f(r, i % 4 ? ln : au);
-      if (i % 4 === 0) for (let r = 41; r < 70; r++) f(r, ln);
+      const angle = (i / 32) * 6.2832;
+      const plot = (radius: number, color: number) =>
+        image.set(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius * 0.72, color);
+      for (let radius = 97; radius < 104; radius++) plot(radius, i % 4 ? lineColor : goldColor);
+      if (i % 4 === 0) for (let radius = 41; radius < 70; radius++) plot(radius, lineColor);
     }
     for (let i = 0; i < 16; i++) {
-      const a = ((i + 0.5) / 16) * 6.2832,
-        x = Math.round(cx + Math.cos(a) * 84),
-        y = Math.round(cy + Math.sin(a) * 84 * 0.72);
-      p.frame(x - 3, y - 3, 7, 7, ln);
-      p.set(x, y, au);
+      const angle = ((i + 0.5) / 16) * 6.2832,
+        x = Math.round(centerX + Math.cos(angle) * 84),
+        y = Math.round(centerY + Math.sin(angle) * 84 * 0.72);
+      image.frame(x - 3, y - 3, 7, 7, lineColor);
+      image.set(x, y, goldColor);
       if (i % 2) {
-        p.hl(x - 1, y - 1, 3, ln);
-        p.hl(x - 1, y + 1, 3, ln);
-      } else p.vl(x, y - 1, 3, au);
+        image.row(x - 1, y - 1, 3, lineColor);
+        image.row(x - 1, y + 1, 3, lineColor);
+      } else image.column(x, y - 1, 3, goldColor);
     }
-    const r = new Random(5);
+    const random = new Random(5);
     for (let i = 0; i < 900; i++) {
-      const x = r.integer(0, 223),
-        y = r.integer(0, 159);
-      if (vnoise(x / 14, y / 14, 3) > 0.56) p.rect(x, y, 3, 2, 0);
+      const x = random.integer(0, 223),
+        y = random.integer(0, 159);
+      if (valueNoise(x / 14, y / 14, 3) > 0.56) image.rect(x, y, 3, 2, 0);
     }
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'liftmark',
   48,
   48,
-  (p) => {
-    p.frame(0, 0, 48, 48, C(0x3c3658));
-    p.frame(1, 1, 46, 46, C(0xa39db6));
-    p.frame(4, 4, 40, 40, C(0x4c4668));
-    p.frame(9, 9, 30, 30, C(0x4c4668));
+  (image) => {
+    image.frame(0, 0, 48, 48, solid(0x3c3658));
+    image.frame(1, 1, 46, 46, solid(0xa39db6));
+    image.frame(4, 4, 40, 40, solid(0x4c4668));
+    image.frame(9, 9, 30, 30, solid(0x4c4668));
     for (const [x, y] of [
       [4, 4],
       [36, 4],
       [4, 36],
       [36, 36],
     ]) {
-      p.rect(x + 1, y + 1, 6, 6, C(0x5c5478));
-      p.rect(x + 2, y + 2, 4, 4, C(0x27a0b0));
+      image.rect(x + 1, y + 1, 6, 6, solid(0x5c5478));
+      image.rect(x + 2, y + 2, 4, 4, solid(0x27a0b0));
     }
     for (let i = 0; i < 10; i++) {
-      p.hl(23 - i, 14 + i, 2 * i + 2, C(i > 7 ? 0x3c3658 : 0x5c5478));
+      image.row(23 - i, 14 + i, 2 * i + 2, solid(i > 7 ? 0x3c3658 : 0x5c5478));
     }
-    p.rect(20, 24, 8, 9, C(0x5c5478));
+    image.rect(20, 24, 8, 9, solid(0x5c5478));
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'grate',
   48,
   48,
-  (p) => {
-    p.disc(23.5, 23.5, 23, 23, C(St[1]));
-    p.disc(23.5, 23.5, 21, 21, C(0x120d22));
-    p.disc(23.5, 27, 14, 13, half(0x1a4a5c));
-    p.disc(23.5, 29, 7, 6, half(0x2c7a88));
+  (image) => {
+    image.disc(23.5, 23.5, 23, 23, solid(STONE[1]));
+    image.disc(23.5, 23.5, 21, 21, solid(0x120d22));
+    image.disc(23.5, 27, 14, 13, halfGlow(0x1a4a5c));
+    image.disc(23.5, 29, 7, 6, halfGlow(0x2c7a88));
     for (let i = 4; i < 48; i += 8)
-      for (let k = 0; k < 48; k++) {
-        const f = (x: number, y: number, c: number) => {
-          if (Math.hypot(x - 23.5, y - 23.5) < 21) p.set(x, y, c);
+      for (let along = 0; along < 48; along++) {
+        const plot = (x: number, y: number, color: number) => {
+          if (Math.hypot(x - 23.5, y - 23.5) < 21) image.set(x, y, color);
         };
-        f(i, k, C(Mt[2]));
-        f(i + 1, k, C(Mt[1]));
-        f(k, i, C(Mt[3]));
-        f(k, i + 1, C(Mt[1]));
+        plot(i, along, solid(METAL[2]));
+        plot(i + 1, along, solid(METAL[1]));
+        plot(along, i, solid(METAL[3]));
+        plot(along, i + 1, solid(METAL[1]));
       }
-    p.ring(23, 23, 23, 3, C(St[2]));
-    p.ring(23, 23, 23, 1, C(St[4]));
+    image.ring(23, 23, 23, 3, solid(STONE[2]));
+    image.ring(23, 23, 23, 1, solid(STONE[4]));
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'grate_open',
   48,
   48,
-  (p) => {
-    p.disc(23.5, 23.5, 23, 23, C(St[1]));
-    p.disc(23.5, 23.5, 21, 21, C(0x0d0918));
-    p.ring(23, 23, 23, 3, C(St[2]));
-    p.ring(23, 23, 23, 1, C(St[4]));
+  (image) => {
+    image.disc(23.5, 23.5, 23, 23, solid(STONE[1]));
+    image.disc(23.5, 23.5, 21, 21, solid(0x0d0918));
+    image.ring(23, 23, 23, 3, solid(STONE[2]));
+    image.ring(23, 23, 23, 1, solid(STONE[4]));
   },
   { floor: 1 },
 );
-for (let k = 1; k <= 4; k++)
-  prop(
-    'moss' + k,
-    32 + k * 8,
-    24 + k * 6,
-    (p) => {
-      const r = new Random(k * 9);
-      p.each((x, y) => {
-        const d = Math.hypot(((x - p.w / 2) / p.w) * 2, ((y - p.h / 2) / p.h) * 2);
-        const n = vnoise(x / 7, y / 7, k * 5) * 0.8 + (hash(x, y, k) - 0.5) * 0.16;
-        return n > 0.3 + d * 0.5 ? C(mixHex(n > 0.62 + d * 0.3 ? Tl[2] : Tl[1], 0x6f6b7c, 0.34)) : 0;
+for (let size = 1; size <= 4; size++)
+  defineProp(
+    'moss' + size,
+    32 + size * 8,
+    24 + size * 6,
+    (image) => {
+      const random = new Random(size * 9);
+      image.each((x, y) => {
+        const distance = Math.hypot(
+          ((x - image.width / 2) / image.width) * 2,
+          ((y - image.height / 2) / image.height) * 2,
+        );
+        const noise = valueNoise(x / 7, y / 7, size * 5) * 0.8 + (hash(x, y, size) - 0.5) * 0.16;
+        return noise > 0.3 + distance * 0.5
+          ? solid(mixColors(noise > 0.62 + distance * 0.3 ? TEAL[2] : TEAL[1], 0x6f6b7c, 0.34))
+          : 0;
       });
       for (let i = 0; i < 26; i++) {
-        const x = r.integer(1, p.w - 2),
-          y = r.integer(2, p.h - 2);
-        if (p.get(x, y)) {
-          p.set(x, y, C(Tl[3]));
-          p.set(x, y - 1, C(r.chance(0.3) ? Tl[4] : Tl[3]));
+        const x = random.integer(1, image.width - 2),
+          y = random.integer(2, image.height - 2);
+        if (image.get(x, y)) {
+          image.set(x, y, solid(TEAL[3]));
+          image.set(x, y - 1, solid(random.chance(0.3) ? TEAL[4] : TEAL[3]));
         }
       }
     },
     { floor: 1 },
   );
 // mud pools of the canyon, painted to the same ellipses the rules use
-for (const [k, rx, ry] of [
+for (const [pool, radiusX, radiusY] of [
   [1, 3.6, 1.7],
   [2, 2.8, 1.5],
   [3, 3.2, 1.6],
   [4, 3, 1.5],
   [5, 6.75, 4],
 ])
-  prop(
-    'mud' + k,
-    Math.round(rx * 32),
-    Math.round(ry * 32),
-    (p) => {
-      const f = (x: number, y: number) =>
-        k === 5 && y < 54 && x > 83 && x < 132
+  defineProp(
+    'mud' + pool,
+    Math.round(radiusX * 32),
+    Math.round(radiusY * 32),
+    (image) => {
+      const depthAt = (x: number, y: number) =>
+        pool === 5 && y < 54 && x > 83 && x < 132
           ? 0 /* the clean sill of the niche; pit and rock cut themselves out */
           : 1 -
-            Math.hypot(((x - p.w / 2) / p.w) * 2, ((y - p.h / 2) / p.h) * 2) +
-            (vnoise(x / 9 + k * 7, y / 7, k * 5) - 0.5) * 0.34;
-      p.each((x, y) => {
-        const v = f(x, y);
-        if (v < 0.06) return 0;
-        if (v < 0.12) return C(0x494362);
-        const n = vnoise(x / 14, y / 6, k * 3);
-        return C(v < 0.17 ? 0x261a34 : n > 0.64 ? 0x4b3a56 : n > 0.38 ? 0x3b2c48 : 0x31243f);
+            Math.hypot(((x - image.width / 2) / image.width) * 2, ((y - image.height / 2) / image.height) * 2) +
+            (valueNoise(x / 9 + pool * 7, y / 7, pool * 5) - 0.5) * 0.34;
+      image.each((x, y) => {
+        const depth = depthAt(x, y);
+        if (depth < 0.06) return 0;
+        if (depth < 0.12) return solid(0x494362);
+        const noise = valueNoise(x / 14, y / 6, pool * 3);
+        return solid(depth < 0.17 ? 0x261a34 : noise > 0.64 ? 0x4b3a56 : noise > 0.38 ? 0x3b2c48 : 0x31243f);
       });
-      const r = new Random(k * 41);
-      for (let i = 0; i < 15 * rx; i++) {
-        const x = r.integer(2, p.w - 8),
-          y = r.integer(2, p.h - 3),
-          w = r.integer(2, 6);
-        if (f(x, y) > 0.2 && f(x + w, y) > 0.2) {
-          p.hl(x, y, w, C(0x75618a));
-          if (r.chance(0.35)) p.hl(x + 1, y - 1, w - 1, C(0xa08cb0));
+      const random = new Random(pool * 41);
+      for (let i = 0; i < 15 * radiusX; i++) {
+        const x = random.integer(2, image.width - 8),
+          y = random.integer(2, image.height - 3),
+          width = random.integer(2, 6);
+        if (depthAt(x, y) > 0.2 && depthAt(x + width, y) > 0.2) {
+          image.row(x, y, width, solid(0x75618a));
+          if (random.chance(0.35)) image.row(x + 1, y - 1, width - 1, solid(0xa08cb0));
         }
       }
       for (let i = 0; i < 5; i++) {
-        const x = r.integer(8, p.w - 9),
-          y = r.integer(5, p.h - 6);
-        if (f(x, y) > 0.3) {
-          p.ring(x, y, 3, 1, C(0x75618a));
-          p.set(x - 1, y - 1, C(0xb7a3c4));
+        const x = random.integer(8, image.width - 9),
+          y = random.integer(5, image.height - 6);
+        if (depthAt(x, y) > 0.3) {
+          image.ring(x, y, 3, 1, solid(0x75618a));
+          image.set(x - 1, y - 1, solid(0xb7a3c4));
         }
       }
     },
     { floor: 1 },
   );
-for (let k = 1; k <= 3; k++)
-  prop(
-    'crack' + k,
+for (let kind = 1; kind <= 3; kind++)
+  defineProp(
+    'crack' + kind,
     40,
     28,
-    (p) => {
-      const r = new Random(k * 17);
-      for (let i = 0; i < 3; i++) crack(p, r, 20, 14, 26, C(0x3c3652), C(0x9a94ae));
+    (image) => {
+      const random = new Random(kind * 17);
+      for (let i = 0; i < 3; i++) drawCrack(image, random, 20, 14, 26, solid(0x3c3652), solid(0x9a94ae));
     },
     { floor: 1 },
   );
-for (let k = 1; k <= 2; k++)
-  prop(
-    'petals' + k,
+for (let kind = 1; kind <= 2; kind++)
+  defineProp(
+    'petals' + kind,
     48,
     40,
-    (p) => {
-      const r = new Random(k * 23);
+    (image) => {
+      const random = new Random(kind * 23);
       for (let i = 0; i < 70; i++) {
-        const x = r.integer(0, 47),
-          y = r.integer(0, 39);
-        if (Math.hypot((x - 24) / 24, (y - 20) / 20) < r.next() * 1.2) {
-          p.set(x, y, C(r.pick([Pk[2], Pk[3], Pk[4]])));
-          if (r.chance(0.4)) p.set(x + 1, y, C(Pk[2]));
+        const x = random.integer(0, 47),
+          y = random.integer(0, 39);
+        if (Math.hypot((x - 24) / 24, (y - 20) / 20) < random.next() * 1.2) {
+          image.set(x, y, solid(random.pick([PINK[2], PINK[3], PINK[4]])));
+          if (random.chance(0.4)) image.set(x + 1, y, solid(PINK[2]));
         }
       }
     },
     { floor: 1 },
   );
 // a beam along every hole in a floor of the tower: the edge can be seen even where hole and shade have the same colour
-prop(
+defineProp(
   'beamx',
   16,
   5,
-  (p) => {
-    p.rect(0, 0, 16, 5, C(Wd[3]));
-    p.hl(0, 0, 16, C(Wd[4]));
-    p.hl(0, 1, 16, C(0xa07c72));
-    p.hl(0, 4, 16, C(Wd[1]));
-    p.vl(15, 0, 5, C(Wd[2]));
-    p.set(3, 2, C(Wd[1]));
-    p.set(11, 2, C(Wd[1]));
-    p.hl(5, 3, 4, C(Wd[2]));
+  (image) => {
+    image.rect(0, 0, 16, 5, solid(WOOD[3]));
+    image.row(0, 0, 16, solid(WOOD[4]));
+    image.row(0, 1, 16, solid(0xa07c72));
+    image.row(0, 4, 16, solid(WOOD[1]));
+    image.column(15, 0, 5, solid(WOOD[2]));
+    image.set(3, 2, solid(WOOD[1]));
+    image.set(11, 2, solid(WOOD[1]));
+    image.row(5, 3, 4, solid(WOOD[2]));
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'beamy',
   5,
   16,
-  (p) => {
-    p.rect(0, 0, 5, 16, C(Wd[3]));
-    p.vl(0, 0, 16, C(Wd[4]));
-    p.vl(1, 0, 16, C(0xa07c72));
-    p.vl(4, 0, 16, C(Wd[1]));
-    p.hl(0, 15, 5, C(Wd[2]));
-    p.set(2, 3, C(Wd[1]));
-    p.set(2, 11, C(Wd[1]));
-    p.vl(3, 5, 4, C(Wd[2]));
+  (image) => {
+    image.rect(0, 0, 5, 16, solid(WOOD[3]));
+    image.column(0, 0, 16, solid(WOOD[4]));
+    image.column(1, 0, 16, solid(0xa07c72));
+    image.column(4, 0, 16, solid(WOOD[1]));
+    image.row(0, 15, 5, solid(WOOD[2]));
+    image.set(2, 3, solid(WOOD[1]));
+    image.set(2, 11, solid(WOOD[1]));
+    image.column(3, 5, 4, solid(WOOD[2]));
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'rug',
   48,
   128,
-  (p) => {
-    const a = C(0x453059),
-      b = C(0x322345),
-      g = C(0xc0935c);
-    p.rect(0, 0, 48, 128, a);
+  (image) => {
+    const clothColor = solid(0x453059),
+      darkColor = solid(0x322345),
+      goldColor = solid(0xc0935c);
+    image.rect(0, 0, 48, 128, clothColor);
     for (let y = 0; y < 128; y++) {
-      p.set(0, y, b);
-      p.set(47, y, b);
-      p.set(3, y, g);
-      p.set(44, y, g);
+      image.set(0, y, darkColor);
+      image.set(47, y, darkColor);
+      image.set(3, y, goldColor);
+      image.set(44, y, goldColor);
       if (y % 4 < 2) {
-        p.set(5, y, g);
-        p.set(42, y, g);
+        image.set(5, y, goldColor);
+        image.set(42, y, goldColor);
       }
     }
-    for (let k = 0; k < 4; k++) {
-      const y = 16 + k * 32;
+    for (let medallion = 0; medallion < 4; medallion++) {
+      const y = 16 + medallion * 32;
       for (let i = 0; i < 12; i++) {
-        p.set(23 - i, y - 12 + i, g);
-        p.set(24 + i, y - 12 + i, g);
-        p.set(23 - i, y + 12 - i, g);
-        p.set(24 + i, y + 12 - i, g);
+        image.set(23 - i, y - 12 + i, goldColor);
+        image.set(24 + i, y - 12 + i, goldColor);
+        image.set(23 - i, y + 12 - i, goldColor);
+        image.set(24 + i, y + 12 - i, goldColor);
       }
-      p.rect(21, y - 3, 6, 6, b);
-      p.rect(22, y - 2, 4, 4, g);
+      image.rect(21, y - 3, 6, 6, darkColor);
+      image.rect(22, y - 2, 4, 4, goldColor);
     }
-    const r = new Random(2);
+    const random = new Random(2);
     for (let i = 0; i < 26; i++) {
-      const x = r.integer(6, 40),
-        y = r.integer(0, 124);
-      p.rect(x, y, r.integer(2, 6), r.integer(1, 3), b);
+      const x = random.integer(6, 40),
+        y = random.integer(0, 124);
+      image.rect(x, y, random.integer(2, 6), random.integer(1, 3), darkColor);
     }
-    for (let i = 0; i < 14; i++) p.rect(r.chance(0.5) ? 0 : 44, r.integer(0, 125), 4, r.integer(1, 3), 0);
+    for (let i = 0; i < 14; i++)
+      image.rect(random.chance(0.5) ? 0 : 44, random.integer(0, 125), 4, random.integer(1, 3), 0);
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'arena',
   336,
   304,
-  (p) => {
-    const cx = 167.5,
-      cy = 151.5,
-      l = C(0x2f2a4a),
-      h = C(0x7a7498),
-      g = C(0x9a745c),
-      k = 0.9;
-    const ring = (r: number, c: number, t = 1) => {
-      for (let a = 0; a < 6.2832; a += 0.4 / r)
-        for (let i = 0; i < t; i++) p.set(cx + Math.cos(a) * (r - i), cy + Math.sin(a) * (r - i) * k, c);
+  (image) => {
+    const centerX = 167.5,
+      centerY = 151.5,
+      lineColor = solid(0x2f2a4a),
+      lightColor = solid(0x7a7498),
+      goldColor = solid(0x9a745c),
+      squash = 0.9;
+    const drawRing = (radius: number, color: number, thickness = 1) => {
+      for (let angle = 0; angle < 6.2832; angle += 0.4 / radius)
+        for (let i = 0; i < thickness; i++)
+          image.set(centerX + Math.cos(angle) * (radius - i), centerY + Math.sin(angle) * (radius - i) * squash, color);
     };
-    ring(160, l, 3);
-    ring(156, g);
-    ring(140, l, 2);
-    ring(137, h);
-    ring(96, l, 3);
-    ring(92, g);
-    ring(56, l, 2);
-    ring(53, h);
+    drawRing(160, lineColor, 3);
+    drawRing(156, goldColor);
+    drawRing(140, lineColor, 2);
+    drawRing(137, lightColor);
+    drawRing(96, lineColor, 3);
+    drawRing(92, goldColor);
+    drawRing(56, lineColor, 2);
+    drawRing(53, lightColor);
     for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * 6.2832;
-      for (let r = 141; r < 156; r++)
-        if (i % 2 || r > 150) p.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * k, i % 4 ? l : g);
+      const angle = (i / 48) * 6.2832;
+      for (let radius = 141; radius < 156; radius++)
+        if (i % 2 || radius > 150)
+          image.set(
+            centerX + Math.cos(angle) * radius,
+            centerY + Math.sin(angle) * radius * squash,
+            i % 4 ? lineColor : goldColor,
+          );
     }
     for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * 6.2832;
-      for (let r = 97; r < 137; r++)
-        for (let w = -1; w < 1; w++)
-          p.set(cx + Math.cos(a) * r - Math.sin(a) * w, cy + (Math.sin(a) * r + Math.cos(a) * w) * k, l);
-      const b = a + 0.2618,
-        X = cx + Math.cos(b) * 117,
-        Y = cy + Math.sin(b) * 117 * k;
-      for (let q = 0; q < 6.28; q += 0.08) {
-        p.set(X + Math.cos(q) * 10, Y + Math.sin(q) * 9, l);
-        p.set(X + Math.cos(q) * 7, Y + Math.sin(q) * 6, g);
+      const angle = (i / 12) * 6.2832;
+      for (let radius = 97; radius < 137; radius++)
+        for (let offset = -1; offset < 1; offset++)
+          image.set(
+            centerX + Math.cos(angle) * radius - Math.sin(angle) * offset,
+            centerY + (Math.sin(angle) * radius + Math.cos(angle) * offset) * squash,
+            lineColor,
+          );
+      const ringAngle = angle + 0.2618,
+        ringX = centerX + Math.cos(ringAngle) * 117,
+        ringY = centerY + Math.sin(ringAngle) * 117 * squash;
+      for (let turn = 0; turn < 6.28; turn += 0.08) {
+        image.set(ringX + Math.cos(turn) * 10, ringY + Math.sin(turn) * 9, lineColor);
+        image.set(ringX + Math.cos(turn) * 7, ringY + Math.sin(turn) * 6, goldColor);
       }
-      p.disc(X, Y, 2, 2, g);
+      image.disc(ringX, ringY, 2, 2, goldColor);
     }
     for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * 6.2832,
-        a2 = a + 0.13;
-      for (let t = 0; t <= 1; t += 0.02) {
-        const r = 57 + t * 36,
-          b = t < 0.5 ? a + (a2 - a) * t * 2 : a2 + (a - a2) * (t - 0.5) * 2;
-        p.set(cx + Math.cos(b) * r, cy + Math.sin(b) * r * k, i % 2 ? l : h);
+      const angle = (i / 24) * 6.2832,
+        nextAngle = angle + 0.13;
+      for (let ratio = 0; ratio <= 1; ratio += 0.02) {
+        const radius = 57 + ratio * 36,
+          ringAngle =
+            ratio < 0.5 ? angle + (nextAngle - angle) * ratio * 2 : nextAngle + (angle - nextAngle) * (ratio - 0.5) * 2;
+        image.set(
+          centerX + Math.cos(ringAngle) * radius,
+          centerY + Math.sin(ringAngle) * radius * squash,
+          i % 2 ? lineColor : lightColor,
+        );
       }
     }
-    const r = new Random(5);
+    const random = new Random(5);
     for (let i = 0; i < 1500; i++) {
-      const x = r.integer(0, 335),
-        y = r.integer(0, 303);
-      if (vnoise(x / 18, y / 18, 8) > 0.62) p.rect(x, y, 3, 2, 0);
+      const x = random.integer(0, 335),
+        y = random.integer(0, 303);
+      if (valueNoise(x / 18, y / 18, 8) > 0.62) image.rect(x, y, 3, 2, 0);
     }
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'scorch',
   40,
   30,
-  (p) => {
-    p.each((x, y) => {
-      const d = Math.hypot((x - 20) / 20, (y - 15) / 15),
-        n = vnoise(x / 5, y / 5, 3);
-      return n > 0.25 + d * 0.7 ? C(0x2a1f38) : 0;
+  (image) => {
+    image.each((x, y) => {
+      const distance = Math.hypot((x - 20) / 20, (y - 15) / 15),
+        noise = valueNoise(x / 5, y / 5, 3);
+      return noise > 0.25 + distance * 0.7 ? solid(0x2a1f38) : 0;
     });
   },
   { floor: 1 },
 );
 
 // grass hanging over a cliff edge (goes on the south face under every grass tile)
-for (let k = 1; k <= 3; k++)
-  prop(
-    'lip' + k,
+for (let kind = 1; kind <= 3; kind++)
+  defineProp(
+    'lip' + kind,
     16,
     14,
-    (p) => {
-      const r = new Random(k * 57);
+    (image) => {
+      const random = new Random(kind * 57);
       for (let x = 0; x < 16; x++) {
-        const e = Math.min(x, 15 - x),
-          l = 3 + Math.round(vnoise(x / 3.2, k * 3, 7) * 5) + (r.chance(0.22) ? 3 : 0) - (e < 1 ? 1 : 0);
-        for (let y = 0; y < l; y++) p.set(x, y, C(y < 2 ? Tl[3] : y > l - 2 ? Tl[1] : r.chance(0.24) ? Tl[3] : Tl[2]));
-        p.set(x, l, C(0x15273a));
-        if (r.chance(0.5)) p.set(x, l + 1, C(0x1c2440));
-        if (r.chance(0.12)) p.set(x, 1, C(Tl[4]));
+        const edge = Math.min(x, 15 - x),
+          length =
+            3 + Math.round(valueNoise(x / 3.2, kind * 3, 7) * 5) + (random.chance(0.22) ? 3 : 0) - (edge < 1 ? 1 : 0);
+        for (let y = 0; y < length; y++)
+          image.set(x, y, solid(y < 2 ? TEAL[3] : y > length - 2 ? TEAL[1] : random.chance(0.24) ? TEAL[3] : TEAL[2]));
+        image.set(x, length, solid(0x15273a));
+        if (random.chance(0.5)) image.set(x, length + 1, solid(0x1c2440));
+        if (random.chance(0.12)) image.set(x, 1, solid(TEAL[4]));
       }
     },
     { face: 1 },
   );
 // roof: ridge beam, its end tiles and the row of round tile ends under the eave
-prop(
+defineProp(
   'ridge',
   16,
   11,
-  (p) => {
-    const R = [0x2f1730, 0x55283e, 0x8a4255, 0xb65f66, 0xe39a86];
-    p.rect(0, 0, 16, 1, C(R[0]));
-    p.rect(0, 1, 16, 1, C(R[4]));
-    p.rect(0, 2, 16, 3, C(R[3]));
-    p.rect(0, 5, 16, 2, C(R[2]));
-    p.rect(0, 7, 16, 1, C(R[1]));
-    p.rect(0, 8, 16, 3, C(R[0]));
+  (image) => {
+    const shades = [0x2f1730, 0x55283e, 0x8a4255, 0xb65f66, 0xe39a86];
+    image.rect(0, 0, 16, 1, solid(shades[0]));
+    image.rect(0, 1, 16, 1, solid(shades[4]));
+    image.rect(0, 2, 16, 3, solid(shades[3]));
+    image.rect(0, 5, 16, 2, solid(shades[2]));
+    image.rect(0, 7, 16, 1, solid(shades[1]));
+    image.rect(0, 8, 16, 3, solid(shades[0]));
     for (const x of [0, 8]) {
-      p.vl(x, 1, 7, C(R[1]));
-      p.vl(x + 1, 1, 6, C(R[4]));
+      image.column(x, 1, 7, solid(shades[1]));
+      image.column(x + 1, 1, 6, solid(shades[4]));
     }
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'ridgecap',
   11,
   16,
-  (p) => {
-    const R = [0x2f1730, 0x55283e, 0x8a4255, 0xb65f66, 0xe39a86];
-    p.disc(5, 7, 5, 6.4, C(R[0]));
-    p.disc(5, 6.4, 4, 5.2, C(R[2]));
-    p.disc(4.4, 5.6, 2.8, 3.6, C(R[3]));
-    p.ring(5, 6, 2, 1, C(R[1]));
-    p.set(3, 2, C(R[4]));
-    p.set(4, 2, C(R[4]));
-    p.rect(1, 12, 9, 3, C(R[0]));
+  (image) => {
+    const shades = [0x2f1730, 0x55283e, 0x8a4255, 0xb65f66, 0xe39a86];
+    image.disc(5, 7, 5, 6.4, solid(shades[0]));
+    image.disc(5, 6.4, 4, 5.2, solid(shades[2]));
+    image.disc(4.4, 5.6, 2.8, 3.6, solid(shades[3]));
+    image.ring(5, 6, 2, 1, solid(shades[1]));
+    image.set(3, 2, solid(shades[4]));
+    image.set(4, 2, solid(shades[4]));
+    image.rect(1, 12, 9, 3, solid(shades[0]));
   },
   { floor: 1 },
 );
-prop(
+defineProp(
   'eave',
   16,
   8,
-  (p) => {
-    const R = [0x2a1430, 0x55283e, 0x8a4255, 0xb65f66, 0xdc8a7e];
-    p.rect(0, 0, 16, 2, C(R[1]));
+  (image) => {
+    const shades = [0x2a1430, 0x55283e, 0x8a4255, 0xb65f66, 0xdc8a7e];
+    image.rect(0, 0, 16, 2, solid(shades[1]));
     for (const x of [0, 8]) {
-      p.rect(x + 1, 0, 6, 5, C(R[2]));
-      p.rect(x + 2, 0, 3, 4, C(R[3]));
-      p.set(x + 2, 1, C(R[4]));
-      p.hl(x + 2, 5, 4, C(R[1]));
-      p.vl(x + 7, 0, 5, C(R[0]));
-      p.vl(x, 0, 5, C(R[0]));
+      image.rect(x + 1, 0, 6, 5, solid(shades[2]));
+      image.rect(x + 2, 0, 3, 4, solid(shades[3]));
+      image.set(x + 2, 1, solid(shades[4]));
+      image.row(x + 2, 5, 4, solid(shades[1]));
+      image.column(x + 7, 0, 5, solid(shades[0]));
+      image.column(x, 0, 5, solid(shades[0]));
     }
-    p.rect(0, 6, 16, 2, C(R[0]));
+    image.rect(0, 6, 16, 2, solid(shades[0]));
   },
   { face: 1 },
 );
 // ---- small signs of the place
-prop(
+defineProp(
   'noren',
   32,
   17,
-  (p) => {
-    const I = [0x141c3e, 0x20306a, 0x2f4a94, 0x4c74bc];
-    p.rect(0, 0, 32, 2, C(Wd[3]));
-    p.hl(0, 2, 32, C(Wd[0]));
-    for (const [x, w] of [
+  (image) => {
+    const indigo = [0x141c3e, 0x20306a, 0x2f4a94, 0x4c74bc];
+    image.rect(0, 0, 32, 2, solid(WOOD[3]));
+    image.row(0, 2, 32, solid(WOOD[0]));
+    for (const [x, width] of [
       [1, 9],
       [11, 10],
       [22, 9],
     ])
-      for (let i = 0; i < w; i++) {
-        const l = 12 - (i === 0 || i === w - 1 ? 1 : 0) + ((x + i) % 5 === 0 ? 1 : 0);
-        p.vl(x + i, 3, l, C(i === 0 ? I[3] : i === w - 1 ? I[0] : i % 4 === 3 ? I[1] : I[2]));
+      for (let i = 0; i < width; i++) {
+        const length = 12 - (i === 0 || i === width - 1 ? 1 : 0) + ((x + i) % 5 === 0 ? 1 : 0);
+        image.column(
+          x + i,
+          3,
+          length,
+          solid(i === 0 ? indigo[3] : i === width - 1 ? indigo[0] : i % 4 === 3 ? indigo[1] : indigo[2]),
+        );
       }
-    p.ring(15.5, 8, 3.4, 1, C(Bn[4]));
-    p.rect(15, 7, 2, 3, C(Bn[4]));
+    image.ring(15.5, 8, 3.4, 1, solid(BONE[4]));
+    image.rect(15, 7, 2, 3, solid(BONE[4]));
     for (const x of [5, 26]) {
-      p.vl(x, 6, 5, C(Bn[3]));
-      p.hl(x - 1, 8, 3, C(Bn[3]));
+      image.column(x, 6, 5, solid(BONE[3]));
+      image.row(x - 1, 8, 3, solid(BONE[3]));
     }
   },
-  { face: 1, sw: 1 },
+  { face: 1, swayWidth: 1 },
 );
-prop(
+defineProp(
   'jizo',
   14,
   21,
-  (p) => {
-    slab(p, 1, 15, 12, 4, St);
-    p.poly([3, 15, 11, 15, 10, 8, 4, 8], C(St[2]));
-    p.vl(4, 9, 6, C(St[3]));
-    p.disc(6.5, 5, 3.6, 3.8, C(St[2]));
-    p.disc(5.8, 4.4, 2.6, 2.8, C(St[3]));
-    p.set(5, 3, C(St[4]));
-    p.set(5, 5, C(St[0]));
-    p.set(8, 5, C(St[0]));
-    p.poly([3, 8, 11, 8, 9, 13, 5, 13], C(0xb0303e));
-    p.hl(3, 8, 8, C(0xe2483c));
-    p.hl(5, 13, 4, C(0x74202e));
-    p.hl(2, 18, 4, C(Tl[2]));
-    out(p);
+  (image) => {
+    drawSlab(image, 1, 15, 12, 4, STONE);
+    image.polygon([3, 15, 11, 15, 10, 8, 4, 8], solid(STONE[2]));
+    image.column(4, 9, 6, solid(STONE[3]));
+    image.disc(6.5, 5, 3.6, 3.8, solid(STONE[2]));
+    image.disc(5.8, 4.4, 2.6, 2.8, solid(STONE[3]));
+    image.set(5, 3, solid(STONE[4]));
+    image.set(5, 5, solid(STONE[0]));
+    image.set(8, 5, solid(STONE[0]));
+    image.polygon([3, 8, 11, 8, 9, 13, 5, 13], solid(0xb0303e));
+    image.row(3, 8, 8, solid(0xe2483c));
+    image.row(5, 13, 4, solid(0x74202e));
+    image.row(2, 18, 4, solid(TEAL[2]));
+    outline(image);
   },
-  { ay: 18 },
+  { anchorY: 18 },
 );
-prop(
+defineProp(
   'rope',
   112,
   26,
-  (p) => {
+  (image) => {
     // straw rope with paper strips, hangs over the great gate
     for (let x = 0; x < 112; x++) {
-      const t = x / 111,
-        y = 3 + Math.sin(t * Math.PI) * 8,
-        w = 2.2 + Math.sin(t * Math.PI) * 2.6;
-      for (let j = -w; j <= w; j++)
-        p.set(
+      const ratio = x / 111,
+        y = 3 + Math.sin(ratio * Math.PI) * 8,
+        halfWidth = 2.2 + Math.sin(ratio * Math.PI) * 2.6;
+      for (let j = -halfWidth; j <= halfWidth; j++)
+        image.set(
           x,
           y + j,
-          C((x + Math.round(j)) % 5 < 2 ? 0x8a6a44 : j < -w * 0.3 ? 0xf0dba4 : j > w * 0.5 ? 0x6b4e3a : 0xcfae72),
+          solid(
+            (x + Math.round(j)) % 5 < 2
+              ? 0x8a6a44
+              : j < -halfWidth * 0.3
+                ? 0xf0dba4
+                : j > halfWidth * 0.5
+                  ? 0x6b4e3a
+                  : 0xcfae72,
+          ),
         );
     }
     for (const x of [18, 42, 68, 92]) {
       let y = 10 + Math.sin((x / 111) * Math.PI) * 4;
-      for (let k = 0; k < 3; k++) {
-        p.rect(x + (k & 1 ? 3 : 0), y, 4, 4, C(k & 1 ? Bn[3] : Bn[4]));
-        p.hl(x + (k & 1 ? 3 : 0), y + 3, 4, C(Bn[2]));
+      for (let fold = 0; fold < 3; fold++) {
+        image.rect(x + (fold & 1 ? 3 : 0), y, 4, 4, solid(fold & 1 ? BONE[3] : BONE[4]));
+        image.row(x + (fold & 1 ? 3 : 0), y + 3, 4, solid(BONE[2]));
         y += 4;
       }
     }
     for (const x of [30, 56, 80])
       for (let i = -2; i <= 2; i++)
-        p.vl(x + i, 9 + Math.sin((x / 111) * Math.PI) * 5, 9 - Math.abs(i) * 2, C(i < 0 ? 0xcfae72 : 0x8a6a44));
+        image.column(
+          x + i,
+          9 + Math.sin((x / 111) * Math.PI) * 5,
+          9 - Math.abs(i) * 2,
+          solid(i < 0 ? 0xcfae72 : 0x8a6a44),
+        );
   },
-  { face: 1, sw: 1 },
+  { face: 1, swayWidth: 1 },
 );
-const stringF = (lit: number) => (p: Pix) => {
-  const n = 6;
-  for (let x = 0; x < p.w; x++) p.set(x, 2 + Math.sin((x / (p.w - 1)) * Math.PI) * 9, C(0x2a1c30));
-  for (let i = 0; i < n; i++) {
+const paintLanternString = (lit: number) => (image: PixelImage) => {
+  const count = 6;
+  for (let x = 0; x < image.width; x++)
+    image.set(x, 2 + Math.sin((x / (image.width - 1)) * Math.PI) * 9, solid(0x2a1c30));
+  for (let i = 0; i < count; i++) {
     const x = 8 + i * 18,
-      y = Math.round(3 + Math.sin((x / (p.w - 1)) * Math.PI) * 9),
-      on = lit && (i === 1 || i === 4);
-    const g = on ? [glow(Am[1]), glow(Am[2]), glow(Am[3])] : [C(0x5b3a4c), C(0x8c5a62), C(0xb88a84)];
-    p.hl(x - 2, y, 4, C(0x2a1c30));
-    p.rect(x - 4, y + 1, 8, 8, g[0]);
-    p.rect(x - 3, y + 1, 5, 8, g[1]);
-    p.rect(x - 2, y + 2, 2, 6, g[2]);
-    for (const j of [3, 6]) p.hl(x - 4, y + j, 8, on ? half(0xd8782c) : C(0x4c3040));
-    p.hl(x - 2, y + 9, 4, C(0x2a1c30));
-    p.vl(x, y + 10, 2, C(0xc66079));
+      y = Math.round(3 + Math.sin((x / (image.width - 1)) * Math.PI) * 9),
+      isLit = lit && (i === 1 || i === 4);
+    const paperColors = isLit
+      ? [glow(AMBER[1]), glow(AMBER[2]), glow(AMBER[3])]
+      : [solid(0x5b3a4c), solid(0x8c5a62), solid(0xb88a84)];
+    image.row(x - 2, y, 4, solid(0x2a1c30));
+    image.rect(x - 4, y + 1, 8, 8, paperColors[0]);
+    image.rect(x - 3, y + 1, 5, 8, paperColors[1]);
+    image.rect(x - 2, y + 2, 2, 6, paperColors[2]);
+    for (const j of [3, 6]) image.row(x - 4, y + j, 8, isLit ? halfGlow(0xd8782c) : solid(0x4c3040));
+    image.row(x - 2, y + 9, 4, solid(0x2a1c30));
+    image.column(x, y + 10, 2, solid(0xc66079));
   }
 };
-prop('string', 112, 26, stringF(0), { ax: 56, ay: 26 });
-prop('string_on', 112, 26, stringF(1), { ax: 56, ay: 26 });
+defineProp('string', 112, 26, paintLanternString(0), { anchorX: 56, anchorY: 26 });
+defineProp('string_on', 112, 26, paintLanternString(1), { anchorX: 56, anchorY: 26 });
 // ---- wall decals (hang from their top edge)
-const win = (lit: number) => (p: Pix) => {
-  p.rect(1, 1, 14, 20, C(Wd[1]));
-  p.frame(1, 1, 14, 20, C(Wd[0]));
-  p.hl(1, 1, 14, C(Wd[3]));
-  const g = lit ? [glow(Am[1]), glow(Am[2])] : [C(0x1c1530), C(0x261d3e)];
-  p.rect(3, 3, 10, 15, g[0]);
-  p.rect(4, 4, 8, 10, g[1]);
-  p.vl(7, 3, 15, C(Wd[1]));
-  p.vl(8, 3, 15, C(Wd[0]));
-  p.hl(3, 9, 10, C(Wd[1]));
-  p.hl(0, 21, 16, C(Wd[2]));
-  p.hl(0, 22, 16, C(Wd[0]));
+const paintWindow = (lit: number) => (image: PixelImage) => {
+  image.rect(1, 1, 14, 20, solid(WOOD[1]));
+  image.frame(1, 1, 14, 20, solid(WOOD[0]));
+  image.row(1, 1, 14, solid(WOOD[3]));
+  const glassColors = lit ? [glow(AMBER[1]), glow(AMBER[2])] : [solid(0x1c1530), solid(0x261d3e)];
+  image.rect(3, 3, 10, 15, glassColors[0]);
+  image.rect(4, 4, 8, 10, glassColors[1]);
+  image.column(7, 3, 15, solid(WOOD[1]));
+  image.column(8, 3, 15, solid(WOOD[0]));
+  image.row(3, 9, 10, solid(WOOD[1]));
+  image.row(0, 21, 16, solid(WOOD[2]));
+  image.row(0, 22, 16, solid(WOOD[0]));
 };
-prop('win', 16, 23, win(0), { face: 1 });
-prop('win_on', 16, 23, win(1), { face: 1 });
-prop(
+defineProp('win', 16, 23, paintWindow(0), { face: 1 });
+defineProp('win_on', 16, 23, paintWindow(1), { face: 1 });
+defineProp(
   'winbig',
   32,
   52,
-  (p) => {
-    p.rect(2, 8, 28, 42, C(0x1a1430));
-    p.disc(16, 10, 14, 9, C(0x1a1430));
-    p.ring(16, 10, 14, 1, C(St[3]));
+  (image) => {
+    image.rect(2, 8, 28, 42, solid(0x1a1430));
+    image.disc(16, 10, 14, 9, solid(0x1a1430));
+    image.ring(16, 10, 14, 1, solid(STONE[3]));
     for (let y = 10; y < 50; y++) {
-      p.set(2, y, C(St[3]));
-      p.set(29, y, C(St[1]));
+      image.set(2, y, solid(STONE[3]));
+      image.set(29, y, solid(STONE[1]));
     }
-    for (let y = 4; y < 50; y += 8) for (let x = 3; x < 29; x++) if (p.get(x, y)) p.set(x, y, C(Mt[1]));
-    for (let x = 9; x < 29; x += 7) for (let y = 2; y < 50; y++) if (p.get(x, y)) p.set(x, y, C(Mt[1]));
+    for (let y = 4; y < 50; y += 8) for (let x = 3; x < 29; x++) if (image.get(x, y)) image.set(x, y, solid(METAL[1]));
+    for (let x = 9; x < 29; x += 7) for (let y = 2; y < 50; y++) if (image.get(x, y)) image.set(x, y, solid(METAL[1]));
     for (const [x, y] of [
       [4, 13],
       [18, 21],
       [11, 37],
       [25, 29],
     ]) {
-      p.rect(x, y, 4, 6, half(0x40507a));
+      image.rect(x, y, 4, 6, halfGlow(0x40507a));
     }
-    p.rect(0, 50, 32, 2, C(St[3]));
+    image.rect(0, 50, 32, 2, solid(STONE[3]));
   },
   { face: 1 },
 );
-const door = (lit: number, bar: number) => (p: Pix) => {
-  p.rect(0, 0, 32, 40, C(Wd[0]));
-  p.rect(2, 2, 28, 38, C(Wd[2]));
+const paintDoor = (lit: number, isBarred: number) => (image: PixelImage) => {
+  image.rect(0, 0, 32, 40, solid(WOOD[0]));
+  image.rect(2, 2, 28, 38, solid(WOOD[2]));
   for (let x = 2; x < 30; x += 7) {
-    p.vl(x, 2, 38, C(Wd[1]));
-    p.vl(x + 1, 2, 38, C(Wd[3]));
+    image.column(x, 2, 38, solid(WOOD[1]));
+    image.column(x + 1, 2, 38, solid(WOOD[3]));
   }
-  p.vl(15, 2, 38, C(Wd[0]));
-  p.vl(16, 2, 38, C(Wd[0]));
+  image.column(15, 2, 38, solid(WOOD[0]));
+  image.column(16, 2, 38, solid(WOOD[0]));
   for (const y of [8, 28]) {
-    p.rect(2, y, 28, 3, C(Mt[1]));
-    p.hl(2, y, 28, C(Mt[3]));
+    image.rect(2, y, 28, 3, solid(METAL[1]));
+    image.row(2, y, 28, solid(METAL[3]));
   }
-  p.rect(12, 18, 2, 4, C(Mt[3]));
-  p.rect(18, 18, 2, 4, C(Mt[3]));
-  if (lit) p.rect(14, 12, 4, 2, glow(Cy[1]));
-  if (bar) {
-    p.rect(0, 20, 32, 5, C(Wd[3]));
-    p.hl(0, 20, 32, C(Wd[4]));
-    p.hl(0, 24, 32, C(Wd[0]));
+  image.rect(12, 18, 2, 4, solid(METAL[3]));
+  image.rect(18, 18, 2, 4, solid(METAL[3]));
+  if (lit) image.rect(14, 12, 4, 2, glow(CYAN[1]));
+  if (isBarred) {
+    image.rect(0, 20, 32, 5, solid(WOOD[3]));
+    image.row(0, 20, 32, solid(WOOD[4]));
+    image.row(0, 24, 32, solid(WOOD[0]));
   }
 };
-prop('door', 32, 40, door(0, 0), { face: 1 });
-prop('door_bar', 32, 40, door(1, 1), { face: 1 });
-prop(
+defineProp('door', 32, 40, paintDoor(0, 0), { face: 1 });
+defineProp('door_bar', 32, 40, paintDoor(1, 1), { face: 1 });
+defineProp(
   'creeper',
   38,
   54,
-  (p) => {
-    const r = new Random(77),
-      D = [0x261a2a, 0x3e2c36, 0x5c4242, 0x7a5c4c, 0x98785a].map((h) => C(h));
-    for (let k = 0; k < 15; k++) {
-      let x = r.between(0, 37);
-      const l = r.integer(34, 53),
-        s = k & 1;
-      for (let y = 0; y < l; y++) {
-        x += Math.sin(y * 0.23 + k * 1.7) * 0.55 + r.between(-0.35, 0.35);
-        p.set(x, y, D[1 + s]);
-        p.set(x + 1, y, D[s ? 1 : 0]);
-        if (r.chance(0.2)) {
-          const q = r.chance(0.5) ? 1 : -1;
-          p.set(x + q, y, D[3]);
-          p.set(x + q * 2, y - 1, D[r.chance(0.4) ? 4 : 3]);
-          p.set(x + q * 2, y, D[2]);
+  (image) => {
+    const random = new Random(77),
+      stems = solidColors([0x261a2a, 0x3e2c36, 0x5c4242, 0x7a5c4c, 0x98785a]);
+    for (let index = 0; index < 15; index++) {
+      let x = random.between(0, 37);
+      const length = random.integer(34, 53),
+        tone = index & 1;
+      for (let y = 0; y < length; y++) {
+        x += Math.sin(y * 0.23 + index * 1.7) * 0.55 + random.between(-0.35, 0.35);
+        image.set(x, y, stems[1 + tone]);
+        image.set(x + 1, y, stems[tone ? 1 : 0]);
+        if (random.chance(0.2)) {
+          const side = random.chance(0.5) ? 1 : -1;
+          image.set(x + side, y, stems[3]);
+          image.set(x + side * 2, y - 1, stems[random.chance(0.4) ? 4 : 3]);
+          image.set(x + side * 2, y, stems[2]);
         }
       }
     }
-    for (let k = 0; k < 9; k++) {
-      let y = 3 + k * 5.6 + r.between(-2, 2);
+    for (let index = 0; index < 9; index++) {
+      let y = 3 + index * 5.6 + random.between(-2, 2);
       for (let x = 0; x < 38; x++) {
-        y += Math.sin(x * 0.3 + k) * 0.45;
-        p.set(x, y, D[k % 3 ? 1 : 2]);
-        if (r.chance(0.14)) {
-          p.set(x, y - 1, D[3]);
-          p.set(x + 1, y - 1, D[4]);
+        y += Math.sin(x * 0.3 + index) * 0.45;
+        image.set(x, y, stems[index % 3 ? 1 : 2]);
+        if (random.chance(0.14)) {
+          image.set(x, y - 1, stems[3]);
+          image.set(x + 1, y - 1, stems[4]);
         }
       }
     }
-    p.rect(0, 0, 38, 2, D[1]);
-    for (let x = 0; x < 38; x += 3) p.rect(x, 2, 2, r.integer(1, 4), D[2]);
+    image.rect(0, 0, 38, 2, stems[1]);
+    for (let x = 0; x < 38; x += 3) image.rect(x, 2, 2, random.integer(1, 4), stems[2]);
   },
-  { ax: 0, ay: 0 },
+  { anchorX: 0, anchorY: 0 },
 );
-for (let k = 1; k <= 3; k++)
-  prop(
-    'vine' + k,
+for (let size = 1; size <= 3; size++)
+  defineProp(
+    'vine' + size,
     26,
-    34 + k * 12,
-    (p) => {
-      const r = new Random(k * 41);
+    34 + size * 12,
+    (image) => {
+      const random = new Random(size * 41);
       for (let i = 0; i < 7; i++) {
-        let x = r.integer(2, 23);
-        const l = r.integer(p.h * 0.3, p.h - 1);
-        for (let y = 0; y < l; y++) {
-          if (r.chance(0.25)) x += r.integer(-1, 1);
-          p.set(x, y, C(y < l * 0.5 ? Tl[1] : Tl[2]));
+        let x = random.integer(2, 23);
+        const length = random.integer(image.height * 0.3, image.height - 1);
+        for (let y = 0; y < length; y++) {
+          if (random.chance(0.25)) x += random.integer(-1, 1);
+          image.set(x, y, solid(y < length * 0.5 ? TEAL[1] : TEAL[2]));
           if (y % 3 === i % 3) {
-            p.set(x - 1, y, C(Tl[2]));
-            p.set(x + 1, y + 1, C(Tl[y > l * 0.6 ? 3 : 2]));
+            image.set(x - 1, y, solid(TEAL[2]));
+            image.set(x + 1, y + 1, solid(TEAL[y > length * 0.6 ? 3 : 2]));
           }
         }
-        p.set(x, l, C(Tl[3]));
+        image.set(x, length, solid(TEAL[3]));
       }
-      p.rect(0, 0, 26, 2, C(Tl[1]));
-      for (let x = 0; x < 26; x += 2) p.set(x, 0, C(Tl[3]));
+      image.rect(0, 0, 26, 2, solid(TEAL[1]));
+      for (let x = 0; x < 26; x += 2) image.set(x, 0, solid(TEAL[3]));
     },
-    { face: 1, sw: 2 },
+    { face: 1, swayWidth: 2 },
   );
-prop(
+defineProp(
   'banner',
   22,
   68,
-  (p) => {
-    const a = C(0x8a2e55),
-      b = C(0x64203f),
-      g = C(0xc79a62);
-    p.rect(1, 2, 20, 56, a);
-    p.vl(18, 2, 56, b);
-    p.vl(19, 2, 56, b);
-    p.vl(20, 2, 56, b);
-    p.poly([1, 58, 21, 58, 11, 68], a);
-    p.rect(0, 0, 22, 3, C(Wd[2]));
-    p.hl(0, 0, 22, C(Wd[4]));
-    p.vl(3, 3, 54, g);
-    p.vl(16, 3, 54, g);
-    p.ring(10, 24, 6, 1, g);
-    p.vl(10, 16, 17, g);
-    p.disc(10, 24, 2, 3, g);
-    p.hl(6, 38, 9, g);
-    p.hl(7, 42, 7, g);
-    const r = new Random(6);
-    for (let i = 0; i < 9; i++) p.rect(r.integer(2, 17), r.integer(50, 64), r.integer(1, 3), r.integer(2, 6), 0);
+  (image) => {
+    const clothColor = solid(0x8a2e55),
+      shadeColor = solid(0x64203f),
+      goldColor = solid(0xc79a62);
+    image.rect(1, 2, 20, 56, clothColor);
+    image.column(18, 2, 56, shadeColor);
+    image.column(19, 2, 56, shadeColor);
+    image.column(20, 2, 56, shadeColor);
+    image.polygon([1, 58, 21, 58, 11, 68], clothColor);
+    image.rect(0, 0, 22, 3, solid(WOOD[2]));
+    image.row(0, 0, 22, solid(WOOD[4]));
+    image.column(3, 3, 54, goldColor);
+    image.column(16, 3, 54, goldColor);
+    image.ring(10, 24, 6, 1, goldColor);
+    image.column(10, 16, 17, goldColor);
+    image.disc(10, 24, 2, 3, goldColor);
+    image.row(6, 38, 9, goldColor);
+    image.row(7, 42, 7, goldColor);
+    const random = new Random(6);
+    for (let i = 0; i < 9; i++)
+      image.rect(random.integer(2, 17), random.integer(50, 64), random.integer(1, 3), random.integer(2, 6), 0);
   },
-  { face: 1, sw: 2 },
+  { face: 1, swayWidth: 2 },
 );
-prop(
+defineProp(
   'gateframe',
   128,
   104,
-  (p) => {
+  (image) => {
     // surround of the great gate, opening 80x80 at (24,24)
-    const R = St;
-    p.rect(0, 12, 128, 92, C(R[2]));
+    const shades = STONE;
+    image.rect(0, 12, 128, 92, solid(shades[2]));
     for (let y = 12; y < 104; y += 14) {
-      p.hl(0, y, 128, C(R[1]));
-      p.hl(0, y + 1, 128, C(R[3]));
+      image.row(0, y, 128, solid(shades[1]));
+      image.row(0, y + 1, 128, solid(shades[3]));
     }
-    p.rect(8, 16, 112, 88, C(R[1]));
-    p.rect(10, 18, 108, 86, C(R[2]));
-    p.frame(16, 20, 96, 90, C(R[3]));
-    p.frame(18, 22, 92, 90, C(R[1]));
-    p.poly([0, 14, 128, 14, 118, 4, 10, 4], C(R[3]));
-    p.hl(10, 4, 108, C(R[4]));
-    p.hl(0, 13, 128, C(R[0]));
-    p.poly([44, 4, 84, 4, 76, 0, 52, 0], C(R[2]));
-    p.ring(64, 13, 8, 2, C(0xb08a5a));
-    p.disc(64, 13, 3, 4, half(0x9a6038));
+    image.rect(8, 16, 112, 88, solid(shades[1]));
+    image.rect(10, 18, 108, 86, solid(shades[2]));
+    image.frame(16, 20, 96, 90, solid(shades[3]));
+    image.frame(18, 22, 92, 90, solid(shades[1]));
+    image.polygon([0, 14, 128, 14, 118, 4, 10, 4], solid(shades[3]));
+    image.row(10, 4, 108, solid(shades[4]));
+    image.row(0, 13, 128, solid(shades[0]));
+    image.polygon([44, 4, 84, 4, 76, 0, 52, 0], solid(shades[2]));
+    image.ring(64, 13, 8, 2, solid(0xb08a5a));
+    image.disc(64, 13, 3, 4, halfGlow(0x9a6038));
     for (const x of [2, 108]) {
-      p.rect(x + 2, 26, 14, 72, C(R[2]));
-      p.vl(x + 2, 26, 72, C(R[4]));
-      p.vl(x + 15, 26, 72, C(R[0]));
+      image.rect(x + 2, 26, 14, 72, solid(shades[2]));
+      image.column(x + 2, 26, 72, solid(shades[4]));
+      image.column(x + 15, 26, 72, solid(shades[0]));
       for (let y = 32; y < 96; y += 16) {
-        p.frame(x + 5, y, 8, 10, C(R[1]));
-        p.frame(x + 7, y + 3, 4, 4, C(0xb08a5a));
-        p.set(x + 8, y + 4, C(0xb08a5a));
+        image.frame(x + 5, y, 8, 10, solid(shades[1]));
+        image.frame(x + 7, y + 3, 4, 4, solid(0xb08a5a));
+        image.set(x + 8, y + 4, solid(0xb08a5a));
       }
     }
-    p.rect(24, 24, 80, 80, 0);
-    p.vl(23, 24, 80, C(R[4]));
-    p.vl(104, 24, 80, C(R[0]));
-    p.hl(24, 23, 80, C(R[0]));
+    image.rect(24, 24, 80, 80, 0);
+    image.column(23, 24, 80, solid(shades[4]));
+    image.column(104, 24, 80, solid(shades[0]));
+    image.row(24, 23, 80, solid(shades[0]));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'relief',
   176,
   176,
-  (p) => {
+  (image) => {
     // big emblem of the lamp on the tower
-    const a = C(0x3e3959),
-      b = C(0x7a7498),
-      g = C(0x9a7a5c),
-      cx = 87.5;
-    const ring = (r: number, c: number, t = 1, y = 88) => {
-      for (let q = 0; q < 6.2832; q += 0.4 / r)
-        for (let k = 0; k < t; k++) p.set(cx + Math.cos(q) * (r - k), y + Math.sin(q) * (r - k), c);
+    const darkColor = solid(0x3e3959),
+      lightColor = solid(0x7a7498),
+      goldColor = solid(0x9a7a5c),
+      centerX = 87.5;
+    const drawRing = (radius: number, color: number, thickness = 1, y = 88) => {
+      for (let angle = 0; angle < 6.2832; angle += 0.4 / radius)
+        for (let inset = 0; inset < thickness; inset++)
+          image.set(centerX + Math.cos(angle) * (radius - inset), y + Math.sin(angle) * (radius - inset), color);
     };
-    ring(86, a, 3);
-    ring(83, b);
-    ring(72, a, 2);
-    ring(70, g);
+    drawRing(86, darkColor, 3);
+    drawRing(83, lightColor);
+    drawRing(72, darkColor, 2);
+    drawRing(70, goldColor);
     for (let i = 0; i < 24; i++) {
-      const q = (i / 24) * 6.2832;
-      for (let r = 73; r < 83; r++) p.set(cx + Math.cos(q) * r, 88 + Math.sin(q) * r, i % 3 ? a : g);
+      const angle = (i / 24) * 6.2832;
+      for (let radius = 73; radius < 83; radius++)
+        image.set(centerX + Math.cos(angle) * radius, 88 + Math.sin(angle) * radius, i % 3 ? darkColor : goldColor);
     }
-    p.poly([48, 70, 128, 70, 108, 44, 68, 44], a);
-    p.poly([54, 67, 122, 67, 105, 47, 71, 47], C(0x625d7e));
-    p.hl(48, 70, 80, b);
-    p.rect(58, 74, 60, 40, a);
-    p.rect(62, 78, 52, 32, C(0x231c38));
-    p.rect(80, 34, 16, 10, a);
-    p.rect(50, 116, 76, 8, a);
-    p.hl(50, 116, 76, b);
-    p.rect(76, 126, 24, 28, a);
-    p.vl(76, 126, 28, b);
-    p.poly([87, 82, 96, 96, 92, 107, 84, 107, 79, 96], C(0x3c2c48));
-    p.poly([87, 90, 91, 98, 89, 105, 85, 105, 83, 98], C(0x56405a));
-    const r = new Random(9);
+    image.polygon([48, 70, 128, 70, 108, 44, 68, 44], darkColor);
+    image.polygon([54, 67, 122, 67, 105, 47, 71, 47], solid(0x625d7e));
+    image.row(48, 70, 80, lightColor);
+    image.rect(58, 74, 60, 40, darkColor);
+    image.rect(62, 78, 52, 32, solid(0x231c38));
+    image.rect(80, 34, 16, 10, darkColor);
+    image.rect(50, 116, 76, 8, darkColor);
+    image.row(50, 116, 76, lightColor);
+    image.rect(76, 126, 24, 28, darkColor);
+    image.column(76, 126, 28, lightColor);
+    image.polygon([87, 82, 96, 96, 92, 107, 84, 107, 79, 96], solid(0x3c2c48));
+    image.polygon([87, 90, 91, 98, 89, 105, 85, 105, 83, 98], solid(0x56405a));
+    const random = new Random(9);
     for (let i = 0; i < 420; i++) {
-      const x = r.integer(0, 175),
-        y = r.integer(0, 175);
-      if (vnoise(x / 12, y / 12, 4) > 0.64) p.rect(x, y, 3, 3, 0);
+      const x = random.integer(0, 175),
+        y = random.integer(0, 175);
+      if (valueNoise(x / 12, y / 12, 4) > 0.64) image.rect(x, y, 3, 3, 0);
     }
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'liftrail',
   48,
   128,
-  (p) => {
-    p.rect(0, 0, 48, 128, C(0x2a2542));
-    p.rect(3, 0, 42, 128, C(0x332d4e));
+  (image) => {
+    image.rect(0, 0, 48, 128, solid(0x2a2542));
+    image.rect(3, 0, 42, 128, solid(0x332d4e));
     for (const x of [2, 40]) {
-      cyl(p, x, 0, 6, 128, Mt);
+      drawCylinder(image, x, 0, 6, 128, METAL);
       for (let y = 4; y < 128; y += 16) {
-        p.rect(x - 1, y, 8, 3, C(Mt[2]));
-        p.hl(x - 1, y, 8, C(Mt[4]));
+        image.rect(x - 1, y, 8, 3, solid(METAL[2]));
+        image.row(x - 1, y, 8, solid(METAL[4]));
       }
     }
     for (let y = 0; y < 128; y += 32) {
-      p.hl(8, y, 32, C(0x231e38));
-      p.hl(8, y + 1, 32, C(0x4a4466));
+      image.row(8, y, 32, solid(0x231e38));
+      image.row(8, y + 1, 32, solid(0x4a4466));
     }
-    p.vl(0, 0, 128, C(St[3]));
-    p.vl(47, 0, 128, C(St[0]));
+    image.column(0, 0, 128, solid(STONE[3]));
+    image.column(47, 0, 128, solid(STONE[0]));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'niche',
   24,
   32,
-  (p) => {
-    p.disc(12, 10, 10, 9, C(0x1c1632));
-    p.rect(2, 10, 21, 20, C(0x1c1632));
-    p.ring(12, 10, 10, 1, C(St[3]));
-    p.vl(1, 10, 20, C(St[3]));
-    p.vl(23, 10, 20, C(St[1]));
-    p.poly([7, 30, 17, 30, 15, 14, 9, 14], C(St[2]));
-    p.vl(8, 19, 11, C(St[3]));
-    p.vl(9, 15, 4, C(St[3]));
-    p.disc(12, 11, 3.4, 3.4, C(St[3]));
-    p.hl(10, 9, 3, C(St[4]));
-    p.set(11, 11, C(St[1]));
-    p.set(13, 11, C(St[1]));
-    p.poly([8, 16, 16, 16, 14, 20, 10, 20], C(0xa8323e));
-    p.hl(9, 16, 7, C(0xd6504c));
+  (image) => {
+    image.disc(12, 10, 10, 9, solid(0x1c1632));
+    image.rect(2, 10, 21, 20, solid(0x1c1632));
+    image.ring(12, 10, 10, 1, solid(STONE[3]));
+    image.column(1, 10, 20, solid(STONE[3]));
+    image.column(23, 10, 20, solid(STONE[1]));
+    image.polygon([7, 30, 17, 30, 15, 14, 9, 14], solid(STONE[2]));
+    image.column(8, 19, 11, solid(STONE[3]));
+    image.column(9, 15, 4, solid(STONE[3]));
+    image.disc(12, 11, 3.4, 3.4, solid(STONE[3]));
+    image.row(10, 9, 3, solid(STONE[4]));
+    image.set(11, 11, solid(STONE[1]));
+    image.set(13, 11, solid(STONE[1]));
+    image.polygon([8, 16, 16, 16, 14, 20, 10, 20], solid(0xa8323e));
+    image.row(9, 16, 7, solid(0xd6504c));
     for (const x of [4, 19]) {
-      p.rect(x, 27, 2, 3, C(St[4]));
-      p.set(x, 26, glow(Am[2]));
-      p.set(x + 1, 26, glow(Am[1]));
-      p.set(x, 25, glow(Am[3]));
+      image.rect(x, 27, 2, 3, solid(STONE[4]));
+      image.set(x, 26, glow(AMBER[2]));
+      image.set(x + 1, 26, glow(AMBER[1]));
+      image.set(x, 25, glow(AMBER[3]));
     }
-    /* somebody still brings candles: a shrine in the wall, not a door */ p.hl(0, 30, 24, C(St[4]));
-    p.hl(0, 31, 24, C(St[1]));
+    /* somebody still brings candles: a shrine in the wall, not a door */ image.row(0, 30, 24, solid(STONE[4]));
+    image.row(0, 31, 24, solid(STONE[1]));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'pipe',
   14,
   128,
-  (p) => {
-    cyl(p, 3, 0, 8, 128, Mt);
+  (image) => {
+    drawCylinder(image, 3, 0, 8, 128, METAL);
     for (let y = 10; y < 128; y += 40) {
-      p.rect(1, y, 12, 5, C(Mt[2]));
-      p.hl(1, y, 12, C(Mt[4]));
-      p.hl(1, y + 4, 12, C(Mt[0]));
+      image.rect(1, y, 12, 5, solid(METAL[2]));
+      image.row(1, y, 12, solid(METAL[4]));
+      image.row(1, y + 4, 12, solid(METAL[0]));
     }
-    for (let y = 0; y < 128; y++) if (hash(y, 3) < 0.2) p.set(4 + ((hash(y, 5) * 6) | 0), y, C(0x8a5a58));
+    for (let y = 0; y < 128; y++) if (hash(y, 3) < 0.2) image.set(4 + ((hash(y, 5) * 6) | 0), y, solid(0x8a5a58));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'drip',
   20,
   56,
-  (p) => {
-    const r = new Random(12);
-    for (let i = 0; i < 12; i++) p.vl(r.integer(1, 18), 0, r.integer(10, 54), C(r.pick([0x37325a, 0x403b60])));
+  (image) => {
+    const random = new Random(12);
+    for (let i = 0; i < 12; i++)
+      image.column(random.integer(1, 18), 0, random.integer(10, 54), solid(random.pick([0x37325a, 0x403b60])));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'arch',
   96,
   64,
-  (p) => {
+  (image) => {
     // arch filling between aqueduct piers: opaque where stone
-    p.each((x, y) => {
-      const d = Math.hypot((x - 47.5) / 47.5, (y - 64) / 58);
-      return d > 1
-        ? C(d < 1.06 ? St[3] : d < 1.1 ? St[0] : ((y >> 3) + ((x + ((y >> 3) & 1) * 8) >> 4)) % 3 ? 0x565174 : 0x4c4769)
+    image.each((x, y) => {
+      const distance = Math.hypot((x - 47.5) / 47.5, (y - 64) / 58);
+      return distance > 1
+        ? solid(
+            distance < 1.06
+              ? STONE[3]
+              : distance < 1.1
+                ? STONE[0]
+                : ((y >> 3) + ((x + ((y >> 3) & 1) * 8) >> 4)) % 3
+                  ? 0x565174
+                  : 0x4c4769,
+          )
         : 0;
     });
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'ladder',
   16,
   16,
-  (p) => {
+  (image) => {
     for (const x of [2, 12]) {
-      p.vl(x, 0, 16, C(Wd[4]));
-      p.vl(x + 1, 0, 16, C(Wd[2]));
+      image.column(x, 0, 16, solid(WOOD[4]));
+      image.column(x + 1, 0, 16, solid(WOOD[2]));
     }
     for (const y of [2, 7, 12]) {
-      p.hl(3, y, 10, C(Wd[3]));
-      p.hl(3, y + 1, 10, C(Wd[1]));
+      image.row(3, y, 10, solid(WOOD[3]));
+      image.row(3, y + 1, 10, solid(WOOD[1]));
     }
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'ladder_m',
   16,
   16,
-  (p) => {
+  (image) => {
     for (const x of [2, 12]) {
-      p.vl(x, 0, 16, C(Mt[4]));
-      p.vl(x + 1, 0, 16, C(Mt[1]));
+      image.column(x, 0, 16, solid(METAL[4]));
+      image.column(x + 1, 0, 16, solid(METAL[1]));
     }
     for (const y of [2, 7, 12]) {
-      p.hl(3, y, 10, C(Mt[3]));
-      p.hl(3, y + 1, 10, C(Mt[1]));
+      image.row(3, y, 10, solid(METAL[3]));
+      image.row(3, y + 1, 10, solid(METAL[1]));
     }
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'ladder_roll',
   16,
   20,
-  (p) => {
+  (image) => {
     for (let y = 1; y < 18; y += 4) {
-      p.rect(1, y, 14, 3, C(Wd[3]));
-      p.hl(1, y, 14, C(Wd[4]));
-      p.hl(1, y + 2, 14, C(Wd[1]));
+      image.rect(1, y, 14, 3, solid(WOOD[3]));
+      image.row(1, y, 14, solid(WOOD[4]));
+      image.row(1, y + 2, 14, solid(WOOD[1]));
     }
-    p.vl(3, 0, 19, C(Wd[0]));
-    p.vl(12, 0, 19, C(Wd[0]));
+    image.column(3, 0, 19, solid(WOOD[0]));
+    image.column(12, 0, 19, solid(WOOD[0]));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'gateL',
   40,
   80,
-  (p) => {
-    p.rect(0, 0, 40, 80, C(Wd[1]));
+  (image) => {
+    image.rect(0, 0, 40, 80, solid(WOOD[1]));
     for (let x = 0; x < 40; x += 8) {
-      p.rect(x, 0, 7, 80, C(Wd[2]));
-      p.vl(x, 0, 80, C(Wd[3]));
-      p.vl(x + 7, 0, 80, C(Wd[0]));
+      image.rect(x, 0, 7, 80, solid(WOOD[2]));
+      image.column(x, 0, 80, solid(WOOD[3]));
+      image.column(x + 7, 0, 80, solid(WOOD[0]));
     }
     for (const y of [4, 36, 68]) {
-      p.rect(0, y, 40, 7, C(Mt[1]));
-      p.hl(0, y, 40, C(Mt[3]));
-      p.hl(0, y + 6, 40, C(Mt[0]));
+      image.rect(0, y, 40, 7, solid(METAL[1]));
+      image.row(0, y, 40, solid(METAL[3]));
+      image.row(0, y + 6, 40, solid(METAL[0]));
       for (let x = 3; x < 40; x += 8) {
-        p.disc(x, y + 3, 1.6, 1.6, C(Mt[3]));
+        image.disc(x, y + 3, 1.6, 1.6, solid(METAL[3]));
       }
     }
-    p.vl(39, 0, 80, C(Wd[0]));
-    p.ring(40, 50, 12, 2, C(0xb08a5a));
-    p.ring(40, 50, 8, 1, C(0x7c5c4a));
+    image.column(39, 0, 80, solid(WOOD[0]));
+    image.ring(40, 50, 12, 2, solid(0xb08a5a));
+    image.ring(40, 50, 8, 1, solid(0x7c5c4a));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'gateR',
   40,
   80,
-  (p) => {
-    p.rect(0, 0, 40, 80, C(Wd[1]));
+  (image) => {
+    image.rect(0, 0, 40, 80, solid(WOOD[1]));
     for (let x = 0; x < 40; x += 8) {
-      p.rect(x, 0, 7, 80, C(Wd[2]));
-      p.vl(x, 0, 80, C(Wd[3]));
-      p.vl(x + 7, 0, 80, C(Wd[0]));
+      image.rect(x, 0, 7, 80, solid(WOOD[2]));
+      image.column(x, 0, 80, solid(WOOD[3]));
+      image.column(x + 7, 0, 80, solid(WOOD[0]));
     }
     for (const y of [4, 36, 68]) {
-      p.rect(0, y, 40, 7, C(Mt[1]));
-      p.hl(0, y, 40, C(Mt[3]));
-      p.hl(0, y + 6, 40, C(Mt[0]));
+      image.rect(0, y, 40, 7, solid(METAL[1]));
+      image.row(0, y, 40, solid(METAL[3]));
+      image.row(0, y + 6, 40, solid(METAL[0]));
       for (let x = 4; x < 40; x += 8) {
-        p.disc(x, y + 3, 1.6, 1.6, C(Mt[3]));
+        image.disc(x, y + 3, 1.6, 1.6, solid(METAL[3]));
       }
     }
-    p.vl(0, 0, 80, C(Wd[3]));
-    p.ring(-1, 50, 12, 2, C(0xb08a5a));
-    p.ring(-1, 50, 8, 1, C(0x7c5c4a));
+    image.column(0, 0, 80, solid(WOOD[3]));
+    image.ring(-1, 50, 12, 2, solid(0xb08a5a));
+    image.ring(-1, 50, 8, 1, solid(0x7c5c4a));
   },
   { face: 1 },
 );
-prop(
+defineProp(
   'face_giant',
   128,
   112,
-  (p) => {
+  (image) => {
     // a sleeping stone giant; its open mouth is the way in
-    const R = [0x142433, 0x24424f, 0x3a6470, 0x5f8f90, 0xa5cbb8],
-      S5 = (a: number, b: number, v: number) => {
-        const t = clamp((v - a) / (b - a), 0, 1);
-        return t * t * (3 - 2 * t);
+    const shades = [0x142433, 0x24424f, 0x3a6470, 0x5f8f90, 0xa5cbb8],
+      smoothBetween = (from: number, to: number, value: number) => {
+        const ratio = clamp((value - from) / (to - from), 0, 1);
+        return ratio * ratio * (3 - 2 * ratio);
       },
-      g = (v: number, s: number) => Math.exp(-(v / s) * (v / s));
-    const mouth = (x: number, y: number) =>
+      bump = (value: number, width: number) => Math.exp(-(value / width) * (value / width));
+    const mouthDistance = (x: number, y: number) =>
       Math.max(Math.abs(x) - 15.5, y < 94 ? Math.hypot(x, (y - 94) * 1.5) - 15.5 : -99);
-    const H = (x: number, y: number) => {
+    const heightAt = (x: number, y: number) => {
       x -= 63.5;
-      const a = Math.abs(x),
-        e = 1 - (x / 59) ** 2 - ((y - 58) / 62) ** 2;
-      if (e <= 0) return 0;
-      let h = 46 * Math.sqrt(e);
-      h += 15 * g(x, 4.5 + Math.max(0, y - 44) * 0.16) * S5(34, 70, y) * (1 - S5(73, 79, y));
-      h += 6.5 * g(y - (41 - 5 * Math.sin(Math.min(1, a / 46) * 3.1)), 3.4) * S5(5, 12, a) * (1 - S5(42, 52, a));
-      h += 8 * g(a - 26, 13) * g(y - 53, 5.5);
-      h -= 5 * g(a - 26, 15) * g(y - 61, 2.4);
-      h += 5 * g(a - 34, 11) * g(y - 78, 11);
-      const m = mouth(x, y);
-      h += 7 * g(m - 4, 3);
-      return h;
+      const side = Math.abs(x),
+        inside = 1 - (x / 59) ** 2 - ((y - 58) / 62) ** 2;
+      if (inside <= 0) return 0;
+      let height = 46 * Math.sqrt(inside);
+      height +=
+        15 * bump(x, 4.5 + Math.max(0, y - 44) * 0.16) * smoothBetween(34, 70, y) * (1 - smoothBetween(73, 79, y));
+      height +=
+        6.5 *
+        bump(y - (41 - 5 * Math.sin(Math.min(1, side / 46) * 3.1)), 3.4) *
+        smoothBetween(5, 12, side) *
+        (1 - smoothBetween(42, 52, side));
+      height += 8 * bump(side - 26, 13) * bump(y - 53, 5.5);
+      height -= 5 * bump(side - 26, 15) * bump(y - 61, 2.4);
+      height += 5 * bump(side - 34, 11) * bump(y - 78, 11);
+      const mouthGap = mouthDistance(x, y);
+      height += 7 * bump(mouthGap - 4, 3);
+      return height;
     };
-    p.each((x, y) => {
-      const X = x - 63.5,
-        a = Math.abs(X),
-        e = 1 - (X / 59) ** 2 - ((y - 58) / 62) ** 2;
-      const ear = a > 55 && a < 63 && y > 38 && y < 98;
-      if (e <= 0 && !ear) return 0;
-      const m = mouth(X, y);
-      if (m < 0) return 0;
-      if (m < 1.2) return C(R[0]);
-      if (ear && e <= 0) return C(a > 61 || y < 40 || y > 95 ? R[0] : a > 58 ? R[X < 0 ? 2 : 1] : R[1]);
-      const hx = (H(x + 1, y) - H(x - 1, y)) / 2,
-        hy = (H(x, y + 1) - H(x, y - 1)) / 2,
-        d = (hx * 0.5 + hy * 0.66 + 0.56) / Math.sqrt(1 + hx * hx + hy * hy) + (hash(x >> 1, y >> 1, 3) - 0.5) * 0.05;
-      return C(d < 0.1 ? R[0] : d < 0.34 ? R[1] : d < 0.62 ? R[2] : d < 0.84 ? R[3] : R[4]);
+    image.each((x, y) => {
+      const offsetX = x - 63.5,
+        side = Math.abs(offsetX),
+        inside = 1 - (offsetX / 59) ** 2 - ((y - 58) / 62) ** 2;
+      const isEar = side > 55 && side < 63 && y > 38 && y < 98;
+      if (inside <= 0 && !isEar) return 0;
+      const mouthGap = mouthDistance(offsetX, y);
+      if (mouthGap < 0) return 0;
+      if (mouthGap < 1.2) return solid(shades[0]);
+      if (isEar && inside <= 0)
+        return solid(side > 61 || y < 40 || y > 95 ? shades[0] : side > 58 ? shades[offsetX < 0 ? 2 : 1] : shades[1]);
+      const slopeX = (heightAt(x + 1, y) - heightAt(x - 1, y)) / 2,
+        slopeY = (heightAt(x, y + 1) - heightAt(x, y - 1)) / 2,
+        light =
+          (slopeX * 0.5 + slopeY * 0.66 + 0.56) / Math.sqrt(1 + slopeX * slopeX + slopeY * slopeY) +
+          (hash(x >> 1, y >> 1, 3) - 0.5) * 0.05;
+      return solid(
+        light < 0.1
+          ? shades[0]
+          : light < 0.34
+            ? shades[1]
+            : light < 0.62
+              ? shades[2]
+              : light < 0.84
+                ? shades[3]
+                : shades[4],
+      );
     });
-    for (const s of [-1, 1])
+    for (const side of [-1, 1])
       for (let i = -15; i <= 15; i++) {
-        const x = 63.5 + s * 26 + i,
+        const x = 63.5 + side * 26 + i,
           y = 58 + Math.round(3.4 * (1 - (i / 15) ** 2));
-        p.set(x, y, C(R[0]));
-        p.set(x, y + 1, C(R[1]));
-        if (i % 5 === 0) p.set(x, y + 2, C(R[0]));
+        image.set(x, y, solid(shades[0]));
+        image.set(x, y + 1, solid(shades[1]));
+        if (i % 5 === 0) image.set(x, y + 2, solid(shades[0]));
       }
     for (let i = 0; i < 6; i++) {
       const x = 51 + i * 4.4;
-      if (i !== 3) p.rect(x, 84 + Math.abs(i - 2.6) * 1.3, 3, 5, C(i < 3 ? R[4] : R[3]));
+      if (i !== 3) image.rect(x, 84 + Math.abs(i - 2.6) * 1.3, 3, 5, solid(i < 3 ? shades[4] : shades[3]));
     } // teeth, one missing
-    p.disc(63, 24, 4, 4, C(R[0]));
-    p.disc(63, 24, 2.6, 2.6, half(0x2c7a88));
-    p.set(62, 23, half(0x6ff0ec));
-    const r = new Random(14);
-    for (let i = 0; i < 5; i++) crack(p, r, r.integer(24, 104), r.integer(6, 70), r.integer(16, 40), C(R[0]), C(R[3]));
+    image.disc(63, 24, 4, 4, solid(shades[0]));
+    image.disc(63, 24, 2.6, 2.6, halfGlow(0x2c7a88));
+    image.set(62, 23, halfGlow(0x6ff0ec));
+    const random = new Random(14);
+    for (let i = 0; i < 5; i++)
+      drawCrack(
+        image,
+        random,
+        random.integer(24, 104),
+        random.integer(6, 70),
+        random.integer(16, 40),
+        solid(shades[0]),
+        solid(shades[3]),
+      );
     for (let x = 4; x < 124; x++) {
-      if (p.get(x, 21)) {
-        p.mix(x, 21, 0xdcf6e6, 0.5);
-        if (hash(x, 2) < 0.5) p.mix(x, 22, 0xdcf6e6, 0.25);
+      if (image.get(x, 21)) {
+        image.mix(x, 21, 0xdcf6e6, 0.5);
+        if (hash(x, 2) < 0.5) image.mix(x, 22, 0xdcf6e6, 0.25);
       }
     }
     for (let i = 0; i < 46; i++) {
-      const x = r.integer(6, 121),
-        l = r.integer(4, 26);
-      for (let y = 22; y < 22 + l; y++) if (p.get(x, y)) p.set(x, y, C(y > 18 + l ? Tl[2] : Tl[1]));
+      const x = random.integer(6, 121),
+        length = random.integer(4, 26);
+      for (let y = 22; y < 22 + length; y++)
+        if (image.get(x, y)) image.set(x, y, solid(y > 18 + length ? TEAL[2] : TEAL[1]));
     }
   },
   { face: 1 },
 );
 
 export const buildProps = (atlas: Atlas) => {
-  for (const n in DEF) {
-    const d = DEF[n];
-    let p = new Pix(d.w, d.h);
-    d.f(p);
-    const m = d.o.sw ? d.o.sw * 2 : 0;
-    if (m) {
-      const q = new Pix(d.w + m * 2, d.h);
-      for (let y = 0; y < d.h; y++) q.d.set(p.d.subarray(y * d.w, (y + 1) * d.w), y * q.w + m);
-      p = q;
+  for (const name in PROPS) {
+    const definition = PROPS[name];
+    let image = new PixelImage(definition.width, definition.height);
+    definition.paint(image);
+    const margin = definition.placement.swayWidth ? definition.placement.swayWidth * 2 : 0;
+    if (margin) {
+      const widened = new PixelImage(definition.width + margin * 2, definition.height);
+      for (let y = 0; y < definition.height; y++)
+        widened.pixels.set(
+          image.pixels.subarray(y * definition.width, (y + 1) * definition.width),
+          y * widened.width + margin,
+        );
+      image = widened;
     }
-    atlas.add(n, p, {
-      pad: m,
-      sw: d.o.sw || 0,
-      ax: d.o.ax ?? d.w >> 1,
-      ay: d.o.ay ?? d.h,
-      sway: d.o.sway || 0,
-      floor: d.o.floor,
-      face: d.o.face,
+    atlas.add(name, image, {
+      padding: margin,
+      swayWidth: definition.placement.swayWidth || 0,
+      anchorX: definition.placement.anchorX ?? definition.width >> 1,
+      anchorY: definition.placement.anchorY ?? definition.height,
+      sway: definition.placement.sway || 0,
+      floor: definition.placement.floor,
+      face: definition.placement.face,
     });
   }
 };
-export { DEF as PROPDEF };

@@ -1,6 +1,6 @@
 // 主人公の絵と、足もとの印
 import { clamp, TAU, lerp, damp, clamp01, easeOut, smoothstep } from '../../math/numbers';
-import { PUP, OUTC } from '../art/characters';
+import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { groundAt, fallDamage, isInMud } from '../../rules/physics';
 import { PLAYER_CONFIG } from '../../rules/player/player_config';
@@ -324,27 +324,25 @@ const drawPuppet = (player: Player, scarf: Vec2[]) => {
       eased = easeOut(clamp01((swingTime / (isHeavy ? 0.26 : 0.17)) * 1.9));
     blade = swingTime < 0 ? -side * (halfAngle + 0.35) : side * (lerp(-halfAngle, halfAngle, eased) - 0.14);
   }
-  PUP.player(view.puppetSheet.p, {
+  PUPPETS.player(view.puppetSheet.image, {
     dir: player.dir,
-    act: action,
-    at: progress,
-    sw: swingTime,
+    action,
+    progress,
+    swingTime,
     blade,
     amber: player.action === 'heavy' ? player.full : player.sharp > 0,
     back: player.back && player.action === 'dash',
-    ph: player.stridePhase,
-    combo: player.combo,
-    chg: player.charge,
+    walkPhase: player.stridePhase,
+    charge: player.charge,
     scarf,
     hem: player.hem,
     time: game.time,
     blink: (game.time * 0.31 + 3) % 1 < 0.04,
     lampOut: player.dead && player.actionTime > 0.5,
-    has: player.has,
     mask: player.mask,
     down: player.action === 'hurt' && player.knockedDown ? player.actionTime / PLAYER_CONFIG.down.time : -1,
   });
-  view.puppetSheet.outline(OUTC);
+  view.puppetSheet.outline(OUTLINE);
 };
 
 export const drawPlayer = (player: Player, x: number, y: number, z: number) => {
@@ -372,12 +370,12 @@ export const drawPlayer = (player: Player, x: number, y: number, z: number) => {
     x,
     y,
     z,
-    atlasX: cell.u,
-    atlasY: cell.v,
-    width: cell.w,
-    height: sinkDots ? cell.oy - sinkDots + 1 : cell.h,
-    offsetX: cell.ox * scaleX,
-    offsetY: (cell.oy - sinkDots) * scaleY,
+    atlasX: cell.atlasX,
+    atlasY: cell.atlasY,
+    width: cell.width,
+    height: sinkDots ? cell.offsetY - sinkDots + 1 : cell.height,
+    offsetX: cell.offsetX * scaleX,
+    offsetY: (cell.offsetY - sinkDots) * scaleY,
     scaleX,
     scaleY,
     alpha: opacity,

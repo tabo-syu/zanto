@@ -4,7 +4,7 @@ import { game } from '../../rules/game_state';
 import { MEMORIES } from '../../stage/memories';
 import { poseActor, cellSizeOf, puppetOf } from '../scene/memories';
 import { countMemories } from '../../rules/player/belongings';
-import { Stage, PUP } from '../art/characters';
+import { PuppetSheet, PUPPETS } from '../art/characters';
 import { ui } from './ui_state';
 import { rowHeight, drawPanel, addHitArea, openScreen } from './menu';
 import { drawText, fillRect, context } from './canvas';
@@ -15,7 +15,7 @@ import type { Scene } from '../../stage/memories';
 let memoryStage: {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
-  puppetSheet: Stage;
+  puppetSheet: PuppetSheet;
   image: ImageData;
 } | null = null;
 const drawActors = (scene: Scene, time: number) => {
@@ -26,7 +26,12 @@ const drawActors = (scene: Scene, time: number) => {
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
     const context = canvas.getContext('2d')!;
-    memoryStage = { canvas, context, puppetSheet: new Stage(256, 160), image: context.createImageData(WIDTH, HEIGHT) };
+    memoryStage = {
+      canvas,
+      context,
+      puppetSheet: new PuppetSheet(256, 160),
+      image: context.createImageData(WIDTH, HEIGHT),
+    };
   }
   const pixels = new Uint32Array(memoryStage.image.data.buffer),
     puppetSheet = memoryStage.puppetSheet;
@@ -53,17 +58,17 @@ const drawActors = (scene: Scene, time: number) => {
       puppetSheet.reset();
       const cell = puppetSheet.cell(...cellSizeOf(actor));
       if (!cell) return;
-      PUP[puppetOf(actor)](puppetSheet.p, posed.pose);
-      const left = Math.round(WIDTH / 2 + posed.x * 16 + cell.ox),
-        top = Math.round(HEIGHT - 14 + (posed.y - posed.z) * 16 + cell.oy),
-        puppet = puppetSheet.p;
-      for (let j = 0; j < cell.h; j++) {
+      PUPPETS[puppetOf(actor)](puppetSheet.image, posed.pose);
+      const left = Math.round(WIDTH / 2 + posed.x * 16 + cell.offsetX),
+        top = Math.round(HEIGHT - 14 + (posed.y - posed.z) * 16 + cell.offsetY),
+        puppet = puppetSheet.image;
+      for (let j = 0; j < cell.height; j++) {
         const pixelY = top + j;
         if (pixelY < 0 || pixelY >= HEIGHT) continue;
-        for (let i = 0; i < cell.w; i++) {
+        for (let i = 0; i < cell.width; i++) {
           const pixelX = left + i;
           if (pixelX < 0 || pixelX >= WIDTH) continue;
-          const color = puppet.d[(cell.v + j) * puppet.w + cell.u + i];
+          const color = puppet.pixels[(cell.atlasY + j) * puppet.width + cell.atlasX + i];
           if (color && (opacity > 0.98 || ((i * 5 + j * 3) & 7) / 8 < opacity))
             pixels[pixelY * WIDTH + pixelX] = color | 0xff000000;
         }

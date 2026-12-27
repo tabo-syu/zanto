@@ -1,5 +1,5 @@
 // 描く準備。絵を作り、ステージを画面に合わせる
-import { Stage } from '../art/characters';
+import { PuppetSheet } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { Gfx } from '../webgl/renderer';
 import { Atlas, buildMaterials } from '../art/tiles';
@@ -18,9 +18,9 @@ const setUpSteps = (canvas: HTMLCanvasElement) => {
     () => buildProps(atlas),
     () => {
       view.gfx.ready();
-      view.gfx.setAtlas(atlas.pix);
-      view.puppetSheet = new Stage(1024, 512);
-      atlas.pix.d = new Uint32Array(0);
+      view.gfx.setAtlas(atlas.image);
+      view.puppetSheet = new PuppetSheet(1024, 512);
+      atlas.image.pixels = new Uint32Array(0);
     },
   ];
 };
@@ -65,8 +65,8 @@ export const showLevel = () => {
     dir: index,
   }));
   const items = game.props
-    .filter((prop) => view.atlas.map[prop.name])
-    .map((prop) => ({ prop, cell: view.atlas.map[prop.name], sky: skyAt(prop.x, prop.y, prop.z), glow: 0, lit: 0 }));
+    .filter((prop) => view.atlas.cells[prop.name])
+    .map((prop) => ({ prop, cell: view.atlas.cells[prop.name], sky: skyAt(prop.x, prop.y, prop.z), glow: 0, lit: 0 }));
   view.memoryLanterns = items.filter((placed) => placed.prop.oldLantern);
   view.memoryCount = 0;
   view.blocks = [];

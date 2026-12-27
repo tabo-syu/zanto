@@ -1,7 +1,7 @@
 // 置物、旗、水、小鳥や花びらなど、まわりの景色
 import { damp, clamp01, clamp, smoothstep, TAU } from '../../math/numbers';
 import { hash } from '../../math/random';
-import { PUP, OUTC } from '../art/characters';
+import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { inBox, PLACES } from '../../stage/places';
 import { view, lookOf } from './view_state';
@@ -158,7 +158,7 @@ const drawBirds = (player: Player, dt: number) => {
     }
     const cell = view.puppetSheet.cell(14, 14, 7, 11);
     if (!cell) continue;
-    PUP.bird(view.puppetSheet.p, {
+    PUPPETS.bird(view.puppetSheet.image, {
       time: game.time,
       seed: bird.index,
       dir: bird.dir,
@@ -169,12 +169,12 @@ const drawBirds = (player: Player, dt: number) => {
       x: bird.x,
       y: bird.y,
       z: bird.z,
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: cell.h,
-      offsetX: cell.ox,
-      offsetY: cell.oy,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: cell.height,
+      offsetX: cell.offsetX,
+      offsetY: cell.offsetY,
       sky: 255,
       flags: 0,
     });
@@ -373,15 +373,15 @@ export const drawProps = (gfx: Gfx, playerX: number, playerY: number, playerZ: n
       for (const placed of view.blocks[blockX + 32 * blockY] || NONE) {
         const prop = placed.prop;
         if (prop.dead || !isInView(prop.x, prop.y - prop.z, 110)) continue;
-        const cell = placed.glow > 0.3 ? view.atlas.map.toro_on : placed.cell;
-        if (cell.h > 34 && cell.w > 20 && !prop.down && prop.y + prop.z > playerY + playerZ + 0.2) {
-          const left = prop.x * 16 - cell.ax,
-            top = (prop.y - prop.z) * 16 - cell.ay;
+        const cell = placed.glow > 0.3 ? view.atlas.cells.toro_on : placed.cell;
+        if (cell.height > 34 && cell.width > 20 && !prop.down && prop.y + prop.z > playerY + playerZ + 0.2) {
+          const left = prop.x * 16 - cell.anchorX,
+            top = (prop.y - prop.z) * 16 - cell.anchorY;
           if (
             playerScreenX > left + 3 &&
-            playerScreenX < left + cell.w - 3 &&
+            playerScreenX < left + cell.width - 3 &&
             playerScreenY > top - 2 &&
-            playerScreenY < top + cell.h - 6 &&
+            playerScreenY < top + cell.height - 6 &&
             isShown(prop.x, prop.y, prop.z)
           )
             isHidden = 1;
@@ -390,12 +390,12 @@ export const drawProps = (gfx: Gfx, playerX: number, playerY: number, playerZ: n
         sprite.x = prop.x;
         sprite.y = prop.y;
         sprite.z = prop.z;
-        sprite.atlasX = cell.u;
-        sprite.atlasY = cell.v;
-        sprite.width = cell.w;
-        sprite.height = cell.h;
-        sprite.offsetX = -cell.ax;
-        sprite.offsetY = prop.down ? 0 : -cell.ay;
+        sprite.atlasX = cell.atlasX;
+        sprite.atlasY = cell.atlasY;
+        sprite.width = cell.width;
+        sprite.height = cell.height;
+        sprite.offsetX = -cell.anchorX;
+        sprite.offsetY = prop.down ? 0 : -cell.anchorY;
         sprite.flags = (prop.flip ? 1 : 0) | (prop.noShadow || prop.rail ? 16 : 0);
         sprite.sway = Math.round((cell.sway || 0) * 255);
         sprite.sky = placed.sky;
@@ -429,7 +429,7 @@ export const drawNearBank = (player: Player, gfx: Gfx, viewWidth: number, viewHe
     const scroll = view.left * 0.4,
       z = -10;
     for (let i = Math.floor(scroll / 250) - 1; i < (scroll + viewWidth) / 250 + 1; i++) {
-      const cell = view.atlas.map[hash(i, 31) < 0.55 ? 'fg1' : 'fg2'],
+      const cell = view.atlas.cells[hash(i, 31) < 0.55 ? 'fg1' : 'fg2'],
         screenX = view.left + i * 250 + hash(i, 32) * 60 - scroll,
         screenY = top + hash(i, 33) * 26,
         x = clamp(screenX / 16, 1, game.level.width - 2);
@@ -437,10 +437,10 @@ export const drawNearBank = (player: Player, gfx: Gfx, viewWidth: number, viewHe
         x,
         y: screenY / 16 + z,
         z,
-        atlasX: cell.u,
-        atlasY: cell.v,
-        width: cell.w,
-        height: cell.h,
+        atlasX: cell.atlasX,
+        atlasY: cell.atlasY,
+        width: cell.width,
+        height: cell.height,
         offsetX: screenX - x * 16,
         offsetY: 0,
         flags: 16 | 8,
@@ -457,18 +457,22 @@ export const drawHeads = () => {
     const lit = head.age < 1.2 ? 1 - head.age / 1.2 : 0,
       cell = view.puppetSheet.cell(22, 22, 11, 11);
     if (!cell) break;
-    PUP.head(view.puppetSheet.p, { k: head.foeType, a: head.angle, lit: head.age < 0.5 ? 1 : lit * 0.8 });
-    view.puppetSheet.outline(OUTC);
+    PUPPETS.head(view.puppetSheet.image, {
+      kind: head.foeType,
+      angle: head.angle,
+      lit: head.age < 0.5 ? 1 : lit * 0.8,
+    });
+    view.puppetSheet.outline(OUTLINE);
     view.puppetSprites.push({
       x: head.x,
       y: head.y,
       z: head.z + 0.3,
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: cell.h,
-      offsetX: cell.ox,
-      offsetY: cell.oy,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: cell.height,
+      offsetX: cell.offsetX,
+      offsetY: cell.offsetY,
       alpha: head.age > 7.5 ? 255 * (1 - (head.age - 7.5) / 1.5) : 255,
       sky: skyAt(head.x, head.y, head.z),
       flags: 0,
@@ -488,7 +492,7 @@ export const drawFlags = (playerX: number, playerY: number, playerZ: number, dt:
     const look = lookOf(pole);
     look.phase = (look.phase ?? pole.seed * 9) + dt * (3.4 + gust * 2.4);
     drawSprite(
-      view.atlas.map[
+      view.atlas.cells[
         'flag' +
           pole.kind +
           Math.min(3, Math.round(gust * 3.3)) +

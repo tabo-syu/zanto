@@ -1,7 +1,7 @@
 // 描く側の状態。ルールはこれを読まない
 import { lerp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
-import type { Stage } from '../art/characters';
+import type { PuppetSheet } from '../art/characters';
 import type { Gfx, Env, Sprite } from '../webgl/renderer';
 import type { Atlas, Cell } from '../art/tiles';
 import type { Prop, Light, Region, CameraTarget } from '../../stage/types';
@@ -103,7 +103,7 @@ export interface View {
   canvas: HTMLCanvasElement;
   gfx: Gfx;
   atlas: Atlas;
-  puppetSheet: Stage;
+  puppetSheet: PuppetSheet;
   /** 0: 軽い、1、2: きれい */
   quality: number;
   /** 画質を自動で下げない */

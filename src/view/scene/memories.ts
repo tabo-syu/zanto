@@ -1,7 +1,7 @@
 // 町の記憶の場面を描く
 import { lerp, clamp01, smoothstep, damp } from '../../math/numbers';
 import { hash } from '../../math/random';
-import { PUP, OUTC } from '../art/characters';
+import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { view, lookOf } from './view_state';
 import { AMBER, MAGENTA, addLight } from './lights';
@@ -84,37 +84,37 @@ export const poseActor = (actor: Actor, sceneTime: number, time: number, seed: n
       : walking > 0.2 || facing === undefined
         ? (place.direction ?? Math.PI / 2)
         : facing;
-  const [stance, from, stanceTime] = valueAt<FolkPose['pose']>(
+  const [stance, previousStance, stanceTime] = valueAt<FolkPose['stance']>(
       actor.stance,
       sceneTime,
       actor.kind === 'bird' ? 'idle' : 'stand',
     ),
-    [hold] = valueAt(actor.held, sceneTime, null),
+    [held] = valueAt(actor.held, sceneTime, null),
     scale = actor.scale ?? 1;
   return {
     x: place.x,
     y: place.y,
     z: place.z,
     pose: {
-      k: actor.kind,
+      kind: actor.kind,
       dir: direction,
-      pose: stance,
-      from,
-      pk: smoothstep(0, 0.26, stanceTime),
-      ph: place.walked * (actor.kind === 'bird' ? 3.4 / scale : actor.kind === 'girl' ? 5.4 : 3.6),
-      mv: walking,
-      hold,
+      stance,
+      previousStance,
+      stanceBlend: smoothstep(0, 0.26, stanceTime),
+      walkPhase: place.walked * (actor.kind === 'bird' ? 3.4 / scale : actor.kind === 'girl' ? 5.4 : 3.6),
+      moving: walking,
+      held,
       lamp: numberAt(actor.lamp, sceneTime, 1),
       lit: numberAt(actor.lit, sceneTime, 1),
       cap: numberAt(actor.cap, sceneTime, 0),
       tip: numberAt(actor.tip, sceneTime, undefined),
-      g: scale,
+      scale,
       fire: numberAt(actor.fire, sceneTime, 0),
-      gk: numberAt(actor.gulp, sceneTime, 1),
-      py: actor.peckHeight || 0,
-      n: valueAt(actor.amount, sceneTime, 0)[0],
+      gulpProgress: numberAt(actor.gulp, sceneTime, 1),
+      peckHeight: actor.peckHeight || 0,
+      amount: valueAt(actor.amount, sceneTime, 0)[0],
       shake: numberAt(actor.shake, sceneTime, 0),
-      a: numberAt(actor.angle, sceneTime, 0),
+      angle: numberAt(actor.angle, sceneTime, 0),
       wind: numberAt(actor.wind, sceneTime, 0),
       hue: actor.bad && sceneTime > actor.bad ? 'bad' : null,
       time,
@@ -136,7 +136,8 @@ const ACTOR_CELLS: Record<'folk' | ThingKind, Vec4> = {
   boat: [50, 24, 22, 21],
   flame: [24, 30, 12, 27],
 };
-export const puppetOf = (actor: Actor) => (actor.kind === 'bird' ? 'mbird' : isFolk(actor.kind) ? 'folk' : 'mthing');
+export const puppetOf = (actor: Actor) =>
+  actor.kind === 'bird' ? 'memoryBird' : isFolk(actor.kind) ? 'folk' : 'memoryThing';
 
 export const cellSizeOf = (actor: Actor): Vec4 => {
   if (actor.kind === 'bird') {
@@ -174,18 +175,18 @@ const drawScene = (
     if (!cell) return;
     const isBird = actor.kind === 'bird',
       pose = posed.pose;
-    PUP[puppetOf(actor)](view.puppetSheet.p, pose);
-    if (actor.real) view.puppetSheet.outline(OUTC);
+    PUPPETS[puppetOf(actor)](view.puppetSheet.image, pose);
+    if (actor.real) view.puppetSheet.outline(OUTLINE);
     view.puppetSprites.push({
       x,
       y,
       z,
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: cell.h,
-      offsetX: cell.ox,
-      offsetY: cell.oy,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: cell.height,
+      offsetX: cell.offsetX,
+      offsetY: cell.offsetY,
       red: 128 * brightness,
       green: 128 * brightness,
       blue: 128 * brightness,
@@ -198,9 +199,9 @@ const drawScene = (
         EFFECT_SHAPES.glow,
         x,
         y + 0.1,
-        z + (isBird ? 0.9 * pose.g : 0.6),
-        isBird ? 26 * pose.g : 15,
-        isBird ? 24 * pose.g : 17,
+        z + (isBird ? 0.9 * pose.scale : 0.6),
+        isBird ? 26 * pose.scale : 15,
+        isBird ? 24 * pose.scale : 17,
         255,
         150,
         60,
@@ -216,23 +217,23 @@ const drawScene = (
     opacity *= still ? 0.42 : 1; /* what waits only glimmers */
     if (pose.cap > 0.5 && pose.lit > 0.1)
       addLight(x, y + 0.2, z + 1.3, pose.hue ? 3 : 3.4, pose.hue ? MAGENTA : AMBER, 0.6 * opacity * pose.lit);
-    else if (pose.hold === 'lamp' || pose.hold === 'lamps' || pose.hold === 'big')
+    else if (pose.held === 'lamp' || pose.held === 'lamps' || pose.held === 'big')
       addLight(
         x,
         y + 0.3,
         z + 0.8,
-        pose.hold === 'big' ? 3.4 : 4.6,
+        pose.held === 'big' ? 3.4 : 4.6,
         AMBER,
-        (pose.hold === 'big' ? 0.55 : 0.95) * opacity * pose.lamp,
+        (pose.held === 'big' ? 0.55 : 0.95) * opacity * pose.lamp,
       );
     else if (actor.kind === 'post') addLight(x, y + 0.3, z + 1.4, 4, AMBER, 0.85 * opacity * pose.lamp);
     else if (actor.kind === 'floorlamp') addLight(x, y + 0.3, z + 0.5, 3.6, AMBER, 0.9 * opacity * pose.lamp);
     else if (actor.kind === 'bowl' || actor.kind === 'flame')
       addLight(x, y + 0.4, z + 1.2, 7.5, AMBER, 1.5 * opacity * pose.lamp);
     else if (isBird && pose.fire > 0.05)
-      addLight(x, y + 0.3, z + 0.9 * pose.g, 3 + 3 * pose.g, AMBER, 1.2 * opacity * pose.fire);
+      addLight(x, y + 0.3, z + 0.9 * pose.scale, 3 + 3 * pose.scale, AMBER, 1.2 * opacity * pose.fire);
     if (puppetOf(actor) === 'folk' && !actor.real) addLight(x, y + 0.3, z + 0.7, 1.9, AMBER, 0.38 * opacity);
-    if (!still && !actor.real && game.frame % 5 === i % 5 && puppetOf(actor) !== 'mthing')
+    if (!still && !actor.real && game.frame % 5 === i % 5 && puppetOf(actor) !== 'memoryThing')
       addParticle(
         x + (hash(game.frame, i) - 0.5) * 0.5,
         y,
@@ -322,7 +323,11 @@ export const drawMemories = (dt: number) => {
         );
     if (time > memory.end - 1 && game.frame % 2 === 0)
       for (const actor of scene.actors) {
-        if (puppetOf(actor) === 'mthing' || actor.real || (actor.leaveAt !== undefined && actor.leaveAt < scene.length))
+        if (
+          puppetOf(actor) === 'memoryThing' ||
+          actor.real ||
+          (actor.leaveAt !== undefined && actor.leaveAt < scene.length)
+        )
           continue;
         const place = positionAt(actor.path, scene.length);
         addParticle(
@@ -344,17 +349,18 @@ export const drawMemories = (dt: number) => {
       progress = clamp01(time / 4.2),
       x = memory.place.x + 0.1,
       y = memory.place.y + lerp(9.2, 2.5, smoothstep(0, 1, progress)),
-      cell = time < 4.1 ? view.atlas.map['cat' + (((time * 7) | 0) & 1)] : view.atlas.map[time > 6.5 ? 'cat2' : 'cat0'];
+      cell =
+        time < 4.1 ? view.atlas.cells['cat' + (((time * 7) | 0) & 1)] : view.atlas.cells[time > 6.5 ? 'cat2' : 'cat0'];
     view.gfx.addSprite({
       x,
       y,
       z: memory.place.z + (time < 4.1 ? Math.abs(Math.sin(time * 11)) * 0.06 : 0),
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: cell.h,
-      offsetX: -cell.ax,
-      offsetY: -cell.ay,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: cell.height,
+      offsetX: -cell.anchorX,
+      offsetY: -cell.anchorY,
       flags: 0,
       sky: 255,
     });

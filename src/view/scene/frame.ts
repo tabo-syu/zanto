@@ -56,7 +56,7 @@ export const drawFrame = (dt: number, blend: number) => {
   drawAttacksAndEffects(blend);
   const atlasSprites = gfx.sprites.count;
   for (const sprite of view.puppetSprites) gfx.addSprite(sprite);
-  gfx.uploadPuppets(view.puppetSheet.p, view.puppetSheet.rows);
+  gfx.uploadPuppets(view.puppetSheet.image, view.puppetSheet.rows);
   sortLights(viewWidth, viewHeight);
   // see-through hole when something stands between the lens and the lamplighter
   const boss = game.boss;

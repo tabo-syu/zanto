@@ -22,49 +22,47 @@ var zanto = (() => {
   // src/index.ts
   var index_exports = {};
   __export(index_exports, {
-    AMBER: () => AMBER,
+    AMBER: () => AMBER2,
     AREA_TILE: () => AREA_TILE,
     Atlas: () => Atlas,
     Audio: () => Audio,
     BAG_CELLS: () => BAG_CELLS,
-    CPix: () => CPix,
-    CYAN: () => CYAN,
+    CYAN: () => CYAN2,
     EFFECT_SHAPES: () => EFFECT_SHAPES,
     EPILOGUE: () => EPILOGUE,
     FAR_AWAY: () => FAR_AWAY,
     FOE_ATTACKS: () => FOE_ATTACKS,
     FOE_KINDS: () => FOE_KINDS,
     FOE_STATS: () => FOE_STATS,
-    FOLK: () => FOLK,
     Foe: () => Foe,
     GRAVITY: () => GRAVITY,
     Geometry: () => Geometry,
     Gfx: () => Gfx,
-    ICON: () => ICON,
-    IPAL: () => PAL,
+    ICONS: () => ICONS,
+    ICON_COLORS: () => ICON_COLORS,
     ITEM: () => ITEM,
-    MAGENTA: () => MAGENTA,
-    MATS: () => MATS,
+    MAGENTA: () => MAGENTA2,
+    MATERIALS: () => MATERIALS,
     MEMORIES: () => MEMORIES,
     NECK_JOINTS: () => NECK_JOINTS,
-    OUTC: () => OUT,
+    OUTLINE: () => OUTLINE,
     OVERHEAD: () => OVERHEAD,
+    PALETTE: () => PALETTE,
     PLACES: () => PLACES,
     PLAYER_CONFIG: () => PLAYER_CONFIG,
-    PROPDEF: () => DEF,
-    PUP: () => PUP,
-    Pix: () => Pix,
+    PUPPETS: () => PUPPETS,
+    PixelImage: () => PixelImage,
     Player: () => Player,
+    PuppetImage: () => PuppetImage,
+    PuppetSheet: () => PuppetSheet,
     Quads: () => Quads,
-    RAMPS: () => RAMPS,
     Random: () => Random,
     Rig: () => Rig,
     SAVE_KEY: () => SAVE_KEY,
     SHADERS: () => SHADERS,
-    Stage: () => Stage,
     TAU: () => TAU,
     TICK_SECONDS: () => TICK_SECONDS,
-    TPix: () => TPix,
+    TileImage: () => TileImage,
     ZONE_NAMES: () => ZONE_NAMES,
     addEffect: () => addEffect,
     addFaceQuad: () => addFaceQuad,
@@ -79,7 +77,6 @@ var zanto = (() => {
     applyFlags: () => applyFlags,
     approach: () => approach,
     arriveHome: () => arriveHome,
-    ball: () => ball,
     between: () => between,
     blendEnv: () => blendEnv,
     blendGroundTone: () => blendGroundTone,
@@ -96,11 +93,9 @@ var zanto = (() => {
     clamp: () => clamp,
     clamp01: () => clamp01,
     clearNotices: () => clearNotices,
-    col: () => col,
     context: () => context,
     countMemories: () => countMemories,
     countStaminaActions: () => countStaminaActions,
-    crack: () => crack,
     currentEnv: () => currentEnv,
     damp: () => damp,
     darkenForMemory: () => darkenForMemory,
@@ -109,8 +104,10 @@ var zanto = (() => {
     directionToPlayer: () => directionToPlayer,
     drawArea: () => drawArea,
     drawBag: () => drawBag,
+    drawBall: () => drawBall,
     drawBox: () => drawBox,
     drawControls: () => drawControls,
+    drawCrack: () => drawCrack,
     drawDeathNotice: () => drawDeathNotice,
     drawDot: () => drawDot,
     drawDottedLine: () => drawDottedLine,
@@ -119,6 +116,8 @@ var zanto = (() => {
     drawFoundItem: () => drawFoundItem,
     drawFrame: () => drawFrame,
     drawGlow: () => drawGlow,
+    drawIcon: () => drawIcon,
+    drawLegs: () => drawLegs,
     drawMemories: () => drawMemories,
     drawMemoryText: () => drawMemoryText,
     drawMenu: () => drawMenu,
@@ -129,6 +128,7 @@ var zanto = (() => {
     drawPicture: () => drawPicture,
     drawPrompt: () => drawPrompt,
     drawRest: () => drawRest,
+    drawRobe: () => drawRobe,
     drawSettings: () => drawSettings,
     drawSprite: () => drawSprite,
     drawSunbeams: () => drawSunbeams,
@@ -149,11 +149,11 @@ var zanto = (() => {
     game: () => game,
     gearAt: () => gearAt,
     glow: () => glow,
+    glowColors: () => glowColors,
     glyphOf: () => glyphOf,
     groundAt: () => groundAt,
-    half: () => half,
+    halfGlow: () => halfGlow,
     hash: () => hash,
-    iconOf: () => iconOf,
     igniteAt: () => igniteAt,
     inBox: () => inBox,
     input: () => input,
@@ -169,7 +169,6 @@ var zanto = (() => {
     keyName: () => keyName,
     launchFlame: () => launchFlame,
     leaveRest: () => leaveRest,
-    legs: () => legs,
     lerp: () => lerp,
     lerpAngle: () => lerpAngle,
     levelUp: () => levelUp,
@@ -181,7 +180,7 @@ var zanto = (() => {
     makeLevel: () => makeLevel,
     markTerrainChanged: () => markTerrainChanged,
     memoryOf: () => memoryOf,
-    mixHex: () => mixHex,
+    mixColors: () => mixColors,
     moveBody: () => moveBody,
     moveCamera: () => moveCamera,
     moveTitleCamera: () => moveTitleCamera,
@@ -199,7 +198,6 @@ var zanto = (() => {
     placeWindow: () => placeWindow,
     playSequence: () => playSequence,
     poseActor: () => poseActor,
-    puLantern: () => lantern2,
     pullToLadder: () => pullToLadder,
     puppetOf: () => puppetOf,
     pushCamera: () => pushCamera,
@@ -212,7 +210,6 @@ var zanto = (() => {
     respawn: () => respawn,
     restAtLamp: () => restAtLamp,
     rgb: () => rgb,
-    robe: () => robe,
     rowHeight: () => rowHeight,
     runAfter: () => runAfter,
     saveGame: () => saveGame,
@@ -232,6 +229,8 @@ var zanto = (() => {
     showNotice: () => showNotice,
     skyAt: () => skyAt,
     smoothstep: () => smoothstep,
+    solid: () => solid,
+    solidColors: () => solidColors,
     sortLights: () => sortLights,
     spawnFoes: () => spawnFoes,
     startBossFight: () => startBossFight,
@@ -239,7 +238,6 @@ var zanto = (() => {
     startGoingHome: () => startGoingHome,
     startPlaying: () => startPlaying,
     startWorld: () => startWorld,
-    steel: () => steel,
     stepBossFight: () => stepBossFight,
     stepEffects: () => stepEffects,
     stepEnding: () => stepEnding,
@@ -282,9 +280,9 @@ var zanto = (() => {
     useMimic: () => useMimic,
     usePost: () => usePost,
     useValve: () => useValve,
+    valueNoise: () => valueNoise,
     view: () => view,
-    vnoise: () => vnoise,
-    voro: () => voro,
+    voronoi: () => voronoi,
     wadingDepth: () => wadingDepth,
     wearMask: () => wearMask,
     whyCannotGoHome: () => whyCannotGoHome,
@@ -631,7 +629,7 @@ var zanto = (() => {
       return best;
     }
     // 切り口と部屋の床の境目に、ふちの線を引く向き
-    cutEdges(width, height, out2, visible, cells) {
+    cutEdges(width, height, out, visible, cells) {
       const pillars = new Uint8Array(width * height);
       for (const [i, cell] of cells)
         if (this.columns[i].some(
@@ -643,7 +641,7 @@ var zanto = (() => {
         for (let x = 1; x < width - 1; x++) {
           const i = y * width + x;
           if (isRoom2(i)) continue;
-          out2[i * 4 + 2] = (isRoom2(i - width) ? 1 : 0) | (isRoom2(i + 1) ? 2 : 0) | (isRoom2(i + width) ? 4 : 0) | (isRoom2(i - 1) ? 8 : 0) | (isRoom2(i - width - 1) ? 16 : 0) | (isRoom2(i - width + 1) ? 32 : 0) | (isRoom2(i + width + 1) ? 64 : 0) | (isRoom2(i + width - 1) ? 128 : 0);
+          out[i * 4 + 2] = (isRoom2(i - width) ? 1 : 0) | (isRoom2(i + 1) ? 2 : 0) | (isRoom2(i + width) ? 4 : 0) | (isRoom2(i - 1) ? 8 : 0) | (isRoom2(i - width - 1) ? 16 : 0) | (isRoom2(i - width + 1) ? 32 : 0) | (isRoom2(i + width + 1) ? 64 : 0) | (isRoom2(i + width - 1) ? 128 : 0);
         }
     }
     // 部屋の外の空き。部屋から空きをたどって 4 マスまで
@@ -663,15 +661,15 @@ var zanto = (() => {
     }
     // clip height + reveal per tile, RGBA8: R = clip z*4+128, G = reveal, B = edge mask of cut surface, A = light blocker height
     clipMap(region, flags) {
-      const { width, height } = this, out2 = new Uint8Array(width * height * 4);
+      const { width, height } = this, out = new Uint8Array(width * height * 4);
       const encode = (z) => clamp(Math.floor(z * 4 + 128 + 1e-3), 0, 255);
       if (!region) {
         for (let i = 0; i < width * height; i++) {
-          out2[i * 4] = 255;
-          out2[i * 4 + 1] = 249;
-          out2[i * 4 + 3] = 255;
+          out[i * 4] = 255;
+          out[i * 4 + 1] = 249;
+          out[i * 4 + 3] = 255;
         }
-        return out2;
+        return out;
       }
       const heightLimit = new Float32Array(width * height).fill(FAR_AWAY), reveal = new Float32Array(width * height), ceilingLimit = new Float32Array(width * height).fill(FAR_AWAY);
       const visible = new Uint8Array(width * height), eyeHeight = new Float32Array(width * height), seen = new Uint8Array(width * height), wall = new Uint8Array(width * height);
@@ -743,9 +741,9 @@ var zanto = (() => {
           revealHere = reveal[i];
           clip = Math.min(heightLimit[i], revealHere > 0 ? ceilingLimit[i] : lowestFloor);
         }
-        out2[i * 4] = encode(clip);
-        out2[i * 4 + 1] = Math.round(revealHere * 255);
-        out2[i * 4 + 3] = visible[i] ? encode(
+        out[i * 4] = encode(clip);
+        out[i * 4 + 1] = Math.round(revealHere * 255);
+        out[i * 4 + 3] = visible[i] ? encode(
           region.solid || region.cells.get(i).solid ? region.cells.get(i).floor : region.cells.get(i).groundFloor
         ) : seen[i] === 2 ? encode(topAt(i, eyeHeight[i] || 0)) : 255;
       }
@@ -755,17 +753,17 @@ var zanto = (() => {
             if (!visible[i]) {
               seen[i] = 3;
               wall[i] = 0;
-              out2[i * 4] = encode(area.clip ?? 31);
-              out2[i * 4 + 1] = Math.round((area.reveal ?? 1) * 255);
-              out2[i * 4 + 3] = encode(area.z ?? 0);
+              out[i * 4] = encode(area.clip ?? 31);
+              out[i * 4 + 1] = Math.round((area.reveal ?? 1) * 255);
+              out[i * 4 + 3] = encode(area.z ?? 0);
             }
           });
-      this.cutEdges(width, height, out2, visible, cells);
+      this.cutEdges(width, height, out, visible, cells);
       for (let i = 0; i < width * height; i++) {
         const southFace = i + width < width * height && (visible[i + width] || seen[i + width] > 1) ? 1 : 0;
-        out2[i * 4 + 1] = out2[i * 4 + 1] & 248 | southFace | wall[i] | (visible[i] && (region.solid || region.cells.get(i).solid) || seen[i] === 2 ? 4 : 0);
+        out[i * 4 + 1] = out[i * 4 + 1] & 248 | southFace | wall[i] | (visible[i] && (region.solid || region.cells.get(i).solid) || seen[i] === 2 ? 4 : 0);
       }
-      return out2;
+      return out;
     }
     // ---- navigation: one node per standable surface
     buildNav(clear = 1.7) {
@@ -850,12 +848,12 @@ var zanto = (() => {
   var EAST = 0;
   var WEST = PI;
   var levelContent = (level2, kit) => {
-    const { geometry, addFloorDecal, addWallDecal, addProp, addObject, addFoe, addItem, addLight: addLight2, AMBER: AMBER2, CYAN: CYAN2, BLUE } = kit;
+    const { geometry, addFloorDecal, addWallDecal, addProp, addObject, addFoe, addItem, addLight: addLight2, AMBER: AMBER3, CYAN: CYAN3, BLUE } = kit;
     level2.spawn = { x: 21.5, y: 74.5, z: 0, dir: EAST };
     level2.lamp = { x: 74.5, y: 66.5, z: 0 };
     addObject({ type: "lamp", id: "lamp", x: 74.5, y: 66.2, z: 0 });
     addObject({ type: "ladder", id: "s1", x: 60, y: 62, bottomZ: 0, topZ: 5, rolled: 1, groove: "s1" });
-    addLight2(60.5, 62.9, 3.5, 2.8, CYAN2, 0.8);
+    addLight2(60.5, 62.9, 3.5, 2.8, CYAN3, 0.8);
     addObject({ type: "gate", id: "great", minX: 72, maxX: 76, y: 61, bottomZ: 0, topZ: 5, kind: "great", flag: "s3" });
     addObject({ type: "lever", id: "lv_great", x: 70.5, y: 58.4, z: 0, flag: "s3", actionLabel: "門を開ける" });
     addObject({
@@ -1193,11 +1191,11 @@ var zanto = (() => {
       addItem("spark", x, y, z, { id, amount });
     const addPost = (x, y, z, isLit = 1) => {
       addProp(isLit ? "post_on" : "post", x, y, z, { radius: 0.18, height: 2 });
-      if (isLit) addLight2(x + 0.4, y + 0.15, z + 1.9, 5.2, AMBER2, 0.75, { flicker: 1 });
+      if (isLit) addLight2(x + 0.4, y + 0.15, z + 1.9, 5.2, AMBER3, 0.75, { flicker: 1 });
     };
     const addAndon = (x, y, z) => {
       addProp("andon", x, y, z, { radius: 0.25, height: 1 });
-      addLight2(x, y + 0.1, z + 0.7, 4, AMBER2, 0.7, { flicker: 1 });
+      addLight2(x, y + 0.1, z + 0.7, 4, AMBER3, 0.7, { flicker: 1 });
     };
     addPost(28.4, 73.3, 0);
     addPost(60.6, 76.2, 0);
@@ -1239,7 +1237,7 @@ var zanto = (() => {
     addAndon(97.7, 82, -4);
     addAndon(110, 74.6, -4);
     addAndon(105.6, 79, -4);
-    addLight2(121, 80.5, -2.8, 3.5, AMBER2, 0.9);
+    addLight2(121, 80.5, -2.8, 3.5, AMBER3, 0.9);
     addAndon(50.6, 62.4 + 0.7, -12);
     addAndon(44.7, 65.2, -12);
     addAndon(28.4, 69.3, -1.5);
@@ -1251,7 +1249,7 @@ var zanto = (() => {
     addAndon(91.8, 36.5, -15);
     addAndon(89.35, 30.5, -15);
     addAndon(86.4, 40.35, 0);
-    addLight2(90.8, 36.3, -13.6, 5, AMBER2, 0.7, { flicker: 1 });
+    addLight2(90.8, 36.3, -13.6, 5, AMBER3, 0.7, { flicker: 1 });
     addAndon(103.4, 24.6, -7.5);
     addAndon(86.5, 33.4, 0);
     addAndon(67.6, 40.7, 0);
@@ -1359,8 +1357,8 @@ var zanto = (() => {
       [45.6, 0]
     ])
       addWallDecal(isLit ? "win_on" : "win", x, 65, 4.4);
-    addLight2(40.5, 65.6, 3.6, 3.6, AMBER2, 0.5);
-    addLight2(31, 58.6, 3.6, 3.6, AMBER2, 0.5);
+    addLight2(40.5, 65.6, 3.6, 3.6, AMBER3, 0.5);
+    addLight2(31, 58.6, 3.6, 3.6, AMBER3, 0.5);
     addWallDecal("vine2", 36.2, 65, 4.9);
     addProp("statue2", 27.5, 59.4, 2, { radius: 0.55, height: 2.2 });
     for (const [x, y, z, name] of [
@@ -1415,7 +1413,7 @@ var zanto = (() => {
       [101, 81, -1.15]
     ]) {
       addWallDecal("noren", x, y + 0.01, z);
-      addLight2(x + 1, y + 0.3, z - 1.6, 3.4, AMBER2, 1.1, { flicker: 1 });
+      addLight2(x + 1, y + 0.3, z - 1.6, 3.4, AMBER3, 1.1, { flicker: 1 });
     }
     addWallDecal("rope", 71, 62.02, 6.2);
     for (const [x, y, z] of [
@@ -1428,8 +1426,8 @@ var zanto = (() => {
     ])
       addProp("jizo", x, y, z, { radius: 0.25, height: 1.1 });
     addProp("string_on", 50.6, 65.1, 4.6, { noShadow: 1 });
-    addLight2(48.6, 65.5, 4, 3.4, AMBER2, 0.45, { flicker: 1 });
-    addLight2(52, 65.5, 4, 3.4, AMBER2, 0.45, { flicker: 1 });
+    addLight2(48.6, 65.5, 4, 3.4, AMBER3, 0.45, { flicker: 1 });
+    addLight2(52, 65.5, 4, 3.4, AMBER3, 0.45, { flicker: 1 });
     for (let x = 24; x < 54; x++) addProp(x % 5 === 2 || x === 24 ? "railpost" : "rail", x, 69.4, 2.6, { rail: 1 });
     for (const y of [47.8, 48.95, 50.1, 51.25, 52.4, 53.6]) addProp("railpost", 54.3, y, 9, { rail: 1 });
     addProp("railpost", 61.6, 61.9, 5, { rail: 1, radius: 0.42, height: 0.9 });
@@ -1449,8 +1447,8 @@ var zanto = (() => {
       [48.4, 8.9]
     ]) {
       addProp("string_on", 17.2, y, z, { noShadow: 1 });
-      addLight2(15.4, y + 0.2, z - 1.7, 4.4, AMBER2, 0.85, { flicker: 1 });
-      addLight2(18.8, y + 0.2, z - 1.7, 4.4, AMBER2, 0.85, { flicker: 1 });
+      addLight2(15.4, y + 0.2, z - 1.7, 4.4, AMBER3, 0.85, { flicker: 1 });
+      addLight2(18.8, y + 0.2, z - 1.7, 4.4, AMBER3, 0.85, { flicker: 1 });
     }
     const block = (x, y, z) => level2.solids.push({ x, y, z, radius: 0.36, height: 1 });
     for (let x = 27; x < 55; x++) {
@@ -1525,8 +1523,8 @@ var zanto = (() => {
     addWallDecal("win_on", 82.6, 79, 3.4);
     addAndon(83.4, 75.5, 0);
     addProp("jizo", 83.4, 76.7, 0, { radius: 0.25, height: 1.1 });
-    addLight2(84.5, 77, -2.6, 5, AMBER2, 0.7);
-    addLight2(83, 79.5, 2.6, 3.4, AMBER2, 0.5);
+    addLight2(84.5, 77, -2.6, 5, AMBER3, 0.7);
+    addLight2(83, 79.5, 2.6, 3.4, AMBER3, 0.5);
     for (const [x, z] of [
       [101, 7.6],
       [112.4, 7.2]
@@ -1653,7 +1651,7 @@ var zanto = (() => {
     addWallDecal("face_giant", 76, 36, -8);
     addLight2(76.6, 38, -11.5, 6, [0.45, 0.85, 0.8], 0.85);
     addLight2(83.4, 38, -11.5, 6, [0.45, 0.85, 0.8], 0.85);
-    addLight2(80, 34.4, -13.6, 4, AMBER2, 0.7, { flicker: 1 });
+    addLight2(80, 34.4, -13.6, 4, AMBER3, 0.7, { flicker: 1 });
     addWallDecal("pipe", 70, 36, -5);
     addWallDecal("pipe", 87, 36, -5);
     addWallDecal("drip", 72, 36, -5);
@@ -2044,7 +2042,7 @@ var zanto = (() => {
       addFoe("moth", x, y, -18.2, SOUTH, {});
     addItem("mirror", 27.5, 69, -19.2, { id: "i_mirror" });
     addFoe("shield", 27.5, 72.7, -20, NORTH, { still: 1 });
-    addLight2(27.5, 69.4, -17.6, 4.6, CYAN2, 0.7);
+    addLight2(27.5, 69.4, -17.6, 4.6, CYAN3, 0.7);
     addFoe("archer", 36.6, 60.6, -20, WEST, { range: 13 });
     addFoe("archer", 36.6, 62.4, -20, WEST, { range: 13 });
     addObject({
@@ -2070,8 +2068,8 @@ var zanto = (() => {
       z: 2
     });
     addProp("irori", 44.4, 61, 2, { radius: 0.55, height: 0.4 });
-    addLight2(44.4, 61.2, 2.7, 6.5, AMBER2, 1.25, { flicker: 1 });
-    addLight2(39.5, 60.5, 0.6, 4, AMBER2, 0.5);
+    addLight2(44.4, 61.2, 2.7, 6.5, AMBER3, 1.25, { flicker: 1 });
+    addLight2(39.5, 60.5, 0.6, 4, AMBER3, 0.5);
     addProp("futon", 45.9, 59.7, 2);
     addProp("jar", 41.3, 59.5, 2, { radius: 0.25, height: 0.8 });
     addProp("jar2", 42.1, 59.4, 2, { radius: 0.25, height: 0.8 });
@@ -2116,7 +2114,7 @@ var zanto = (() => {
     const addFoe = (type, x, y, z, dir, options = {}) => level2.enemies.push({ type, x, y, z, dir, ...options });
     const addItem = (kind, x, y, z, options) => level2.items.push({ kind, x, y, z, ...options });
     const addLight2 = (x, y, z, radius, color, brightness = 1, options = {}) => level2.lights.push({ x, y, z, radius, color, brightness, ...options });
-    const AMBER2 = [1, 0.62, 0.28], CYAN2 = [0.3, 0.9, 1], BLUE = [0.5, 0.6, 1];
+    const AMBER3 = [1, 0.62, 0.28], CYAN3 = [0.3, 0.9, 1], BLUE = [0.5, 0.6, 1];
     geometry.solid(14, 71, 133, 103, -12, "sand", "cliff");
     level2.river = (x) => 94.5 + Math.sin(x * 0.13) * 1.6 + Math.sin(x * 0.37) * 0.6;
     level2.brink = (x) => {
@@ -2563,8 +2561,8 @@ var zanto = (() => {
       addFoe,
       addItem,
       addLight: addLight2,
-      AMBER: AMBER2,
-      CYAN: CYAN2,
+      AMBER: AMBER3,
+      CYAN: CYAN3,
       BLUE
     });
     geometry.finish();
@@ -3297,9 +3295,9 @@ var zanto = (() => {
       return player.hurt(damage, boss.dir, { push, edge, attacker: boss });
     return false;
   };
-  var arcHit = (boss, radius, half2, damage, push, edge) => {
+  var arcHit = (boss, radius, half, damage, push, edge) => {
     const player = game.player, distance = Math.hypot(player.x - boss.x, player.y - boss.y), angle = Math.atan2(player.y - boss.y, player.x - boss.x);
-    if (distance < radius + player.radius && Math.abs(player.z - boss.z) < 1.4 && Math.abs(angleDifference(boss.dir, angle)) < half2 && game.geometry.hasLineOfSight(boss.x, boss.y, FLOOR_Z + 0.8, player.x, player.y, player.z + 0.7))
+    if (distance < radius + player.radius && Math.abs(player.z - boss.z) < 1.4 && Math.abs(angleDifference(boss.dir, angle)) < half && game.geometry.hasLineOfSight(boss.x, boss.y, FLOOR_Z + 0.8, player.x, player.y, player.z + 0.7))
       return player.hurt(damage, angle, { push, edge, attacker: boss });
     return false;
   };
@@ -4203,11 +4201,11 @@ var zanto = (() => {
   // src/rules/physics.ts
   var GRAVITY = 30;
   var STEP = 0.42;
-  var addSolid = (solid) => {
-    const minX = Math.floor(solid.x - solid.radius), maxX = Math.floor(solid.x + solid.radius), minY = Math.floor(solid.y - solid.radius), maxY = Math.floor(solid.y + solid.radius);
+  var addSolid = (solid2) => {
+    const minX = Math.floor(solid2.x - solid2.radius), maxX = Math.floor(solid2.x + solid2.radius), minY = Math.floor(solid2.y - solid2.radius), maxY = Math.floor(solid2.y + solid2.radius);
     for (let y = minY; y <= maxY; y++)
-      for (let x = minX; x <= maxX; x++) (game.solidsAt[y * game.geometry.width + x] ??= []).push(solid);
-    return solid;
+      for (let x = minX; x <= maxX; x++) (game.solidsAt[y * game.geometry.width + x] ??= []).push(solid2);
+    return solid2;
   };
   var hitSolids = (body) => {
     const width = game.geometry.width;
@@ -4217,11 +4215,11 @@ var zanto = (() => {
       for (let tileX = Math.floor(body.x - body.radius - 0.1); tileX <= Math.floor(body.x + body.radius + 0.1); tileX++) {
         const solids = game.solidsAt[tileY * width + tileX];
         if (!solids) continue;
-        for (const solid of solids) {
-          if (solid.dead || checked.includes(solid)) continue;
-          checked.push(solid);
-          if (body.z > solid.z + solid.height - 0.3 || body.z + body.height < solid.z) continue;
-          const deltaX = body.x - solid.x, deltaY = body.y - solid.y, distance = Math.hypot(deltaX, deltaY), reach = body.radius + solid.radius;
+        for (const solid2 of solids) {
+          if (solid2.dead || checked.includes(solid2)) continue;
+          checked.push(solid2);
+          if (body.z > solid2.z + solid2.height - 0.3 || body.z + body.height < solid2.z) continue;
+          const deltaX = body.x - solid2.x, deltaY = body.y - solid2.y, distance = Math.hypot(deltaX, deltaY), reach = body.radius + solid2.radius;
           if (distance < reach) {
             if (distance < 1e-4) {
               body.y += 0.01;
@@ -4229,7 +4227,7 @@ var zanto = (() => {
             }
             body.x += deltaX / distance * (reach - distance);
             body.y += deltaY / distance * (reach - distance);
-            hit = solid;
+            hit = solid2;
           }
         }
       }
@@ -4261,10 +4259,10 @@ var zanto = (() => {
       body.x += body.velocityX * stepTime;
       body.y += body.velocityY * stepTime;
       if (game.geometry.collide(body)) result.wall = 1;
-      const solid = hitSolids(body);
-      if (solid) {
+      const solid2 = hitSolids(body);
+      if (solid2) {
         result.wall = 1;
-        result.solid = solid;
+        result.solid = solid2;
         if (game.geometry.collide(body)) result.wall = 1;
       }
       if (body.guard && !body.air) {
@@ -4688,25 +4686,25 @@ var zanto = (() => {
     jar: [8738930, 11762310, 14922404],
     jar2: [5077129, 7776424, 12180680]
   };
-  var breakProp = (prop2) => {
-    if (prop2.dead) return;
-    prop2.dead = 1;
-    if (prop2.node) prop2.node.blocked = 0;
-    prop2.solid.dead = 1;
-    const jar = prop2.name.startsWith("jar");
-    game.sfx(jar ? "jar" : "crate", prop2.x, prop2.y, prop2.z);
-    burstParticles(prop2.x, prop2.y, prop2.z + 0.5, 16, PIECE_COLORS[prop2.name] || PIECE_COLORS.crate, {
+  var breakProp = (prop) => {
+    if (prop.dead) return;
+    prop.dead = 1;
+    if (prop.node) prop.node.blocked = 0;
+    prop.solid.dead = 1;
+    const jar = prop.name.startsWith("jar");
+    game.sfx(jar ? "jar" : "crate", prop.x, prop.y, prop.z);
+    burstParticles(prop.x, prop.y, prop.z + 0.5, 16, PIECE_COLORS[prop.name] || PIECE_COLORS.crate, {
       speed: 4.5,
       upSpeed: 4,
       life: 0.8,
       size: 2
     });
-    if (jar) gainSparks(4 + (random() * 6 | 0), prop2.x, prop2.y, prop2.z + 0.5);
+    if (jar) gainSparks(4 + (random() * 6 | 0), prop.x, prop.y, prop.z + 0.5);
   };
   var breakPropsAround = (x, y, z, radius) => {
-    for (const prop2 of game.props)
-      if (prop2.breakable && !prop2.dead && Math.abs(prop2.z - z) < 1.4 && Math.hypot(prop2.x - x, prop2.y - y) < radius + 0.4)
-        breakProp(prop2);
+    for (const prop of game.props)
+      if (prop.breakable && !prop.dead && Math.abs(prop.z - z) < 1.4 && Math.hypot(prop.x - x, prop.y - y) < radius + 0.4)
+        breakProp(prop);
     for (const barrel of game.barrels)
       if (!barrel.dead && Math.abs(barrel.z - z) < 1.4 && Math.hypot(barrel.x - x, barrel.y - y) < radius + 0.4 && !barrel.fuse) {
         barrel.fuse = 0.08 + random() * 0.1;
@@ -4744,9 +4742,9 @@ var zanto = (() => {
       const deltaX = x - from.x, deltaY = y - from.y, distance = Math.hypot(deltaX, deltaY);
       return distance < blow.reach + pad && Math.abs(z - from.z) < 1.7 && (distance < 0.7 || Math.abs(angleDifference(from.dir, Math.atan2(deltaY, deltaX))) < blow.half + 0.3);
     };
-    for (const prop2 of game.props)
-      if (prop2.breakable && !prop2.dead && inArc(prop2.x, prop2.y, prop2.z, 0.2) && (Math.hypot(prop2.x - from.x, prop2.y - from.y) < 0.8 || game.geometry.hasLineOfSight(from.x, from.y, from.z + 0.7, prop2.x, prop2.y, prop2.z + 0.7))) {
-        breakProp(prop2);
+    for (const prop of game.props)
+      if (prop.breakable && !prop.dead && inArc(prop.x, prop.y, prop.z, 0.2) && (Math.hypot(prop.x - from.x, prop.y - from.y) < 0.8 || game.geometry.hasLineOfSight(from.x, from.y, from.z + 0.7, prop.x, prop.y, prop.z + 0.7))) {
+        breakProp(prop);
         freezeTime(0.022);
         shakeScreen(1.2, 0.1);
       }
@@ -4864,9 +4862,9 @@ var zanto = (() => {
         barrel.mine = 1;
         return true;
       }
-    for (const prop2 of game.props)
-      if (prop2.breakable && !prop2.dead && Math.hypot(shot.x - prop2.x, shot.y - prop2.y) < 0.5 && shot.z > prop2.z && shot.z < prop2.z + 1.2) {
-        breakProp(prop2);
+    for (const prop of game.props)
+      if (prop.breakable && !prop.dead && Math.hypot(shot.x - prop.x, shot.y - prop.y) < 0.5 && shot.z > prop.z && shot.z < prop.z + 1.2) {
+        breakProp(prop);
         return true;
       }
     for (const foe of game.foes)
@@ -4882,7 +4880,7 @@ var zanto = (() => {
       plank.progress = clamp01(plank.anim / 0.55);
       if (plank.progress >= 1) {
         plank.span.ghost = 0;
-        for (const rail2 of plank.rail) rail2.ghost = 0;
+        for (const rail of plank.rail) rail.ghost = 0;
         setPathBlocked(plank, 0);
         game.sfx("plank", plank.minX, plank.minY, plank.z);
         shakeScreen(3.4, 0.25);
@@ -6643,11 +6641,11 @@ var zanto = (() => {
     }
     game.shots = [];
     game.fires = [];
-    for (const prop2 of game.props)
-      if (prop2.dead && prop2.breakable) {
-        prop2.dead = 0;
-        prop2.solid.dead = 0;
-        if (prop2.node) prop2.node.blocked = 1;
+    for (const prop of game.props)
+      if (prop.dead && prop.breakable) {
+        prop.dead = 0;
+        prop.solid.dead = 0;
+        if (prop.node) prop.node.blocked = 1;
       }
     for (const barrel of game.barrels)
       if (barrel.home) {
@@ -7687,18 +7685,18 @@ var zanto = (() => {
     game.boss = null;
     saveGame();
   };
-  var kindle = (post2, player) => {
-    post2.activated = 1;
-    post2.litAt = game.time;
-    game.flags[post2.flag] = 1;
+  var kindle = (post, player) => {
+    post.activated = 1;
+    post.litAt = game.time;
+    game.flags[post.flag] = 1;
     const litCount = game.objects.filter((object) => object.type === "post" && object.flag && object.activated).length;
-    game.sfx("kindleS", post2.x, post2.y, post2.z, litCount);
+    game.sfx("kindleS", post.x, post.y, post.z, litCount);
     player.health = player.maxHealth;
     player.stamina = player.maxStamina;
     player.drown = 0;
     game.vib(18);
-    for (const x of post2.skull ? [-0.84, 0.84] : [0.4])
-      burstParticles(post2.x + x, post2.y - (post2.skull ? 1.4 : 0), post2.z + 1.8, 22, [16761694, 16773823, 15501874], {
+    for (const x of post.skull ? [-0.84, 0.84] : [0.4])
+      burstParticles(post.x + x, post.y - (post.skull ? 1.4 : 0), post.z + 1.8, 22, [16761694, 16773823, 15501874], {
         speed: 2.4,
         upSpeed: 3,
         life: 0.9,
@@ -7706,7 +7704,7 @@ var zanto = (() => {
         glow: 1,
         floor: 0
       });
-    addRing(post2.x, post2.y + 0.1, post2.z + 0.05, 4.5, 16761694, 0.6, 3);
+    addRing(post.x, post.y + 0.1, post.z + 0.05, 4.5, 16761694, 0.6, 3);
     for (let i = 0; i < 12; i++)
       game.addParticle(
         player.x + Math.cos(i * 0.52) * 0.5,
@@ -7754,14 +7752,14 @@ var zanto = (() => {
     );
     return;
   };
-  var usePost = (post2, player) => {
-    if (post2.activated) return;
+  var usePost = (post, player) => {
+    if (post.activated) return;
     player.set("light");
-    player.dir = Math.atan2(post2.y - player.y, post2.x - player.x);
+    player.dir = Math.atan2(post.y - player.y, post.x - player.x);
     playSequence(
       0.8,
       (time) => {
-        if (time > 0.36 && !post2.activated) kindle(post2, player);
+        if (time > 0.36 && !post.activated) kindle(post, player);
       },
       () => {
         player.set("idle");
@@ -7804,12 +7802,12 @@ var zanto = (() => {
     game.openRest();
     return;
   };
-  var stepPost = (post2) => {
-    if (post2.auto && !post2.activated && game.grooves[post2.auto] > 0.55) {
-      post2.activated = 1;
-      post2.litAt = game.time;
-      game.sfx("kindleS", post2.x, post2.y, post2.z, (game.stats.cuts || 1) - 1);
-      burstParticles(post2.x, post2.y, post2.z + 1.1, 14, [16761694, 16773823], {
+  var stepPost = (post) => {
+    if (post.auto && !post.activated && game.grooves[post.auto] > 0.55) {
+      post.activated = 1;
+      post.litAt = game.time;
+      game.sfx("kindleS", post.x, post.y, post.z, (game.stats.cuts || 1) - 1);
+      burstParticles(post.x, post.y, post.z + 1.1, 14, [16761694, 16773823], {
         speed: 2,
         upSpeed: 2,
         life: 0.8,
@@ -7864,14 +7862,14 @@ var zanto = (() => {
   };
   var openGreatGate = () => {
     game.flags.s3 = 1;
-    const gate = game.objectById.great, slab2 = game.objectById.s4;
+    const gate = game.objectById.great, slab = game.objectById.s4;
     gate.activated = 1;
     let rumbleTime = 0;
     game.cameraTarget = PLACES.greatGate.look;
     playSequence(
       6.2,
       (time, dt) => {
-        if (time > 4) game.cameraTarget = { ...PLACES.greatGate.slab, z: slab2.z };
+        if (time > 4) game.cameraTarget = { ...PLACES.greatGate.slab, z: slab.z };
         gate.progress = smoothstep(0.7, 3.6, time);
         rumbleTime -= dt;
         if (time > 0.6 && time < 3.7 && rumbleTime < 0) {
@@ -7891,10 +7889,10 @@ var zanto = (() => {
           game.sfx("gate", ...PLACES.greatGate.sound);
         }
         if (gate.progress > 0.55) gate.span.ghost = 1;
-        if (!slab2.active) {
-          slab2.z = lerp(slab2.stops[0], slab2.stops[1], smoothstep(0.8, 9, time));
-          slab2.span.bottom = slab2.z - 0.3;
-          slab2.span.top = slab2.z;
+        if (!slab.active) {
+          slab.z = lerp(slab.stops[0], slab.stops[1], smoothstep(0.8, 9, time));
+          slab.span.bottom = slab.z - 0.3;
+          slab.span.top = slab.z;
         }
         if (gate.progress > 0.5 && !game.flags.gateOpen) {
           game.flags.gateOpen = 1;
@@ -7906,7 +7904,7 @@ var zanto = (() => {
         gate.span.ghost = 1;
         setPathBlocked(gate, 0);
         game.cameraTarget = null;
-        if (!slab2.active) slab2.rising = 1;
+        if (!slab.active) slab.rising = 1;
         openShortcut("s3");
       }
     );
@@ -8114,9 +8112,9 @@ var zanto = (() => {
 
   // src/rules/objects/ladders.ts
   var freeLadder = (ladder) => {
-    for (const solid of ladder.stop) {
-      solid.dead = 1;
-      for (const node of solid.free) node.blocked = 0;
+    for (const solid2 of ladder.stop) {
+      solid2.dead = 1;
+      for (const node of solid2.free) node.blocked = 0;
     }
   };
   var isUsableLadder = (ladder) => ladder.type === "ladder" && !ladder.rolled;
@@ -8777,18 +8775,18 @@ var zanto = (() => {
         });
         object.span.ghost = 1;
         object.rail = [object.minY - 1, object.maxY + 1].map((y) => {
-          const rail2 = addSpan({}, object.minX, y, object.maxX, y, object.z - 0.3, object.z + 0.9, {
+          const rail = addSpan({}, object.minX, y, object.maxX, y, object.z - 0.3, object.z + 0.9, {
             topTile: "planky",
             sideTile: "woodf"
           });
-          rail2.ghost = 1;
-          return rail2;
+          rail.ghost = 1;
+          return rail;
         });
       },
       restore(object) {
         object.progress = 1;
         object.span.ghost = 0;
-        for (const rail2 of object.rail) rail2.ghost = 0;
+        for (const rail of object.rail) rail.ghost = 0;
         setPathBlocked(object, 0);
       },
       step: stepPlank
@@ -10468,15 +10466,15 @@ var zanto = (() => {
   var blockUnderSolids = (geo) => {
     for (const solids of game.solidsAt)
       if (solids)
-        for (const solid of solids) {
-          const reach = Math.ceil(solid.radius - 0.6);
+        for (const solid2 of solids) {
+          const reach = Math.ceil(solid2.radius - 0.6);
           for (let j = -reach; j <= reach; j++)
             for (let i = -reach; i <= reach; i++) {
-              const node = geo.nodeAt(solid.x + i, solid.y + j, solid.z, 0.7);
-              if (node && Math.hypot(node.x + 0.5 - solid.x, node.y + 0.5 - solid.y) < solid.radius + 0.22) {
+              const node = geo.nodeAt(solid2.x + i, solid2.y + j, solid2.z, 0.7);
+              if (node && Math.hypot(node.x + 0.5 - solid2.x, node.y + 0.5 - solid2.y) < solid2.radius + 0.22) {
                 node.blocked = 1;
-                if (solid.prop) solid.prop.node = node;
-                if (solid.free) solid.free.push(node);
+                if (solid2.prop) solid2.prop.node = node;
+                if (solid2.free) solid2.free.push(node);
               }
             }
         }
@@ -10497,11 +10495,11 @@ var zanto = (() => {
     fillWater(1, -11.79, [0.07, 0.54, 0.5]);
     fillWater(2, -9.75, [0.07, 0.26, 0.36]);
     fillWater(3, 1.94, [0.06, 0.42, 0.5]);
-    for (const solid of level2.solids) addSolid({ ...solid });
-    game.props = level2.props.map((prop2) => ({ ...prop2 }));
-    for (const prop2 of game.props)
-      if (prop2.breakable) {
-        prop2.solid = addSolid({ x: prop2.x, y: prop2.y - 0.1, z: prop2.z, radius: 0.4, height: 1, prop: prop2 });
+    for (const solid2 of level2.solids) addSolid({ ...solid2 });
+    game.props = level2.props.map((prop) => ({ ...prop }));
+    for (const prop of game.props)
+      if (prop.breakable) {
+        prop.solid = addSolid({ x: prop.x, y: prop.y - 0.1, z: prop.z, radius: 0.4, height: 1, prop });
       }
     game.objects = level2.objects.map((object) => ({ ...object }));
     for (const object of game.objects)
@@ -10661,743 +10659,432 @@ var zanto = (() => {
   };
 
   // src/view/art/pixels.ts
-  var vnoise = (x, y, s = 0, per = 0) => {
-    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-    const w = (v2) => per ? (v2 % per + per) % per : v2;
-    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  var valueNoise = (x, y, seed = 0, period = 0) => {
+    const cellX = Math.floor(x), cellY = Math.floor(y), fractionX = x - cellX, fractionY = y - cellY;
+    const wrap = (index) => period ? (index % period + period) % period : index;
+    const blendX = fractionX * fractionX * (3 - 2 * fractionX), blendY = fractionY * fractionY * (3 - 2 * fractionY);
     return lerp(
-      lerp(hash(w(x0), w(y0), s), hash(w(x0 + 1), w(y0), s), u),
-      lerp(hash(w(x0), w(y0 + 1), s), hash(w(x0 + 1), w(y0 + 1), s), u),
-      v
+      lerp(hash(wrap(cellX), wrap(cellY), seed), hash(wrap(cellX + 1), wrap(cellY), seed), blendX),
+      lerp(hash(wrap(cellX), wrap(cellY + 1), seed), hash(wrap(cellX + 1), wrap(cellY + 1), seed), blendX),
+      blendY
     );
   };
-  var col = (hex, a = 255) => (a << 24 | (hex & 255) << 16 | hex & 65280 | hex >>> 16) >>> 0;
-  var glow = (hex) => col(hex, 250);
-  var half = (hex) => col(hex, 245);
-  var mixHex = (a, b, t) => {
-    const r = lerp(a >> 16 & 255, b >> 16 & 255, t), g = lerp(a >> 8 & 255, b >> 8 & 255, t), c = lerp(a & 255, b & 255, t);
-    return Math.round(r) << 16 | Math.round(g) << 8 | Math.round(c);
+  var solid = (hex, alpha = 255) => (alpha << 24 | (hex & 255) << 16 | hex & 65280 | hex >>> 16) >>> 0;
+  var glow = (hex) => solid(hex, 250);
+  var halfGlow = (hex) => solid(hex, 245);
+  var solidColors = (colors) => colors.map((color) => solid(color));
+  var glowColors = (colors) => colors.map((color) => glow(color));
+  var mixColors = (from, to, ratio) => {
+    const red = lerp(from >> 16 & 255, to >> 16 & 255, ratio), green = lerp(from >> 8 & 255, to >> 8 & 255, ratio), blue = lerp(from & 255, to & 255, ratio);
+    return Math.round(red) << 16 | Math.round(green) << 8 | Math.round(blue);
   };
-  var Pix = class {
-    w;
-    h;
-    d;
+  var PixelImage = class {
+    width;
+    height;
+    pixels;
     /** 書く位置に足す、原点のずれ */
-    ox;
-    oy;
-    constructor(w, h) {
-      this.w = w;
-      this.h = h;
-      this.d = new Uint32Array(w * h);
-      this.ox = 0;
-      this.oy = 0;
+    originX;
+    originY;
+    constructor(width, height) {
+      this.width = width;
+      this.height = height;
+      this.pixels = new Uint32Array(width * height);
+      this.originX = 0;
+      this.originY = 0;
     }
-    set(x, y, c) {
-      x = x + this.ox | 0;
-      y = y + this.oy | 0;
-      if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c;
+    set(x, y, color) {
+      x = x + this.originX | 0;
+      y = y + this.originY | 0;
+      if (x >= 0 && y >= 0 && x < this.width && y < this.height) this.pixels[y * this.width + x] = color;
     }
     get(x, y) {
-      x = x + this.ox | 0;
-      y = y + this.oy | 0;
-      return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : 0;
+      x = x + this.originX | 0;
+      y = y + this.originY | 0;
+      return x >= 0 && y >= 0 && x < this.width && y < this.height ? this.pixels[y * this.width + x] : 0;
     }
     // tint an existing pixel, keeps alpha
-    mix(x, y, hex, t) {
-      const c = this.get(x, y);
-      if (!c) return;
-      const r = lerp(c & 255, hex >> 16 & 255, t) | 0, g = lerp(c >> 8 & 255, hex >> 8 & 255, t) | 0, b = lerp(c >> 16 & 255, hex & 255, t) | 0;
-      this.set(x, y, (c & 4278190080 | b << 16 | g << 8 | r) >>> 0);
+    mix(x, y, hex, ratio) {
+      const current = this.get(x, y);
+      if (!current) return;
+      const red = lerp(current & 255, hex >> 16 & 255, ratio) | 0, green = lerp(current >> 8 & 255, hex >> 8 & 255, ratio) | 0, blue = lerp(current >> 16 & 255, hex & 255, ratio) | 0;
+      this.set(x, y, (current & 4278190080 | blue << 16 | green << 8 | red) >>> 0);
     }
-    rect(x, y, w, h, c) {
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c);
+    rect(x, y, width, height, color) {
+      for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) this.set(x + i, y + j, color);
     }
-    hl(x, y, w, c) {
-      for (let i = 0; i < w; i++) this.set(x + i, y, c);
+    row(x, y, width, color) {
+      for (let i = 0; i < width; i++) this.set(x + i, y, color);
     }
-    vl(x, y, h, c) {
-      for (let i = 0; i < h; i++) this.set(x, y + i, c);
+    column(x, y, height, color) {
+      for (let i = 0; i < height; i++) this.set(x, y + i, color);
     }
-    frame(x, y, w, h, c) {
-      this.hl(x, y, w, c);
-      this.hl(x, y + h - 1, w, c);
-      this.vl(x, y, h, c);
-      this.vl(x + w - 1, y, h, c);
+    frame(x, y, width, height, color) {
+      this.row(x, y, width, color);
+      this.row(x, y + height - 1, width, color);
+      this.column(x, y, height, color);
+      this.column(x + width - 1, y, height, color);
     }
-    line(x0, y0, x1, y1, c, t = 1) {
-      x0 = Math.round(x0);
-      y0 = Math.round(y0);
-      x1 = Math.round(x1);
-      y1 = Math.round(y1);
-      const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-      let e = dx + dy;
-      for (let n = 0; n < 4e3; n++) {
-        if (t <= 1) this.set(x0, y0, c);
+    line(fromX, fromY, toX, toY, color, thickness = 1) {
+      fromX = Math.round(fromX);
+      fromY = Math.round(fromY);
+      toX = Math.round(toX);
+      toY = Math.round(toY);
+      const distanceX = Math.abs(toX - fromX), distanceY = -Math.abs(toY - fromY), stepX = fromX < toX ? 1 : -1, stepY = fromY < toY ? 1 : -1;
+      let error = distanceX + distanceY;
+      for (let count = 0; count < 4e3; count++) {
+        if (thickness <= 1) this.set(fromX, fromY, color);
         else {
-          const o = t - 1 >> 1;
-          this.rect(x0 - o, y0 - o, t, t, c);
+          const offset = thickness - 1 >> 1;
+          this.rect(fromX - offset, fromY - offset, thickness, thickness, color);
         }
-        if (x0 === x1 && y0 === y1) break;
-        const e2 = 2 * e;
-        if (e2 >= dy) {
-          e += dy;
-          x0 += sx;
+        if (fromX === toX && fromY === toY) break;
+        const doubledError = 2 * error;
+        if (doubledError >= distanceY) {
+          error += distanceY;
+          fromX += stepX;
         }
-        if (e2 <= dx) {
-          e += dx;
-          y0 += sy;
+        if (doubledError <= distanceX) {
+          error += distanceX;
+          fromY += stepY;
         }
       }
     }
-    disc(cx, cy, rx, ry, c) {
-      ry = ry ?? rx;
-      for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) {
-        const k = 1 - ((y - cy) / ry) ** 2;
-        if (k < 0) continue;
-        const w = rx * Math.sqrt(k);
-        for (let x = Math.ceil(cx - w); x <= cx + w; x++) this.set(x, y, c);
+    disc(centerX, centerY, radiusX, radiusY, color) {
+      radiusY = radiusY ?? radiusX;
+      for (let y = Math.ceil(centerY - radiusY); y <= centerY + radiusY; y++) {
+        const squared = 1 - ((y - centerY) / radiusY) ** 2;
+        if (squared < 0) continue;
+        const halfWidth = radiusX * Math.sqrt(squared);
+        for (let x = Math.ceil(centerX - halfWidth); x <= centerX + halfWidth; x++) this.set(x, y, color);
       }
     }
-    ring(cx, cy, r, t, c, sq = 1) {
-      for (let y = -r - 1; y <= r + 1; y++)
-        for (let x = -r - 1; x <= r + 1; x++) {
-          const d = Math.hypot(x, y / sq);
-          if (d <= r + 0.3 && d > r - t + 0.3) this.set(cx + x, cy + y, c);
+    ring(centerX, centerY, radius, thickness, color, squash = 1) {
+      for (let y = -radius - 1; y <= radius + 1; y++)
+        for (let x = -radius - 1; x <= radius + 1; x++) {
+          const distance = Math.hypot(x, y / squash);
+          if (distance <= radius + 0.3 && distance > radius - thickness + 0.3) this.set(centerX + x, centerY + y, color);
         }
     }
-    poly(p, c) {
-      let y0 = 1e9, y1 = -1e9;
-      for (let i = 1; i < p.length; i += 2) {
-        y0 = Math.min(y0, p[i]);
-        y1 = Math.max(y1, p[i]);
+    polygon(points, color) {
+      let top = 1e9, bottom = -1e9;
+      for (let i = 1; i < points.length; i += 2) {
+        top = Math.min(top, points[i]);
+        bottom = Math.max(bottom, points[i]);
       }
-      for (let y = Math.floor(y0); y <= y1; y++) {
-        const yy = y + 0.5, xs = [];
-        for (let i = 0; i < p.length; i += 2) {
-          const j = (i + 2) % p.length, ay = p[i + 1], by = p[j + 1];
-          if (ay <= yy !== by <= yy) xs.push(p[i] + (yy - ay) / (by - ay) * (p[j] - p[i]));
+      for (let y = Math.floor(top); y <= bottom; y++) {
+        const scanY = y + 0.5, crossings2 = [];
+        for (let i = 0; i < points.length; i += 2) {
+          const j = (i + 2) % points.length, startY = points[i + 1], endY = points[j + 1];
+          if (startY <= scanY !== endY <= scanY)
+            crossings2.push(points[i] + (scanY - startY) / (endY - startY) * (points[j] - points[i]));
         }
-        xs.sort((a, b) => a - b);
-        for (let i = 0; i + 1 < xs.length; i += 2)
-          for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) this.set(x, y, c);
+        crossings2.sort((first, second) => first - second);
+        for (let i = 0; i + 1 < crossings2.length; i += 2)
+          for (let x = Math.round(crossings2[i]); x < Math.round(crossings2[i + 1]); x++) this.set(x, y, color);
       }
     }
     // 1px outline around opaque pixels
-    outline(c, diag = false) {
-      const { w, h, d } = this, o = d.slice();
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          if (o[y * w + x]) continue;
-          const g = (i, j) => i >= 0 && j >= 0 && i < w && j < h && o[j * w + i];
-          if (g(x - 1, y) || g(x + 1, y) || g(x, y - 1) || g(x, y + 1) || diag && (g(x - 1, y - 1) || g(x + 1, y - 1) || g(x - 1, y + 1) || g(x + 1, y + 1)))
-            d[y * w + x] = c;
+    outline(color) {
+      const { width, height, pixels } = this, before = pixels.slice();
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+          if (before[y * width + x]) continue;
+          const isFilled = (i, j) => i >= 0 && j >= 0 && i < width && j < height && before[j * width + i];
+          if (isFilled(x - 1, y) || isFilled(x + 1, y) || isFilled(x, y - 1) || isFilled(x, y + 1))
+            pixels[y * width + x] = color;
         }
       return this;
     }
-    // per pixel function: f(x,y,current) → colour | undefined
-    each(f) {
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++) {
-          const r = f(x, y, this.d[y * this.w + x]);
-          if (r !== void 0) this.d[y * this.w + x] = r;
+    // per pixel function: paint(x, y, current) → colour | undefined
+    each(paint) {
+      for (let y = 0; y < this.height; y++)
+        for (let x = 0; x < this.width; x++) {
+          const result = paint(x, y, this.pixels[y * this.width + x]);
+          if (result !== void 0) this.pixels[y * this.width + x] = result;
         }
       return this;
-    }
-    bbox() {
-      let a = this.w, b = this.h, c = -1, e = -1;
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++)
-          if (this.d[y * this.w + x]) {
-            a = Math.min(a, x);
-            b = Math.min(b, y);
-            c = Math.max(c, x);
-            e = Math.max(e, y);
-          }
-      return [a, b, c - a + 1, e - b + 1];
     }
   };
 
   // src/view/art/tiles.ts
-  var S = 128;
+  var BLOCK_SIZE = 128;
   var Atlas = class {
-    pix;
+    image;
     /** 高さの近い絵を並べる段 */
-    shelf = [];
+    shelves = [];
     y = 0;
-    map = {};
-    constructor(w, h) {
-      this.pix = new Pix(w, h);
+    cells = {};
+    constructor(width, height) {
+      this.image = new PixelImage(width, height);
     }
-    alloc(w, h) {
+    allocate(width, height) {
       let best = null;
-      for (const s of this.shelf)
-        if (s.h >= h && s.h <= h * 1.6 + 4 && s.x + w <= this.pix.w && (!best || s.h < best.h)) best = s;
+      for (const shelf of this.shelves)
+        if (shelf.height >= height && shelf.height <= height * 1.6 + 4 && shelf.x + width <= this.image.width && (!best || shelf.height < best.height))
+          best = shelf;
       if (!best) {
-        best = { x: 0, y: this.y, h };
-        this.y += h;
-        if (this.y > this.pix.h) throw new Error("atlas full");
-        this.shelf.push(best);
+        best = { x: 0, y: this.y, height };
+        this.y += height;
+        if (this.y > this.image.height) throw new Error("atlas full");
+        this.shelves.push(best);
       }
-      const r = { x: best.x, y: best.y, w, h };
-      best.x += w;
-      return r;
+      const area = { x: best.x, y: best.y, width, height };
+      best.x += width;
+      return area;
     }
-    add(name, src, o = {}) {
-      const r = this.alloc(src.w + 1, src.h + 1);
-      const p = this.pix;
-      for (let j = 0; j < src.h; j++) p.d.set(src.d.subarray(j * src.w, (j + 1) * src.w), (r.y + j) * p.w + r.x);
-      const e = { u: r.x, v: r.y, w: src.w, h: src.h, ax: o.ax ?? src.w / 2, ay: o.ay ?? src.h, ...o };
-      this.map[name] = e;
-      return e;
+    add(name, source, placement = {}) {
+      const area = this.allocate(source.width + 1, source.height + 1);
+      const image = this.image;
+      for (let j = 0; j < source.height; j++)
+        image.pixels.set(
+          source.pixels.subarray(j * source.width, (j + 1) * source.width),
+          (area.y + j) * image.width + area.x
+        );
+      const cell = {
+        atlasX: area.x,
+        atlasY: area.y,
+        width: source.width,
+        height: source.height,
+        anchorX: placement.anchorX ?? source.width / 2,
+        anchorY: placement.anchorY ?? source.height,
+        ...placement
+      };
+      this.cells[name] = cell;
+      return cell;
     }
   };
-  var TPix = class extends Pix {
+  var TileImage = class extends PixelImage {
     // wrapping writes
-    set(x, y, c) {
-      x = ((x | 0) % this.w + this.w) % this.w;
-      y = ((y | 0) % this.h + this.h) % this.h;
-      this.d[y * this.w + x] = c;
+    set(x, y, color) {
+      x = ((x | 0) % this.width + this.width) % this.width;
+      y = ((y | 0) % this.height + this.height) % this.height;
+      this.pixels[y * this.width + x] = color;
     }
     get(x, y) {
-      x = ((x | 0) % this.w + this.w) % this.w;
-      y = ((y | 0) % this.h + this.h) % this.h;
-      return this.d[y * this.w + x];
+      x = ((x | 0) % this.width + this.width) % this.width;
+      y = ((y | 0) % this.height + this.height) % this.height;
+      return this.pixels[y * this.width + x];
     }
   };
-  var voro = (x, y, cell, seed, per) => {
-    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), n = per / cell;
-    let d1 = 1e9, d2 = 1e9, id = 0, ox = 0, oy = 0;
+  var voronoi = (x, y, cell, seed, period) => {
+    const cellX = Math.floor(x / cell), cellY = Math.floor(y / cell), cellsAcross = period / cell;
+    let nearest = 1e9, second = 1e9, id = 0, offsetX = 0, offsetY = 0;
     for (let j = -1; j <= 1; j++)
       for (let i = -1; i <= 1; i++) {
-        const gx = cx + i, gy = cy + j, wx = (gx % n + n) % n, wy = (gy % n + n) % n;
-        const px = (gx + 0.15 + 0.7 * hash(wx, wy, seed)) * cell, py = (gy + 0.15 + 0.7 * hash(wx, wy, seed + 7)) * cell;
-        const d = Math.hypot(px - x, (py - y) * 1.15);
-        if (d < d1) {
-          d2 = d1;
-          d1 = d;
-          id = wy * 97 + wx;
-          ox = px - x;
-          oy = py - y;
-        } else if (d < d2) d2 = d;
+        const gridX = cellX + i, gridY = cellY + j, wrappedX = (gridX % cellsAcross + cellsAcross) % cellsAcross, wrappedY = (gridY % cellsAcross + cellsAcross) % cellsAcross;
+        const pointX = (gridX + 0.15 + 0.7 * hash(wrappedX, wrappedY, seed)) * cell, pointY = (gridY + 0.15 + 0.7 * hash(wrappedX, wrappedY, seed + 7)) * cell;
+        const distance = Math.hypot(pointX - x, (pointY - y) * 1.15);
+        if (distance < nearest) {
+          second = nearest;
+          nearest = distance;
+          id = wrappedY * 97 + wrappedX;
+          offsetX = pointX - x;
+          offsetY = pointY - y;
+        } else if (distance < second) second = distance;
       }
-    return [id, d1, d2, ox, oy];
+    return [id, nearest, second, offsetX, offsetY];
   };
-  var crack = (p, r, x, y, n, c, c2) => {
-    let a = r.between(0, 6.28);
-    for (let i = 0; i < n; i++) {
-      p.set(x, y, c);
-      if (c2) {
-        const u = p.get(x, y + 1);
-        if (u !== c) p.set(x, y + 1, c2);
+  var drawCrack = (image, random2, x, y, length, color, edgeColor) => {
+    let angle = random2.between(0, 6.28);
+    for (let i = 0; i < length; i++) {
+      image.set(x, y, color);
+      if (edgeColor) {
+        const below = image.get(x, y + 1);
+        if (below !== color) image.set(x, y + 1, edgeColor);
       }
-      a += r.between(-0.7, 0.7);
-      x += Math.cos(a) * 1.2;
-      y += Math.sin(a);
+      angle += random2.between(-0.7, 0.7);
+      x += Math.cos(angle) * 1.2;
+      y += Math.sin(angle);
     }
   };
-  var MATS = {};
-  var def = (name, face, fn) => {
-    MATS[name] = { name, face, fn, u: 0, v: 0 };
+  var MATERIALS = {};
+  var defineMaterial = (name, face, paint) => {
+    MATERIALS[name] = { name, face, paint, atlasX: 0, atlasY: 0 };
   };
-  def("slab", 0, (p, r) => {
-    const M2 = 8749198, L = 9538713, D = 7893891, seam = 5393762, hi = 11183537;
+  defineMaterial("slab", 0, (image, random2) => {
+    const mid = 8749198, light = 9538713, dark = 7893891, seam = 5393762, highlight = 11183537;
     for (let row = 0; row < 8; row++) {
-      let x = r.integer(0, 20);
-      const end = x + S;
+      let x = random2.integer(0, 20);
+      const end = x + BLOCK_SIZE;
       while (x < end) {
-        let w = r.pick([20, 24, 28, 32, 36]);
-        if (end - x - w < 16) w = end - x;
-        const c = r.pick([M2, M2, M2, L, D]);
+        let width = random2.pick([20, 24, 28, 32, 36]);
+        if (end - x - width < 16) width = end - x;
+        const color = random2.pick([mid, mid, mid, light, dark]);
         const y = row * 16;
-        p.rect(x, y, w, 16, col(c));
-        p.hl(x, y, w - 1, col(mixHex(c, hi, 0.34)));
-        p.vl(x, y, 15, col(mixHex(c, hi, 0.2)));
-        p.hl(x, y + 15, w, col(seam));
-        p.vl(x + w - 1, y, 16, col(seam));
-        if (r.chance(0.4)) {
-          const k = r.integer(1, 3);
-          for (let i = 0; i < k; i++) for (let j = 0; j < k - i; j++) p.set(x + w - 2 - i, y + 14 - j, col(seam));
+        image.rect(x, y, width, 16, solid(color));
+        image.row(x, y, width - 1, solid(mixColors(color, highlight, 0.34)));
+        image.column(x, y, 15, solid(mixColors(color, highlight, 0.2)));
+        image.row(x, y + 15, width, solid(seam));
+        image.column(x + width - 1, y, 16, solid(seam));
+        if (random2.chance(0.4)) {
+          const size = random2.integer(1, 3);
+          for (let i = 0; i < size; i++)
+            for (let j = 0; j < size - i; j++) image.set(x + width - 2 - i, y + 14 - j, solid(seam));
         }
-        if (r.chance(0.22))
-          crack(
-            p,
-            r,
-            x + r.integer(4, w - 5),
-            y + r.integer(3, 12),
-            r.integer(5, 14),
-            col(mixHex(c, seam, 0.75)),
-            col(mixHex(c, hi, 0.25))
+        if (random2.chance(0.22))
+          drawCrack(
+            image,
+            random2,
+            x + random2.integer(4, width - 5),
+            y + random2.integer(3, 12),
+            random2.integer(5, 14),
+            solid(mixColors(color, seam, 0.75)),
+            solid(mixColors(color, highlight, 0.25))
           );
-        if (r.chance(0.12)) {
-          const gx = x + (w >> 1) - 3, gy = y + 5;
-          p.frame(gx, gy, 6, 6, col(mixHex(c, seam, 0.5)));
-          p.set(gx + 2, gy + 2, col(mixHex(c, seam, 0.5)));
-          p.set(gx + 3, gy + 3, col(mixHex(c, seam, 0.5)));
+        if (random2.chance(0.12)) {
+          const markX = x + (width >> 1) - 3, markY = y + 5;
+          image.frame(markX, markY, 6, 6, solid(mixColors(color, seam, 0.5)));
+          image.set(markX + 2, markY + 2, solid(mixColors(color, seam, 0.5)));
+          image.set(markX + 3, markY + 3, solid(mixColors(color, seam, 0.5)));
         }
         for (let i = 0; i < 3; i++)
-          p.set(x + r.integer(2, w - 4), y + r.integer(2, 13), col(mixHex(c, r.chance(0.5) ? seam : hi, 0.22)));
-        x += w;
+          image.set(
+            x + random2.integer(2, width - 4),
+            y + random2.integer(2, 13),
+            solid(mixColors(color, random2.chance(0.5) ? seam : highlight, 0.22))
+          );
+        x += width;
       }
     }
   });
-  def("street", 0, (p) => {
-    const M2 = 7302012, L = 8157320, D = 6446704, seam = 4670295, hi = 9801887;
-    p.each((x, y) => {
-      const [id, d1, d2, ox, oy] = voro(x + 0.5, y + 0.5, 8, 11, S);
-      const h = hash(id, 3);
-      let c = h < 0.25 ? L : h < 0.5 ? D : M2;
-      if (d2 - d1 < 1.25) c = seam;
-      else if (d2 - d1 < 2.6 && ox > 0 && oy > 0) c = mixHex(c, hi, 0.5);
-      else if (d2 - d1 < 2.4 && oy < 0) c = mixHex(c, seam, 0.35);
-      return col(c);
+  defineMaterial("street", 0, (image) => {
+    const mid = 7302012, light = 8157320, dark = 6446704, seam = 4670295, highlight = 9801887;
+    image.each((x, y) => {
+      const [id, nearest, second, offsetX, offsetY] = voronoi(x + 0.5, y + 0.5, 8, 11, BLOCK_SIZE);
+      const variant = hash(id, 3);
+      let color = variant < 0.25 ? light : variant < 0.5 ? dark : mid;
+      if (second - nearest < 1.25) color = seam;
+      else if (second - nearest < 2.6 && offsetX > 0 && offsetY > 0) color = mixColors(color, highlight, 0.5);
+      else if (second - nearest < 2.4 && offsetY < 0) color = mixColors(color, seam, 0.35);
+      return solid(color);
     });
   });
-  def("grass", 0, (p, r) => {
-    const M2 = 3112056, L = 3903362, D = 2583662, DD = 2120803, hi = 7653798;
-    p.each((x, y) => {
-      const n = vnoise(x / 16, y / 16, 5, 8) * 0.65 + vnoise(x / 8, y / 8, 9, 16) * 0.35 + (hash(x, y, 2) - 0.5) * 0.1;
-      return col(n > 0.62 ? L : n > 0.42 ? M2 : n > 0.3 ? D : DD);
+  defineMaterial("grass", 0, (image, random2) => {
+    const mid = 3112056, light = 3903362, dark = 2583662, deep = 2120803, highlight = 7653798;
+    image.each((x, y) => {
+      const noise = valueNoise(x / 16, y / 16, 5, 8) * 0.65 + valueNoise(x / 8, y / 8, 9, 16) * 0.35 + (hash(x, y, 2) - 0.5) * 0.1;
+      return solid(noise > 0.62 ? light : noise > 0.42 ? mid : noise > 0.3 ? dark : deep);
     });
     for (let i = 0; i < 210; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127), c = r.pick([hi, 5812374, 4890765]);
-      p.set(x, y, col(mixHex(M2, c, 0.75)));
-      p.set(x, y - 1, col(c));
-      if (r.chance(0.45)) {
-        p.set(x + 1, y, col(mixHex(M2, c, 0.5)));
-        p.set(x + 1, y - 1, col(mixHex(M2, c, 0.7)));
-        p.set(x + 1, y - 2, col(c));
+      const x = random2.integer(0, 127), y = random2.integer(0, 127), color = random2.pick([highlight, 5812374, 4890765]);
+      image.set(x, y, solid(mixColors(mid, color, 0.75)));
+      image.set(x, y - 1, solid(color));
+      if (random2.chance(0.45)) {
+        image.set(x + 1, y, solid(mixColors(mid, color, 0.5)));
+        image.set(x + 1, y - 1, solid(mixColors(mid, color, 0.7)));
+        image.set(x + 1, y - 2, solid(color));
       }
-      p.set(x, y + 1, col(DD));
+      image.set(x, y + 1, solid(deep));
     }
-    for (let i = 0; i < 14; i++) p.set(r.integer(0, 127), r.integer(0, 127), col(r.pick([15907014, 16245712, 15907014])));
+    for (let i = 0; i < 14; i++)
+      image.set(random2.integer(0, 127), random2.integer(0, 127), solid(random2.pick([15907014, 16245712, 15907014])));
   });
-  def("roof", 0, (p) => {
-    const M2 = 10243678, L = 12083816, D = 8273232, line = 5646399, hi = 14453374;
-    p.each((x, y) => {
-      const row = y >> 3, yy = y & 7, xx = x + (row & 1) * 4 & 7, t = hash(x + (row & 1) * 4 >> 3 & 15, row & 15, 4);
-      let c = xx === 0 ? D : xx < 3 ? L : xx < 6 ? M2 : D;
-      if (t < 0.09) c = mixHex(c, 4072768, 0.4);
-      else if (t > 0.9) c = mixHex(c, hi, 0.35);
-      if (yy === 7) c = line;
-      else if (yy === 6) c = mixHex(c, line, 0.5);
-      else if (yy === 0) c = mixHex(c, hi, xx > 0 && xx < 5 ? 0.5 : 0.15);
-      return col(c);
+  defineMaterial("roof", 0, (image) => {
+    const mid = 10243678, light = 12083816, dark = 8273232, line = 5646399, highlight = 14453374;
+    image.each((x, y) => {
+      const row = y >> 3, innerY = y & 7, innerX = x + (row & 1) * 4 & 7, variant = hash(x + (row & 1) * 4 >> 3 & 15, row & 15, 4);
+      let color = innerX === 0 ? dark : innerX < 3 ? light : innerX < 6 ? mid : dark;
+      if (variant < 0.09) color = mixColors(color, 4072768, 0.4);
+      else if (variant > 0.9) color = mixColors(color, highlight, 0.35);
+      if (innerY === 7) color = line;
+      else if (innerY === 6) color = mixColors(color, line, 0.5);
+      else if (innerY === 0) color = mixColors(color, highlight, innerX > 0 && innerX < 5 ? 0.5 : 0.15);
+      return solid(color);
     });
   });
-  def("planky", 0, (p, r) => {
-    const M2 = 8149852, L = 9399657, D = 6768975, line = 3482682, hi = 11569788;
+  defineMaterial("planky", 0, (image, random2) => {
+    const mid = 8149852, light = 9399657, dark = 6768975, line = 3482682, highlight = 11569788;
     for (let i = 0; i < 16; i++) {
-      const c = r.pick([M2, M2, L, D]), x = i * 8;
-      for (let y = 0; y < S; y++) {
-        p.hl(x, y, 8, col(c));
-        p.set(x + 7, y, col(line));
-        p.set(x, y, col(mixHex(c, hi, 0.4)));
+      const color = random2.pick([mid, mid, light, dark]), x = i * 8;
+      for (let y = 0; y < BLOCK_SIZE; y++) {
+        image.row(x, y, 8, solid(color));
+        image.set(x + 7, y, solid(line));
+        image.set(x, y, solid(mixColors(color, highlight, 0.4)));
       }
-      for (let k = 0; k < 7; k++) {
-        const gx = x + r.integer(2, 5), gy = r.integer(0, 127);
-        p.vl(gx, gy, r.integer(5, 16), col(mixHex(c, line, 0.28)));
+      for (let count = 0; count < 7; count++) {
+        const markX = x + random2.integer(2, 5), markY = random2.integer(0, 127);
+        image.column(markX, markY, random2.integer(5, 16), solid(mixColors(color, line, 0.28)));
       }
-      const cut = r.integer(0, 127);
-      p.hl(x, cut, 8, col(line));
-      p.hl(x, cut + 1, 7, col(mixHex(c, hi, 0.5)));
-      p.set(x + 3, cut + 3, col(line));
-      p.set(x + 3, cut - 3, col(line));
+      const cut = random2.integer(0, 127);
+      image.row(x, cut, 8, solid(line));
+      image.row(x, cut + 1, 7, solid(mixColors(color, highlight, 0.5)));
+      image.set(x + 3, cut + 3, solid(line));
+      image.set(x + 3, cut - 3, solid(line));
     }
   });
-  def("plankx", 0, (p, r) => {
-    const M2 = 8149852, L = 9399657, D = 6768975, line = 3482682, hi = 11569788;
+  defineMaterial("plankx", 0, (image, random2) => {
+    const mid = 8149852, light = 9399657, dark = 6768975, line = 3482682, highlight = 11569788;
     for (let i = 0; i < 16; i++) {
-      const c = r.pick([M2, M2, L, D]), y = i * 8;
-      p.rect(0, y, S, 8, col(c));
-      p.hl(0, y + 7, S, col(line));
-      p.hl(0, y, S, col(mixHex(c, hi, 0.4)));
-      for (let k = 0; k < 7; k++)
-        p.hl(r.integer(0, 127), y + r.integer(2, 5), r.integer(5, 16), col(mixHex(c, line, 0.28)));
-      const cut = r.integer(0, 127);
-      p.vl(cut, y, 8, col(line));
-      p.set(cut + 3, y + 3, col(line));
-      p.set(cut - 3, y + 3, col(line));
+      const color = random2.pick([mid, mid, light, dark]), y = i * 8;
+      image.rect(0, y, BLOCK_SIZE, 8, solid(color));
+      image.row(0, y + 7, BLOCK_SIZE, solid(line));
+      image.row(0, y, BLOCK_SIZE, solid(mixColors(color, highlight, 0.4)));
+      for (let count = 0; count < 7; count++)
+        image.row(
+          random2.integer(0, 127),
+          y + random2.integer(2, 5),
+          random2.integer(5, 16),
+          solid(mixColors(color, line, 0.28))
+        );
+      const cut = random2.integer(0, 127);
+      image.column(cut, y, 8, solid(line));
+      image.set(cut + 3, y + 3, solid(line));
+      image.set(cut - 3, y + 3, solid(line));
     }
   });
-  def("rock", 0, (p, r) => {
-    const M2 = 4935536, L = 5725310, D = 4211551, seam = 2829640, hi = 7765148;
-    p.each((x, y) => {
-      const wx = x + (vnoise(x / 8, y / 8, 3, 16) - 0.5) * 7, wy = y + (vnoise(x / 8, y / 8, 6, 16) - 0.5) * 7;
-      const [id, d1, d2, , oy] = voro(wx, wy, 32, 21, S);
-      const h = hash(id, 5);
-      let c = h < 0.3 ? L : h < 0.6 ? D : M2;
-      if (d2 - d1 < 1 && hash(id, 8) < 0.7) c = seam;
-      else if (d2 - d1 < 2.2 && oy > 0) c = mixHex(c, hi, 0.38);
-      return col(c);
+  defineMaterial("rock", 0, (image, random2) => {
+    const mid = 4935536, light = 5725310, dark = 4211551, seam = 2829640, highlight = 7765148;
+    image.each((x, y) => {
+      const warpedX = x + (valueNoise(x / 8, y / 8, 3, 16) - 0.5) * 7, warpedY = y + (valueNoise(x / 8, y / 8, 6, 16) - 0.5) * 7;
+      const [id, nearest, second, , offsetY] = voronoi(warpedX, warpedY, 32, 21, BLOCK_SIZE);
+      const variant = hash(id, 5);
+      let color = variant < 0.3 ? light : variant < 0.6 ? dark : mid;
+      if (second - nearest < 1 && hash(id, 8) < 0.7) color = seam;
+      else if (second - nearest < 2.2 && offsetY > 0) color = mixColors(color, highlight, 0.38);
+      return solid(color);
     });
     for (let i = 0; i < 60; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127), w = r.integer(1, 3);
-      p.hl(x, y, w, col(hi));
-      p.hl(x, y + 1, w, col(L));
-      p.hl(x, y + 2, w, col(seam));
+      const x = random2.integer(0, 127), y = random2.integer(0, 127), width = random2.integer(1, 3);
+      image.row(x, y, width, solid(highlight));
+      image.row(x, y + 1, width, solid(light));
+      image.row(x, y + 2, width, solid(seam));
     }
   });
-  def("dirt", 0, (p, r) => {
-    const M2 = 7034476, L = 7889530, D = 5982046, dd = 4666957, hi = 10125974;
-    p.each((x, y) => {
-      const n = vnoise(x / 16, y / 16, 15, 8) * 0.6 + vnoise(x / 8, y / 8, 19, 16) * 0.4 + (hash(x, y, 12) - 0.5) * 0.06;
-      return col(n > 0.6 ? L : n > 0.36 ? M2 : D);
+  defineMaterial("dirt", 0, (image, random2) => {
+    const mid = 7034476, light = 7889530, dark = 5982046, deep = 4666957, highlight = 10125974;
+    image.each((x, y) => {
+      const noise = valueNoise(x / 16, y / 16, 15, 8) * 0.6 + valueNoise(x / 8, y / 8, 19, 16) * 0.4 + (hash(x, y, 12) - 0.5) * 0.06;
+      return solid(noise > 0.6 ? light : noise > 0.36 ? mid : dark);
     });
     for (let i = 0; i < 70; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127), w = r.integer(1, 3);
-      p.hl(x, y, w, col(hi));
-      p.hl(x, y + 1, w, col(dd));
+      const x = random2.integer(0, 127), y = random2.integer(0, 127), width = random2.integer(1, 3);
+      image.row(x, y, width, solid(highlight));
+      image.row(x, y + 1, width, solid(deep));
     }
   });
-  def("mud", 0, (p, r) => {
-    const M2 = 3812428, L = 4864604, D = 3023424;
-    p.each((x, y) => {
-      const n = vnoise(x / 16, y / 8, 35, 8);
-      return col(n > 0.62 ? L : n > 0.4 ? M2 : D);
+  defineMaterial("mud", 0, (image, random2) => {
+    const mid = 3812428, light = 4864604, dark = 3023424;
+    image.each((x, y) => {
+      const noise = valueNoise(x / 16, y / 8, 35, 8);
+      return solid(noise > 0.62 ? light : noise > 0.4 ? mid : dark);
     });
     for (let i = 0; i < 40; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127);
-      p.hl(x, y, r.integer(3, 7), col(7101056));
+      const x = random2.integer(0, 127), y = random2.integer(0, 127);
+      image.row(x, y, random2.integer(3, 7), solid(7101056));
     }
   });
-  def("intile", 0, (p, r) => {
-    const A = 5657206, B = 5065324, line = 3420244, hi = 7433618, gold = 10254940;
-    p.each((x, y) => {
-      const tx = x >> 4, ty = y >> 4, xx = x & 15, yy = y & 15;
-      let c = tx + ty & 1 ? A : B;
-      const h = hash(tx, ty, 44);
-      c = mixHex(c, h < 0.5 ? line : hi, Math.abs(h - 0.5) * 0.24);
-      if (xx === 15 || yy === 15) c = line;
-      else if (yy === 0) c = mixHex(c, hi, 0.4);
-      if ((tx & 3) === 1 && (ty & 3) === 1) {
-        const d = Math.abs(xx - 7) + Math.abs(yy - 7);
-        if (d === 5 || d === 1 || d === 0) c = gold;
-      }
-      return col(c);
-    });
-    for (let i = 0; i < 9; i++) crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(6, 18), col(line));
-  });
-  def("metal", 0, (p) => {
-    const M2 = 5661564, L = 6846352, D = 4608617, line = 2765640, hi = 9412790, rust = 6707535;
-    p.each((x, y) => {
-      const xx = x & 31, yy = y & 31, tx = x >> 5, ty = y >> 5;
-      let c = hash(tx, ty, 77) < 0.4 ? D : M2;
-      if (xx === 31 || yy === 31) c = line;
-      else if (xx === 0 || yy === 0) c = L;
-      else {
-        const gx = x & 3, gy = y & 3;
-        if (xx > 4 && xx < 27 && yy > 4 && yy < 27) {
-          if (hash(tx, ty, 78) < 0.62) {
-            if (gx < 2 && gy < 2) c = line;
-            else c = mixHex(c, L, gx === 2 ? 0.3 : 0);
-          }
-        }
-        if ((xx === 2 || xx === 29) && (yy === 2 || yy === 29)) c = hi;
-      }
-      const n = vnoise(x / 16, y / 16, 31, 8);
-      if (n > 0.7 && hash(x, y, 9) < (n - 0.66) * 5) c = mixHex(c, rust, 0.6);
-      return col(c);
-    });
-  });
-  def("grate", 0, (p) => {
-    const M2 = 8358559, L = 10003122, D = 7108236, line = 2898e3;
-    p.each((x, y) => {
-      const xx = x & 31, yy = y & 31, t = hash(x >> 5, y >> 5, 77);
-      let c = t < 0.35 ? D : M2;
-      if (xx === 31 || yy === 31) c = line;
-      else if (xx === 0 || yy === 0) c = L;
-      else if (t < 0.5 && xx > 5 && xx < 26 && yy > 5 && yy < 26 && (x & 3) < 2 && (y & 3) < 2) c = mixHex(c, line, 0.7);
-      else if ((xx === 2 || xx === 29) && (yy === 2 || yy === 29)) c = L;
-      return col(c);
-    });
-  });
-  def("sand", 0, (p, r) => {
-    const M2 = 6119803, L = 6711940, D = 5527666, dd = 4672358, hi = 8817315;
-    p.each((x, y) => {
-      const n = vnoise(x / 32, y / 16, 51, 4) * 0.62 + vnoise(x / 16, y / 8, 52, 8) * 0.38, m = vnoise(x / 32, y / 32, 53, 4);
-      let c = n > 0.6 ? L : n < 0.36 ? D : M2;
-      if (m > 0.56) {
-        const q = (y + vnoise(x / 32, y / 32, 54, 4) * 26 + 64) % 9;
-        if (q < 1) c = mixHex(c, dd, 0.55);
-        else if (q < 2) c = mixHex(c, hi, 0.28);
-      }
-      return col(c);
-    });
-    for (let i = 0; i < 46; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127), w = r.integer(1, 3);
-      p.hl(x, y, w, col(hi));
-      p.hl(x, y + 1, w, col(dd));
-    }
-    for (let i = 0; i < 5; i++)
-      crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 16), col(dd), col(mixHex(M2, hi, 0.3)));
-  });
-  def("brick", 1, (p, r) => {
-    const M2 = 5722992, L = 6446715, D = 4933475, seam = 3288649, hi = 8420245;
-    for (let row = 0; row < 8; row++) {
-      let x = r.integer(0, 24);
-      const end = x + S;
-      while (x < end) {
-        let w = r.pick([16, 20, 24, 28, 32]);
-        if (end - x - w < 14) w = end - x;
-        const c = r.pick([M2, M2, M2, L, D]), y = row * 16;
-        p.rect(x, y, w, 16, col(c));
-        p.hl(x, y, w, col(mixHex(c, hi, 0.5)));
-        p.vl(x, y, 16, col(mixHex(c, hi, 0.22)));
-        p.hl(x, y + 14, w, col(mixHex(c, seam, 0.4)));
-        p.hl(x, y + 15, w, col(seam));
-        p.vl(x + w - 1, y, 16, col(seam));
-        const t = r.next();
-        if (t < 0.1) {
-          p.rect(x + (w >> 1) - 4, y + 3, 8, 9, col(mixHex(c, seam, 0.55)));
-          p.hl(x + (w >> 1) - 4, y + 12, 8, col(mixHex(c, hi, 0.5)));
-          const gx = x + (w >> 1) - 2;
-          p.frame(gx, y + 5, 4, 5, col(mixHex(c, hi, 0.4)));
-        } else if (t < 0.3) crack(p, r, x + r.integer(3, w - 4), y + 2, r.integer(6, 14), col(mixHex(c, seam, 0.8)));
-        if (r.chance(0.3)) {
-          const k = r.integer(2, 4);
-          for (let i = 0; i < k; i++) for (let j = 0; j < k - i; j++) p.set(x + i, y + 15 - j, col(seam));
-        }
-        x += w;
-      }
-    }
-  });
-  def("cliff", 1, (p, r) => {
-    const M2 = 4144992, L = 5066097, D = 3355215, DD = 2565695, hi = 7171474;
-    const edges = [];
-    let x = 0;
-    while (x < S) {
-      edges.push(x);
-      x += r.integer(6, 15);
-    }
-    p.each((X, y) => {
-      const wob = (vnoise(y / 32, 1, 61, 4) - 0.5) * 13 + (vnoise(y / 16, Math.floor(X / 32), 62, 8) - 0.5) * 3;
-      const q = ((X + wob) % S + S) % S;
-      let i = edges.length - 1;
-      while (i > 0 && edges[i] > q) i--;
-      const a = edges[i], b = edges[i + 1] ?? S, t = (q - a) / (b - a);
-      const h = hash(i, 0, 63);
-      let c = h < 0.33 ? L : h < 0.66 ? M2 : D;
-      const seg = Math.floor((y + h * 60) / (22 + h * 20));
-      c = mixHex(c, hash(i, seg, 64) < 0.5 ? DD : hi, 0.12);
-      if (q - a < 1.2) c = mixHex(c, hi, 0.55);
-      else if (b - q < 1.6) c = DD;
-      else if (t > 0.66) c = mixHex(c, DD, 0.4);
-      return col(c);
-    });
-    for (let i = 0; i < 26; i++) {
-      const X = r.integer(0, 127), y = r.integer(0, 127), w = r.integer(5, 16);
-      p.hl(X, y, w, col(hi));
-      p.hl(X, y + 1, w, col(L));
-      p.hl(X + 1, y + 2, w - 1, col(DD));
-      p.hl(X + 2, y + 3, w - 3, col(DD));
-    }
-  });
-  def("plaster", 1, (p, r) => {
-    const M2 = 9207958, L = 10129058, D = 7892100, beam = 4600394, beamL = 6703196, seam = 2891574;
-    p.each((x, y) => {
-      const n = vnoise(x / 16, y / 16, 71, 8);
-      return col(n > 0.62 ? L : n > 0.34 ? M2 : D);
-    });
-    for (let i = 0; i < 12; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127);
-      crack(p, r, x, y, r.integer(8, 20), col(D));
-    }
-    for (let i = 0; i < 6; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127), w = r.integer(6, 14), h = r.integer(4, 9);
-      for (let j = 0; j < h; j++) p.hl(x + r.integer(0, 2), y + j, w - r.integer(0, 3), col(6115688));
-      for (let j = 1; j < h - 1; j += 3) p.hl(x + 2, y + j, w - 4, col(4800602));
-    }
-    for (const x of [0, 48, 96]) {
-      p.rect(x, 0, 5, S, col(beam));
-      p.vl(x, 0, S, col(beamL));
-      p.vl(x + 4, 0, S, col(seam));
-    }
-    for (const y of [0, 48, 96]) {
-      p.rect(0, y, S, 5, col(beam));
-      p.hl(0, y, S, col(beamL));
-      p.hl(0, y + 4, S, col(seam));
-    }
-  });
-  def("woodf", 1, (p, r) => {
-    const M2 = 6834511, L = 8084059, D = 5388356, line = 2890800;
-    p.each((x, y) => col((y & 15) < 3 ? (y & 15) === 0 ? L : D : M2));
-    for (let i = 0; i < 32; i++) {
-      const x = i * 4, c = r.pick([M2, L, D]);
-      for (let y = 0; y < S; y++)
-        if ((y & 15) >= 3) {
-          p.rect(x, y, 3, 1, col(c));
-          p.set(x + 3, y, col(line));
-        }
-    }
-    for (let y = 0; y < S; y += 16) p.hl(0, y + 3, S, col(line));
-  });
-  def("metalf", 1, (p) => {
-    const M2 = 5003375, L = 6253958, D = 4015964, line = 2304830, hi = 8754603, rust = 6180937;
-    p.each((x, y) => {
-      const xx = x & 31, yy = y & 31;
-      let c = hash(x >> 5, y >> 5, 81) < 0.4 ? D : M2;
-      if (xx === 31 || yy === 31) c = line;
-      else if (xx === 0 || yy === 0) c = L;
-      if ((xx === 3 || xx === 28) && (yy & 7) === 4) c = hi;
-      const n = vnoise(x / 16, y / 32, 83, 8);
-      if (n > 0.66) c = mixHex(c, rust, (n - 0.6) * 1.6);
-      return col(c);
-    });
-  });
-  def("inwall", 1, (p, r) => {
-    const M2 = 4538728, L = 5394040, D = 3749208, line = 2433343, hi = 7301782, gold = 9268568;
-    p.each((x, y) => {
-      const xx = x & 31, yy = y & 63;
-      let c = M2;
-      if (yy < 4) c = yy === 0 ? hi : yy === 3 ? line : gold;
-      else if (yy > 59) c = yy === 60 ? line : D;
-      else if (xx < 3) c = xx === 0 ? hi : xx === 2 ? line : L;
-      else if (xx > 5 && xx < 28 && yy > 9 && yy < 54) {
-        c = xx === 6 || yy === 10 ? line : xx === 27 || yy === 53 ? L : D;
-        const d = Math.abs(xx - 16.5) + Math.abs(yy - 32) * 0.5;
-        if (d > 6 && d < 7.2) c = L;
-      }
-      return col(c);
-    });
-    for (let i = 0; i < 12; i++) crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 20), col(line));
-  });
-  def("cave", 1, (p) => {
-    const M2 = 3158867, L = 4014436, D = 2500674, DD = 1776947, hi = 5791365;
-    p.each((x, y) => {
-      const wx = x + (vnoise(x / 8, y / 8, 91, 16) - 0.5) * 9, wy = y * 1 + (vnoise(x / 8, y / 8, 92, 16) - 0.5) * 9;
-      const [id, d1, d2, , oy] = voro(wx, wy, 16, 93, S);
-      const h = hash(id, 94);
-      let c = h < 0.3 ? L : h < 0.62 ? M2 : D;
-      if (d2 - d1 < 1.3) c = DD;
-      else if (d2 - d1 < 3 && oy > 1) c = mixHex(c, hi, 0.55);
-      return col(c);
-    });
-  });
-  def("cliff", 1, (p) => {
-    const M2 = 4013148, L = 4671082, D = 3420753, DD = 2368058, hi = 6842e3;
-    const B = [0, 30, 54, 92], n = B.length;
-    const E2 = B.map((_, k) => {
-      const e = [];
-      let x = Math.floor(hash(k, 3, 60) * 9);
-      while (x < S - 8) {
-        e.push(x);
-        x += 11 + Math.floor(hash(k, e.length, 61) * 17);
-      }
-      return e;
-    });
-    p.each((x, y) => {
-      let k = n - 1, t = 0, i = 0, q = 0, W = 1;
-      for (let g = 0; g < n; g++) {
-        const kk = (n - 1 - g + n) % n, e = E2[kk];
-        let j = e.length - 1;
-        while (j >= 0 && e[j] > x) j--;
-        const a = j < 0 ? e[e.length - 1] - S : e[j], b = j < 0 ? e[0] : e[j + 1] ?? e[0] + S;
-        const J = (j + e.length) % e.length, top = B[kk] + Math.floor(hash(J, kk, 62) * 9);
-        const Y = y < B[0] + Math.floor(hash(J, 0, 62) * 9) && kk === n - 1 ? y + S : y;
-        if (Y >= top) {
-          k = kk;
-          t = Y - top;
-          i = J;
-          q = x - a;
-          W = b - a;
-          break;
-        }
-      }
-      const h = hash(i, k, 64);
-      let c = h < 0.28 ? L : h < 0.7 ? M2 : D;
-      const fold = W * (0.45 + 0.3 * hash(i, k, 65));
-      if (q >= fold) c = mixHex(c, DD, 0.34);
-      if (q < 1) c = mixHex(c, hi, 0.3);
-      if (W - q <= 1) c = DD;
-      if (t < 1) c = mixHex(c, hi, 0.75);
-      else if (t < 3) c = mixHex(c, hi, q < fold ? 0.28 : 0.1);
-      const m = vnoise(x / 16, y / 16, 66, 8);
-      if (m > 0.7) c = mixHex(c, DD, 0.16);
-      return col(c);
-    });
-    const r = new Random(5);
-    for (let i = 0; i < 16; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 127), w = r.integer(3, 7);
-      p.hl(x, y, w, col(mixHex(D, DD, 0.7)));
-      p.hl(x, y + 1, w - 1, col(mixHex(M2, hi, 0.3)));
-    }
-  });
-  var STEP2 = { M: 8749198, L: 9604507, D: 7170169, R: 4999005, hi: 12170176 };
-  def("steps", 0, (p, r) => {
-    const { M: M2, L, D, R, hi } = STEP2;
-    for (let y = 0; y < S; y += 8)
-      for (let x = 0; x < S; x++) {
-        const a = hash(x >> 5, y >> 3, 31), c = a < 0.3 ? D : a > 0.72 ? L : M2;
-        for (let j = 0; j < 8; j++)
-          p.set(x, y + j, col(j < 4 ? c : j === 4 ? mixHex(c, hi, 0.75) : j === 5 ? R : mixHex(R, D, 0.25)));
-        if ((x & 31) === 31) for (let j = 0; j < 4; j++) p.set(x, y + j, col(mixHex(c, R, 0.6)));
-      }
-    for (let i = 0; i < 22; i++) {
-      const x = r.integer(0, 127), y = r.integer(0, 15) * 8, w = r.integer(2, 5);
-      p.hl(x, y + 4, w, col(R));
-      p.hl(x, y + 3, w, col(mixHex(M2, hi, 0.3)));
-    }
-  });
-  def("stepsx", 0, (p, r) => {
-    const { M: M2, L, D, R, hi } = STEP2;
-    for (let x = 0; x < S; x += 8)
-      for (let y = 0; y < S; y++) {
-        const a = hash(y >> 5, x >> 3, 32), c = a < 0.3 ? D : a > 0.72 ? L : M2;
-        for (let j = 0; j < 8; j++)
-          p.set(x + j, y, col(j === 0 ? mixHex(c, hi, 0.7) : j < 6 ? c : j === 6 ? mixHex(c, R, 0.45) : R));
-        if ((y & 31) === 31) for (let j = 1; j < 6; j++) p.set(x + j, y, col(mixHex(c, R, 0.5)));
-      }
-    for (let i = 0; i < 18; i++) {
-      const x = r.integer(0, 15) * 8, y = r.integer(0, 127);
-      p.vl(x, y, r.integer(2, 5), col(R));
-    }
-  });
-  def("cope", 0, (p) => {
-    const M2 = 6117745, L = 6775680, D = 5525608, seam = 3814992, hi = 9538982;
-    p.each((x, y) => {
-      const xx = x & 15, yy = y & 15, h = hash(x >> 4, y >> 4, 41), k = hash(x >> 4, y >> 4, 42);
-      let c = h < 0.3 ? L : h < 0.65 ? M2 : D;
-      if (xx === 0 || yy === 0) c = mixHex(c, hi, 0.42);
-      else if (xx === 15 || yy === 15) c = seam;
-      else if (k > 0.86) {
-        const d = Math.max(Math.abs(xx - 7), Math.abs(yy - 7));
-        if (d === 3) c = mixHex(c, seam, 0.6);
-      } else if (k < 0.16 && xx + yy > 24) c = mixHex(c, seam, 0.5);
-      return col(c);
-    });
-  });
-  def("roofn", 0, (p) => {
-    const M2 = 7025480, L = 8010832, D = 5580862, line = 3808307;
-    p.each((x, y) => {
-      const row = Math.floor(y / 5.34), yy = y - Math.floor(row * 5.34), xx = x + (row & 1) * 4 & 7;
-      let c = xx === 0 ? D : xx < 3 ? L : xx < 6 ? M2 : D;
-      const t = hash(x + (row & 1) * 4 >> 3 & 15, row, 4);
-      if (t < 0.08) c = mixHex(c, line, 0.4);
-      if (yy >= 4) c = line;
-      return col(c);
-    });
-  });
-  def("arenaf", 0, (p, r) => {
-    const A = 9280146, B = 8621963, line = 5332072, hi = 11450028;
-    p.each((x, y) => {
-      const ty = y >> 5, X = x + (ty & 1) * 16 & 127, tx = X >> 5, xx = X & 31, yy = y & 31, h = hash(tx, ty, 46), n = vnoise(x / 16, y / 16, 47, 8);
-      let c = h < 0.5 ? A : B;
-      c = mixHex(c, n > 0.5 ? hi : line, Math.abs(n - 0.5) * 0.3);
-      if (xx === 31 || yy === 31) c = line;
-      else if (yy === 0 || xx === 0) c = mixHex(c, hi, 0.4);
-      return col(c);
-    });
-    for (let i = 0; i < 9; i++)
-      crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 22), col(line), col(mixHex(A, hi, 0.4)));
-  });
-  def("intile", 0, (p, r) => {
-    const A = 5657206, B = 5262448, line = 4012380, hi = 7038860, gold = 10254940;
-    p.each((x, y) => {
-      const ty = y >> 5, X = x + (ty & 1) * 16 & 127, tx = X >> 5, xx = X & 31, yy = y & 31, h = hash(tx, ty, 44);
-      let c = mixHex(h < 0.5 ? A : B, h < 0.25 ? hi : line, h < 0.25 ? 0.16 : h > 0.8 ? 0.22 : 0);
-      if (xx === 31 || yy === 31) c = line;
-      else if (yy === 0 || xx === 0) c = mixHex(c, hi, 0.35);
-      return col(c);
+  defineMaterial("intile", 0, (image, random2) => {
+    const light = 5657206, dark = 5262448, line = 4012380, highlight = 7038860, gold = 10254940;
+    image.each((x, y) => {
+      const tileY = y >> 5, shiftedX = x + (tileY & 1) * 16 & 127, tileX = shiftedX >> 5, innerX = shiftedX & 31, innerY = y & 31, variant = hash(tileX, tileY, 44);
+      let color = mixColors(
+        variant < 0.5 ? light : dark,
+        variant < 0.25 ? highlight : line,
+        variant < 0.25 ? 0.16 : variant > 0.8 ? 0.22 : 0
+      );
+      if (innerX === 31 || innerY === 31) color = line;
+      else if (innerY === 0 || innerX === 0) color = mixColors(color, highlight, 0.35);
+      return solid(color);
     });
     for (const [x, y] of [
       [31, 32],
@@ -11407,235 +11094,580 @@ var zanto = (() => {
     ])
       for (let j = -5; j <= 5; j++)
         for (let i = -5; i <= 5; i++) {
-          const d = Math.abs(i) + Math.abs(j);
-          if (d === 5 || d < 2) p.set(x + i, y + j, col(gold));
-          else if (d < 5) p.set(x + i, y + j, col(4670314));
+          const distance = Math.abs(i) + Math.abs(j);
+          if (distance === 5 || distance < 2) image.set(x + i, y + j, solid(gold));
+          else if (distance < 5) image.set(x + i, y + j, solid(4670314));
         }
     for (let i = 0; i < 7; i++)
-      crack(p, r, r.integer(0, 127), r.integer(0, 127), r.integer(8, 22), col(line), col(mixHex(A, hi, 0.3)));
+      drawCrack(
+        image,
+        random2,
+        random2.integer(0, 127),
+        random2.integer(0, 127),
+        random2.integer(8, 22),
+        solid(line),
+        solid(mixColors(light, highlight, 0.3))
+      );
+  });
+  defineMaterial("metal", 0, (image) => {
+    const mid = 5661564, light = 6846352, dark = 4608617, line = 2765640, highlight = 9412790, rust = 6707535;
+    image.each((x, y) => {
+      const innerX = x & 31, innerY = y & 31, tileX = x >> 5, tileY = y >> 5;
+      let color = hash(tileX, tileY, 77) < 0.4 ? dark : mid;
+      if (innerX === 31 || innerY === 31) color = line;
+      else if (innerX === 0 || innerY === 0) color = light;
+      else {
+        const grateX = x & 3, grateY = y & 3;
+        if (innerX > 4 && innerX < 27 && innerY > 4 && innerY < 27) {
+          if (hash(tileX, tileY, 78) < 0.62) {
+            if (grateX < 2 && grateY < 2) color = line;
+            else color = mixColors(color, light, grateX === 2 ? 0.3 : 0);
+          }
+        }
+        if ((innerX === 2 || innerX === 29) && (innerY === 2 || innerY === 29)) color = highlight;
+      }
+      const noise = valueNoise(x / 16, y / 16, 31, 8);
+      if (noise > 0.7 && hash(x, y, 9) < (noise - 0.66) * 5) color = mixColors(color, rust, 0.6);
+      return solid(color);
+    });
+  });
+  defineMaterial("grate", 0, (image) => {
+    const mid = 8358559, light = 10003122, dark = 7108236, line = 2898e3;
+    image.each((x, y) => {
+      const innerX = x & 31, innerY = y & 31, variant = hash(x >> 5, y >> 5, 77);
+      let color = variant < 0.35 ? dark : mid;
+      if (innerX === 31 || innerY === 31) color = line;
+      else if (innerX === 0 || innerY === 0) color = light;
+      else if (variant < 0.5 && innerX > 5 && innerX < 26 && innerY > 5 && innerY < 26 && (x & 3) < 2 && (y & 3) < 2)
+        color = mixColors(color, line, 0.7);
+      else if ((innerX === 2 || innerX === 29) && (innerY === 2 || innerY === 29)) color = light;
+      return solid(color);
+    });
+  });
+  defineMaterial("sand", 0, (image, random2) => {
+    const mid = 6119803, light = 6711940, dark = 5527666, deep = 4672358, highlight = 8817315;
+    image.each((x, y) => {
+      const noise = valueNoise(x / 32, y / 16, 51, 4) * 0.62 + valueNoise(x / 16, y / 8, 52, 8) * 0.38, rippleArea = valueNoise(x / 32, y / 32, 53, 4);
+      let color = noise > 0.6 ? light : noise < 0.36 ? dark : mid;
+      if (rippleArea > 0.56) {
+        const ripple = (y + valueNoise(x / 32, y / 32, 54, 4) * 26 + 64) % 9;
+        if (ripple < 1) color = mixColors(color, deep, 0.55);
+        else if (ripple < 2) color = mixColors(color, highlight, 0.28);
+      }
+      return solid(color);
+    });
+    for (let i = 0; i < 46; i++) {
+      const x = random2.integer(0, 127), y = random2.integer(0, 127), width = random2.integer(1, 3);
+      image.row(x, y, width, solid(highlight));
+      image.row(x, y + 1, width, solid(deep));
+    }
+    for (let i = 0; i < 5; i++)
+      drawCrack(
+        image,
+        random2,
+        random2.integer(0, 127),
+        random2.integer(0, 127),
+        random2.integer(8, 16),
+        solid(deep),
+        solid(mixColors(mid, highlight, 0.3))
+      );
+  });
+  defineMaterial("brick", 1, (image, random2) => {
+    const mid = 5722992, light = 6446715, dark = 4933475, seam = 3288649, highlight = 8420245;
+    for (let row = 0; row < 8; row++) {
+      let x = random2.integer(0, 24);
+      const end = x + BLOCK_SIZE;
+      while (x < end) {
+        let width = random2.pick([16, 20, 24, 28, 32]);
+        if (end - x - width < 14) width = end - x;
+        const color = random2.pick([mid, mid, mid, light, dark]), y = row * 16;
+        image.rect(x, y, width, 16, solid(color));
+        image.row(x, y, width, solid(mixColors(color, highlight, 0.5)));
+        image.column(x, y, 16, solid(mixColors(color, highlight, 0.22)));
+        image.row(x, y + 14, width, solid(mixColors(color, seam, 0.4)));
+        image.row(x, y + 15, width, solid(seam));
+        image.column(x + width - 1, y, 16, solid(seam));
+        const decor = random2.next();
+        if (decor < 0.1) {
+          image.rect(x + (width >> 1) - 4, y + 3, 8, 9, solid(mixColors(color, seam, 0.55)));
+          image.row(x + (width >> 1) - 4, y + 12, 8, solid(mixColors(color, highlight, 0.5)));
+          const markX = x + (width >> 1) - 2;
+          image.frame(markX, y + 5, 4, 5, solid(mixColors(color, highlight, 0.4)));
+        } else if (decor < 0.3)
+          drawCrack(
+            image,
+            random2,
+            x + random2.integer(3, width - 4),
+            y + 2,
+            random2.integer(6, 14),
+            solid(mixColors(color, seam, 0.8))
+          );
+        if (random2.chance(0.3)) {
+          const size = random2.integer(2, 4);
+          for (let i = 0; i < size; i++) for (let j = 0; j < size - i; j++) image.set(x + i, y + 15 - j, solid(seam));
+        }
+        x += width;
+      }
+    }
+  });
+  defineMaterial("cliff", 1, (image) => {
+    const mid = 4013148, light = 4671082, dark = 3420753, deep = 2368058, highlight = 6842e3;
+    const layerTops = [0, 30, 54, 92], layerCount = layerTops.length;
+    const layerEdges = layerTops.map((_, layer) => {
+      const edges = [];
+      let x = Math.floor(hash(layer, 3, 60) * 9);
+      while (x < BLOCK_SIZE - 8) {
+        edges.push(x);
+        x += 11 + Math.floor(hash(layer, edges.length, 61) * 17);
+      }
+      return edges;
+    });
+    image.each((x, y) => {
+      let layer = layerCount - 1, innerY = 0, stoneIndex = 0, innerX = 0, stoneWidth = 1;
+      for (let order = 0; order < layerCount; order++) {
+        const candidate = (layerCount - 1 - order + layerCount) % layerCount, edges = layerEdges[candidate];
+        let j = edges.length - 1;
+        while (j >= 0 && edges[j] > x) j--;
+        const left = j < 0 ? edges[edges.length - 1] - BLOCK_SIZE : edges[j], right = j < 0 ? edges[0] : edges[j + 1] ?? edges[0] + BLOCK_SIZE;
+        const stone2 = (j + edges.length) % edges.length, stoneTop = layerTops[candidate] + Math.floor(hash(stone2, candidate, 62) * 9);
+        const wrappedY = y < layerTops[0] + Math.floor(hash(stone2, 0, 62) * 9) && candidate === layerCount - 1 ? y + BLOCK_SIZE : y;
+        if (wrappedY >= stoneTop) {
+          layer = candidate;
+          innerY = wrappedY - stoneTop;
+          stoneIndex = stone2;
+          innerX = x - left;
+          stoneWidth = right - left;
+          break;
+        }
+      }
+      const variant = hash(stoneIndex, layer, 64);
+      let color = variant < 0.28 ? light : variant < 0.7 ? mid : dark;
+      const foldX = stoneWidth * (0.45 + 0.3 * hash(stoneIndex, layer, 65));
+      if (innerX >= foldX) color = mixColors(color, deep, 0.34);
+      if (innerX < 1) color = mixColors(color, highlight, 0.3);
+      if (stoneWidth - innerX <= 1) color = deep;
+      if (innerY < 1) color = mixColors(color, highlight, 0.75);
+      else if (innerY < 3) color = mixColors(color, highlight, innerX < foldX ? 0.28 : 0.1);
+      const patch = valueNoise(x / 16, y / 16, 66, 8);
+      if (patch > 0.7) color = mixColors(color, deep, 0.16);
+      return solid(color);
+    });
+    const random2 = new Random(5);
+    for (let stoneIndex = 0; stoneIndex < 16; stoneIndex++) {
+      const x = random2.integer(0, 127), y = random2.integer(0, 127), width = random2.integer(3, 7);
+      image.row(x, y, width, solid(mixColors(dark, deep, 0.7)));
+      image.row(x, y + 1, width - 1, solid(mixColors(mid, highlight, 0.3)));
+    }
+  });
+  defineMaterial("plaster", 1, (image, random2) => {
+    const mid = 9207958, light = 10129058, dark = 7892100, beam = 4600394, beamL = 6703196, seam = 2891574;
+    image.each((x, y) => {
+      const noise = valueNoise(x / 16, y / 16, 71, 8);
+      return solid(noise > 0.62 ? light : noise > 0.34 ? mid : dark);
+    });
+    for (let i = 0; i < 12; i++) {
+      const x = random2.integer(0, 127), y = random2.integer(0, 127);
+      drawCrack(image, random2, x, y, random2.integer(8, 20), solid(dark));
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = random2.integer(0, 127), y = random2.integer(0, 127), width = random2.integer(6, 14), height = random2.integer(4, 9);
+      for (let j = 0; j < height; j++)
+        image.row(x + random2.integer(0, 2), y + j, width - random2.integer(0, 3), solid(6115688));
+      for (let j = 1; j < height - 1; j += 3) image.row(x + 2, y + j, width - 4, solid(4800602));
+    }
+    for (const x of [0, 48, 96]) {
+      image.rect(x, 0, 5, BLOCK_SIZE, solid(beam));
+      image.column(x, 0, BLOCK_SIZE, solid(beamL));
+      image.column(x + 4, 0, BLOCK_SIZE, solid(seam));
+    }
+    for (const y of [0, 48, 96]) {
+      image.rect(0, y, BLOCK_SIZE, 5, solid(beam));
+      image.row(0, y, BLOCK_SIZE, solid(beamL));
+      image.row(0, y + 4, BLOCK_SIZE, solid(seam));
+    }
+  });
+  defineMaterial("woodf", 1, (image, random2) => {
+    const mid = 6834511, light = 8084059, dark = 5388356, line = 2890800;
+    image.each((x, y) => solid((y & 15) < 3 ? (y & 15) === 0 ? light : dark : mid));
+    for (let i = 0; i < 32; i++) {
+      const x = i * 4, color = random2.pick([mid, light, dark]);
+      for (let y = 0; y < BLOCK_SIZE; y++)
+        if ((y & 15) >= 3) {
+          image.rect(x, y, 3, 1, solid(color));
+          image.set(x + 3, y, solid(line));
+        }
+    }
+    for (let y = 0; y < BLOCK_SIZE; y += 16) image.row(0, y + 3, BLOCK_SIZE, solid(line));
+  });
+  defineMaterial("metalf", 1, (image) => {
+    const mid = 5003375, light = 6253958, dark = 4015964, line = 2304830, highlight = 8754603, rust = 6180937;
+    image.each((x, y) => {
+      const innerX = x & 31, innerY = y & 31;
+      let color = hash(x >> 5, y >> 5, 81) < 0.4 ? dark : mid;
+      if (innerX === 31 || innerY === 31) color = line;
+      else if (innerX === 0 || innerY === 0) color = light;
+      if ((innerX === 3 || innerX === 28) && (innerY & 7) === 4) color = highlight;
+      const noise = valueNoise(x / 16, y / 32, 83, 8);
+      if (noise > 0.66) color = mixColors(color, rust, (noise - 0.6) * 1.6);
+      return solid(color);
+    });
+  });
+  defineMaterial("inwall", 1, (image, random2) => {
+    const mid = 4538728, light = 5394040, dark = 3749208, line = 2433343, highlight = 7301782, gold = 9268568;
+    image.each((x, y) => {
+      const innerX = x & 31, innerY = y & 63;
+      let color = mid;
+      if (innerY < 4) color = innerY === 0 ? highlight : innerY === 3 ? line : gold;
+      else if (innerY > 59) color = innerY === 60 ? line : dark;
+      else if (innerX < 3) color = innerX === 0 ? highlight : innerX === 2 ? line : light;
+      else if (innerX > 5 && innerX < 28 && innerY > 9 && innerY < 54) {
+        color = innerX === 6 || innerY === 10 ? line : innerX === 27 || innerY === 53 ? light : dark;
+        const distance = Math.abs(innerX - 16.5) + Math.abs(innerY - 32) * 0.5;
+        if (distance > 6 && distance < 7.2) color = light;
+      }
+      return solid(color);
+    });
+    for (let i = 0; i < 12; i++)
+      drawCrack(image, random2, random2.integer(0, 127), random2.integer(0, 127), random2.integer(8, 20), solid(line));
+  });
+  defineMaterial("cave", 1, (image) => {
+    const mid = 3158867, light = 4014436, dark = 2500674, deep = 1776947, highlight = 5791365;
+    image.each((x, y) => {
+      const warpedX = x + (valueNoise(x / 8, y / 8, 91, 16) - 0.5) * 9, warpedY = y * 1 + (valueNoise(x / 8, y / 8, 92, 16) - 0.5) * 9;
+      const [id, nearest, second, , offsetY] = voronoi(warpedX, warpedY, 16, 93, BLOCK_SIZE);
+      const variant = hash(id, 94);
+      let color = variant < 0.3 ? light : variant < 0.62 ? mid : dark;
+      if (second - nearest < 1.3) color = deep;
+      else if (second - nearest < 3 && offsetY > 1) color = mixColors(color, highlight, 0.55);
+      return solid(color);
+    });
+  });
+  var STEP_COLORS = { mid: 8749198, light: 9604507, dark: 7170169, riser: 4999005, highlight: 12170176 };
+  defineMaterial("steps", 0, (image, random2) => {
+    const { mid, light, dark, riser, highlight } = STEP_COLORS;
+    for (let y = 0; y < BLOCK_SIZE; y += 8)
+      for (let x = 0; x < BLOCK_SIZE; x++) {
+        const variant = hash(x >> 5, y >> 3, 31), color = variant < 0.3 ? dark : variant > 0.72 ? light : mid;
+        for (let j = 0; j < 8; j++)
+          image.set(
+            x,
+            y + j,
+            solid(
+              j < 4 ? color : j === 4 ? mixColors(color, highlight, 0.75) : j === 5 ? riser : mixColors(riser, dark, 0.25)
+            )
+          );
+        if ((x & 31) === 31) for (let j = 0; j < 4; j++) image.set(x, y + j, solid(mixColors(color, riser, 0.6)));
+      }
+    for (let i = 0; i < 22; i++) {
+      const x = random2.integer(0, 127), y = random2.integer(0, 15) * 8, width = random2.integer(2, 5);
+      image.row(x, y + 4, width, solid(riser));
+      image.row(x, y + 3, width, solid(mixColors(mid, highlight, 0.3)));
+    }
+  });
+  defineMaterial("stepsx", 0, (image, random2) => {
+    const { mid, light, dark, riser, highlight } = STEP_COLORS;
+    for (let x = 0; x < BLOCK_SIZE; x += 8)
+      for (let y = 0; y < BLOCK_SIZE; y++) {
+        const variant = hash(y >> 5, x >> 3, 32), color = variant < 0.3 ? dark : variant > 0.72 ? light : mid;
+        for (let j = 0; j < 8; j++)
+          image.set(
+            x + j,
+            y,
+            solid(
+              j === 0 ? mixColors(color, highlight, 0.7) : j < 6 ? color : j === 6 ? mixColors(color, riser, 0.45) : riser
+            )
+          );
+        if ((y & 31) === 31) for (let j = 1; j < 6; j++) image.set(x + j, y, solid(mixColors(color, riser, 0.5)));
+      }
+    for (let i = 0; i < 18; i++) {
+      const x = random2.integer(0, 15) * 8, y = random2.integer(0, 127);
+      image.column(x, y, random2.integer(2, 5), solid(riser));
+    }
+  });
+  defineMaterial("cope", 0, (image) => {
+    const mid = 6117745, light = 6775680, dark = 5525608, seam = 3814992, highlight = 9538982;
+    image.each((x, y) => {
+      const innerX = x & 15, innerY = y & 15, variant = hash(x >> 4, y >> 4, 41), decor = hash(x >> 4, y >> 4, 42);
+      let color = variant < 0.3 ? light : variant < 0.65 ? mid : dark;
+      if (innerX === 0 || innerY === 0) color = mixColors(color, highlight, 0.42);
+      else if (innerX === 15 || innerY === 15) color = seam;
+      else if (decor > 0.86) {
+        const distance = Math.max(Math.abs(innerX - 7), Math.abs(innerY - 7));
+        if (distance === 3) color = mixColors(color, seam, 0.6);
+      } else if (decor < 0.16 && innerX + innerY > 24) color = mixColors(color, seam, 0.5);
+      return solid(color);
+    });
+  });
+  defineMaterial("roofn", 0, (image) => {
+    const mid = 7025480, light = 8010832, dark = 5580862, line = 3808307;
+    image.each((x, y) => {
+      const row = Math.floor(y / 5.34), innerY = y - Math.floor(row * 5.34), innerX = x + (row & 1) * 4 & 7;
+      let color = innerX === 0 ? dark : innerX < 3 ? light : innerX < 6 ? mid : dark;
+      const variant = hash(x + (row & 1) * 4 >> 3 & 15, row, 4);
+      if (variant < 0.08) color = mixColors(color, line, 0.4);
+      if (innerY >= 4) color = line;
+      return solid(color);
+    });
+  });
+  defineMaterial("arenaf", 0, (image, random2) => {
+    const light = 9280146, dark = 8621963, line = 5332072, highlight = 11450028;
+    image.each((x, y) => {
+      const tileY = y >> 5, shiftedX = x + (tileY & 1) * 16 & 127, tileX = shiftedX >> 5, innerX = shiftedX & 31, innerY = y & 31, variant = hash(tileX, tileY, 46), noise = valueNoise(x / 16, y / 16, 47, 8);
+      let color = variant < 0.5 ? light : dark;
+      color = mixColors(color, noise > 0.5 ? highlight : line, Math.abs(noise - 0.5) * 0.3);
+      if (innerX === 31 || innerY === 31) color = line;
+      else if (innerY === 0 || innerX === 0) color = mixColors(color, highlight, 0.4);
+      return solid(color);
+    });
+    for (let i = 0; i < 9; i++)
+      drawCrack(
+        image,
+        random2,
+        random2.integer(0, 127),
+        random2.integer(0, 127),
+        random2.integer(8, 22),
+        solid(line),
+        solid(mixColors(light, highlight, 0.4))
+      );
   });
   var buildMaterials = (atlas) => {
-    let k = 0;
-    for (const n in MATS) {
-      const m = MATS[n], p = new TPix(S, S);
-      m.fn(p, new Random(1e3 + k * 77));
-      k++;
-      const r = atlas.alloc(S, S);
-      m.u = r.x;
-      m.v = r.y;
-      for (let j = 0; j < S; j++) atlas.pix.d.set(p.d.subarray(j * S, (j + 1) * S), (r.y + j) * atlas.pix.w + r.x);
+    let index = 0;
+    for (const name in MATERIALS) {
+      const material = MATERIALS[name], image = new TileImage(BLOCK_SIZE, BLOCK_SIZE);
+      material.paint(image, new Random(1e3 + index * 77));
+      index++;
+      const area = atlas.allocate(BLOCK_SIZE, BLOCK_SIZE);
+      material.atlasX = area.x;
+      material.atlasY = area.y;
+      for (let j = 0; j < BLOCK_SIZE; j++)
+        atlas.image.pixels.set(
+          image.pixels.subarray(j * BLOCK_SIZE, (j + 1) * BLOCK_SIZE),
+          (area.y + j) * atlas.image.width + area.x
+        );
     }
-    return MATS;
+    return MATERIALS;
   };
 
   // src/view/art/props.ts
-  var St = [2762046, 4867428, 7038598, 9209764, 11972806];
-  var Wd = [2496554, 4862526, 7163474, 9465448, 12228740];
-  var Bn = [3813968, 7300482, 10984366, 14274002, 16183014];
-  var Pk = [5449807, 9387883, 13000825, 15702678, 16765883];
-  var Tl = [1129031, 1792867, 3114878, 6469271, 11986617];
-  var Mt = [2107450, 3819100, 5925248, 8557738, 12176086];
-  var Am = [10111518, 15501874, 16761694, 16773823];
-  var Cy = [1335407, 2601152, 7336172, 14483451];
-  var Mg = [8000592, 14689646, 16738972, 16765918];
-  var RAMPS = { St, Wd, Bn, Pk, Tl, Mt, Am, Cy, Mg };
-  var C = col;
-  var cyl = (p, x, y, w, h, R, f) => {
-    for (let i = 0; i < w; i++) {
-      const t = (i + 0.5) / w;
-      const k = t < 0.12 ? 2 : t < 0.34 ? 4 : t < 0.62 ? 3 : t < 0.84 ? 2 : 1;
-      for (let j = 0; j < h; j++) p.set(x + i, y + j, C(f ? f(R[k], i, j) : R[k]));
+  var STONE2 = [2762046, 4867428, 7038598, 9209764, 11972806];
+  var WOOD = [2496554, 4862526, 7163474, 9465448, 12228740];
+  var BONE = [3813968, 7300482, 10984366, 14274002, 16183014];
+  var PINK2 = [5449807, 9387883, 13000825, 15702678, 16765883];
+  var TEAL = [1129031, 1792867, 3114878, 6469271, 11986617];
+  var METAL = [2107450, 3819100, 5925248, 8557738, 12176086];
+  var AMBER = [10111518, 15501874, 16761694, 16773823];
+  var CYAN = [1335407, 2601152, 7336172, 14483451];
+  var MAGENTA = [8000592, 14689646, 16738972, 16765918];
+  var PALETTE = {
+    stone: STONE2,
+    wood: WOOD,
+    bone: BONE,
+    pink: PINK2,
+    teal: TEAL,
+    metal: METAL,
+    amber: AMBER,
+    cyan: CYAN,
+    magenta: MAGENTA
+  };
+  var drawCylinder = (image, x, y, width, height, shades) => {
+    for (let i = 0; i < width; i++) {
+      const ratio = (i + 0.5) / width;
+      const shade = ratio < 0.12 ? 2 : ratio < 0.34 ? 4 : ratio < 0.62 ? 3 : ratio < 0.84 ? 2 : 1;
+      for (let j = 0; j < height; j++) image.set(x + i, y + j, solid(shades[shade]));
     }
   };
-  var slab = (p, x, y, w, h, R) => {
-    p.rect(x, y, w, h, C(R[2]));
-    p.hl(x, y, w, C(R[4]));
-    p.vl(x, y, h, C(R[3]));
-    p.vl(x + w - 1, y, h, C(R[1]));
-    p.hl(x, y + h - 1, w, C(R[1]));
+  var drawSlab = (image, x, y, width, height, shades) => {
+    image.rect(x, y, width, height, solid(shades[2]));
+    image.row(x, y, width, solid(shades[4]));
+    image.column(x, y, height, solid(shades[3]));
+    image.column(x + width - 1, y, height, solid(shades[1]));
+    image.row(x, y + height - 1, width, solid(shades[1]));
   };
-  var DEF = {};
-  var prop = (n, w, h, f, o = {}) => {
-    DEF[n] = { w, h, f, o };
+  var PROPS = {};
+  var defineProp = (name, width, height, paint, placement = {}) => {
+    PROPS[name] = { width, height, paint, placement };
   };
-  var out = (p) => p.outline(C(1577256));
-  var lantern = (lit) => (p) => {
-    const R = St;
-    slab(p, 5, 44, 22, 5, R);
-    slab(p, 7, 40, 18, 4, R);
-    cyl(p, 11, 26, 10, 14, R);
-    p.hl(11, 32, 10, C(R[1]));
-    p.hl(11, 33, 10, C(R[4]));
-    slab(p, 6, 22, 20, 4, R);
-    p.hl(8, 26, 16, C(R[0]));
-    p.rect(9, 12, 14, 10, C(R[1]));
-    p.rect(9, 12, 2, 10, C(R[3]));
-    p.rect(21, 12, 2, 10, C(R[1]));
-    p.rect(15, 12, 2, 10, C(R[2]));
-    const w = lit ? [glow(Am[2]), glow(Am[3])] : [C(1774896), C(2366524)];
+  var outline = (image) => image.outline(solid(1577256));
+  var paintLantern = (lit) => (image) => {
+    const shades = STONE2;
+    drawSlab(image, 5, 44, 22, 5, shades);
+    drawSlab(image, 7, 40, 18, 4, shades);
+    drawCylinder(image, 11, 26, 10, 14, shades);
+    image.row(11, 32, 10, solid(shades[1]));
+    image.row(11, 33, 10, solid(shades[4]));
+    drawSlab(image, 6, 22, 20, 4, shades);
+    image.row(8, 26, 16, solid(shades[0]));
+    image.rect(9, 12, 14, 10, solid(shades[1]));
+    image.rect(9, 12, 2, 10, solid(shades[3]));
+    image.rect(21, 12, 2, 10, solid(shades[1]));
+    image.rect(15, 12, 2, 10, solid(shades[2]));
+    const windowColors = lit ? [glow(AMBER[2]), glow(AMBER[3])] : [solid(1774896), solid(2366524)];
     for (const x of [11, 17]) {
-      p.rect(x, 13, 4, 8, w[0]);
-      p.rect(x + 1, 15, 2, 5, w[1]);
+      image.rect(x, 13, 4, 8, windowColors[0]);
+      image.rect(x + 1, 15, 2, 5, windowColors[1]);
     }
-    p.poly([2, 12, 30, 12, 24, 6, 8, 6], C(R[2]));
-    p.hl(2, 11, 28, C(R[1]));
-    p.hl(3, 10, 26, C(R[3]));
-    p.hl(8, 6, 16, C(R[4]));
-    p.set(1, 10, C(R[3]));
-    p.set(1, 9, C(R[3]));
-    p.set(30, 10, C(R[2]));
-    p.set(30, 9, C(R[2]));
-    p.set(2, 11, C(R[2]));
-    p.rect(13, 3, 6, 3, C(R[2]));
-    p.hl(13, 3, 6, C(R[4]));
-    p.rect(14, 0, 4, 3, C(R[3]));
-    p.vl(14, 0, 3, C(R[4]));
+    image.polygon([2, 12, 30, 12, 24, 6, 8, 6], solid(shades[2]));
+    image.row(2, 11, 28, solid(shades[1]));
+    image.row(3, 10, 26, solid(shades[3]));
+    image.row(8, 6, 16, solid(shades[4]));
+    image.set(1, 10, solid(shades[3]));
+    image.set(1, 9, solid(shades[3]));
+    image.set(30, 10, solid(shades[2]));
+    image.set(30, 9, solid(shades[2]));
+    image.set(2, 11, solid(shades[2]));
+    image.rect(13, 3, 6, 3, solid(shades[2]));
+    image.row(13, 3, 6, solid(shades[4]));
+    image.rect(14, 0, 4, 3, solid(shades[3]));
+    image.column(14, 0, 3, solid(shades[4]));
     if (lit) {
-      for (const x of [8, 23]) p.vl(x, 13, 8, half(Am[1]));
+      for (const x of [8, 23]) image.column(x, 13, 8, halfGlow(AMBER[1]));
     }
-    p.set(9, 45, C(Tl[2]));
-    p.set(10, 45, C(Tl[3]));
-    p.hl(20, 46, 4, C(Tl[2]));
-    out(p);
+    image.set(9, 45, solid(TEAL[2]));
+    image.set(10, 45, solid(TEAL[3]));
+    image.row(20, 46, 4, solid(TEAL[2]));
+    outline(image);
   };
-  prop("lantern", 33, 51, lantern(false), { ax: 16, ay: 47 });
-  prop("lantern_on", 33, 51, lantern(true), { ax: 16, ay: 47 });
-  var post = (lit) => (p) => {
-    cyl(p, 6, 6, 3, 34, Wd);
-    p.hl(5, 40, 5, C(Wd[1]));
-    p.line(7, 7, 14, 4, C(Wd[2]), 1);
-    p.line(7, 8, 14, 5, C(Wd[1]), 1);
-    p.vl(14, 5, 3, C(Wd[0]));
-    const g = lit ? [glow(Am[1]), glow(Am[2]), glow(Am[3])] : [C(5982812), C(7824502), C(9271944)];
-    p.hl(12, 8, 5, C(2759728));
-    p.rect(11, 9, 7, 8, g[0]);
-    p.rect(12, 9, 5, 8, g[1]);
-    p.rect(13, 10, 3, 6, g[2]);
-    for (const y of [11, 13, 15]) p.hl(11, y, 7, lit ? half(14186540) : C(4996176));
-    p.hl(12, 17, 5, C(2759728));
-    p.set(14, 18, C(13000825));
-    p.set(14, 19, C(13000825));
-    out(p);
+  defineProp("lantern", 33, 51, paintLantern(false), { anchorX: 16, anchorY: 47 });
+  defineProp("lantern_on", 33, 51, paintLantern(true), { anchorX: 16, anchorY: 47 });
+  var paintPost = (lit) => (image) => {
+    drawCylinder(image, 6, 6, 3, 34, WOOD);
+    image.row(5, 40, 5, solid(WOOD[1]));
+    image.line(7, 7, 14, 4, solid(WOOD[2]), 1);
+    image.line(7, 8, 14, 5, solid(WOOD[1]), 1);
+    image.column(14, 5, 3, solid(WOOD[0]));
+    const paperColors = lit ? [glow(AMBER[1]), glow(AMBER[2]), glow(AMBER[3])] : [solid(5982812), solid(7824502), solid(9271944)];
+    image.row(12, 8, 5, solid(2759728));
+    image.rect(11, 9, 7, 8, paperColors[0]);
+    image.rect(12, 9, 5, 8, paperColors[1]);
+    image.rect(13, 10, 3, 6, paperColors[2]);
+    for (const y of [11, 13, 15]) image.row(11, y, 7, lit ? halfGlow(14186540) : solid(4996176));
+    image.row(12, 17, 5, solid(2759728));
+    image.set(14, 18, solid(13000825));
+    image.set(14, 19, solid(13000825));
+    outline(image);
   };
-  prop("post", 20, 43, post(false), { ax: 7, ay: 41 });
-  prop("post_on", 20, 43, post(true), { ax: 7, ay: 41 });
-  var toro = (lit) => (p) => {
-    const R = St;
-    slab(p, 2, 23, 13, 4, R);
-    cyl(p, 6, 15, 5, 8, R);
-    slab(p, 3, 12, 11, 3, R);
-    p.rect(4, 6, 9, 6, C(R[1]));
-    p.vl(4, 6, 6, C(R[3]));
-    const w = lit ? [glow(Am[2]), glow(Am[3])] : [C(1774896), C(2366524)];
-    p.rect(6, 7, 5, 5, w[0]);
-    p.rect(7, 8, 3, 3, w[1]);
-    p.poly([0, 6, 16, 6, 12, 2, 4, 2], C(R[2]));
-    p.hl(1, 5, 15, C(R[1]));
-    p.hl(2, 4, 13, C(R[3]));
-    p.hl(4, 2, 9, C(R[4]));
-    p.rect(7, 0, 3, 2, C(R[3]));
-    p.set(4, 24, C(Tl[2]));
-    p.set(5, 24, C(Tl[3]));
-    p.set(12, 25, C(Tl[2]));
-    out(p);
+  defineProp("post", 20, 43, paintPost(false), { anchorX: 7, anchorY: 41 });
+  defineProp("post_on", 20, 43, paintPost(true), { anchorX: 7, anchorY: 41 });
+  var paintSmallLantern = (lit) => (image) => {
+    const shades = STONE2;
+    drawSlab(image, 2, 23, 13, 4, shades);
+    drawCylinder(image, 6, 15, 5, 8, shades);
+    drawSlab(image, 3, 12, 11, 3, shades);
+    image.rect(4, 6, 9, 6, solid(shades[1]));
+    image.column(4, 6, 6, solid(shades[3]));
+    const windowColors = lit ? [glow(AMBER[2]), glow(AMBER[3])] : [solid(1774896), solid(2366524)];
+    image.rect(6, 7, 5, 5, windowColors[0]);
+    image.rect(7, 8, 3, 3, windowColors[1]);
+    image.polygon([0, 6, 16, 6, 12, 2, 4, 2], solid(shades[2]));
+    image.row(1, 5, 15, solid(shades[1]));
+    image.row(2, 4, 13, solid(shades[3]));
+    image.row(4, 2, 9, solid(shades[4]));
+    image.rect(7, 0, 3, 2, solid(shades[3]));
+    image.set(4, 24, solid(TEAL[2]));
+    image.set(5, 24, solid(TEAL[3]));
+    image.set(12, 25, solid(TEAL[2]));
+    outline(image);
   };
-  prop("toro", 17, 29, toro(false), { ax: 8, ay: 26 });
-  prop("toro_on", 17, 29, toro(true), { ax: 8, ay: 26 });
-  prop(
+  defineProp("toro", 17, 29, paintSmallLantern(false), { anchorX: 8, anchorY: 26 });
+  defineProp("toro_on", 17, 29, paintSmallLantern(true), { anchorX: 8, anchorY: 26 });
+  defineProp(
     "irori",
     36,
     28,
-    (p) => {
-      p.rect(1, 7, 34, 17, C(Wd[3]));
-      p.hl(1, 7, 34, C(Wd[4]));
-      p.vl(1, 7, 17, C(Wd[4]));
-      p.vl(34, 8, 16, C(Wd[2]));
-      p.rect(1, 24, 34, 3, C(Wd[1]));
-      p.hl(1, 24, 34, C(Wd[2]));
-      p.rect(5, 10, 26, 11, C(4996176));
-      p.hl(5, 10, 26, C(2759728));
-      p.hl(5, 11, 26, C(3812418));
-      const r = new Random(5);
-      for (let i = 0; i < 46; i++) p.set(r.integer(6, 29), r.integer(12, 20), C(r.chance(0.5) ? 7824502 : 5982812));
-      p.disc(18, 16.5, 7, 3.2, half(Am[0]));
-      p.disc(18, 16.5, 5, 2.2, glow(Am[1]));
-      p.disc(18, 17, 2.8, 1.2, glow(Am[2]));
-      p.rect(10, 16, 16, 2, C(2759728));
-      p.line(11, 15, 24, 18, C(Wd[1]));
-      p.disc(18, 9, 5.6, 4.6, C(Mt[1]));
-      p.disc(16.6, 8, 3.4, 2.8, C(Mt[2]));
-      p.hl(14, 6, 3, C(Mt[3]));
-      p.hl(13, 5, 10, C(Mt[0]));
-      p.hl(16, 4, 4, C(Mt[2]));
-      p.set(24, 8, C(Mt[1]));
-      p.set(25, 7, C(Mt[2]));
-      p.line(13, 5, 15, 1, C(Mt[1]));
-      p.line(23, 5, 21, 1, C(Mt[1]));
-      p.hl(15, 0, 7, C(Mt[1]));
-      p.hl(14, 12, 8, half(Am[0]));
-      out(p);
+    (image) => {
+      image.rect(1, 7, 34, 17, solid(WOOD[3]));
+      image.row(1, 7, 34, solid(WOOD[4]));
+      image.column(1, 7, 17, solid(WOOD[4]));
+      image.column(34, 8, 16, solid(WOOD[2]));
+      image.rect(1, 24, 34, 3, solid(WOOD[1]));
+      image.row(1, 24, 34, solid(WOOD[2]));
+      image.rect(5, 10, 26, 11, solid(4996176));
+      image.row(5, 10, 26, solid(2759728));
+      image.row(5, 11, 26, solid(3812418));
+      const random2 = new Random(5);
+      for (let i = 0; i < 46; i++)
+        image.set(random2.integer(6, 29), random2.integer(12, 20), solid(random2.chance(0.5) ? 7824502 : 5982812));
+      image.disc(18, 16.5, 7, 3.2, halfGlow(AMBER[0]));
+      image.disc(18, 16.5, 5, 2.2, glow(AMBER[1]));
+      image.disc(18, 17, 2.8, 1.2, glow(AMBER[2]));
+      image.rect(10, 16, 16, 2, solid(2759728));
+      image.line(11, 15, 24, 18, solid(WOOD[1]));
+      image.disc(18, 9, 5.6, 4.6, solid(METAL[1]));
+      image.disc(16.6, 8, 3.4, 2.8, solid(METAL[2]));
+      image.row(14, 6, 3, solid(METAL[3]));
+      image.row(13, 5, 10, solid(METAL[0]));
+      image.row(16, 4, 4, solid(METAL[2]));
+      image.set(24, 8, solid(METAL[1]));
+      image.set(25, 7, solid(METAL[2]));
+      image.line(13, 5, 15, 1, solid(METAL[1]));
+      image.line(23, 5, 21, 1, solid(METAL[1]));
+      image.row(15, 0, 7, solid(METAL[1]));
+      image.row(14, 12, 8, halfGlow(AMBER[0]));
+      outline(image);
     },
-    { ax: 18, ay: 17 }
+    { anchorX: 18, anchorY: 17 }
   );
-  prop(
+  defineProp(
     "futon",
     42,
     26,
-    (p) => {
-      p.rect(0, 1, 42, 24, C(11772072));
-      p.rect(1, 1, 40, 22, C(14274002));
-      p.hl(1, 1, 40, C(16183014));
-      p.rect(33, 5, 6, 14, C(16183014));
-      p.vl(38, 5, 14, C(11772072));
-      p.rect(0, 2, 29, 22, C(2906758));
-      p.vl(28, 2, 22, C(8300228));
-      p.vl(27, 2, 22, C(4882600));
-      p.hl(0, 23, 29, C(1916256));
+    (image) => {
+      image.rect(0, 1, 42, 24, solid(11772072));
+      image.rect(1, 1, 40, 22, solid(14274002));
+      image.row(1, 1, 40, solid(16183014));
+      image.rect(33, 5, 6, 14, solid(16183014));
+      image.column(38, 5, 14, solid(11772072));
+      image.rect(0, 2, 29, 22, solid(2906758));
+      image.column(28, 2, 22, solid(8300228));
+      image.column(27, 2, 22, solid(4882600));
+      image.row(0, 23, 29, solid(1916256));
       for (let j = 0; j < 4; j++)
         for (let i = 0; i < 5; i++) {
           const x = 3 + i * 5 + (j & 1) * 2, y = 5 + j * 5;
-          p.set(x, y, C(10274012));
-          p.set(x + 1, y + 1, C(10274012));
-          p.set(x + 1, y - 1, C(10274012));
-          p.set(x + 2, y, C(10274012));
+          image.set(x, y, solid(10274012));
+          image.set(x + 1, y + 1, solid(10274012));
+          image.set(x + 1, y - 1, solid(10274012));
+          image.set(x + 2, y, solid(10274012));
         }
-      p.line(2, 14, 14, 20, C(1916256));
+      image.line(2, 14, 14, 20, solid(1916256));
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "desk",
     26,
     17,
-    (p) => {
-      p.rect(1, 3, 24, 8, C(Wd[3]));
-      p.hl(1, 3, 24, C(Wd[4]));
-      p.rect(1, 11, 24, 2, C(Wd[2]));
-      p.rect(2, 13, 3, 3, C(Wd[1]));
-      p.rect(21, 13, 3, 3, C(Wd[1]));
-      p.rect(7, 4, 10, 6, C(16183014));
-      for (const x of [9, 11, 14]) p.vl(x, 5, 4, C(4996176));
-      p.line(19, 9, 22, 4, C(2759728));
-      p.set(22, 4, C(14274002));
-      out(p);
+    (image) => {
+      image.rect(1, 3, 24, 8, solid(WOOD[3]));
+      image.row(1, 3, 24, solid(WOOD[4]));
+      image.rect(1, 11, 24, 2, solid(WOOD[2]));
+      image.rect(2, 13, 3, 3, solid(WOOD[1]));
+      image.rect(21, 13, 3, 3, solid(WOOD[1]));
+      image.rect(7, 4, 10, 6, solid(16183014));
+      for (const x of [9, 11, 14]) image.column(x, 5, 4, solid(4996176));
+      image.line(19, 9, 22, 4, solid(2759728));
+      image.set(22, 4, solid(14274002));
+      outline(image);
     },
-    { ay: 13 }
+    { anchorY: 13 }
   );
   {
-    const K = {
-      W: C(16183014),
-      w: C(13615820),
-      O: C(14715454),
-      o: C(12083756),
-      B: C(4471384),
-      n: C(15702678),
-      k: C(4862526),
+    const letterColors = {
+      W: solid(16183014),
+      w: solid(13615820),
+      O: solid(14715454),
+      o: solid(12083756),
+      B: solid(4471384),
+      n: solid(15702678),
+      k: solid(4862526),
       e: glow(11986617)
-    }, art = (l) => (p) => {
-      l.forEach((r, j) => [...r].forEach((q, i) => K[q] && p.set(i + 1, j + 1, K[q])));
-      out(p);
+    }, paintLetters = (rows) => (image) => {
+      rows.forEach(
+        (row, j) => [...row].forEach((letter, i) => letterColors[letter] && image.set(i + 1, j + 1, letterColors[letter]))
+      );
+      outline(image);
     };
-    const cat = [
+    const catPictures = [
       `
 ......WWOOOW....
 ....WWWOOOOWWW..
@@ -11670,180 +11702,200 @@ WWWnWWWWWOOWWBBW
 ..WWwWwOOOOOOwww
 ...wwwwoooooooo.`
     ];
-    cat.forEach(
-      (s, i) => prop("cat" + i, 18, 12, art(s.trim().split("\n").length === 10 ? s.slice(1).split("\n") : s.split("\n")), {
-        ax: 8,
-        ay: 9
-      })
+    catPictures.forEach(
+      (picture, i) => defineProp(
+        "cat" + i,
+        18,
+        12,
+        paintLetters(picture.trim().split("\n").length === 10 ? picture.slice(1).split("\n") : picture.split("\n")),
+        {
+          anchorX: 8,
+          anchorY: 9
+        }
+      )
     );
   }
-  prop(
+  defineProp(
     "andon",
     14,
     20,
-    (p) => {
-      p.rect(3, 4, 8, 12, glow(Am[1]));
-      p.rect(4, 5, 6, 10, glow(Am[2]));
-      p.rect(5, 7, 4, 6, glow(Am[3]));
-      p.frame(2, 3, 10, 14, C(Wd[0]));
-      p.vl(7, 4, 12, half(Am[0]));
-      p.hl(1, 2, 12, C(Wd[2]));
-      p.vl(3, 16, 3, C(Wd[1]));
-      p.vl(10, 16, 3, C(Wd[1]));
-      out(p);
+    (image) => {
+      image.rect(3, 4, 8, 12, glow(AMBER[1]));
+      image.rect(4, 5, 6, 10, glow(AMBER[2]));
+      image.rect(5, 7, 4, 6, glow(AMBER[3]));
+      image.frame(2, 3, 10, 14, solid(WOOD[0]));
+      image.column(7, 4, 12, halfGlow(AMBER[0]));
+      image.row(1, 2, 12, solid(WOOD[2]));
+      image.column(3, 16, 3, solid(WOOD[1]));
+      image.column(10, 16, 3, solid(WOOD[1]));
+      outline(image);
     },
-    { ay: 18 }
+    { anchorY: 18 }
   );
-  prop(
+  defineProp(
     "crate",
     17,
     19,
-    (p) => {
-      p.rect(1, 1, 14, 6, C(Wd[3]));
-      p.hl(1, 1, 14, C(Wd[4]));
-      p.vl(5, 1, 6, C(Wd[2]));
-      p.vl(10, 1, 6, C(Wd[2]));
-      p.rect(1, 7, 14, 10, C(Wd[2]));
-      p.frame(1, 7, 14, 10, C(Wd[1]));
-      p.line(2, 8, 13, 15, C(Wd[3]));
-      p.line(2, 9, 13, 16, C(Wd[1]));
-      p.hl(1, 7, 14, C(Wd[3]));
-      out(p);
+    (image) => {
+      image.rect(1, 1, 14, 6, solid(WOOD[3]));
+      image.row(1, 1, 14, solid(WOOD[4]));
+      image.column(5, 1, 6, solid(WOOD[2]));
+      image.column(10, 1, 6, solid(WOOD[2]));
+      image.rect(1, 7, 14, 10, solid(WOOD[2]));
+      image.frame(1, 7, 14, 10, solid(WOOD[1]));
+      image.line(2, 8, 13, 15, solid(WOOD[3]));
+      image.line(2, 9, 13, 16, solid(WOOD[1]));
+      image.row(1, 7, 14, solid(WOOD[3]));
+      outline(image);
     },
-    { ay: 16 }
+    { anchorY: 16 }
   );
-  prop(
+  defineProp(
     "barrel",
     15,
     20,
-    (p) => {
-      p.disc(7, 4, 5.5, 3, C(Wd[3]));
-      p.disc(7, 4, 3.6, 1.6, C(Wd[1]));
-      cyl(p, 1, 5, 12, 12, Wd);
-      p.hl(1, 7, 12, C(Mt[2]));
-      p.hl(1, 14, 12, C(Mt[2]));
-      p.disc(7, 4, 5.5, 3, C(Wd[3]));
-      p.disc(7, 4, 4, 1.8, C(Wd[1]));
-      p.hl(2, 17, 10, C(Wd[0]));
-      out(p);
+    (image) => {
+      image.disc(7, 4, 5.5, 3, solid(WOOD[3]));
+      image.disc(7, 4, 3.6, 1.6, solid(WOOD[1]));
+      drawCylinder(image, 1, 5, 12, 12, WOOD);
+      image.row(1, 7, 12, solid(METAL[2]));
+      image.row(1, 14, 12, solid(METAL[2]));
+      image.disc(7, 4, 5.5, 3, solid(WOOD[3]));
+      image.disc(7, 4, 4, 1.8, solid(WOOD[1]));
+      image.row(2, 17, 10, solid(WOOD[0]));
+      outline(image);
     },
-    { ay: 17 }
+    { anchorY: 17 }
   );
-  prop(
+  defineProp(
     "jar",
     13,
     17,
-    (p) => {
-      const R = [3089472, 5913946, 8738930, 11762310, 14922404];
-      p.disc(6, 9, 5, 5.5, C(R[2]));
-      p.disc(5, 8, 3.2, 3.6, C(R[3]));
-      p.set(3, 6, C(R[4]));
-      p.set(4, 5, C(R[4]));
-      p.rect(3, 2, 7, 2, C(R[3]));
-      p.hl(3, 1, 7, C(R[1]));
-      p.hl(4, 4, 5, C(R[1]));
-      p.hl(2, 10, 9, C(R[1]));
-      p.disc(9, 11, 1.8, 2.6, C(R[1]));
-      out(p);
+    (image) => {
+      const shades = [3089472, 5913946, 8738930, 11762310, 14922404];
+      image.disc(6, 9, 5, 5.5, solid(shades[2]));
+      image.disc(5, 8, 3.2, 3.6, solid(shades[3]));
+      image.set(3, 6, solid(shades[4]));
+      image.set(4, 5, solid(shades[4]));
+      image.rect(3, 2, 7, 2, solid(shades[3]));
+      image.row(3, 1, 7, solid(shades[1]));
+      image.row(4, 4, 5, solid(shades[1]));
+      image.row(2, 10, 9, solid(shades[1]));
+      image.disc(9, 11, 1.8, 2.6, solid(shades[1]));
+      outline(image);
     },
-    { ay: 14 }
+    { anchorY: 14 }
   );
-  prop(
+  defineProp(
     "jar2",
     16,
     13,
-    (p) => {
-      const R = [2305604, 3493994, 5077129, 7776424, 12180680];
-      p.disc(7.5, 6.5, 6.5, 4.6, C(R[2]));
-      p.disc(6, 5.5, 4, 2.6, C(R[3]));
-      p.hl(4, 1, 7, C(R[1]));
-      p.hl(4, 2, 7, C(R[3]));
-      p.hl(2, 8, 11, C(R[1]));
-      p.set(4, 4, C(R[4]));
-      out(p);
+    (image) => {
+      const shades = [2305604, 3493994, 5077129, 7776424, 12180680];
+      image.disc(7.5, 6.5, 6.5, 4.6, solid(shades[2]));
+      image.disc(6, 5.5, 4, 2.6, solid(shades[3]));
+      image.row(4, 1, 7, solid(shades[1]));
+      image.row(4, 2, 7, solid(shades[3]));
+      image.row(2, 8, 11, solid(shades[1]));
+      image.set(4, 4, solid(shades[4]));
+      outline(image);
     },
-    { ay: 10 }
+    { anchorY: 10 }
   );
-  var pillar = (h, brk) => (p) => {
-    slab(p, 1, h - 6, 16, 6, St);
-    cyl(p, 3, 8, 12, h - 14, St);
-    for (let y = 16; y < h - 8; y += 13) {
-      p.hl(3, y, 12, C(St[1]));
-      p.hl(3, y + 1, 12, C(St[4]));
+  var paintPillar = (height, isBroken) => (image) => {
+    drawSlab(image, 1, height - 6, 16, 6, STONE2);
+    drawCylinder(image, 3, 8, 12, height - 14, STONE2);
+    for (let y = 16; y < height - 8; y += 13) {
+      image.row(3, y, 12, solid(STONE2[1]));
+      image.row(3, y + 1, 12, solid(STONE2[4]));
     }
-    if (brk) {
-      const r = new Random(h);
+    if (isBroken) {
+      const random2 = new Random(height);
       for (let x = 2; x < 16; x++) {
-        const c = 8 + r.integer(0, 6) + (x > 9 ? x - 9 : 0);
-        for (let y = 0; y < c; y++) p.set(x, y, 0);
-        p.set(x, c, C(St[4]));
+        const top = 8 + random2.integer(0, 6) + (x > 9 ? x - 9 : 0);
+        for (let y = 0; y < top; y++) image.set(x, y, 0);
+        image.set(x, top, solid(STONE2[4]));
       }
     } else {
-      slab(p, 1, 3, 16, 5, St);
-      p.hl(1, 2, 16, C(St[4]));
+      drawSlab(image, 1, 3, 16, 5, STONE2);
+      image.row(1, 2, 16, solid(STONE2[4]));
     }
-    p.hl(4, h - 3, 5, C(Tl[2]));
-    p.set(5, h - 4, C(Tl[3]));
-    out(p);
+    image.row(4, height - 3, 5, solid(TEAL[2]));
+    image.set(5, height - 4, solid(TEAL[3]));
+    outline(image);
   };
-  prop("pillar_s", 19, 26, pillar(25, 1), { ay: 21 });
-  prop("pillar_m", 19, 44, pillar(43, 1), { ay: 39 });
-  prop("pillar_t", 19, 66, pillar(65, 0), { ay: 61 });
-  for (let k = 1; k <= 3; k++)
-    prop(
-      "rubble" + k,
-      14 + k * 6,
-      8 + k * 3,
-      (p) => {
-        const r = new Random(k * 31);
-        const w = p.w - 2, h = p.h - 2;
-        for (let i = 0; i < 3 + k * 3; i++) {
-          const s = r.integer(3, 4 + k * 2), x = r.integer(1, w - s), y = h - s + r.integer(-(k * 2), 0);
-          const t = Math.max(1, y);
-          p.poly([x, t + s, x, t + 2, x + s * 0.4, t, x + s, t + 1, x + s, t + s], C(St[2]));
-          p.hl(x + 1, t + 1, Math.max(1, s - 2), C(St[4]));
-          p.vl(x + s - 1, t + 2, s - 2, C(St[1]));
+  defineProp("pillar_s", 19, 26, paintPillar(25, 1), { anchorY: 21 });
+  defineProp("pillar_m", 19, 44, paintPillar(43, 1), { anchorY: 39 });
+  defineProp("pillar_t", 19, 66, paintPillar(65, 0), { anchorY: 61 });
+  for (let size = 1; size <= 3; size++)
+    defineProp(
+      "rubble" + size,
+      14 + size * 6,
+      8 + size * 3,
+      (image) => {
+        const random2 = new Random(size * 31);
+        const width = image.width - 2, height = image.height - 2;
+        for (let i = 0; i < 3 + size * 3; i++) {
+          const stoneSize = random2.integer(3, 4 + size * 2), x = random2.integer(1, width - stoneSize), y = height - stoneSize + random2.integer(-(size * 2), 0);
+          const ratio = Math.max(1, y);
+          image.polygon(
+            [
+              x,
+              ratio + stoneSize,
+              x,
+              ratio + 2,
+              x + stoneSize * 0.4,
+              ratio,
+              x + stoneSize,
+              ratio + 1,
+              x + stoneSize,
+              ratio + stoneSize
+            ],
+            solid(STONE2[2])
+          );
+          image.row(x + 1, ratio + 1, Math.max(1, stoneSize - 2), solid(STONE2[4]));
+          image.column(x + stoneSize - 1, ratio + 2, stoneSize - 2, solid(STONE2[1]));
         }
-        out(p);
+        outline(image);
       },
-      { ay: 6 + k * 3 }
+      { anchorY: 6 + size * 3 }
     );
-  var tuft = (n, w, h, s, R) => (p) => {
-    const r = new Random(s);
-    for (let i = 0; i < n; i++) {
-      const x = r.integer(2, w - 3), t = r.integer(1, h - 5), l = x + r.integer(-2, 2), c = r.pick([R[2], R[2], R[3], R[1]]);
-      p.line(x, h - 1, l, t, C(c));
-      p.set(l, t, C(R[4]));
-      p.set(x, h - 1, C(R[1]));
+  var paintTuft = (count, width, height, seed, shades) => (image) => {
+    const random2 = new Random(seed);
+    for (let i = 0; i < count; i++) {
+      const x = random2.integer(2, width - 3), tipY = random2.integer(1, height - 5), tipX = x + random2.integer(-2, 2), color = random2.pick([shades[2], shades[2], shades[3], shades[1]]);
+      image.line(x, height - 1, tipX, tipY, solid(color));
+      image.set(tipX, tipY, solid(shades[4]));
+      image.set(x, height - 1, solid(shades[1]));
     }
   };
-  prop("grass1", 14, 10, tuft(6, 14, 10, 3, Tl), { ay: 9, sway: 1 });
-  prop("grass2", 18, 13, tuft(9, 18, 13, 5, Tl), { ay: 12, sway: 1 });
-  prop("grass3", 12, 8, tuft(5, 12, 8, 9, Tl), { ay: 7, sway: 1 });
-  prop("grassp", 14, 11, tuft(6, 14, 11, 7, Pk), { ay: 10, sway: 1 });
-  prop(
+  defineProp("grass1", 14, 10, paintTuft(6, 14, 10, 3, TEAL), { anchorY: 9, sway: 1 });
+  defineProp("grass2", 18, 13, paintTuft(9, 18, 13, 5, TEAL), { anchorY: 12, sway: 1 });
+  defineProp("grass3", 12, 8, paintTuft(5, 12, 8, 9, TEAL), { anchorY: 7, sway: 1 });
+  defineProp("grassp", 14, 11, paintTuft(6, 14, 11, 7, PINK2), { anchorY: 10, sway: 1 });
+  defineProp(
     "reed",
     16,
     28,
-    (p) => {
-      const r = new Random(4);
+    (image) => {
+      const random2 = new Random(4);
       for (let i = 0; i < 7; i++) {
-        const x = r.integer(4, 11), t = r.integer(2, 12), l = x + r.integer(-3, 3);
-        p.line(x, 27, l, t, C(r.pick([Tl[1], Tl[2], Tl[3]])));
+        const x = random2.integer(4, 11), tipY = random2.integer(2, 12), tipX = x + random2.integer(-3, 3);
+        image.line(x, 27, tipX, tipY, solid(random2.pick([TEAL[1], TEAL[2], TEAL[3]])));
         if (i < 4) {
-          p.vl(l, t - 1, 5, C(8014416));
-          p.set(l, t - 2, C(12225144));
+          image.column(tipX, tipY - 1, 5, solid(8014416));
+          image.set(tipX, tipY - 2, solid(12225144));
         }
       }
     },
-    { ay: 27, sway: 1 }
+    { anchorY: 27, sway: 1 }
   );
-  prop(
+  defineProp(
     "fern",
     24,
     16,
-    (p) => {
-      for (const [dx, dy] of [
+    (image) => {
+      for (const [leafX, leafY] of [
         [-10, -6],
         [-8, -10],
         [-3, -12],
@@ -11851,103 +11903,104 @@ WWWnWWWWWOOWWBBW
         [8, -10],
         [10, -5]
       ])
-        for (let t = 0; t <= 1; t += 0.07) {
-          const x = 12 + dx * t, y = 14 + dy * Math.sin(t * 2.2) * 0.95;
-          p.set(x, y, C(Tl[2]));
-          p.set(x, y + 1, C(t > 0.8 ? Tl[2] : Tl[1]));
-          if ((t * 14 | 0) % 2) p.set(x, y - 1, C(Tl[3]));
+        for (let ratio = 0; ratio <= 1; ratio += 0.07) {
+          const x = 12 + leafX * ratio, y = 14 + leafY * Math.sin(ratio * 2.2) * 0.95;
+          image.set(x, y, solid(TEAL[2]));
+          image.set(x, y + 1, solid(ratio > 0.8 ? TEAL[2] : TEAL[1]));
+          if ((ratio * 14 | 0) % 2) image.set(x, y - 1, solid(TEAL[3]));
         }
     },
-    { ay: 14, sway: 1 }
+    { anchorY: 14, sway: 1 }
   );
-  prop(
+  defineProp(
     "bush",
     28,
     20,
-    (p) => {
-      p.disc(9, 12, 8, 6.5, C(Tl[1]));
-      p.disc(18, 11, 8.5, 7, C(Tl[1]));
-      p.disc(12, 8, 7, 5.5, C(Tl[2]));
-      p.disc(19, 8, 6, 4.5, C(Tl[2]));
-      const r = new Random(8);
+    (image) => {
+      image.disc(9, 12, 8, 6.5, solid(TEAL[1]));
+      image.disc(18, 11, 8.5, 7, solid(TEAL[1]));
+      image.disc(12, 8, 7, 5.5, solid(TEAL[2]));
+      image.disc(19, 8, 6, 4.5, solid(TEAL[2]));
+      const random2 = new Random(8);
       for (let i = 0; i < 26; i++) {
-        const x = r.integer(3, 24), y = r.integer(3, 14);
-        if (p.get(x, y)) {
-          p.set(x, y, C(Tl[3]));
-          p.set(x + 1, y, C(Tl[3]));
-          if (r.chance(0.4)) p.set(x, y - 1, C(Tl[4]));
+        const x = random2.integer(3, 24), y = random2.integer(3, 14);
+        if (image.get(x, y)) {
+          image.set(x, y, solid(TEAL[3]));
+          image.set(x + 1, y, solid(TEAL[3]));
+          if (random2.chance(0.4)) image.set(x, y - 1, solid(TEAL[4]));
         }
       }
-      out(p);
+      outline(image);
     },
-    { ay: 17, sway: 1 }
+    { anchorY: 17, sway: 1 }
   );
-  var tree = (seed, w, h, R, dense) => (p) => {
-    const r = new Random(seed), tips = [];
-    const br = (x, y, a, l, t) => {
-      const n = l | 0;
-      for (let i = 0; i < n; i++) {
-        x += Math.cos(a);
-        y += Math.sin(a);
-        a += r.between(-0.16, 0.16);
-        const k = Math.max(1, Math.round(t * (1 - i / n * 0.4)));
-        p.rect(Math.round(x - k / 2), Math.round(y), k, 1, C(Wd[2]));
-        p.set(Math.round(x - k / 2), Math.round(y), C(Wd[3]));
-        p.set(Math.round(x + k / 2 - 0.6), Math.round(y), C(Wd[1]));
+  var paintTree = (seed, width, height, shades, isDense) => (image) => {
+    const random2 = new Random(seed), tips = [];
+    const growBranch = (x, y, angle, length, thickness) => {
+      const steps = length | 0;
+      for (let i = 0; i < steps; i++) {
+        x += Math.cos(angle);
+        y += Math.sin(angle);
+        angle += random2.between(-0.16, 0.16);
+        const width2 = Math.max(1, Math.round(thickness * (1 - i / steps * 0.4)));
+        image.rect(Math.round(x - width2 / 2), Math.round(y), width2, 1, solid(WOOD[2]));
+        image.set(Math.round(x - width2 / 2), Math.round(y), solid(WOOD[3]));
+        image.set(Math.round(x + width2 / 2 - 0.6), Math.round(y), solid(WOOD[1]));
       }
-      if (t > 1.6) {
-        br(x, y, a - r.between(0.35, 0.8), l * r.between(0.55, 0.8), t * 0.6);
-        br(x, y, a + r.between(0.35, 0.8), l * r.between(0.55, 0.8), t * 0.6);
-        if (r.chance(0.4)) br(x, y, a + r.between(-0.3, 0.3), l * 0.6, t * 0.5);
+      if (thickness > 1.6) {
+        growBranch(x, y, angle - random2.between(0.35, 0.8), length * random2.between(0.55, 0.8), thickness * 0.6);
+        growBranch(x, y, angle + random2.between(0.35, 0.8), length * random2.between(0.55, 0.8), thickness * 0.6);
+        if (random2.chance(0.4)) growBranch(x, y, angle + random2.between(-0.3, 0.3), length * 0.6, thickness * 0.5);
       } else tips.push([x, y]);
     };
-    br(w / 2, h - 3, -Math.PI / 2, h * 0.3, 6);
-    p.line(w / 2 - 5, h - 2, w / 2 - 2, h - 7, C(Wd[2]), 2);
-    p.line(w / 2 + 5, h - 2, w / 2 + 2, h - 7, C(Wd[1]), 2);
-    if (dense) {
-      const cl = tips.map(([x, y]) => [x, y, r.between(6, 11)]);
-      for (const [x, y, q] of cl) p.disc(x, y + 2, q, q * 0.7, C(R[0]));
-      for (const [x, y, q] of cl) p.disc(x - 1, y, q * 0.92, q * 0.62, C(R[1]));
-      for (const [x, y, q] of cl) p.disc(x - 2, y - 2, q * 0.7, q * 0.45, C(R[2]));
-      for (const [x, y, q] of cl) {
-        for (let i = 0; i < q * 1.6; i++) {
-          const X = x + r.between(-q, q * 0.6), Y = y + r.between(-q * 0.7, q * 0.3);
-          if (p.get(X, Y)) {
-            p.hl(X, Y, 2, C(r.chance(0.35) ? R[4] : R[3]));
+    growBranch(width / 2, height - 3, -Math.PI / 2, height * 0.3, 6);
+    image.line(width / 2 - 5, height - 2, width / 2 - 2, height - 7, solid(WOOD[2]), 2);
+    image.line(width / 2 + 5, height - 2, width / 2 + 2, height - 7, solid(WOOD[1]), 2);
+    if (isDense) {
+      const clusters = tips.map(([x, y]) => [x, y, random2.between(6, 11)]);
+      for (const [x, y, radius] of clusters) image.disc(x, y + 2, radius, radius * 0.7, solid(shades[0]));
+      for (const [x, y, radius] of clusters) image.disc(x - 1, y, radius * 0.92, radius * 0.62, solid(shades[1]));
+      for (const [x, y, radius] of clusters) image.disc(x - 2, y - 2, radius * 0.7, radius * 0.45, solid(shades[2]));
+      for (const [x, y, radius] of clusters) {
+        for (let i = 0; i < radius * 1.6; i++) {
+          const spotX = x + random2.between(-radius, radius * 0.6), spotY = y + random2.between(-radius * 0.7, radius * 0.3);
+          if (image.get(spotX, spotY)) {
+            image.row(spotX, spotY, 2, solid(random2.chance(0.35) ? shades[4] : shades[3]));
           }
         }
-        for (let i = 0; i < 4; i++) p.vl(x + r.between(-q, q), y + q * 0.3, r.integer(2, 5), C(R[1]));
+        for (let i = 0; i < 4; i++)
+          image.column(x + random2.between(-radius, radius), y + radius * 0.3, random2.integer(2, 5), solid(shades[1]));
       }
     }
-    out(p);
+    outline(image);
   };
-  prop("tree1", 84, 92, tree(12, 84, 92, Pk, 1), { ay: 88, sway: 0.25 });
-  prop("tree2", 64, 74, tree(77, 64, 74, Pk, 0), { ay: 70 });
-  prop("tree3", 78, 84, tree(5, 78, 84, Tl, 1), { ay: 80, sway: 0.25 });
-  var mush = (s, n) => (p) => {
-    const r = new Random(s);
-    for (let i = 0; i < n; i++) {
-      const x = r.integer(4, p.w - 6), h = r.integer(4, p.h - 6), y = p.h - 2;
-      p.vl(x, y - h, h, C(9078456));
-      p.set(x + 1, y - h + 1, C(5986192));
-      const q = r.integer(2, 4);
-      p.disc(x, y - h, q, q * 0.6, half(8361192));
-      p.hl(x - q + 1, y - h - 1, q, glow(12372735));
-      p.set(x, y - h + 1, C(5065350));
+  defineProp("tree1", 84, 92, paintTree(12, 84, 92, PINK2, 1), { anchorY: 88, sway: 0.25 });
+  defineProp("tree2", 64, 74, paintTree(77, 64, 74, PINK2, 0), { anchorY: 70 });
+  defineProp("tree3", 78, 84, paintTree(5, 78, 84, TEAL, 1), { anchorY: 80, sway: 0.25 });
+  var paintMushrooms = (seed, count) => (image) => {
+    const random2 = new Random(seed);
+    for (let i = 0; i < count; i++) {
+      const x = random2.integer(4, image.width - 6), height = random2.integer(4, image.height - 6), y = image.height - 2;
+      image.column(x, y - height, height, solid(9078456));
+      image.set(x + 1, y - height + 1, solid(5986192));
+      const capRadius = random2.integer(2, 4);
+      image.disc(x, y - height, capRadius, capRadius * 0.6, halfGlow(8361192));
+      image.row(x - capRadius + 1, y - height - 1, capRadius, glow(12372735));
+      image.set(x, y - height + 1, solid(5065350));
     }
   };
-  prop("mush1", 16, 14, mush(3, 3), { ay: 12 });
-  prop("mush2", 24, 20, mush(6, 5), { ay: 18 });
-  prop("mush3", 14, 26, mush(9, 2), { ay: 24 });
-  prop(
+  defineProp("mush1", 16, 14, paintMushrooms(3, 3), { anchorY: 12 });
+  defineProp("mush2", 24, 20, paintMushrooms(6, 5), { anchorY: 18 });
+  defineProp("mush3", 14, 26, paintMushrooms(9, 2), { anchorY: 24 });
+  defineProp(
     "bigmush",
     44,
     52,
-    (p) => {
-      cyl(p, 18, 22, 8, 27, [2894418, 5591692, 8026292, 10329298, 13027568]);
-      p.disc(22, 18, 20, 11, C(5134504));
-      p.disc(20, 15, 17, 8, half(7636704));
-      p.disc(16, 12, 9, 4, half(10465530));
+    (image) => {
+      drawCylinder(image, 18, 22, 8, 27, [2894418, 5591692, 8026292, 10329298, 13027568]);
+      image.disc(22, 18, 20, 11, solid(5134504));
+      image.disc(20, 15, 17, 8, halfGlow(7636704));
+      image.disc(16, 12, 9, 4, halfGlow(10465530));
       for (const [x, y] of [
         [10, 17],
         [20, 20],
@@ -11955,727 +12008,748 @@ WWWnWWWWWOOWWBBW
         [34, 20],
         [25, 11]
       ])
-        p.disc(x, y, 2, 1.4, glow(14213375));
-      for (let x = 6; x < 39; x += 3) p.vl(x, 26, 2, C(3422844));
-      p.hl(4, 25, 36, C(3422844));
-      out(p);
+        image.disc(x, y, 2, 1.4, glow(14213375));
+      for (let x = 6; x < 39; x += 3) image.column(x, 26, 2, solid(3422844));
+      image.row(4, 25, 36, solid(3422844));
+      outline(image);
     },
-    { ay: 48 }
+    { anchorY: 48 }
   );
-  prop(
+  defineProp(
     "statue",
     28,
     54,
-    (p) => {
-      slab(p, 2, 44, 24, 8, St);
-      p.poly([6, 44, 22, 44, 19, 18, 9, 18], C(St[2]));
-      p.poly([6, 44, 12, 44, 12, 18, 9, 18], C(St[3]));
-      for (const x of [10, 14, 17]) p.line(x, 22, x - 1 + (x > 13 ? 2 : 0), 43, C(St[1]));
-      p.disc(14, 15, 7, 4, C(St[3]));
-      p.poly([7, 16, 14, 26, 21, 16], C(St[2]));
-      p.rect(11, 22, 6, 5, C(St[3]));
-      p.hl(11, 22, 6, C(St[4]));
-      p.hl(11, 11, 5, C(St[4]));
-      p.hl(12, 10, 4, C(St[1]));
-      p.hl(4, 45, 8, C(Tl[2]));
-      p.set(6, 44, C(Tl[3]));
-      out(p);
+    (image) => {
+      drawSlab(image, 2, 44, 24, 8, STONE2);
+      image.polygon([6, 44, 22, 44, 19, 18, 9, 18], solid(STONE2[2]));
+      image.polygon([6, 44, 12, 44, 12, 18, 9, 18], solid(STONE2[3]));
+      for (const x of [10, 14, 17]) image.line(x, 22, x - 1 + (x > 13 ? 2 : 0), 43, solid(STONE2[1]));
+      image.disc(14, 15, 7, 4, solid(STONE2[3]));
+      image.polygon([7, 16, 14, 26, 21, 16], solid(STONE2[2]));
+      image.rect(11, 22, 6, 5, solid(STONE2[3]));
+      image.row(11, 22, 6, solid(STONE2[4]));
+      image.row(11, 11, 5, solid(STONE2[4]));
+      image.row(12, 10, 4, solid(STONE2[1]));
+      image.row(4, 45, 8, solid(TEAL[2]));
+      image.set(6, 44, solid(TEAL[3]));
+      outline(image);
     },
-    { ay: 48 }
+    { anchorY: 48 }
   );
-  prop(
+  defineProp(
     "statue2",
     30,
     40,
-    (p) => {
-      slab(p, 2, 31, 26, 7, St);
-      p.poly([5, 31, 25, 31, 22, 16, 9, 14], C(St[2]));
-      p.disc(15, 12, 6, 6, C(St[2]));
-      p.disc(13, 11, 4.5, 4.5, C(St[3]));
-      p.poly([9, 7, 21, 7, 15, 1], C(St[3]));
-      p.hl(7, 8, 16, C(St[4]));
-      p.hl(12, 12, 1, C(St[0]));
-      p.hl(16, 12, 1, C(St[0]));
-      p.line(7, 24, 15, 27, C(St[4]));
-      p.hl(18, 32, 7, C(Tl[2]));
-      out(p);
+    (image) => {
+      drawSlab(image, 2, 31, 26, 7, STONE2);
+      image.polygon([5, 31, 25, 31, 22, 16, 9, 14], solid(STONE2[2]));
+      image.disc(15, 12, 6, 6, solid(STONE2[2]));
+      image.disc(13, 11, 4.5, 4.5, solid(STONE2[3]));
+      image.polygon([9, 7, 21, 7, 15, 1], solid(STONE2[3]));
+      image.row(7, 8, 16, solid(STONE2[4]));
+      image.row(12, 12, 1, solid(STONE2[0]));
+      image.row(16, 12, 1, solid(STONE2[0]));
+      image.line(7, 24, 15, 27, solid(STONE2[4]));
+      image.row(18, 32, 7, solid(TEAL[2]));
+      outline(image);
     },
-    { ay: 34 }
+    { anchorY: 34 }
   );
-  prop(
+  defineProp(
     "tablet",
     18,
     22,
-    (p) => {
-      p.poly([2, 20, 16, 20, 15, 5, 11, 1, 6, 1, 3, 4], C(St[2]));
-      p.vl(3, 5, 14, C(St[4]));
-      p.hl(6, 1, 5, C(St[4]));
-      p.vl(15, 6, 14, C(St[1]));
-      for (const [y, a, b] of [
+    (image) => {
+      image.polygon([2, 20, 16, 20, 15, 5, 11, 1, 6, 1, 3, 4], solid(STONE2[2]));
+      image.column(3, 5, 14, solid(STONE2[4]));
+      image.row(6, 1, 5, solid(STONE2[4]));
+      image.column(15, 6, 14, solid(STONE2[1]));
+      for (const [y, startX, length] of [
         [6, 6, 5],
         [9, 5, 7],
         [12, 6, 4],
         [15, 5, 6]
       ])
-        p.hl(a, y, b, glow(Cy[1]));
-      out(p);
+        image.row(startX, y, length, glow(CYAN[1]));
+      outline(image);
     },
-    { ay: 19 }
+    { anchorY: 19 }
   );
-  prop(
+  defineProp(
     "moor",
     12,
     20,
-    (p) => {
-      cyl(p, 3, 4, 6, 14, Wd);
-      p.disc(6, 4.5, 3, 1.6, C(Wd[4]));
+    (image) => {
+      drawCylinder(image, 3, 4, 6, 14, WOOD);
+      image.disc(6, 4.5, 3, 1.6, solid(WOOD[4]));
       for (const y of [8, 10]) {
-        p.hl(2, y, 8, C(12032632));
-        p.hl(3, y + 1, 7, C(8151888));
+        image.row(2, y, 8, solid(12032632));
+        image.row(3, y + 1, 7, solid(8151888));
       }
-      p.line(9, 10, 11, 15, C(10254940));
-      out(p);
+      image.line(9, 10, 11, 15, solid(10254940));
+      outline(image);
     },
-    { ay: 17 }
+    { anchorY: 17 }
   );
-  prop(
+  defineProp(
     "coil",
     16,
     10,
-    (p) => {
-      p.disc(8, 5, 6.5, 3.6, C(8151888));
-      p.disc(8, 4.4, 5.4, 2.8, C(12032632));
-      p.disc(8, 4.6, 3.6, 1.7, C(8151888));
-      p.disc(8, 4.6, 2.2, 1, C(3943480));
-      p.line(13, 6, 15, 9, C(12032632));
-      out(p);
+    (image) => {
+      image.disc(8, 5, 6.5, 3.6, solid(8151888));
+      image.disc(8, 4.4, 5.4, 2.8, solid(12032632));
+      image.disc(8, 4.6, 3.6, 1.7, solid(8151888));
+      image.disc(8, 4.6, 2.2, 1, solid(3943480));
+      image.line(13, 6, 15, 9, solid(12032632));
+      outline(image);
     },
-    { ay: 8 }
+    { anchorY: 8 }
   );
-  prop(
+  defineProp(
     "tide",
     16,
     14,
-    (p) => {
-      const r = new Random(31);
-      for (const [y, c, k] of [
+    (image) => {
+      const random2 = new Random(31);
+      for (const [y, color, density] of [
         [0, 11055304, 0.86],
         [1, 7305886, 0.7],
         [4, 8358576, 0.55],
         [8, 6055568, 0.42]
       ])
-        for (let x = 0; x < 16; x++) if (r.next() < k) p.set(x, y + (r.next() < 0.18 ? 1 : 0), C(c));
+        for (let x = 0; x < 16; x++)
+          if (random2.next() < density) image.set(x, y + (random2.next() < 0.18 ? 1 : 0), solid(color));
       for (let i = 0; i < 5; i++) {
-        const x = r.integer(1, 14);
-        p.vl(x, 2, r.integer(2, 9), C(4881016));
+        const x = random2.integer(1, 14);
+        image.column(x, 2, random2.integer(2, 9), solid(4881016));
       }
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "sign",
     18,
     24,
-    (p) => {
-      cyl(p, 8, 10, 2, 13, Wd);
-      p.rect(1, 3, 15, 8, C(Wd[2]));
-      p.hl(1, 3, 15, C(Wd[4]));
-      p.hl(1, 10, 15, C(Wd[1]));
-      p.line(4, 7, 11, 7, C(Bn[3]));
-      p.line(9, 5, 11, 7, C(Bn[3]));
-      p.line(9, 9, 11, 7, C(Bn[3]));
-      out(p);
+    (image) => {
+      drawCylinder(image, 8, 10, 2, 13, WOOD);
+      image.rect(1, 3, 15, 8, solid(WOOD[2]));
+      image.row(1, 3, 15, solid(WOOD[4]));
+      image.row(1, 10, 15, solid(WOOD[1]));
+      image.line(4, 7, 11, 7, solid(BONE[3]));
+      image.line(9, 5, 11, 7, solid(BONE[3]));
+      image.line(9, 9, 11, 7, solid(BONE[3]));
+      outline(image);
     },
-    { ay: 22 }
+    { anchorY: 22 }
   );
-  prop(
+  defineProp(
     "torii",
     100,
     84,
-    (p) => {
-      cyl(p, 16, 20, 8, 62, [3938360, 7087688, 10501208, 13065314, 15243902]);
-      cyl(p, 76, 20, 8, 62, [3938360, 7087688, 10501208, 13065314, 15243902]);
-      p.rect(10, 26, 80, 6, C(10501208));
-      p.hl(10, 26, 80, C(13660266));
-      p.hl(10, 31, 80, C(6037568));
-      p.poly([2, 8, 98, 6, 92, 17, 8, 17], C(9188434));
-      p.hl(6, 16, 88, C(4987962));
-      p.poly([0, 4, 50, 7, 100, 2, 98, 9, 50, 11, 2, 9], C(St[1]));
-      p.line(2, 5, 50, 8, C(St[3]));
-      p.line(50, 8, 98, 4, C(St[3]));
-      p.rect(46, 17, 8, 9, C(7087688));
-      p.rect(64, 6, 14, 26, 0);
-      p.line(63, 8, 60, 31, C(4987962));
-      slab(p, 13, 76, 14, 7, St);
-      slab(p, 73, 76, 14, 7, St);
-      out(p);
+    (image) => {
+      drawCylinder(image, 16, 20, 8, 62, [3938360, 7087688, 10501208, 13065314, 15243902]);
+      drawCylinder(image, 76, 20, 8, 62, [3938360, 7087688, 10501208, 13065314, 15243902]);
+      image.rect(10, 26, 80, 6, solid(10501208));
+      image.row(10, 26, 80, solid(13660266));
+      image.row(10, 31, 80, solid(6037568));
+      image.polygon([2, 8, 98, 6, 92, 17, 8, 17], solid(9188434));
+      image.row(6, 16, 88, solid(4987962));
+      image.polygon([0, 4, 50, 7, 100, 2, 98, 9, 50, 11, 2, 9], solid(STONE2[1]));
+      image.line(2, 5, 50, 8, solid(STONE2[3]));
+      image.line(50, 8, 98, 4, solid(STONE2[3]));
+      image.rect(46, 17, 8, 9, solid(7087688));
+      image.rect(64, 6, 14, 26, 0);
+      image.line(63, 8, 60, 31, solid(4987962));
+      drawSlab(image, 13, 76, 14, 7, STONE2);
+      drawSlab(image, 73, 76, 14, 7, STONE2);
+      outline(image);
     },
-    { ay: 80 }
+    { anchorY: 80 }
   );
-  var gateF = (H) => (p) => {
-    const T = [3938360, 7087688, 10501208, 13065314, 15243902];
+  var paintGate = (height) => (image) => {
+    const shades = [3938360, 7087688, 10501208, 13065314, 15243902];
     for (const x of [8, 73]) {
-      cyl(p, x, 15, 7, H - 21, T);
-      slab(p, x - 2, H - 8, 11, 6, St);
-      p.rect(x, H - 15, 7, 5, C(2761016));
-      p.hl(x, H - 15, 7, C(5523818));
+      drawCylinder(image, x, 15, 7, height - 21, shades);
+      drawSlab(image, x - 2, height - 8, 11, 6, STONE2);
+      image.rect(x, height - 15, 7, 5, solid(2761016));
+      image.row(x, height - 15, 7, solid(5523818));
     }
-    p.rect(3, 22, 82, 5, C(T[2]));
-    p.hl(3, 22, 82, C(13660266));
-    p.hl(3, 26, 82, C(6037568));
-    p.poly([2, 7, 86, 7, 82, 14, 6, 14], C(9188434));
-    p.hl(5, 13, 78, C(4987962));
-    p.poly([0, 1, 10, 4, 78, 4, 88, 1, 86, 7, 2, 7], C(St[1]));
-    p.line(1, 2, 10, 5, C(St[3]));
-    p.hl(10, 4, 68, C(St[3]));
-    p.line(78, 5, 86, 2, C(St[3]));
-    p.rect(39, 14, 10, 8, C(3807796));
-    p.rect(40, 14, 8, 7, C(13081186));
-    p.vl(43, 15, 5, C(5913146));
-    p.vl(45, 15, 5, C(5913146));
+    image.rect(3, 22, 82, 5, solid(shades[2]));
+    image.row(3, 22, 82, solid(13660266));
+    image.row(3, 26, 82, solid(6037568));
+    image.polygon([2, 7, 86, 7, 82, 14, 6, 14], solid(9188434));
+    image.row(5, 13, 78, solid(4987962));
+    image.polygon([0, 1, 10, 4, 78, 4, 88, 1, 86, 7, 2, 7], solid(STONE2[1]));
+    image.line(1, 2, 10, 5, solid(STONE2[3]));
+    image.row(10, 4, 68, solid(STONE2[3]));
+    image.line(78, 5, 86, 2, solid(STONE2[3]));
+    image.rect(39, 14, 10, 8, solid(3807796));
+    image.rect(40, 14, 8, 7, solid(13081186));
+    image.column(43, 15, 5, solid(5913146));
+    image.column(45, 15, 5, solid(5913146));
     for (const x of [22, 34, 54, 66]) {
-      p.rect(x, 27, 3, 3, C(Bn[4]));
-      p.rect(x + 1, 30, 3, 3, C(Bn[3]));
-      p.set(x + 1, 33, C(Bn[2]));
+      image.rect(x, 27, 3, 3, solid(BONE[4]));
+      image.rect(x + 1, 30, 3, 3, solid(BONE[3]));
+      image.set(x + 1, 33, solid(BONE[2]));
     }
-    out(p);
+    outline(image);
   };
-  prop("torii2", 88, 66, gateF(66), { ay: 62 });
-  prop("torii3", 88, 92, gateF(92), { ay: 88 });
-  prop(
+  defineProp("torii2", 88, 66, paintGate(66), { anchorY: 62 });
+  defineProp("torii3", 88, 92, paintGate(92), { anchorY: 88 });
+  defineProp(
     "boat",
     78,
     36,
-    (p) => {
-      p.poly([2, 14, 14, 30, 60, 32, 76, 12, 66, 18, 14, 19], C(Wd[2]));
-      p.poly([2, 14, 14, 19, 66, 18, 76, 12, 62, 15, 16, 16], C(Wd[1]));
-      p.line(2, 14, 14, 19, C(Wd[4]));
-      p.line(14, 19, 66, 18, C(Wd[4]));
-      p.line(66, 18, 76, 12, C(Wd[4]));
-      p.line(8, 21, 66, 24, C(Wd[1]));
-      p.line(12, 26, 62, 28, C(Wd[1]));
-      p.poly([34, 22, 44, 21, 46, 30, 37, 31], C(Wd[0]));
-      p.line(30, 17, 40, 1, C(Wd[3]), 2);
-      p.line(39, 1, 54, 8, C(Wd[2]));
-      p.poly([40, 3, 54, 9, 46, 14], C(9075860));
-      out(p);
+    (image) => {
+      image.polygon([2, 14, 14, 30, 60, 32, 76, 12, 66, 18, 14, 19], solid(WOOD[2]));
+      image.polygon([2, 14, 14, 19, 66, 18, 76, 12, 62, 15, 16, 16], solid(WOOD[1]));
+      image.line(2, 14, 14, 19, solid(WOOD[4]));
+      image.line(14, 19, 66, 18, solid(WOOD[4]));
+      image.line(66, 18, 76, 12, solid(WOOD[4]));
+      image.line(8, 21, 66, 24, solid(WOOD[1]));
+      image.line(12, 26, 62, 28, solid(WOOD[1]));
+      image.polygon([34, 22, 44, 21, 46, 30, 37, 31], solid(WOOD[0]));
+      image.line(30, 17, 40, 1, solid(WOOD[3]), 2);
+      image.line(39, 1, 54, 8, solid(WOOD[2]));
+      image.polygon([40, 3, 54, 9, 46, 14], solid(9075860));
+      outline(image);
     },
-    { ay: 30 }
+    { anchorY: 30 }
   );
-  var FLG = [
+  var FLAG_COLORS = [
     [1317950, 2109546, 3099284, 14274002],
     [5117744, 8266808, 11222084, 15785152]
   ];
-  var FLM = ["..#..####", "#.#.#..#.", "#.##...#.", "..#....#.", ".#.#...#.", ".#..#..#.", "#...#.##."];
-  var flagF = (k, g, ph) => (p) => {
-    const [d, m, l, e] = FLG[k].map((h) => C(h)), H = 40, X = 6, Y = 56;
-    p.rect(X - 1, Y - H - 10, 2, H + 10, C(Wd[2]));
-    p.vl(X - 1, Y - H - 10, H + 10, C(Wd[4]));
-    p.hl(X - 2, Y - H - 11, 4, C(Wd[4]));
-    p.hl(X, Y - H - 7, 13, C(Wd[3]));
-    for (let j = 0; j < H; j++) {
-      const u = j / H, a = ph / 12 * 6.2832 - j * 0.21, o = g * 5 * u * u;
+  var FLAG_MARK = ["..#..####", "#.#.#..#.", "#.##...#.", "..#....#.", ".#.#...#.", ".#..#..#.", "#...#.##."];
+  var paintFlag = (design, wind, phase) => (image) => {
+    const [dark, mid, light, mark] = solidColors(FLAG_COLORS[design]), clothHeight = 40, poleX = 6, baseY = 56;
+    image.rect(poleX - 1, baseY - clothHeight - 10, 2, clothHeight + 10, solid(WOOD[2]));
+    image.column(poleX - 1, baseY - clothHeight - 10, clothHeight + 10, solid(WOOD[4]));
+    image.row(poleX - 2, baseY - clothHeight - 11, 4, solid(WOOD[4]));
+    image.row(poleX, baseY - clothHeight - 7, 13, solid(WOOD[3]));
+    for (let j = 0; j < clothHeight; j++) {
+      const ratio = j / clothHeight, waveAngle = phase / 12 * 6.2832 - j * 0.21, blow = wind * 5 * ratio * ratio;
       for (let i = 0; i < 11; i++) {
-        if (j > H - 7 && hash(i >> 1, k * 9 + 5, 4) * 7 < j - H + 7) continue;
-        const q = a + i * 0.42, c = Math.cos(q), r = Math.hypot(i - 5, (j - 8) * 0.95), G = FLM[j - 18], mk = Math.abs(r - 3.4) < 0.7 || r < 1 || G && G[i - 1] === "#";
-        p.set(
-          X + 1 + i + Math.round(o * i / 10),
-          Y - H - 6 + j + Math.round(Math.sin(q) * u * 1.7 * i / 10 - o * 0.5 * i / 10),
-          mk ? e : c > 0.45 ? l : c < -0.4 ? d : m
+        if (j > clothHeight - 7 && hash(i >> 1, design * 9 + 5, 4) * 7 < j - clothHeight + 7) continue;
+        const angle = waveAngle + i * 0.42, wave = Math.cos(angle), distance = Math.hypot(i - 5, (j - 8) * 0.95), markRow = FLAG_MARK[j - 18], isMark = Math.abs(distance - 3.4) < 0.7 || distance < 1 || markRow && markRow[i - 1] === "#";
+        image.set(
+          poleX + 1 + i + Math.round(blow * i / 10),
+          baseY - clothHeight - 6 + j + Math.round(Math.sin(angle) * ratio * 1.7 * i / 10 - blow * 0.5 * i / 10),
+          isMark ? mark : wave > 0.45 ? light : wave < -0.4 ? dark : mid
         );
       }
     }
-    out(p);
+    outline(image);
   };
-  for (const k of [0, 1])
-    for (let g = 0; g < 4; g++)
-      for (let i = 0; i < 12; i++) prop("flag" + k + g + "_" + i, 26, 60, flagF(k, g / 3, i), { ax: 6, ay: 56 });
-  prop(
+  for (const design of [0, 1])
+    for (let wind = 0; wind < 4; wind++)
+      for (let i = 0; i < 12; i++)
+        defineProp("flag" + design + wind + "_" + i, 26, 60, paintFlag(design, wind / 3, i), { anchorX: 6, anchorY: 56 });
+  defineProp(
     "skull",
     96,
     74,
-    (p) => {
-      p.disc(50, 32, 40, 28, C(Bn[2]));
-      p.disc(46, 28, 36, 23, C(Bn[3]));
-      p.disc(38, 20, 22, 11, C(Bn[4]));
-      p.poly([18, 44, 84, 46, 76, 68, 28, 68], C(Bn[2]));
-      p.poly([18, 44, 60, 46, 56, 66, 28, 66], C(Bn[3]));
-      p.disc(34, 39, 10, 9, C(Bn[0]));
-      p.disc(64, 40, 9, 8.5, C(Bn[0]));
-      p.disc(36, 41, 6, 6, C(2300472));
-      p.disc(65, 42, 6, 5.6, C(2300472));
-      p.poly([48, 45, 53, 45, 55, 54, 46, 54], C(Bn[0]));
+    (image) => {
+      image.disc(50, 32, 40, 28, solid(BONE[2]));
+      image.disc(46, 28, 36, 23, solid(BONE[3]));
+      image.disc(38, 20, 22, 11, solid(BONE[4]));
+      image.polygon([18, 44, 84, 46, 76, 68, 28, 68], solid(BONE[2]));
+      image.polygon([18, 44, 60, 46, 56, 66, 28, 66], solid(BONE[3]));
+      image.disc(34, 39, 10, 9, solid(BONE[0]));
+      image.disc(64, 40, 9, 8.5, solid(BONE[0]));
+      image.disc(36, 41, 6, 6, solid(2300472));
+      image.disc(65, 42, 6, 5.6, solid(2300472));
+      image.polygon([48, 45, 53, 45, 55, 54, 46, 54], solid(BONE[0]));
       for (let x = 30; x < 76; x += 6) {
-        p.rect(x, 60, 5, 10, C(x < 58 ? Bn[4] : Bn[2]));
-        p.vl(x + 5, 59, 11, C(Bn[0]));
+        image.rect(x, 60, 5, 10, solid(x < 58 ? BONE[4] : BONE[2]));
+        image.column(x + 5, 59, 11, solid(BONE[0]));
       }
-      const r = new Random(3);
-      crack(p, r, 58, 6, 30, C(Bn[1]));
-      crack(p, r, 24, 14, 16, C(Bn[1]));
-      p.hl(10, 62, 18, C(Tl[2]));
-      out(p);
+      const random2 = new Random(3);
+      drawCrack(image, random2, 58, 6, 30, solid(BONE[1]));
+      drawCrack(image, random2, 24, 14, 16, solid(BONE[1]));
+      image.row(10, 62, 18, solid(TEAL[2]));
+      outline(image);
     },
-    { ay: 66 }
+    { anchorY: 66 }
   );
-  var rib = (f) => (p) => {
-    for (let t = 0; t <= 1; t += 4e-3) {
-      const a = -Math.PI * 0.5 - t * Math.PI * 0.62, x = 42 + Math.cos(a) * 34, y = 50 + Math.sin(a) * 46, w = 2.5 + 2.5 * Math.sin(t * 3.1);
-      p.disc(x, y, w, w, C(Bn[2]));
+  var paintRib = (isMirrored) => (image) => {
+    for (let ratio = 0; ratio <= 1; ratio += 4e-3) {
+      const angle = -Math.PI * 0.5 - ratio * Math.PI * 0.62, x = 42 + Math.cos(angle) * 34, y = 50 + Math.sin(angle) * 46, radius = 2.5 + 2.5 * Math.sin(ratio * 3.1);
+      image.disc(x, y, radius, radius, solid(BONE[2]));
     }
-    for (let t = 0; t <= 1; t += 4e-3) {
-      const a = -Math.PI * 0.5 - t * Math.PI * 0.62, x = 41 + Math.cos(a) * 34, y = 49 + Math.sin(a) * 46, w = 0.8 + 1.2 * Math.sin(t * 3.1);
-      p.disc(x, y, w, w, C(Bn[4]));
+    for (let ratio = 0; ratio <= 1; ratio += 4e-3) {
+      const angle = -Math.PI * 0.5 - ratio * Math.PI * 0.62, x = 41 + Math.cos(angle) * 34, y = 49 + Math.sin(angle) * 46, radius = 0.8 + 1.2 * Math.sin(ratio * 3.1);
+      image.disc(x, y, radius, radius, solid(BONE[4]));
     }
-    if (f) {
-      const q = p.d.slice();
-      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) p.d[y * p.w + x] = q[y * p.w + p.w - 1 - x];
+    if (isMirrored) {
+      const before = image.pixels.slice();
+      for (let y = 0; y < image.height; y++)
+        for (let x = 0; x < image.width; x++)
+          image.pixels[y * image.width + x] = before[y * image.width + image.width - 1 - x];
     }
-    out(p);
+    outline(image);
   };
-  prop("rib", 48, 78, rib(0), { ax: 10, ay: 72 });
-  prop("rib_r", 48, 78, rib(1), { ax: 38, ay: 72 });
-  prop(
+  defineProp("rib", 48, 78, paintRib(0), { anchorX: 10, anchorY: 72 });
+  defineProp("rib_r", 48, 78, paintRib(1), { anchorX: 38, anchorY: 72 });
+  defineProp(
     "spine",
     26,
     18,
-    (p) => {
-      p.disc(13, 9, 11, 7, C(Bn[2]));
-      p.disc(11, 8, 8, 4.6, C(Bn[4]));
-      p.vl(13, 0, 7, C(Bn[3]));
-      p.vl(14, 0, 7, C(Bn[1]));
-      p.hl(4, 13, 18, C(Bn[1]));
-      out(p);
+    (image) => {
+      image.disc(13, 9, 11, 7, solid(BONE[2]));
+      image.disc(11, 8, 8, 4.6, solid(BONE[4]));
+      image.column(13, 0, 7, solid(BONE[3]));
+      image.column(14, 0, 7, solid(BONE[1]));
+      image.row(4, 13, 18, solid(BONE[1]));
+      outline(image);
     },
-    { ay: 13 }
+    { anchorY: 13 }
   );
-  prop(
+  defineProp(
     "bones",
     22,
     12,
-    (p) => {
-      p.line(2, 9, 14, 5, C(Bn[3]), 2);
-      p.disc(17, 6, 3.2, 3, C(Bn[3]));
-      p.set(16, 6, C(Bn[0]));
-      p.set(18, 6, C(Bn[0]));
-      p.line(5, 4, 12, 10, C(Bn[2]), 2);
-      out(p);
+    (image) => {
+      image.line(2, 9, 14, 5, solid(BONE[3]), 2);
+      image.disc(17, 6, 3.2, 3, solid(BONE[3]));
+      image.set(16, 6, solid(BONE[0]));
+      image.set(18, 6, solid(BONE[0]));
+      image.line(5, 4, 12, 10, solid(BONE[2]), 2);
+      outline(image);
     },
-    { ay: 9 }
+    { anchorY: 9 }
   );
-  prop(
+  defineProp(
     "corpse",
     26,
     13,
-    (p) => {
-      p.poly([2, 10, 6, 5, 15, 4, 22, 7, 23, 11, 5, 12], C(3947100));
-      p.poly([6, 6, 14, 5, 18, 8, 9, 9], C(5526140));
-      p.disc(20, 8, 3, 2.6, C(9271944));
-      p.hl(18, 6, 4, C(11772072));
-      p.line(3, 11, 0, 12, C(Bn[2]));
-      p.line(12, 11, 16, 12, C(2762822));
-      out(p);
+    (image) => {
+      image.polygon([2, 10, 6, 5, 15, 4, 22, 7, 23, 11, 5, 12], solid(3947100));
+      image.polygon([6, 6, 14, 5, 18, 8, 9, 9], solid(5526140));
+      image.disc(20, 8, 3, 2.6, solid(9271944));
+      image.row(18, 6, 4, solid(11772072));
+      image.line(3, 11, 0, 12, solid(BONE[2]));
+      image.line(12, 11, 16, 12, solid(2762822));
+      outline(image);
     },
-    { ay: 9 }
+    { anchorY: 9 }
   );
-  prop(
+  defineProp(
     "lever",
     16,
     22,
-    (p) => {
-      slab(p, 2, 14, 12, 7, Mt);
-      p.line(8, 14, 3, 3, C(Mt[3]), 2);
-      p.disc(3, 3, 2.2, 2.2, glow(Cy[1]));
-      p.set(2, 2, glow(Cy[3]));
-      p.hl(5, 16, 6, glow(Cy[1]));
-      out(p);
+    (image) => {
+      drawSlab(image, 2, 14, 12, 7, METAL);
+      image.line(8, 14, 3, 3, solid(METAL[3]), 2);
+      image.disc(3, 3, 2.2, 2.2, glow(CYAN[1]));
+      image.set(2, 2, glow(CYAN[3]));
+      image.row(5, 16, 6, glow(CYAN[1]));
+      outline(image);
     },
-    { ay: 17 }
+    { anchorY: 17 }
   );
-  prop(
+  defineProp(
     "lever_dn",
     16,
     22,
-    (p) => {
-      slab(p, 2, 14, 12, 7, Mt);
-      p.line(8, 14, 13, 6, C(Mt[3]), 2);
-      p.disc(13, 5, 2.2, 2.2, glow(Am[1]));
-      p.set(12, 4, glow(Am[3]));
-      p.hl(5, 16, 6, glow(Am[1]));
-      out(p);
+    (image) => {
+      drawSlab(image, 2, 14, 12, 7, METAL);
+      image.line(8, 14, 13, 6, solid(METAL[3]), 2);
+      image.disc(13, 5, 2.2, 2.2, glow(AMBER[1]));
+      image.set(12, 4, glow(AMBER[3]));
+      image.row(5, 16, 6, glow(AMBER[1]));
+      outline(image);
     },
-    { ay: 17 }
+    { anchorY: 17 }
   );
-  prop(
+  defineProp(
     "valve0",
     26,
     30,
-    (p) => {
-      cyl(p, 11, 16, 4, 12, Mt);
-      slab(p, 5, 24, 16, 5, Mt);
-      p.rect(9, 13, 8, 4, C(Mt[2]));
-      p.hl(9, 13, 8, C(Mt[4]));
-      p.hl(9, 16, 8, C(Mt[0]));
-      p.rect(11, 6, 4, 7, C(Mt[3]));
-      p.vl(11, 6, 7, C(Mt[4]));
-      p.vl(14, 6, 7, C(Mt[1]));
-      p.rect(12, 7, 2, 2, glow(Cy[2]));
-      p.hl(11, 5, 4, C(Mt[4]));
-      out(p);
+    (image) => {
+      drawCylinder(image, 11, 16, 4, 12, METAL);
+      drawSlab(image, 5, 24, 16, 5, METAL);
+      image.rect(9, 13, 8, 4, solid(METAL[2]));
+      image.row(9, 13, 8, solid(METAL[4]));
+      image.row(9, 16, 8, solid(METAL[0]));
+      image.rect(11, 6, 4, 7, solid(METAL[3]));
+      image.column(11, 6, 7, solid(METAL[4]));
+      image.column(14, 6, 7, solid(METAL[1]));
+      image.rect(12, 7, 2, 2, glow(CYAN[2]));
+      image.row(11, 5, 4, solid(METAL[4]));
+      outline(image);
     },
-    { ay: 26 }
+    { anchorY: 26 }
   );
-  prop(
+  defineProp(
     "valve",
     26,
     30,
-    (p) => {
-      cyl(p, 11, 16, 4, 12, Mt);
-      slab(p, 5, 24, 16, 5, Mt);
-      p.ring(13, 11, 9, 3, C(11028558));
-      p.ring(13, 10, 9, 1, C(14715510));
+    (image) => {
+      drawCylinder(image, 11, 16, 4, 12, METAL);
+      drawSlab(image, 5, 24, 16, 5, METAL);
+      image.ring(13, 11, 9, 3, solid(11028558));
+      image.ring(13, 10, 9, 1, solid(14715510));
       for (let i = 0; i < 6; i++) {
-        const a = i * 1.047;
-        p.line(13, 11, 13 + Math.cos(a) * 7, 11 + Math.sin(a) * 7, C(11028558));
+        const angle = i * 1.047;
+        image.line(13, 11, 13 + Math.cos(angle) * 7, 11 + Math.sin(angle) * 7, solid(11028558));
       }
-      p.disc(13, 11, 2.2, 2.2, glow(Cy[2]));
-      out(p);
+      image.disc(13, 11, 2.2, 2.2, glow(CYAN[2]));
+      outline(image);
     },
-    { ay: 26 }
+    { anchorY: 26 }
   );
-  prop(
+  defineProp(
     "winch",
     24,
     20,
-    (p) => {
-      slab(p, 1, 13, 22, 6, Wd);
-      cyl(p, 4, 5, 3, 9, Wd);
-      cyl(p, 17, 5, 3, 9, Wd);
-      p.rect(5, 6, 14, 5, C(Wd[3]));
-      for (let x = 7; x < 17; x += 2) p.vl(x, 6, 5, C(Wd[4]));
-      p.disc(20, 8, 3, 3, C(Mt[2]));
-      p.disc(20, 8, 1.2, 1.2, glow(Cy[2]));
-      out(p);
+    (image) => {
+      drawSlab(image, 1, 13, 22, 6, WOOD);
+      drawCylinder(image, 4, 5, 3, 9, WOOD);
+      drawCylinder(image, 17, 5, 3, 9, WOOD);
+      image.rect(5, 6, 14, 5, solid(WOOD[3]));
+      for (let x = 7; x < 17; x += 2) image.column(x, 6, 5, solid(WOOD[4]));
+      image.disc(20, 8, 3, 3, solid(METAL[2]));
+      image.disc(20, 8, 1.2, 1.2, glow(CYAN[2]));
+      outline(image);
     },
-    { ay: 16 }
+    { anchorY: 16 }
   );
-  prop(
+  defineProp(
     "chainv",
     7,
     32,
-    (p) => {
+    (image) => {
       for (let y = 0; y < 32; y += 8) {
-        p.frame(1, y, 5, 5, C(Mt[2]));
-        p.vl(1, y, 5, C(Mt[4]));
-        p.vl(3, y + 4, 5, C(Mt[3]));
+        image.frame(1, y, 5, 5, solid(METAL[2]));
+        image.column(1, y, 5, solid(METAL[4]));
+        image.column(3, y + 4, 5, solid(METAL[3]));
       }
     },
-    { ax: 3, ay: 32 }
+    { anchorX: 3, anchorY: 32 }
   );
-  var gearF = (R, rot) => (p) => {
-    const c = p.w / 2 - 0.5, k0 = R - 7;
+  var paintGear = (radius, rotation) => (image) => {
+    const center = image.width / 2 - 0.5, rimRadius = radius - 7;
     for (let i = 0; i < 12; i++) {
-      const a = i / 12 * 6.2832 + rot;
-      for (let k = k0 - 2; k < R; k += 0.5)
-        for (let w = -4; w <= 4; w += 0.5)
-          p.set(
-            c + Math.cos(a) * k - Math.sin(a) * w,
-            c + Math.sin(a) * k + Math.cos(a) * w,
-            C(k > R - 1.6 ? Mt[3] : Mt[2])
+      const angle = i / 12 * 6.2832 + rotation;
+      for (let distance = rimRadius - 2; distance < radius; distance += 0.5)
+        for (let offset = -4; offset <= 4; offset += 0.5)
+          image.set(
+            center + Math.cos(angle) * distance - Math.sin(angle) * offset,
+            center + Math.sin(angle) * distance + Math.cos(angle) * offset,
+            solid(distance > radius - 1.6 ? METAL[3] : METAL[2])
           );
     }
-    p.disc(c, c, k0, k0, C(Mt[2]));
-    p.ring(c, c, k0 - 0.3, 2, C(Mt[3]));
-    p.disc(c, c, k0 - 5, k0 - 5, C(Mt[1]));
+    image.disc(center, center, rimRadius, rimRadius, solid(METAL[2]));
+    image.ring(center, center, rimRadius - 0.3, 2, solid(METAL[3]));
+    image.disc(center, center, rimRadius - 5, rimRadius - 5, solid(METAL[1]));
     for (let i = 0; i < 6; i++) {
-      const a = i / 6 * 6.2832 + rot;
-      for (let k = 4; k < k0 - 3; k += 0.5)
-        for (let w = -3; w <= 3; w += 0.5)
-          p.set(
-            c + Math.cos(a) * k - Math.sin(a) * w,
-            c + Math.sin(a) * k + Math.cos(a) * w,
-            C(w < -1.6 ? Mt[3] : w > 1.6 ? 4609130 : Mt[2])
+      const angle = i / 6 * 6.2832 + rotation;
+      for (let distance = 4; distance < rimRadius - 3; distance += 0.5)
+        for (let offset = -3; offset <= 3; offset += 0.5)
+          image.set(
+            center + Math.cos(angle) * distance - Math.sin(angle) * offset,
+            center + Math.sin(angle) * distance + Math.cos(angle) * offset,
+            solid(offset < -1.6 ? METAL[3] : offset > 1.6 ? 4609130 : METAL[2])
           );
     }
-    p.disc(c, c, R * 0.24, R * 0.24, C(Mt[2]));
-    p.ring(c, c, R * 0.24, 1.4, C(Mt[4]));
-    p.disc(c, c, R * 0.1, R * 0.1, C(10512984));
+    image.disc(center, center, radius * 0.24, radius * 0.24, solid(METAL[2]));
+    image.ring(center, center, radius * 0.24, 1.4, solid(METAL[4]));
+    image.disc(center, center, radius * 0.1, radius * 0.1, solid(10512984));
   };
-  var gearT = (R, rot) => (p) => {
-    const q = new Pix(p.w, p.h);
-    gearF(R, rot)(q);
-    for (let k = 5; k > 0; k--)
-      for (let y = 0; y < p.h - k; y++)
-        for (let x = 0; x < p.w; x++) if (q.d[y * p.w + x]) p.d[(y + k) * p.w + x] = C(k > 3 ? 1317418 : 2305088);
-    for (let i = 0; i < q.d.length; i++) if (q.d[i]) p.d[i] = q.d[i];
+  var paintThickGear = (radius, rotation) => (image) => {
+    const gear = new PixelImage(image.width, image.height);
+    paintGear(radius, rotation)(gear);
+    for (let depth = 5; depth > 0; depth--)
+      for (let y = 0; y < image.height - depth; y++)
+        for (let x = 0; x < image.width; x++)
+          if (gear.pixels[y * image.width + x])
+            image.pixels[(y + depth) * image.width + x] = solid(depth > 3 ? 1317418 : 2305088);
+    for (let i = 0; i < gear.pixels.length; i++) if (gear.pixels[i]) image.pixels[i] = gear.pixels[i];
   };
-  for (let i = 0; i < 8; i++) prop("gear" + i, 90, 90, gearT(41, i / 8 * 1.0472), { ax: 45, ay: 45 });
-  prop("gear", 66, 66, gearF(32, 0.2), { ax: 33, ay: 33 });
-  var wheelF = (rot) => (p) => {
-    const c = 97.5;
+  for (let i = 0; i < 8; i++)
+    defineProp("gear" + i, 90, 90, paintThickGear(41, i / 8 * 1.0472), { anchorX: 45, anchorY: 45 });
+  defineProp("gear", 66, 66, paintGear(32, 0.2), { anchorX: 33, anchorY: 33 });
+  var paintWheel = (rotation) => (image) => {
+    const center = 97.5;
     for (let i = 0; i < 16; i++) {
-      const a = i / 16 * 6.2832 + rot, ca = Math.cos(a), sa = Math.sin(a);
-      for (let k = 10; k < 86; k += 0.5)
-        for (let w = -2; w <= 2; w += 0.5)
-          p.set(c + ca * k - sa * w, c + sa * k + ca * w, C(w < -0.6 ? Wd[3] : w > 1 ? Wd[1] : Wd[2]));
-      for (let k = 78; k < 96; k += 0.5)
-        for (let w = -9; w <= 1; w += 0.5)
-          p.set(c + ca * k - sa * w, c + sa * k + ca * w, C(k > 93 || w < -7.4 || w > 0 ? Wd[1] : Wd[2]));
+      const angle = i / 16 * 6.2832 + rotation, cos = Math.cos(angle), sin = Math.sin(angle);
+      for (let distance = 10; distance < 86; distance += 0.5)
+        for (let offset = -2; offset <= 2; offset += 0.5)
+          image.set(
+            center + cos * distance - sin * offset,
+            center + sin * distance + cos * offset,
+            solid(offset < -0.6 ? WOOD[3] : offset > 1 ? WOOD[1] : WOOD[2])
+          );
+      for (let distance = 78; distance < 96; distance += 0.5)
+        for (let offset = -9; offset <= 1; offset += 0.5)
+          image.set(
+            center + cos * distance - sin * offset,
+            center + sin * distance + cos * offset,
+            solid(distance > 93 || offset < -7.4 || offset > 0 ? WOOD[1] : WOOD[2])
+          );
     }
-    p.ring(97, 97, 88, 5, C(Wd[2]));
-    p.ring(97, 97, 88, 1, C(Wd[4]));
-    p.ring(97, 97, 84, 1, C(Wd[0]));
-    p.ring(97, 97, 62, 4, C(Wd[2]));
-    p.ring(97, 97, 62, 1, C(Wd[3]));
-    p.ring(97, 97, 59, 1, C(Wd[0]));
-    p.disc(c, c, 14, 14, C(Mt[1]));
-    p.ring(97, 97, 14, 2, C(Mt[3]));
-    p.disc(c, c, 5, 5, C(Mt[3]));
+    image.ring(97, 97, 88, 5, solid(WOOD[2]));
+    image.ring(97, 97, 88, 1, solid(WOOD[4]));
+    image.ring(97, 97, 84, 1, solid(WOOD[0]));
+    image.ring(97, 97, 62, 4, solid(WOOD[2]));
+    image.ring(97, 97, 62, 1, solid(WOOD[3]));
+    image.ring(97, 97, 59, 1, solid(WOOD[0]));
+    image.disc(center, center, 14, 14, solid(METAL[1]));
+    image.ring(97, 97, 14, 2, solid(METAL[3]));
+    image.disc(center, center, 5, 5, solid(METAL[3]));
   };
-  for (let i = 0; i < 6; i++) prop("wheel" + i, 196, 196, wheelF(i / 6 * 0.3927), { ax: 98, ay: 98 });
-  var rail = (name, post2) => prop(
+  for (let i = 0; i < 6; i++)
+    defineProp("wheel" + i, 196, 196, paintWheel(i / 6 * 0.3927), { anchorX: 98, anchorY: 98 });
+  var defineRail = (name, hasPost) => defineProp(
     name,
     16,
     17,
-    (p) => {
-      p.rect(0, 13, 16, 3, C(St[2]));
-      p.hl(0, 13, 16, C(St[3]));
-      p.hl(0, 16, 16, C(St[0]));
+    (image) => {
+      image.rect(0, 13, 16, 3, solid(STONE2[2]));
+      image.row(0, 13, 16, solid(STONE2[3]));
+      image.row(0, 16, 16, solid(STONE2[0]));
       for (const x of [2, 7, 12]) {
-        p.rect(x, 7, 3, 6, C(St[1]));
-        p.vl(x, 7, 6, C(St[2]));
-        p.set(x + 1, 9, C(St[2]));
-        p.hl(x, 7, 3, C(St[0]));
+        image.rect(x, 7, 3, 6, solid(STONE2[1]));
+        image.column(x, 7, 6, solid(STONE2[2]));
+        image.set(x + 1, 9, solid(STONE2[2]));
+        image.row(x, 7, 3, solid(STONE2[0]));
       }
-      p.rect(0, 3, 16, 4, C(St[2]));
-      p.hl(0, 3, 16, C(St[4]));
-      p.hl(0, 4, 16, C(St[3]));
-      p.hl(0, 6, 16, C(St[1]));
-      if (post2) {
-        p.rect(4, 0, 8, 17, C(St[2]));
-        p.vl(4, 1, 15, C(St[3]));
-        p.vl(11, 1, 15, C(St[1]));
-        p.rect(3, 0, 10, 3, C(St[3]));
-        p.hl(3, 0, 10, C(St[4]));
-        p.hl(3, 2, 10, C(St[1]));
-        p.hl(4, 16, 8, C(St[0]));
-        p.set(7, 8, C(St[1]));
-        p.set(8, 8, C(St[1]));
-        p.set(7, 9, C(St[4]));
+      image.rect(0, 3, 16, 4, solid(STONE2[2]));
+      image.row(0, 3, 16, solid(STONE2[4]));
+      image.row(0, 4, 16, solid(STONE2[3]));
+      image.row(0, 6, 16, solid(STONE2[1]));
+      if (hasPost) {
+        image.rect(4, 0, 8, 17, solid(STONE2[2]));
+        image.column(4, 1, 15, solid(STONE2[3]));
+        image.column(11, 1, 15, solid(STONE2[1]));
+        image.rect(3, 0, 10, 3, solid(STONE2[3]));
+        image.row(3, 0, 10, solid(STONE2[4]));
+        image.row(3, 2, 10, solid(STONE2[1]));
+        image.row(4, 16, 8, solid(STONE2[0]));
+        image.set(7, 8, solid(STONE2[1]));
+        image.set(8, 8, solid(STONE2[1]));
+        image.set(7, 9, solid(STONE2[4]));
       }
     },
-    { ax: 0, ay: 14 }
+    { anchorX: 0, anchorY: 14 }
   );
-  rail("rail", 0);
-  rail("railpost", 1);
-  prop(
+  defineRail("rail", 0);
+  defineRail("railpost", 1);
+  defineProp(
     "footbridge",
     100,
     132,
-    (p) => {
-      const hx = 52, tx = 26, up = 74;
+    (image) => {
+      const hingeX = 52, tipX = 26, rise = 74;
       for (let i = 0; i < 8; i++) {
-        const y = up + 8 + i * 6, c = [Wd[2], Wd[3], Wd[2], Wd[1]][i & 3];
-        p.poly([hx, y, hx, y + 5, tx, y + 5 - up, tx, y - up], C(c));
-        p.line(hx, y, tx, y - up, C(Wd[3]), 1);
-        p.line(hx, y + 5, tx, y + 5 - up, C(Wd[0]), 1);
+        const y = rise + 8 + i * 6, color = [WOOD[2], WOOD[3], WOOD[2], WOOD[1]][i & 3];
+        image.polygon([hingeX, y, hingeX, y + 5, tipX, y + 5 - rise, tipX, y - rise], solid(color));
+        image.line(hingeX, y, tipX, y - rise, solid(WOOD[3]), 1);
+        image.line(hingeX, y + 5, tipX, y + 5 - rise, solid(WOOD[0]), 1);
       }
-      p.poly([tx - 1, 8, tx + 1, 8, tx + 1, 54, tx - 1, 54], C(Wd[4]));
-      p.line(hx - 6, up + 0, hx - 6, up + 46, C(Mt[1]), 1);
-      p.line(tx + 5, 2, tx + 5, 48, C(Mt[1]), 1);
-      p.line(hx - 14, up - 24, hx - 14, up + 22, C(Mt[1]), 1);
+      image.polygon([tipX - 1, 8, tipX + 1, 8, tipX + 1, 54, tipX - 1, 54], solid(WOOD[4]));
+      image.line(hingeX - 6, rise + 0, hingeX - 6, rise + 46, solid(METAL[1]), 1);
+      image.line(tipX + 5, 2, tipX + 5, 48, solid(METAL[1]), 1);
+      image.line(hingeX - 14, rise - 24, hingeX - 14, rise + 22, solid(METAL[1]), 1);
       for (const y of [77, 119]) {
-        cyl(p, 58, y - 26, 4, 32, Wd);
-        p.hl(57, y - 26, 6, C(Wd[4]));
-        p.rect(60, y - 20, 3, 2, C(Mt[2]));
-        const y1 = y === 77 ? 9 : 52;
-        for (let k = 0; k <= 46; k++) {
-          const t = k / 46;
-          p.set(tx + (59 - tx) * t, y1 + (y - 24 - y1) * t + Math.sin(t * Math.PI) * 6, C(k & 1 ? 14268810 : 10254940));
+        drawCylinder(image, 58, y - 26, 4, 32, WOOD);
+        image.row(57, y - 26, 6, solid(WOOD[4]));
+        image.rect(60, y - 20, 3, 2, solid(METAL[2]));
+        const ropeTop = y === 77 ? 9 : 52;
+        for (let step = 0; step <= 46; step++) {
+          const ratio = step / 46;
+          image.set(
+            tipX + (59 - tipX) * ratio,
+            ropeTop + (y - 24 - ropeTop) * ratio + Math.sin(ratio * Math.PI) * 6,
+            solid(step & 1 ? 14268810 : 10254940)
+          );
         }
       }
-      out(p);
+      outline(image);
     },
-    { ax: 52, ay: 131 }
+    { anchorX: 52, anchorY: 131 }
   );
-  prop(
+  defineProp(
     "trough",
     16,
     112,
-    (p) => {
-      p.rect(0, 0, 16, 112, C(Wd[2]));
-      p.rect(0, 0, 2, 112, C(Wd[4]));
-      p.vl(2, 0, 112, C(Wd[0]));
-      p.rect(14, 0, 2, 112, C(Wd[3]));
-      p.vl(13, 0, 112, C(Wd[0]));
-      p.rect(3, 0, 10, 112, C(2785166));
-      const r = new Random(5);
+    (image) => {
+      image.rect(0, 0, 16, 112, solid(WOOD[2]));
+      image.rect(0, 0, 2, 112, solid(WOOD[4]));
+      image.column(2, 0, 112, solid(WOOD[0]));
+      image.rect(14, 0, 2, 112, solid(WOOD[3]));
+      image.column(13, 0, 112, solid(WOOD[0]));
+      image.rect(3, 0, 10, 112, solid(2785166));
+      const random2 = new Random(5);
       for (let i = 0; i < 46; i++) {
-        const x = r.integer(4, 11), y = r.integer(0, 104);
-        p.vl(x, y, r.integer(3, 9), C(r.chance(0.4) ? 11070698 : 5223355));
+        const x = random2.integer(4, 11), y = random2.integer(0, 104);
+        image.column(x, y, random2.integer(3, 9), solid(random2.chance(0.4) ? 11070698 : 5223355));
       }
       for (let y = 10; y < 112; y += 26) {
-        p.rect(0, y, 16, 3, C(Wd[3]));
-        p.hl(0, y + 2, 16, C(Wd[0]));
+        image.rect(0, y, 16, 3, solid(WOOD[3]));
+        image.row(0, y + 2, 16, solid(WOOD[0]));
       }
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "railw",
     16,
     14,
-    (p) => {
-      p.rect(0, 2, 16, 2, C(Wd[3]));
-      p.hl(0, 4, 16, C(Wd[0]));
-      p.rect(0, 8, 16, 1, C(Wd[2]));
-      cyl(p, 2, 1, 3, 12, Wd);
+    (image) => {
+      image.rect(0, 2, 16, 2, solid(WOOD[3]));
+      image.row(0, 4, 16, solid(WOOD[0]));
+      image.rect(0, 8, 16, 1, solid(WOOD[2]));
+      drawCylinder(image, 2, 1, 3, 12, WOOD);
     },
-    { ax: 0, ay: 12 }
+    { anchorX: 0, anchorY: 12 }
   );
-  prop(
+  defineProp(
     "bars",
     80,
     80,
-    (p) => {
+    (image) => {
       for (let x = 3; x < 80; x += 9) {
-        cyl(p, x, 0, 3, 80, Mt);
+        drawCylinder(image, x, 0, 3, 80, METAL);
       }
       for (const y of [10, 38, 66]) {
-        p.rect(0, y, 80, 4, C(Mt[2]));
-        p.hl(0, y, 80, C(Mt[4]));
-        p.hl(0, y + 3, 80, C(Mt[0]));
-        for (let x = 4; x < 80; x += 9) p.set(x, y + 1, C(Mt[4]));
+        image.rect(0, y, 80, 4, solid(METAL[2]));
+        image.row(0, y, 80, solid(METAL[4]));
+        image.row(0, y + 3, 80, solid(METAL[0]));
+        for (let x = 4; x < 80; x += 9) image.set(x, y + 1, solid(METAL[4]));
       }
       for (let x = 3; x < 80; x += 9) {
-        p.set(x, 79, C(Mt[4]));
-        p.set(x + 1, 79, C(Mt[4]));
+        image.set(x, 79, solid(METAL[4]));
+        image.set(x + 1, 79, solid(METAL[4]));
       }
     },
-    { ax: 40, ay: 80 }
+    { anchorX: 40, anchorY: 80 }
   );
-  prop(
+  defineProp(
     "brazier",
     76,
     46,
-    (p) => {
-      const Z4 = [3023926, 5915728, 8808542, 12097132, 15257490];
-      p.poly([4, 14, 72, 14, 58, 34, 18, 34], C(Z4[2]));
-      p.poly([4, 14, 30, 14, 30, 34, 18, 34], C(Z4[3]));
-      p.disc(37.5, 13, 35, 8, C(Z4[1]));
-      p.disc(37.5, 13, 31, 6, C(1840424));
-      p.ring(37, 13, 35, 1, C(Z4[4]), 0.23);
-      p.hl(12, 24, 52, C(Z4[1]));
-      p.hl(12, 25, 52, C(Z4[4]));
-      p.rect(26, 34, 24, 6, C(Z4[2]));
-      p.hl(26, 34, 24, C(Z4[4]));
-      p.rect(20, 40, 36, 5, C(Z4[1]));
-      p.hl(20, 40, 36, C(Z4[3]));
-      for (const x of [16, 30, 45, 58]) p.disc(x, 19, 2, 2, C(Z4[4]));
-      const r = new Random(3);
-      for (let i = 0; i < 14; i++) p.rect(r.integer(14, 58), r.integer(9, 15), r.integer(2, 6), 2, C(3812412));
-      out(p);
+    (image) => {
+      const bronze = [3023926, 5915728, 8808542, 12097132, 15257490];
+      image.polygon([4, 14, 72, 14, 58, 34, 18, 34], solid(bronze[2]));
+      image.polygon([4, 14, 30, 14, 30, 34, 18, 34], solid(bronze[3]));
+      image.disc(37.5, 13, 35, 8, solid(bronze[1]));
+      image.disc(37.5, 13, 31, 6, solid(1840424));
+      image.ring(37, 13, 35, 1, solid(bronze[4]), 0.23);
+      image.row(12, 24, 52, solid(bronze[1]));
+      image.row(12, 25, 52, solid(bronze[4]));
+      image.rect(26, 34, 24, 6, solid(bronze[2]));
+      image.row(26, 34, 24, solid(bronze[4]));
+      image.rect(20, 40, 36, 5, solid(bronze[1]));
+      image.row(20, 40, 36, solid(bronze[3]));
+      for (const x of [16, 30, 45, 58]) image.disc(x, 19, 2, 2, solid(bronze[4]));
+      const random2 = new Random(3);
+      for (let i = 0; i < 14; i++)
+        image.rect(random2.integer(14, 58), random2.integer(9, 15), random2.integer(2, 6), 2, solid(3812412));
+      outline(image);
     },
-    { ay: 42 }
+    { anchorY: 42 }
   );
-  prop(
+  defineProp(
     "maw",
     64,
     66,
-    (p) => {
-      const dk = C(722966);
+    (image) => {
+      const darkness = solid(722966);
       for (let y = 11; y < 44; y++)
         for (let x = 7; x < 57; x++) {
-          const q = (y - 11) / 33, e = Math.min(x - 7, 56 - x) / 9, d = 1 - q * 1.15 + Math.max(0, 0.5 - e) * 0.5;
-          if (((x & 1) * 2 + (y & 1) * 3 + ((x >> 1) + (y >> 1) & 1) * 0.5 + 0.4) / 6 < d) p.set(x, y, dk);
+          const ratio = (y - 11) / 33, edge = Math.min(x - 7, 56 - x) / 9, density = 1 - ratio * 1.15 + Math.max(0, 0.5 - edge) * 0.5;
+          if (((x & 1) * 2 + (y & 1) * 3 + ((x >> 1) + (y >> 1) & 1) * 0.5 + 0.4) / 6 < density)
+            image.set(x, y, darkness);
         }
       for (const x of [0, 56]) {
         for (let i = 0; i < 8; i++)
-          for (let y = 9; y < 64; y++) p.set(x + i, y, C(St[i < 1 ? 3 : i < 3 ? 4 : i < 6 ? 2 : 1]));
+          for (let y = 9; y < 64; y++) image.set(x + i, y, solid(STONE2[i < 1 ? 3 : i < 3 ? 4 : i < 6 ? 2 : 1]));
         for (const y of [22, 37, 52]) {
-          p.hl(x, y, 8, C(St[1]));
-          p.hl(x, y + 1, 8, C(St[4]));
+          image.row(x, y, 8, solid(STONE2[1]));
+          image.row(x, y + 1, 8, solid(STONE2[4]));
         }
-        p.rect(x - 1, 59, 10, 6, C(St[2]));
-        p.hl(x - 1, 59, 10, C(St[4]));
-        p.hl(x - 1, 64, 10, C(St[0]));
+        image.rect(x - 1, 59, 10, 6, solid(STONE2[2]));
+        image.row(x - 1, 59, 10, solid(STONE2[4]));
+        image.row(x - 1, 64, 10, solid(STONE2[0]));
       }
-      slab(p, 0, 2, 64, 9, St);
-      p.hl(0, 1, 64, C(St[4]));
+      drawSlab(image, 0, 2, 64, 9, STONE2);
+      image.row(0, 1, 64, solid(STONE2[4]));
       for (const x of [14, 29, 44]) {
-        p.rect(x, 4, 6, 4, C(St[1]));
-        p.hl(x, 8, 6, C(St[3]));
+        image.rect(x, 4, 6, 4, solid(STONE2[1]));
+        image.row(x, 8, 6, solid(STONE2[3]));
       }
       for (let x = 6; x < 58; x++) {
         const y = 13 + Math.sin((x - 6) / 52 * Math.PI) * 5 | 0;
-        p.set(x, y, C(x >> 1 & 1 ? 14267002 : 10121288));
-        p.set(x, y + 1, C(x >> 1 & 1 ? 10121288 : 14267002));
-        p.set(x, y + 2, C(5913914));
+        image.set(x, y, solid(x >> 1 & 1 ? 14267002 : 10121288));
+        image.set(x, y + 1, solid(x >> 1 & 1 ? 10121288 : 14267002));
+        image.set(x, y + 2, solid(5913914));
       }
       for (const x of [15, 25, 37, 47]) {
         const y = 16 + Math.sin((x - 6) / 52 * Math.PI) * 5 | 0;
-        p.rect(x, y, 3, 3, C(Bn[4]));
-        p.rect(x - 1, y + 3, 3, 3, C(Bn[3]));
-        p.rect(x, y + 6, 3, 3, C(Bn[4]));
+        image.rect(x, y, 3, 3, solid(BONE[4]));
+        image.rect(x - 1, y + 3, 3, 3, solid(BONE[3]));
+        image.rect(x, y + 6, 3, 3, solid(BONE[4]));
       }
-      out(p);
+      outline(image);
     },
-    { ax: 32, ay: 64 }
+    { anchorX: 32, anchorY: 64 }
   );
-  prop(
+  defineProp(
     "wrail",
     18,
     14,
-    (p) => {
+    (image) => {
       for (const y of [3, 8]) {
-        p.hl(0, y, 17, C(Wd[3]));
-        p.hl(0, y + 1, 17, C(Wd[1]));
+        image.row(0, y, 17, solid(WOOD[3]));
+        image.row(0, y + 1, 17, solid(WOOD[1]));
       }
       for (const x of [1, 9]) {
-        p.rect(x, 1, 2, 11, C(Wd[2]));
-        p.vl(x, 1, 11, C(Wd[4]));
-        p.hl(x, 0, 2, C(Wd[4]));
+        image.rect(x, 1, 2, 11, solid(WOOD[2]));
+        image.column(x, 1, 11, solid(WOOD[4]));
+        image.row(x, 0, 2, solid(WOOD[4]));
       }
-      out(p);
+      outline(image);
     },
-    { ax: 0, ay: 11 }
+    { anchorX: 0, anchorY: 11 }
   );
-  prop(
+  defineProp(
     "bellF",
     74,
     52,
-    (p) => {
-      const B5 = [3023926, 5915728, 8808542, 12097132, 15257490], cx = 15, cy = 24, R = 21, L = 60, r = new Random(41);
+    (image) => {
+      const bronze = [3023926, 5915728, 8808542, 12097132, 15257490], mouthX = 15, centerY = 24, radius = 21, crownX = 60, random2 = new Random(41);
       for (let y = 0; y < 52; y++)
         for (let x = 0; x < 74; x++) {
-          for (let k = 0; k < 1; k++) {
-            const v0 = (y - cy) / R;
-            if (Math.abs(v0) >= 1) continue;
-            const e0 = Math.sqrt(1 - v0 * v0) * 8, ax = x - e0;
-            if (ax < cx - 8 || x < cx) continue;
-            const t = (x - cx) / (L - cx);
-            const rr2 = R * (1 - 0.16 * Math.pow(Math.max(0, t), 1.6)) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.82) / 0.24, 2))) : 1);
-            const v = (y - cy - (R - rr2) * 0.35) / rr2;
-            if (Math.abs(v) >= 1 || t > 1.02) continue;
-            const e = Math.sqrt(1 - v * v) * 8, s = x - e;
-            const q = v + (vnoise(x * 0.16, y * 0.2, 5) - 0.5) * 0.16;
-            let c = q < -0.86 ? 2 : q < -0.42 ? 4 : q < -0.05 ? 3 : q < 0.36 ? 2 : q < 0.74 ? 1 : 0;
-            const band = [18, 21, 36, 39, 52].some((b) => Math.abs(s - b) < 0.8), hi = [19, 37, 53].some((b) => Math.abs(s - b) < 0.8);
-            if (band) c = Math.max(0, c - 1);
-            else if (hi) c = Math.min(4, c + 1);
-            if (s > 40 && s < 51 && Math.floor(s) % 4 === 1 && Math.floor((v + 1) * 9) % 3 === 1) c = Math.min(4, c + 1);
-            p.set(x, y, C(B5[c]));
-          }
+          const mouthRatio = (y - centerY) / radius;
+          if (Math.abs(mouthRatio) >= 1) continue;
+          const mouthCurve = Math.sqrt(1 - mouthRatio * mouthRatio) * 8, innerX = x - mouthCurve;
+          if (innerX < mouthX - 8 || x < mouthX) continue;
+          const ratio = (x - mouthX) / (crownX - mouthX);
+          const bodyRadius = radius * (1 - 0.16 * Math.pow(Math.max(0, ratio), 1.6)) * (ratio > 0.82 ? Math.sqrt(Math.max(0, 1 - Math.pow((ratio - 0.82) / 0.24, 2))) : 1);
+          const heightRatio = (y - centerY - (radius - bodyRadius) * 0.35) / bodyRadius;
+          if (Math.abs(heightRatio) >= 1 || ratio > 1.02) continue;
+          const curve = Math.sqrt(1 - heightRatio * heightRatio) * 8, alongX = x - curve;
+          const distance = heightRatio + (valueNoise(x * 0.16, y * 0.2, 5) - 0.5) * 0.16;
+          let shade = distance < -0.86 ? 2 : distance < -0.42 ? 4 : distance < -0.05 ? 3 : distance < 0.36 ? 2 : distance < 0.74 ? 1 : 0;
+          const isBand = [18, 21, 36, 39, 52].some((bandX) => Math.abs(alongX - bandX) < 0.8), isHighlight = [19, 37, 53].some((bandX) => Math.abs(alongX - bandX) < 0.8);
+          if (isBand) shade = Math.max(0, shade - 1);
+          else if (isHighlight) shade = Math.min(4, shade + 1);
+          if (alongX > 40 && alongX < 51 && Math.floor(alongX) % 4 === 1 && Math.floor((heightRatio + 1) * 9) % 3 === 1)
+            shade = Math.min(4, shade + 1);
+          image.set(x, y, solid(bronze[shade]));
         }
       for (let y = 0; y < 52; y++)
         for (let x = 0; x < 30; x++) {
-          const q = Math.hypot((x - cx) / 9, (y - cy) / (R + 1));
-          if (q > 1) continue;
-          const a = (y - cy) / R;
-          p.set(
+          const lightRatio = Math.hypot((x - mouthX) / 9, (y - centerY) / (radius + 1));
+          if (lightRatio > 1) continue;
+          const heightRatio = (y - centerY) / radius;
+          image.set(
             x,
             y,
-            C(
-              q > 0.86 ? a < -0.1 ? B5[4] : a < 0.45 ? B5[3] : B5[2] : q > 0.76 ? B5[1] : x > cx + 2 && a > -0.3 ? 2760760 : x > cx - 2 ? 1906224 : 1314596
+            solid(
+              lightRatio > 0.86 ? heightRatio < -0.1 ? bronze[4] : heightRatio < 0.45 ? bronze[3] : bronze[2] : lightRatio > 0.76 ? bronze[1] : x > mouthX + 2 && heightRatio > -0.3 ? 2760760 : x > mouthX - 2 ? 1906224 : 1314596
             )
           );
         }
@@ -12695,52 +12769,52 @@ WWWnWWWWWOOWWBBW
         [34, 26],
         [35, 25]
       ]) {
-        p.set(x, y, C(1314596));
-        p.set(x, y + 1, C(B5[1]));
-        p.set(x + 1, y - 1, C(B5[4]));
+        image.set(x, y, solid(1314596));
+        image.set(x, y + 1, solid(bronze[1]));
+        image.set(x + 1, y - 1, solid(bronze[4]));
       }
-      p.disc(20.5, 36, 3.2, 3.2, C(1314596));
-      p.disc(21, 38, 1.8, 1.6, 0);
-      p.rect(60, 18, 5, 12, C(B5[1]));
-      p.rect(65, 15, 5, 5, C(B5[2]));
-      p.rect(65, 28, 5, 5, C(B5[1]));
-      p.rect(68, 19, 3, 10, C(B5[2]));
-      p.hl(61, 18, 4, C(B5[3]));
-      p.hl(65, 15, 5, C(B5[4]));
+      image.disc(20.5, 36, 3.2, 3.2, solid(1314596));
+      image.disc(21, 38, 1.8, 1.6, 0);
+      image.rect(60, 18, 5, 12, solid(bronze[1]));
+      image.rect(65, 15, 5, 5, solid(bronze[2]));
+      image.rect(65, 28, 5, 5, solid(bronze[1]));
+      image.rect(68, 19, 3, 10, solid(bronze[2]));
+      image.row(61, 18, 4, solid(bronze[3]));
+      image.row(65, 15, 5, solid(bronze[4]));
       for (let i = 0; i < 46; i++) {
-        const x = r.integer(26, 58), y = 3 + Math.abs(x - 42) * 0.16 + r.integer(0, 5) | 0;
-        p.set(x, y, C(Tl[r.integer(1, 3)]));
-        p.set(x + 1, y, C(Tl[r.integer(1, 2)]));
+        const x = random2.integer(26, 58), y = 3 + Math.abs(x - 42) * 0.16 + random2.integer(0, 5) | 0;
+        image.set(x, y, solid(TEAL[random2.integer(1, 3)]));
+        image.set(x + 1, y, solid(TEAL[random2.integer(1, 2)]));
       }
       for (const x of [31, 46, 53])
-        for (let j = 0; j < 7 + x % 5; j++) p.set(x + (j % 3 === 2 ? 1 : 0), 7 + j, C(Tl[2]));
-      p.poly([24, 47, 58, 44, 60, 48, 25, 51], C(Wd[2]));
-      p.line(25, 47, 58, 44, C(Wd[4]));
-      p.line(26, 50, 58, 47, C(Wd[0]));
-      p.poly([4, 46, 20, 44, 21, 48, 5, 50], C(Wd[2]));
-      p.line(5, 46, 20, 44, C(Wd[3]));
-      out(p);
+        for (let j = 0; j < 7 + x % 5; j++) image.set(x + (j % 3 === 2 ? 1 : 0), 7 + j, solid(TEAL[2]));
+      image.polygon([24, 47, 58, 44, 60, 48, 25, 51], solid(WOOD[2]));
+      image.line(25, 47, 58, 44, solid(WOOD[4]));
+      image.line(26, 50, 58, 47, solid(WOOD[0]));
+      image.polygon([4, 46, 20, 44, 21, 48, 5, 50], solid(WOOD[2]));
+      image.line(5, 46, 20, 44, solid(WOOD[3]));
+      outline(image);
     },
-    { ax: 36, ay: 47 }
+    { anchorX: 36, anchorY: 47 }
   );
-  prop(
+  defineProp(
     "bellframe",
     92,
     84,
-    (p) => {
-      const post2 = (x, h, w = 6) => {
-        for (let i = 0; i < w; i++)
-          for (let y = 82 - h; y < 82; y++) p.set(x + i, y, C(Pk[i < 1 ? 1 : i < 3 ? 2 : i < 5 ? 1 : 0]));
-        p.rect(x - 2, 77, w + 4, 6, C(St[2]));
-        p.hl(x - 2, 77, w + 4, C(St[4]));
-        p.hl(x - 2, 82, w + 4, C(St[0]));
+    (image) => {
+      const drawPost2 = (x, height, width = 6) => {
+        for (let i = 0; i < width; i++)
+          for (let y = 82 - height; y < 82; y++) image.set(x + i, y, solid(PINK2[i < 1 ? 1 : i < 3 ? 2 : i < 5 ? 1 : 0]));
+        image.rect(x - 2, 77, width + 4, 6, solid(STONE2[2]));
+        image.row(x - 2, 77, width + 4, solid(STONE2[4]));
+        image.row(x - 2, 82, width + 4, solid(STONE2[0]));
       };
-      post2(8, 66);
-      post2(76, 44);
-      for (let i = 0; i < 6; i++) p.vl(76 + i, 38, [3, 1, 4, 2, 5, 3][i], 0);
-      p.poly([2, 14, 46, 21, 47, 28, 2, 20], C(Pk[1]));
-      p.line(2, 14, 46, 21, C(Pk[3]), 1);
-      p.line(3, 20, 46, 27, C(Pk[0]), 1);
+      drawPost2(8, 66);
+      drawPost2(76, 44);
+      for (let i = 0; i < 6; i++) image.column(76 + i, 38, [3, 1, 4, 2, 5, 3][i], 0);
+      image.polygon([2, 14, 46, 21, 47, 28, 2, 20], solid(PINK2[1]));
+      image.line(2, 14, 46, 21, solid(PINK2[3]), 1);
+      image.line(3, 20, 46, 27, solid(PINK2[0]), 1);
       for (const [x, y] of [
         [46, 21],
         [47, 23],
@@ -12749,2139 +12823,2356 @@ WWWnWWWWWOOWWBBW
         [47, 26],
         [48, 25]
       ])
-        p.set(x, y, C(Wd[3]));
-      p.poly([0, 8, 26, 10, 27, 15, 0, 13], C(St[1]));
-      p.hl(0, 8, 14, C(St[3]));
-      p.line(0, 8, 26, 10, C(St[3]));
-      p.rect(8, 40, 6, 3, C(Bn[2]));
-      p.rect(8, 42, 6, 1, C(Bn[0]));
-      p.vl(40, 28, 12, C(Mt[2]));
-      p.vl(41, 28, 9, C(Mt[1]));
-      for (let y = 29; y < 40; y += 3) p.set(40, y, C(Mt[4]));
-      p.poly([50, 74, 84, 60, 86, 64, 53, 79], C(Pk[1]));
-      p.line(50, 74, 84, 60, C(Pk[3]), 1);
-      p.line(53, 79, 86, 64, C(Pk[0]), 1);
-      out(p);
+        image.set(x, y, solid(WOOD[3]));
+      image.polygon([0, 8, 26, 10, 27, 15, 0, 13], solid(STONE2[1]));
+      image.row(0, 8, 14, solid(STONE2[3]));
+      image.line(0, 8, 26, 10, solid(STONE2[3]));
+      image.rect(8, 40, 6, 3, solid(BONE[2]));
+      image.rect(8, 42, 6, 1, solid(BONE[0]));
+      image.column(40, 28, 12, solid(METAL[2]));
+      image.column(41, 28, 9, solid(METAL[1]));
+      for (let y = 29; y < 40; y += 3) image.set(40, y, solid(METAL[4]));
+      image.polygon([50, 74, 84, 60, 86, 64, 53, 79], solid(PINK2[1]));
+      image.line(50, 74, 84, 60, solid(PINK2[3]), 1);
+      image.line(53, 79, 86, 64, solid(PINK2[0]), 1);
+      outline(image);
     },
-    { ax: 46, ay: 80 }
+    { anchorX: 46, anchorY: 80 }
   );
-  prop(
+  defineProp(
     "bell",
     40,
     50,
-    (p) => {
-      cyl(p, 5, 14, 30, 30, [3023926, 5915728, 8808542, 12097132, 15257490]);
-      p.disc(20, 14, 15, 11, C(8808542));
-      p.disc(17, 12, 10, 7, C(12097132));
-      p.hl(3, 43, 34, C(15257490));
-      p.rect(3, 44, 34, 4, C(8808542));
-      p.hl(3, 47, 34, C(3023926));
-      p.hl(5, 28, 30, C(5915728));
-      p.hl(5, 30, 30, C(15257490));
-      p.rect(17, 0, 6, 4, C(5915728));
-      for (const x of [9, 16, 23, 30]) for (const y of [20, 24]) p.set(x, y, C(15257490));
-      out(p);
+    (image) => {
+      drawCylinder(image, 5, 14, 30, 30, [3023926, 5915728, 8808542, 12097132, 15257490]);
+      image.disc(20, 14, 15, 11, solid(8808542));
+      image.disc(17, 12, 10, 7, solid(12097132));
+      image.row(3, 43, 34, solid(15257490));
+      image.rect(3, 44, 34, 4, solid(8808542));
+      image.row(3, 47, 34, solid(3023926));
+      image.row(5, 28, 30, solid(5915728));
+      image.row(5, 30, 30, solid(15257490));
+      image.rect(17, 0, 6, 4, solid(5915728));
+      for (const x of [9, 16, 23, 30]) for (const y of [20, 24]) image.set(x, y, solid(15257490));
+      outline(image);
     },
-    { ay: 48 }
+    { anchorY: 48 }
   );
-  var FG = C(724522);
-  var FG2 = C(1251904);
-  var FGL = C(3820686);
-  var fgRim = (p) => {
-    const q = p.d.slice();
-    for (let y = 1; y < p.h; y++)
-      for (let x = 1; x < p.w; x++)
-        if (q[y * p.w + x] && (!q[(y - 1) * p.w + x] || !q[y * p.w + x - 1])) p.d[y * p.w + x] = FGL;
+  var NEAR_DARK = solid(724522);
+  var NEAR_MID = solid(1251904);
+  var NEAR_RIM = solid(3820686);
+  var drawNearRim = (image) => {
+    const before = image.pixels.slice();
+    for (let y = 1; y < image.height; y++)
+      for (let x = 1; x < image.width; x++)
+        if (before[y * image.width + x] && (!before[(y - 1) * image.width + x] || !before[y * image.width + x - 1]))
+          image.pixels[y * image.width + x] = NEAR_RIM;
   };
-  prop(
+  defineProp(
     "fg1",
     200,
     130,
-    (p) => {
-      for (const [x0, h, s] of [
+    (image) => {
+      for (const [baseX, height, scale] of [
         [30, 112, 1],
         [92, 126, 1.2],
         [150, 104, 0.9]
       ])
-        for (let t = 0; t <= 1; t += 3e-3) {
-          const a = -0.1 + t * 1.7, x = x0 + (1 - Math.cos(a)) * 34 * s, y = 132 - Math.sin(Math.min(1.57, a + 0.1)) * h, w = 10 * s * (1 - t * 0.7);
-          p.disc(x, y, w, w, FG);
-          if (w > 3) p.disc(x + w * 0.3, y, w * 0.45, w * 0.5, FG2);
+        for (let ratio = 0; ratio <= 1; ratio += 3e-3) {
+          const angle = -0.1 + ratio * 1.7, x = baseX + (1 - Math.cos(angle)) * 34 * scale, y = 132 - Math.sin(Math.min(1.57, angle + 0.1)) * height, radius = 10 * scale * (1 - ratio * 0.7);
+          image.disc(x, y, radius, radius, NEAR_DARK);
+          if (radius > 3) image.disc(x + radius * 0.3, y, radius * 0.45, radius * 0.5, NEAR_MID);
         }
-      fgRim(p);
+      drawNearRim(image);
     },
-    { ay: 130 }
+    { anchorY: 130 }
   );
-  prop(
+  defineProp(
     "fg2",
     170,
     130,
-    (p) => {
-      const r = new Random(12);
-      for (const [x, y, w] of [
+    (image) => {
+      const random2 = new Random(12);
+      for (const [x, y, radius] of [
         [44, 34, 30],
         [118, 62, 22]
       ]) {
-        p.rect(x - 4, y, 9, 130 - y, FG);
-        p.disc(x, y, w, w * 0.5, FG);
-        p.disc(x + 4, y + 3, w * 0.6, w * 0.2, FG2);
+        image.rect(x - 4, y, 9, 130 - y, NEAR_DARK);
+        image.disc(x, y, radius, radius * 0.5, NEAR_DARK);
+        image.disc(x + 4, y + 3, radius * 0.6, radius * 0.2, NEAR_MID);
       }
       for (let i = 0; i < 22; i++) {
-        const x = r.integer(6, 164), t = r.integer(40, 96), l = x + r.integer(-9, 9);
-        p.line(x, 129, l, t, FG, 2);
-        p.line(l, t, l + r.integer(-3, 3), t - 6, FG, 1);
-        if (i % 3 === 0) p.rect(l - 1, t - 2, 4, 10, FG);
+        const x = random2.integer(6, 164), tipY = random2.integer(40, 96), tipX = x + random2.integer(-9, 9);
+        image.line(x, 129, tipX, tipY, NEAR_DARK, 2);
+        image.line(tipX, tipY, tipX + random2.integer(-3, 3), tipY - 6, NEAR_DARK, 1);
+        if (i % 3 === 0) image.rect(tipX - 1, tipY - 2, 4, 10, NEAR_DARK);
       }
-      fgRim(p);
+      drawNearRim(image);
     },
-    { ay: 130, sway: 0.4 }
+    { anchorY: 130, sway: 0.4 }
   );
-  prop(
+  defineProp(
     "mural",
     224,
     160,
-    (p) => {
-      const cx = 111.5, cy = 79.5, ln2 = C(6050936), l2 = C(11183037), au = C(10517090);
-      const ring = (r2, c, t = 1) => {
-        for (let a = 0; a < 6.2832; a += 0.5 / r2)
-          for (let k = 0; k < t; k++) p.set(cx + Math.cos(a) * (r2 - k), cy + Math.sin(a) * (r2 - k) * 0.72, c);
+    (image) => {
+      const centerX = 111.5, centerY = 79.5, lineColor = solid(6050936), lightColor = solid(11183037), goldColor = solid(10517090);
+      const drawRing2 = (radius, color, thickness = 1) => {
+        for (let angle = 0; angle < 6.2832; angle += 0.5 / radius)
+          for (let inset = 0; inset < thickness; inset++)
+            image.set(
+              centerX + Math.cos(angle) * (radius - inset),
+              centerY + Math.sin(angle) * (radius - inset) * 0.72,
+              color
+            );
       };
-      ring(108, ln2, 2);
-      ring(105, l2);
-      ring(96, ln2);
-      ring(72, ln2, 2);
-      ring(69, l2);
-      ring(40, ln2, 2);
-      ring(37, au);
-      ring(22, ln2);
+      drawRing2(108, lineColor, 2);
+      drawRing2(105, lightColor);
+      drawRing2(96, lineColor);
+      drawRing2(72, lineColor, 2);
+      drawRing2(69, lightColor);
+      drawRing2(40, lineColor, 2);
+      drawRing2(37, goldColor);
+      drawRing2(22, lineColor);
       for (let i = 0; i < 32; i++) {
-        const a = i / 32 * 6.2832;
-        const f = (r2, c) => p.set(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2 * 0.72, c);
-        for (let r2 = 97; r2 < 104; r2++) f(r2, i % 4 ? ln2 : au);
-        if (i % 4 === 0) for (let r2 = 41; r2 < 70; r2++) f(r2, ln2);
+        const angle = i / 32 * 6.2832;
+        const plot = (radius, color) => image.set(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius * 0.72, color);
+        for (let radius = 97; radius < 104; radius++) plot(radius, i % 4 ? lineColor : goldColor);
+        if (i % 4 === 0) for (let radius = 41; radius < 70; radius++) plot(radius, lineColor);
       }
       for (let i = 0; i < 16; i++) {
-        const a = (i + 0.5) / 16 * 6.2832, x = Math.round(cx + Math.cos(a) * 84), y = Math.round(cy + Math.sin(a) * 84 * 0.72);
-        p.frame(x - 3, y - 3, 7, 7, ln2);
-        p.set(x, y, au);
+        const angle = (i + 0.5) / 16 * 6.2832, x = Math.round(centerX + Math.cos(angle) * 84), y = Math.round(centerY + Math.sin(angle) * 84 * 0.72);
+        image.frame(x - 3, y - 3, 7, 7, lineColor);
+        image.set(x, y, goldColor);
         if (i % 2) {
-          p.hl(x - 1, y - 1, 3, ln2);
-          p.hl(x - 1, y + 1, 3, ln2);
-        } else p.vl(x, y - 1, 3, au);
+          image.row(x - 1, y - 1, 3, lineColor);
+          image.row(x - 1, y + 1, 3, lineColor);
+        } else image.column(x, y - 1, 3, goldColor);
       }
-      const r = new Random(5);
+      const random2 = new Random(5);
       for (let i = 0; i < 900; i++) {
-        const x = r.integer(0, 223), y = r.integer(0, 159);
-        if (vnoise(x / 14, y / 14, 3) > 0.56) p.rect(x, y, 3, 2, 0);
+        const x = random2.integer(0, 223), y = random2.integer(0, 159);
+        if (valueNoise(x / 14, y / 14, 3) > 0.56) image.rect(x, y, 3, 2, 0);
       }
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "liftmark",
     48,
     48,
-    (p) => {
-      p.frame(0, 0, 48, 48, C(3946072));
-      p.frame(1, 1, 46, 46, C(10722742));
-      p.frame(4, 4, 40, 40, C(4998760));
-      p.frame(9, 9, 30, 30, C(4998760));
+    (image) => {
+      image.frame(0, 0, 48, 48, solid(3946072));
+      image.frame(1, 1, 46, 46, solid(10722742));
+      image.frame(4, 4, 40, 40, solid(4998760));
+      image.frame(9, 9, 30, 30, solid(4998760));
       for (const [x, y] of [
         [4, 4],
         [36, 4],
         [4, 36],
         [36, 36]
       ]) {
-        p.rect(x + 1, y + 1, 6, 6, C(6050936));
-        p.rect(x + 2, y + 2, 4, 4, C(2597040));
+        image.rect(x + 1, y + 1, 6, 6, solid(6050936));
+        image.rect(x + 2, y + 2, 4, 4, solid(2597040));
       }
       for (let i = 0; i < 10; i++) {
-        p.hl(23 - i, 14 + i, 2 * i + 2, C(i > 7 ? 3946072 : 6050936));
+        image.row(23 - i, 14 + i, 2 * i + 2, solid(i > 7 ? 3946072 : 6050936));
       }
-      p.rect(20, 24, 8, 9, C(6050936));
+      image.rect(20, 24, 8, 9, solid(6050936));
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "grate",
     48,
     48,
-    (p) => {
-      p.disc(23.5, 23.5, 23, 23, C(St[1]));
-      p.disc(23.5, 23.5, 21, 21, C(1183010));
-      p.disc(23.5, 27, 14, 13, half(1722972));
-      p.disc(23.5, 29, 7, 6, half(2914952));
+    (image) => {
+      image.disc(23.5, 23.5, 23, 23, solid(STONE2[1]));
+      image.disc(23.5, 23.5, 21, 21, solid(1183010));
+      image.disc(23.5, 27, 14, 13, halfGlow(1722972));
+      image.disc(23.5, 29, 7, 6, halfGlow(2914952));
       for (let i = 4; i < 48; i += 8)
-        for (let k = 0; k < 48; k++) {
-          const f = (x, y, c) => {
-            if (Math.hypot(x - 23.5, y - 23.5) < 21) p.set(x, y, c);
+        for (let along = 0; along < 48; along++) {
+          const plot = (x, y, color) => {
+            if (Math.hypot(x - 23.5, y - 23.5) < 21) image.set(x, y, color);
           };
-          f(i, k, C(Mt[2]));
-          f(i + 1, k, C(Mt[1]));
-          f(k, i, C(Mt[3]));
-          f(k, i + 1, C(Mt[1]));
+          plot(i, along, solid(METAL[2]));
+          plot(i + 1, along, solid(METAL[1]));
+          plot(along, i, solid(METAL[3]));
+          plot(along, i + 1, solid(METAL[1]));
         }
-      p.ring(23, 23, 23, 3, C(St[2]));
-      p.ring(23, 23, 23, 1, C(St[4]));
+      image.ring(23, 23, 23, 3, solid(STONE2[2]));
+      image.ring(23, 23, 23, 1, solid(STONE2[4]));
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "grate_open",
     48,
     48,
-    (p) => {
-      p.disc(23.5, 23.5, 23, 23, C(St[1]));
-      p.disc(23.5, 23.5, 21, 21, C(854296));
-      p.ring(23, 23, 23, 3, C(St[2]));
-      p.ring(23, 23, 23, 1, C(St[4]));
+    (image) => {
+      image.disc(23.5, 23.5, 23, 23, solid(STONE2[1]));
+      image.disc(23.5, 23.5, 21, 21, solid(854296));
+      image.ring(23, 23, 23, 3, solid(STONE2[2]));
+      image.ring(23, 23, 23, 1, solid(STONE2[4]));
     },
     { floor: 1 }
   );
-  for (let k = 1; k <= 4; k++)
-    prop(
-      "moss" + k,
-      32 + k * 8,
-      24 + k * 6,
-      (p) => {
-        const r = new Random(k * 9);
-        p.each((x, y) => {
-          const d = Math.hypot((x - p.w / 2) / p.w * 2, (y - p.h / 2) / p.h * 2);
-          const n = vnoise(x / 7, y / 7, k * 5) * 0.8 + (hash(x, y, k) - 0.5) * 0.16;
-          return n > 0.3 + d * 0.5 ? C(mixHex(n > 0.62 + d * 0.3 ? Tl[2] : Tl[1], 7302012, 0.34)) : 0;
+  for (let size = 1; size <= 4; size++)
+    defineProp(
+      "moss" + size,
+      32 + size * 8,
+      24 + size * 6,
+      (image) => {
+        const random2 = new Random(size * 9);
+        image.each((x, y) => {
+          const distance = Math.hypot(
+            (x - image.width / 2) / image.width * 2,
+            (y - image.height / 2) / image.height * 2
+          );
+          const noise = valueNoise(x / 7, y / 7, size * 5) * 0.8 + (hash(x, y, size) - 0.5) * 0.16;
+          return noise > 0.3 + distance * 0.5 ? solid(mixColors(noise > 0.62 + distance * 0.3 ? TEAL[2] : TEAL[1], 7302012, 0.34)) : 0;
         });
         for (let i = 0; i < 26; i++) {
-          const x = r.integer(1, p.w - 2), y = r.integer(2, p.h - 2);
-          if (p.get(x, y)) {
-            p.set(x, y, C(Tl[3]));
-            p.set(x, y - 1, C(r.chance(0.3) ? Tl[4] : Tl[3]));
+          const x = random2.integer(1, image.width - 2), y = random2.integer(2, image.height - 2);
+          if (image.get(x, y)) {
+            image.set(x, y, solid(TEAL[3]));
+            image.set(x, y - 1, solid(random2.chance(0.3) ? TEAL[4] : TEAL[3]));
           }
         }
       },
       { floor: 1 }
     );
-  for (const [k, rx, ry] of [
+  for (const [pool, radiusX, radiusY] of [
     [1, 3.6, 1.7],
     [2, 2.8, 1.5],
     [3, 3.2, 1.6],
     [4, 3, 1.5],
     [5, 6.75, 4]
   ])
-    prop(
-      "mud" + k,
-      Math.round(rx * 32),
-      Math.round(ry * 32),
-      (p) => {
-        const f = (x, y) => k === 5 && y < 54 && x > 83 && x < 132 ? 0 : 1 - Math.hypot((x - p.w / 2) / p.w * 2, (y - p.h / 2) / p.h * 2) + (vnoise(x / 9 + k * 7, y / 7, k * 5) - 0.5) * 0.34;
-        p.each((x, y) => {
-          const v = f(x, y);
-          if (v < 0.06) return 0;
-          if (v < 0.12) return C(4801378);
-          const n = vnoise(x / 14, y / 6, k * 3);
-          return C(v < 0.17 ? 2497076 : n > 0.64 ? 4930134 : n > 0.38 ? 3877960 : 3220543);
+    defineProp(
+      "mud" + pool,
+      Math.round(radiusX * 32),
+      Math.round(radiusY * 32),
+      (image) => {
+        const depthAt = (x, y) => pool === 5 && y < 54 && x > 83 && x < 132 ? 0 : 1 - Math.hypot((x - image.width / 2) / image.width * 2, (y - image.height / 2) / image.height * 2) + (valueNoise(x / 9 + pool * 7, y / 7, pool * 5) - 0.5) * 0.34;
+        image.each((x, y) => {
+          const depth = depthAt(x, y);
+          if (depth < 0.06) return 0;
+          if (depth < 0.12) return solid(4801378);
+          const noise = valueNoise(x / 14, y / 6, pool * 3);
+          return solid(depth < 0.17 ? 2497076 : noise > 0.64 ? 4930134 : noise > 0.38 ? 3877960 : 3220543);
         });
-        const r = new Random(k * 41);
-        for (let i = 0; i < 15 * rx; i++) {
-          const x = r.integer(2, p.w - 8), y = r.integer(2, p.h - 3), w = r.integer(2, 6);
-          if (f(x, y) > 0.2 && f(x + w, y) > 0.2) {
-            p.hl(x, y, w, C(7692682));
-            if (r.chance(0.35)) p.hl(x + 1, y - 1, w - 1, C(10521776));
+        const random2 = new Random(pool * 41);
+        for (let i = 0; i < 15 * radiusX; i++) {
+          const x = random2.integer(2, image.width - 8), y = random2.integer(2, image.height - 3), width = random2.integer(2, 6);
+          if (depthAt(x, y) > 0.2 && depthAt(x + width, y) > 0.2) {
+            image.row(x, y, width, solid(7692682));
+            if (random2.chance(0.35)) image.row(x + 1, y - 1, width - 1, solid(10521776));
           }
         }
         for (let i = 0; i < 5; i++) {
-          const x = r.integer(8, p.w - 9), y = r.integer(5, p.h - 6);
-          if (f(x, y) > 0.3) {
-            p.ring(x, y, 3, 1, C(7692682));
-            p.set(x - 1, y - 1, C(12035012));
+          const x = random2.integer(8, image.width - 9), y = random2.integer(5, image.height - 6);
+          if (depthAt(x, y) > 0.3) {
+            image.ring(x, y, 3, 1, solid(7692682));
+            image.set(x - 1, y - 1, solid(12035012));
           }
         }
       },
       { floor: 1 }
     );
-  for (let k = 1; k <= 3; k++)
-    prop(
-      "crack" + k,
+  for (let kind = 1; kind <= 3; kind++)
+    defineProp(
+      "crack" + kind,
       40,
       28,
-      (p) => {
-        const r = new Random(k * 17);
-        for (let i = 0; i < 3; i++) crack(p, r, 20, 14, 26, C(3946066), C(10130606));
+      (image) => {
+        const random2 = new Random(kind * 17);
+        for (let i = 0; i < 3; i++) drawCrack(image, random2, 20, 14, 26, solid(3946066), solid(10130606));
       },
       { floor: 1 }
     );
-  for (let k = 1; k <= 2; k++)
-    prop(
-      "petals" + k,
+  for (let kind = 1; kind <= 2; kind++)
+    defineProp(
+      "petals" + kind,
       48,
       40,
-      (p) => {
-        const r = new Random(k * 23);
+      (image) => {
+        const random2 = new Random(kind * 23);
         for (let i = 0; i < 70; i++) {
-          const x = r.integer(0, 47), y = r.integer(0, 39);
-          if (Math.hypot((x - 24) / 24, (y - 20) / 20) < r.next() * 1.2) {
-            p.set(x, y, C(r.pick([Pk[2], Pk[3], Pk[4]])));
-            if (r.chance(0.4)) p.set(x + 1, y, C(Pk[2]));
+          const x = random2.integer(0, 47), y = random2.integer(0, 39);
+          if (Math.hypot((x - 24) / 24, (y - 20) / 20) < random2.next() * 1.2) {
+            image.set(x, y, solid(random2.pick([PINK2[2], PINK2[3], PINK2[4]])));
+            if (random2.chance(0.4)) image.set(x + 1, y, solid(PINK2[2]));
           }
         }
       },
       { floor: 1 }
     );
-  prop(
+  defineProp(
     "beamx",
     16,
     5,
-    (p) => {
-      p.rect(0, 0, 16, 5, C(Wd[3]));
-      p.hl(0, 0, 16, C(Wd[4]));
-      p.hl(0, 1, 16, C(10517618));
-      p.hl(0, 4, 16, C(Wd[1]));
-      p.vl(15, 0, 5, C(Wd[2]));
-      p.set(3, 2, C(Wd[1]));
-      p.set(11, 2, C(Wd[1]));
-      p.hl(5, 3, 4, C(Wd[2]));
+    (image) => {
+      image.rect(0, 0, 16, 5, solid(WOOD[3]));
+      image.row(0, 0, 16, solid(WOOD[4]));
+      image.row(0, 1, 16, solid(10517618));
+      image.row(0, 4, 16, solid(WOOD[1]));
+      image.column(15, 0, 5, solid(WOOD[2]));
+      image.set(3, 2, solid(WOOD[1]));
+      image.set(11, 2, solid(WOOD[1]));
+      image.row(5, 3, 4, solid(WOOD[2]));
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "beamy",
     5,
     16,
-    (p) => {
-      p.rect(0, 0, 5, 16, C(Wd[3]));
-      p.vl(0, 0, 16, C(Wd[4]));
-      p.vl(1, 0, 16, C(10517618));
-      p.vl(4, 0, 16, C(Wd[1]));
-      p.hl(0, 15, 5, C(Wd[2]));
-      p.set(2, 3, C(Wd[1]));
-      p.set(2, 11, C(Wd[1]));
-      p.vl(3, 5, 4, C(Wd[2]));
+    (image) => {
+      image.rect(0, 0, 5, 16, solid(WOOD[3]));
+      image.column(0, 0, 16, solid(WOOD[4]));
+      image.column(1, 0, 16, solid(10517618));
+      image.column(4, 0, 16, solid(WOOD[1]));
+      image.row(0, 15, 5, solid(WOOD[2]));
+      image.set(2, 3, solid(WOOD[1]));
+      image.set(2, 11, solid(WOOD[1]));
+      image.column(3, 5, 4, solid(WOOD[2]));
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "rug",
     48,
     128,
-    (p) => {
-      const a = C(4534361), b = C(3285829), g = C(12620636);
-      p.rect(0, 0, 48, 128, a);
+    (image) => {
+      const clothColor = solid(4534361), darkColor = solid(3285829), goldColor = solid(12620636);
+      image.rect(0, 0, 48, 128, clothColor);
       for (let y = 0; y < 128; y++) {
-        p.set(0, y, b);
-        p.set(47, y, b);
-        p.set(3, y, g);
-        p.set(44, y, g);
+        image.set(0, y, darkColor);
+        image.set(47, y, darkColor);
+        image.set(3, y, goldColor);
+        image.set(44, y, goldColor);
         if (y % 4 < 2) {
-          p.set(5, y, g);
-          p.set(42, y, g);
+          image.set(5, y, goldColor);
+          image.set(42, y, goldColor);
         }
       }
-      for (let k = 0; k < 4; k++) {
-        const y = 16 + k * 32;
+      for (let medallion = 0; medallion < 4; medallion++) {
+        const y = 16 + medallion * 32;
         for (let i = 0; i < 12; i++) {
-          p.set(23 - i, y - 12 + i, g);
-          p.set(24 + i, y - 12 + i, g);
-          p.set(23 - i, y + 12 - i, g);
-          p.set(24 + i, y + 12 - i, g);
+          image.set(23 - i, y - 12 + i, goldColor);
+          image.set(24 + i, y - 12 + i, goldColor);
+          image.set(23 - i, y + 12 - i, goldColor);
+          image.set(24 + i, y + 12 - i, goldColor);
         }
-        p.rect(21, y - 3, 6, 6, b);
-        p.rect(22, y - 2, 4, 4, g);
+        image.rect(21, y - 3, 6, 6, darkColor);
+        image.rect(22, y - 2, 4, 4, goldColor);
       }
-      const r = new Random(2);
+      const random2 = new Random(2);
       for (let i = 0; i < 26; i++) {
-        const x = r.integer(6, 40), y = r.integer(0, 124);
-        p.rect(x, y, r.integer(2, 6), r.integer(1, 3), b);
+        const x = random2.integer(6, 40), y = random2.integer(0, 124);
+        image.rect(x, y, random2.integer(2, 6), random2.integer(1, 3), darkColor);
       }
-      for (let i = 0; i < 14; i++) p.rect(r.chance(0.5) ? 0 : 44, r.integer(0, 125), 4, r.integer(1, 3), 0);
+      for (let i = 0; i < 14; i++)
+        image.rect(random2.chance(0.5) ? 0 : 44, random2.integer(0, 125), 4, random2.integer(1, 3), 0);
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "arena",
     336,
     304,
-    (p) => {
-      const cx = 167.5, cy = 151.5, l = C(3091018), h = C(8025240), g = C(10122332), k = 0.9;
-      const ring = (r2, c, t = 1) => {
-        for (let a = 0; a < 6.2832; a += 0.4 / r2)
-          for (let i = 0; i < t; i++) p.set(cx + Math.cos(a) * (r2 - i), cy + Math.sin(a) * (r2 - i) * k, c);
+    (image) => {
+      const centerX = 167.5, centerY = 151.5, lineColor = solid(3091018), lightColor = solid(8025240), goldColor = solid(10122332), squash = 0.9;
+      const drawRing2 = (radius, color, thickness = 1) => {
+        for (let angle = 0; angle < 6.2832; angle += 0.4 / radius)
+          for (let i = 0; i < thickness; i++)
+            image.set(centerX + Math.cos(angle) * (radius - i), centerY + Math.sin(angle) * (radius - i) * squash, color);
       };
-      ring(160, l, 3);
-      ring(156, g);
-      ring(140, l, 2);
-      ring(137, h);
-      ring(96, l, 3);
-      ring(92, g);
-      ring(56, l, 2);
-      ring(53, h);
+      drawRing2(160, lineColor, 3);
+      drawRing2(156, goldColor);
+      drawRing2(140, lineColor, 2);
+      drawRing2(137, lightColor);
+      drawRing2(96, lineColor, 3);
+      drawRing2(92, goldColor);
+      drawRing2(56, lineColor, 2);
+      drawRing2(53, lightColor);
       for (let i = 0; i < 48; i++) {
-        const a = i / 48 * 6.2832;
-        for (let r2 = 141; r2 < 156; r2++)
-          if (i % 2 || r2 > 150) p.set(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2 * k, i % 4 ? l : g);
+        const angle = i / 48 * 6.2832;
+        for (let radius = 141; radius < 156; radius++)
+          if (i % 2 || radius > 150)
+            image.set(
+              centerX + Math.cos(angle) * radius,
+              centerY + Math.sin(angle) * radius * squash,
+              i % 4 ? lineColor : goldColor
+            );
       }
       for (let i = 0; i < 12; i++) {
-        const a = i / 12 * 6.2832;
-        for (let r2 = 97; r2 < 137; r2++)
-          for (let w = -1; w < 1; w++)
-            p.set(cx + Math.cos(a) * r2 - Math.sin(a) * w, cy + (Math.sin(a) * r2 + Math.cos(a) * w) * k, l);
-        const b = a + 0.2618, X = cx + Math.cos(b) * 117, Y = cy + Math.sin(b) * 117 * k;
-        for (let q = 0; q < 6.28; q += 0.08) {
-          p.set(X + Math.cos(q) * 10, Y + Math.sin(q) * 9, l);
-          p.set(X + Math.cos(q) * 7, Y + Math.sin(q) * 6, g);
+        const angle = i / 12 * 6.2832;
+        for (let radius = 97; radius < 137; radius++)
+          for (let offset = -1; offset < 1; offset++)
+            image.set(
+              centerX + Math.cos(angle) * radius - Math.sin(angle) * offset,
+              centerY + (Math.sin(angle) * radius + Math.cos(angle) * offset) * squash,
+              lineColor
+            );
+        const ringAngle = angle + 0.2618, ringX = centerX + Math.cos(ringAngle) * 117, ringY = centerY + Math.sin(ringAngle) * 117 * squash;
+        for (let turn = 0; turn < 6.28; turn += 0.08) {
+          image.set(ringX + Math.cos(turn) * 10, ringY + Math.sin(turn) * 9, lineColor);
+          image.set(ringX + Math.cos(turn) * 7, ringY + Math.sin(turn) * 6, goldColor);
         }
-        p.disc(X, Y, 2, 2, g);
+        image.disc(ringX, ringY, 2, 2, goldColor);
       }
       for (let i = 0; i < 24; i++) {
-        const a = i / 24 * 6.2832, a2 = a + 0.13;
-        for (let t = 0; t <= 1; t += 0.02) {
-          const r2 = 57 + t * 36, b = t < 0.5 ? a + (a2 - a) * t * 2 : a2 + (a - a2) * (t - 0.5) * 2;
-          p.set(cx + Math.cos(b) * r2, cy + Math.sin(b) * r2 * k, i % 2 ? l : h);
+        const angle = i / 24 * 6.2832, nextAngle = angle + 0.13;
+        for (let ratio = 0; ratio <= 1; ratio += 0.02) {
+          const radius = 57 + ratio * 36, ringAngle = ratio < 0.5 ? angle + (nextAngle - angle) * ratio * 2 : nextAngle + (angle - nextAngle) * (ratio - 0.5) * 2;
+          image.set(
+            centerX + Math.cos(ringAngle) * radius,
+            centerY + Math.sin(ringAngle) * radius * squash,
+            i % 2 ? lineColor : lightColor
+          );
         }
       }
-      const r = new Random(5);
+      const random2 = new Random(5);
       for (let i = 0; i < 1500; i++) {
-        const x = r.integer(0, 335), y = r.integer(0, 303);
-        if (vnoise(x / 18, y / 18, 8) > 0.62) p.rect(x, y, 3, 2, 0);
+        const x = random2.integer(0, 335), y = random2.integer(0, 303);
+        if (valueNoise(x / 18, y / 18, 8) > 0.62) image.rect(x, y, 3, 2, 0);
       }
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "scorch",
     40,
     30,
-    (p) => {
-      p.each((x, y) => {
-        const d = Math.hypot((x - 20) / 20, (y - 15) / 15), n = vnoise(x / 5, y / 5, 3);
-        return n > 0.25 + d * 0.7 ? C(2760504) : 0;
+    (image) => {
+      image.each((x, y) => {
+        const distance = Math.hypot((x - 20) / 20, (y - 15) / 15), noise = valueNoise(x / 5, y / 5, 3);
+        return noise > 0.25 + distance * 0.7 ? solid(2760504) : 0;
       });
     },
     { floor: 1 }
   );
-  for (let k = 1; k <= 3; k++)
-    prop(
-      "lip" + k,
+  for (let kind = 1; kind <= 3; kind++)
+    defineProp(
+      "lip" + kind,
       16,
       14,
-      (p) => {
-        const r = new Random(k * 57);
+      (image) => {
+        const random2 = new Random(kind * 57);
         for (let x = 0; x < 16; x++) {
-          const e = Math.min(x, 15 - x), l = 3 + Math.round(vnoise(x / 3.2, k * 3, 7) * 5) + (r.chance(0.22) ? 3 : 0) - (e < 1 ? 1 : 0);
-          for (let y = 0; y < l; y++) p.set(x, y, C(y < 2 ? Tl[3] : y > l - 2 ? Tl[1] : r.chance(0.24) ? Tl[3] : Tl[2]));
-          p.set(x, l, C(1386298));
-          if (r.chance(0.5)) p.set(x, l + 1, C(1844288));
-          if (r.chance(0.12)) p.set(x, 1, C(Tl[4]));
+          const edge = Math.min(x, 15 - x), length = 3 + Math.round(valueNoise(x / 3.2, kind * 3, 7) * 5) + (random2.chance(0.22) ? 3 : 0) - (edge < 1 ? 1 : 0);
+          for (let y = 0; y < length; y++)
+            image.set(x, y, solid(y < 2 ? TEAL[3] : y > length - 2 ? TEAL[1] : random2.chance(0.24) ? TEAL[3] : TEAL[2]));
+          image.set(x, length, solid(1386298));
+          if (random2.chance(0.5)) image.set(x, length + 1, solid(1844288));
+          if (random2.chance(0.12)) image.set(x, 1, solid(TEAL[4]));
         }
       },
       { face: 1 }
     );
-  prop(
+  defineProp(
     "ridge",
     16,
     11,
-    (p) => {
-      const R = [3086128, 5580862, 9060949, 11951974, 14916230];
-      p.rect(0, 0, 16, 1, C(R[0]));
-      p.rect(0, 1, 16, 1, C(R[4]));
-      p.rect(0, 2, 16, 3, C(R[3]));
-      p.rect(0, 5, 16, 2, C(R[2]));
-      p.rect(0, 7, 16, 1, C(R[1]));
-      p.rect(0, 8, 16, 3, C(R[0]));
+    (image) => {
+      const shades = [3086128, 5580862, 9060949, 11951974, 14916230];
+      image.rect(0, 0, 16, 1, solid(shades[0]));
+      image.rect(0, 1, 16, 1, solid(shades[4]));
+      image.rect(0, 2, 16, 3, solid(shades[3]));
+      image.rect(0, 5, 16, 2, solid(shades[2]));
+      image.rect(0, 7, 16, 1, solid(shades[1]));
+      image.rect(0, 8, 16, 3, solid(shades[0]));
       for (const x of [0, 8]) {
-        p.vl(x, 1, 7, C(R[1]));
-        p.vl(x + 1, 1, 6, C(R[4]));
+        image.column(x, 1, 7, solid(shades[1]));
+        image.column(x + 1, 1, 6, solid(shades[4]));
       }
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "ridgecap",
     11,
     16,
-    (p) => {
-      const R = [3086128, 5580862, 9060949, 11951974, 14916230];
-      p.disc(5, 7, 5, 6.4, C(R[0]));
-      p.disc(5, 6.4, 4, 5.2, C(R[2]));
-      p.disc(4.4, 5.6, 2.8, 3.6, C(R[3]));
-      p.ring(5, 6, 2, 1, C(R[1]));
-      p.set(3, 2, C(R[4]));
-      p.set(4, 2, C(R[4]));
-      p.rect(1, 12, 9, 3, C(R[0]));
+    (image) => {
+      const shades = [3086128, 5580862, 9060949, 11951974, 14916230];
+      image.disc(5, 7, 5, 6.4, solid(shades[0]));
+      image.disc(5, 6.4, 4, 5.2, solid(shades[2]));
+      image.disc(4.4, 5.6, 2.8, 3.6, solid(shades[3]));
+      image.ring(5, 6, 2, 1, solid(shades[1]));
+      image.set(3, 2, solid(shades[4]));
+      image.set(4, 2, solid(shades[4]));
+      image.rect(1, 12, 9, 3, solid(shades[0]));
     },
     { floor: 1 }
   );
-  prop(
+  defineProp(
     "eave",
     16,
     8,
-    (p) => {
-      const R = [2757680, 5580862, 9060949, 11951974, 14453374];
-      p.rect(0, 0, 16, 2, C(R[1]));
+    (image) => {
+      const shades = [2757680, 5580862, 9060949, 11951974, 14453374];
+      image.rect(0, 0, 16, 2, solid(shades[1]));
       for (const x of [0, 8]) {
-        p.rect(x + 1, 0, 6, 5, C(R[2]));
-        p.rect(x + 2, 0, 3, 4, C(R[3]));
-        p.set(x + 2, 1, C(R[4]));
-        p.hl(x + 2, 5, 4, C(R[1]));
-        p.vl(x + 7, 0, 5, C(R[0]));
-        p.vl(x, 0, 5, C(R[0]));
+        image.rect(x + 1, 0, 6, 5, solid(shades[2]));
+        image.rect(x + 2, 0, 3, 4, solid(shades[3]));
+        image.set(x + 2, 1, solid(shades[4]));
+        image.row(x + 2, 5, 4, solid(shades[1]));
+        image.column(x + 7, 0, 5, solid(shades[0]));
+        image.column(x, 0, 5, solid(shades[0]));
       }
-      p.rect(0, 6, 16, 2, C(R[0]));
+      image.rect(0, 6, 16, 2, solid(shades[0]));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "noren",
     32,
     17,
-    (p) => {
-      const I = [1317950, 2109546, 3099284, 5010620];
-      p.rect(0, 0, 32, 2, C(Wd[3]));
-      p.hl(0, 2, 32, C(Wd[0]));
-      for (const [x, w] of [
+    (image) => {
+      const indigo = [1317950, 2109546, 3099284, 5010620];
+      image.rect(0, 0, 32, 2, solid(WOOD[3]));
+      image.row(0, 2, 32, solid(WOOD[0]));
+      for (const [x, width] of [
         [1, 9],
         [11, 10],
         [22, 9]
       ])
-        for (let i = 0; i < w; i++) {
-          const l = 12 - (i === 0 || i === w - 1 ? 1 : 0) + ((x + i) % 5 === 0 ? 1 : 0);
-          p.vl(x + i, 3, l, C(i === 0 ? I[3] : i === w - 1 ? I[0] : i % 4 === 3 ? I[1] : I[2]));
+        for (let i = 0; i < width; i++) {
+          const length = 12 - (i === 0 || i === width - 1 ? 1 : 0) + ((x + i) % 5 === 0 ? 1 : 0);
+          image.column(
+            x + i,
+            3,
+            length,
+            solid(i === 0 ? indigo[3] : i === width - 1 ? indigo[0] : i % 4 === 3 ? indigo[1] : indigo[2])
+          );
         }
-      p.ring(15.5, 8, 3.4, 1, C(Bn[4]));
-      p.rect(15, 7, 2, 3, C(Bn[4]));
+      image.ring(15.5, 8, 3.4, 1, solid(BONE[4]));
+      image.rect(15, 7, 2, 3, solid(BONE[4]));
       for (const x of [5, 26]) {
-        p.vl(x, 6, 5, C(Bn[3]));
-        p.hl(x - 1, 8, 3, C(Bn[3]));
+        image.column(x, 6, 5, solid(BONE[3]));
+        image.row(x - 1, 8, 3, solid(BONE[3]));
       }
     },
-    { face: 1, sw: 1 }
+    { face: 1, swayWidth: 1 }
   );
-  prop(
+  defineProp(
     "jizo",
     14,
     21,
-    (p) => {
-      slab(p, 1, 15, 12, 4, St);
-      p.poly([3, 15, 11, 15, 10, 8, 4, 8], C(St[2]));
-      p.vl(4, 9, 6, C(St[3]));
-      p.disc(6.5, 5, 3.6, 3.8, C(St[2]));
-      p.disc(5.8, 4.4, 2.6, 2.8, C(St[3]));
-      p.set(5, 3, C(St[4]));
-      p.set(5, 5, C(St[0]));
-      p.set(8, 5, C(St[0]));
-      p.poly([3, 8, 11, 8, 9, 13, 5, 13], C(11546686));
-      p.hl(3, 8, 8, C(14829628));
-      p.hl(5, 13, 4, C(7610414));
-      p.hl(2, 18, 4, C(Tl[2]));
-      out(p);
+    (image) => {
+      drawSlab(image, 1, 15, 12, 4, STONE2);
+      image.polygon([3, 15, 11, 15, 10, 8, 4, 8], solid(STONE2[2]));
+      image.column(4, 9, 6, solid(STONE2[3]));
+      image.disc(6.5, 5, 3.6, 3.8, solid(STONE2[2]));
+      image.disc(5.8, 4.4, 2.6, 2.8, solid(STONE2[3]));
+      image.set(5, 3, solid(STONE2[4]));
+      image.set(5, 5, solid(STONE2[0]));
+      image.set(8, 5, solid(STONE2[0]));
+      image.polygon([3, 8, 11, 8, 9, 13, 5, 13], solid(11546686));
+      image.row(3, 8, 8, solid(14829628));
+      image.row(5, 13, 4, solid(7610414));
+      image.row(2, 18, 4, solid(TEAL[2]));
+      outline(image);
     },
-    { ay: 18 }
+    { anchorY: 18 }
   );
-  prop(
+  defineProp(
     "rope",
     112,
     26,
-    (p) => {
+    (image) => {
       for (let x = 0; x < 112; x++) {
-        const t = x / 111, y = 3 + Math.sin(t * Math.PI) * 8, w = 2.2 + Math.sin(t * Math.PI) * 2.6;
-        for (let j = -w; j <= w; j++)
-          p.set(
+        const ratio = x / 111, y = 3 + Math.sin(ratio * Math.PI) * 8, halfWidth = 2.2 + Math.sin(ratio * Math.PI) * 2.6;
+        for (let j = -halfWidth; j <= halfWidth; j++)
+          image.set(
             x,
             y + j,
-            C((x + Math.round(j)) % 5 < 2 ? 9071172 : j < -w * 0.3 ? 15784868 : j > w * 0.5 ? 7032378 : 13610610)
+            solid(
+              (x + Math.round(j)) % 5 < 2 ? 9071172 : j < -halfWidth * 0.3 ? 15784868 : j > halfWidth * 0.5 ? 7032378 : 13610610
+            )
           );
       }
       for (const x of [18, 42, 68, 92]) {
         let y = 10 + Math.sin(x / 111 * Math.PI) * 4;
-        for (let k = 0; k < 3; k++) {
-          p.rect(x + (k & 1 ? 3 : 0), y, 4, 4, C(k & 1 ? Bn[3] : Bn[4]));
-          p.hl(x + (k & 1 ? 3 : 0), y + 3, 4, C(Bn[2]));
+        for (let fold = 0; fold < 3; fold++) {
+          image.rect(x + (fold & 1 ? 3 : 0), y, 4, 4, solid(fold & 1 ? BONE[3] : BONE[4]));
+          image.row(x + (fold & 1 ? 3 : 0), y + 3, 4, solid(BONE[2]));
           y += 4;
         }
       }
       for (const x of [30, 56, 80])
         for (let i = -2; i <= 2; i++)
-          p.vl(x + i, 9 + Math.sin(x / 111 * Math.PI) * 5, 9 - Math.abs(i) * 2, C(i < 0 ? 13610610 : 9071172));
+          image.column(
+            x + i,
+            9 + Math.sin(x / 111 * Math.PI) * 5,
+            9 - Math.abs(i) * 2,
+            solid(i < 0 ? 13610610 : 9071172)
+          );
     },
-    { face: 1, sw: 1 }
+    { face: 1, swayWidth: 1 }
   );
-  var stringF = (lit) => (p) => {
-    const n = 6;
-    for (let x = 0; x < p.w; x++) p.set(x, 2 + Math.sin(x / (p.w - 1) * Math.PI) * 9, C(2759728));
-    for (let i = 0; i < n; i++) {
-      const x = 8 + i * 18, y = Math.round(3 + Math.sin(x / (p.w - 1) * Math.PI) * 9), on = lit && (i === 1 || i === 4);
-      const g = on ? [glow(Am[1]), glow(Am[2]), glow(Am[3])] : [C(5978700), C(9198178), C(12094084)];
-      p.hl(x - 2, y, 4, C(2759728));
-      p.rect(x - 4, y + 1, 8, 8, g[0]);
-      p.rect(x - 3, y + 1, 5, 8, g[1]);
-      p.rect(x - 2, y + 2, 2, 6, g[2]);
-      for (const j of [3, 6]) p.hl(x - 4, y + j, 8, on ? half(14186540) : C(4993088));
-      p.hl(x - 2, y + 9, 4, C(2759728));
-      p.vl(x, y + 10, 2, C(13000825));
+  var paintLanternString = (lit) => (image) => {
+    const count = 6;
+    for (let x = 0; x < image.width; x++)
+      image.set(x, 2 + Math.sin(x / (image.width - 1) * Math.PI) * 9, solid(2759728));
+    for (let i = 0; i < count; i++) {
+      const x = 8 + i * 18, y = Math.round(3 + Math.sin(x / (image.width - 1) * Math.PI) * 9), isLit = lit && (i === 1 || i === 4);
+      const paperColors = isLit ? [glow(AMBER[1]), glow(AMBER[2]), glow(AMBER[3])] : [solid(5978700), solid(9198178), solid(12094084)];
+      image.row(x - 2, y, 4, solid(2759728));
+      image.rect(x - 4, y + 1, 8, 8, paperColors[0]);
+      image.rect(x - 3, y + 1, 5, 8, paperColors[1]);
+      image.rect(x - 2, y + 2, 2, 6, paperColors[2]);
+      for (const j of [3, 6]) image.row(x - 4, y + j, 8, isLit ? halfGlow(14186540) : solid(4993088));
+      image.row(x - 2, y + 9, 4, solid(2759728));
+      image.column(x, y + 10, 2, solid(13000825));
     }
   };
-  prop("string", 112, 26, stringF(0), { ax: 56, ay: 26 });
-  prop("string_on", 112, 26, stringF(1), { ax: 56, ay: 26 });
-  var win = (lit) => (p) => {
-    p.rect(1, 1, 14, 20, C(Wd[1]));
-    p.frame(1, 1, 14, 20, C(Wd[0]));
-    p.hl(1, 1, 14, C(Wd[3]));
-    const g = lit ? [glow(Am[1]), glow(Am[2])] : [C(1840432), C(2497854)];
-    p.rect(3, 3, 10, 15, g[0]);
-    p.rect(4, 4, 8, 10, g[1]);
-    p.vl(7, 3, 15, C(Wd[1]));
-    p.vl(8, 3, 15, C(Wd[0]));
-    p.hl(3, 9, 10, C(Wd[1]));
-    p.hl(0, 21, 16, C(Wd[2]));
-    p.hl(0, 22, 16, C(Wd[0]));
+  defineProp("string", 112, 26, paintLanternString(0), { anchorX: 56, anchorY: 26 });
+  defineProp("string_on", 112, 26, paintLanternString(1), { anchorX: 56, anchorY: 26 });
+  var paintWindow = (lit) => (image) => {
+    image.rect(1, 1, 14, 20, solid(WOOD[1]));
+    image.frame(1, 1, 14, 20, solid(WOOD[0]));
+    image.row(1, 1, 14, solid(WOOD[3]));
+    const glassColors = lit ? [glow(AMBER[1]), glow(AMBER[2])] : [solid(1840432), solid(2497854)];
+    image.rect(3, 3, 10, 15, glassColors[0]);
+    image.rect(4, 4, 8, 10, glassColors[1]);
+    image.column(7, 3, 15, solid(WOOD[1]));
+    image.column(8, 3, 15, solid(WOOD[0]));
+    image.row(3, 9, 10, solid(WOOD[1]));
+    image.row(0, 21, 16, solid(WOOD[2]));
+    image.row(0, 22, 16, solid(WOOD[0]));
   };
-  prop("win", 16, 23, win(0), { face: 1 });
-  prop("win_on", 16, 23, win(1), { face: 1 });
-  prop(
+  defineProp("win", 16, 23, paintWindow(0), { face: 1 });
+  defineProp("win_on", 16, 23, paintWindow(1), { face: 1 });
+  defineProp(
     "winbig",
     32,
     52,
-    (p) => {
-      p.rect(2, 8, 28, 42, C(1709104));
-      p.disc(16, 10, 14, 9, C(1709104));
-      p.ring(16, 10, 14, 1, C(St[3]));
+    (image) => {
+      image.rect(2, 8, 28, 42, solid(1709104));
+      image.disc(16, 10, 14, 9, solid(1709104));
+      image.ring(16, 10, 14, 1, solid(STONE2[3]));
       for (let y = 10; y < 50; y++) {
-        p.set(2, y, C(St[3]));
-        p.set(29, y, C(St[1]));
+        image.set(2, y, solid(STONE2[3]));
+        image.set(29, y, solid(STONE2[1]));
       }
-      for (let y = 4; y < 50; y += 8) for (let x = 3; x < 29; x++) if (p.get(x, y)) p.set(x, y, C(Mt[1]));
-      for (let x = 9; x < 29; x += 7) for (let y = 2; y < 50; y++) if (p.get(x, y)) p.set(x, y, C(Mt[1]));
+      for (let y = 4; y < 50; y += 8) for (let x = 3; x < 29; x++) if (image.get(x, y)) image.set(x, y, solid(METAL[1]));
+      for (let x = 9; x < 29; x += 7) for (let y = 2; y < 50; y++) if (image.get(x, y)) image.set(x, y, solid(METAL[1]));
       for (const [x, y] of [
         [4, 13],
         [18, 21],
         [11, 37],
         [25, 29]
       ]) {
-        p.rect(x, y, 4, 6, half(4214906));
+        image.rect(x, y, 4, 6, halfGlow(4214906));
       }
-      p.rect(0, 50, 32, 2, C(St[3]));
+      image.rect(0, 50, 32, 2, solid(STONE2[3]));
     },
     { face: 1 }
   );
-  var door = (lit, bar) => (p) => {
-    p.rect(0, 0, 32, 40, C(Wd[0]));
-    p.rect(2, 2, 28, 38, C(Wd[2]));
+  var paintDoor = (lit, isBarred) => (image) => {
+    image.rect(0, 0, 32, 40, solid(WOOD[0]));
+    image.rect(2, 2, 28, 38, solid(WOOD[2]));
     for (let x = 2; x < 30; x += 7) {
-      p.vl(x, 2, 38, C(Wd[1]));
-      p.vl(x + 1, 2, 38, C(Wd[3]));
+      image.column(x, 2, 38, solid(WOOD[1]));
+      image.column(x + 1, 2, 38, solid(WOOD[3]));
     }
-    p.vl(15, 2, 38, C(Wd[0]));
-    p.vl(16, 2, 38, C(Wd[0]));
+    image.column(15, 2, 38, solid(WOOD[0]));
+    image.column(16, 2, 38, solid(WOOD[0]));
     for (const y of [8, 28]) {
-      p.rect(2, y, 28, 3, C(Mt[1]));
-      p.hl(2, y, 28, C(Mt[3]));
+      image.rect(2, y, 28, 3, solid(METAL[1]));
+      image.row(2, y, 28, solid(METAL[3]));
     }
-    p.rect(12, 18, 2, 4, C(Mt[3]));
-    p.rect(18, 18, 2, 4, C(Mt[3]));
-    if (lit) p.rect(14, 12, 4, 2, glow(Cy[1]));
-    if (bar) {
-      p.rect(0, 20, 32, 5, C(Wd[3]));
-      p.hl(0, 20, 32, C(Wd[4]));
-      p.hl(0, 24, 32, C(Wd[0]));
+    image.rect(12, 18, 2, 4, solid(METAL[3]));
+    image.rect(18, 18, 2, 4, solid(METAL[3]));
+    if (lit) image.rect(14, 12, 4, 2, glow(CYAN[1]));
+    if (isBarred) {
+      image.rect(0, 20, 32, 5, solid(WOOD[3]));
+      image.row(0, 20, 32, solid(WOOD[4]));
+      image.row(0, 24, 32, solid(WOOD[0]));
     }
   };
-  prop("door", 32, 40, door(0, 0), { face: 1 });
-  prop("door_bar", 32, 40, door(1, 1), { face: 1 });
-  prop(
+  defineProp("door", 32, 40, paintDoor(0, 0), { face: 1 });
+  defineProp("door_bar", 32, 40, paintDoor(1, 1), { face: 1 });
+  defineProp(
     "creeper",
     38,
     54,
-    (p) => {
-      const r = new Random(77), D = [2497066, 4074550, 6046274, 8019020, 9992282].map((h) => C(h));
-      for (let k = 0; k < 15; k++) {
-        let x = r.between(0, 37);
-        const l = r.integer(34, 53), s = k & 1;
-        for (let y = 0; y < l; y++) {
-          x += Math.sin(y * 0.23 + k * 1.7) * 0.55 + r.between(-0.35, 0.35);
-          p.set(x, y, D[1 + s]);
-          p.set(x + 1, y, D[s ? 1 : 0]);
-          if (r.chance(0.2)) {
-            const q = r.chance(0.5) ? 1 : -1;
-            p.set(x + q, y, D[3]);
-            p.set(x + q * 2, y - 1, D[r.chance(0.4) ? 4 : 3]);
-            p.set(x + q * 2, y, D[2]);
+    (image) => {
+      const random2 = new Random(77), stems = solidColors([2497066, 4074550, 6046274, 8019020, 9992282]);
+      for (let index = 0; index < 15; index++) {
+        let x = random2.between(0, 37);
+        const length = random2.integer(34, 53), tone = index & 1;
+        for (let y = 0; y < length; y++) {
+          x += Math.sin(y * 0.23 + index * 1.7) * 0.55 + random2.between(-0.35, 0.35);
+          image.set(x, y, stems[1 + tone]);
+          image.set(x + 1, y, stems[tone ? 1 : 0]);
+          if (random2.chance(0.2)) {
+            const side = random2.chance(0.5) ? 1 : -1;
+            image.set(x + side, y, stems[3]);
+            image.set(x + side * 2, y - 1, stems[random2.chance(0.4) ? 4 : 3]);
+            image.set(x + side * 2, y, stems[2]);
           }
         }
       }
-      for (let k = 0; k < 9; k++) {
-        let y = 3 + k * 5.6 + r.between(-2, 2);
+      for (let index = 0; index < 9; index++) {
+        let y = 3 + index * 5.6 + random2.between(-2, 2);
         for (let x = 0; x < 38; x++) {
-          y += Math.sin(x * 0.3 + k) * 0.45;
-          p.set(x, y, D[k % 3 ? 1 : 2]);
-          if (r.chance(0.14)) {
-            p.set(x, y - 1, D[3]);
-            p.set(x + 1, y - 1, D[4]);
+          y += Math.sin(x * 0.3 + index) * 0.45;
+          image.set(x, y, stems[index % 3 ? 1 : 2]);
+          if (random2.chance(0.14)) {
+            image.set(x, y - 1, stems[3]);
+            image.set(x + 1, y - 1, stems[4]);
           }
         }
       }
-      p.rect(0, 0, 38, 2, D[1]);
-      for (let x = 0; x < 38; x += 3) p.rect(x, 2, 2, r.integer(1, 4), D[2]);
+      image.rect(0, 0, 38, 2, stems[1]);
+      for (let x = 0; x < 38; x += 3) image.rect(x, 2, 2, random2.integer(1, 4), stems[2]);
     },
-    { ax: 0, ay: 0 }
+    { anchorX: 0, anchorY: 0 }
   );
-  for (let k = 1; k <= 3; k++)
-    prop(
-      "vine" + k,
+  for (let size = 1; size <= 3; size++)
+    defineProp(
+      "vine" + size,
       26,
-      34 + k * 12,
-      (p) => {
-        const r = new Random(k * 41);
+      34 + size * 12,
+      (image) => {
+        const random2 = new Random(size * 41);
         for (let i = 0; i < 7; i++) {
-          let x = r.integer(2, 23);
-          const l = r.integer(p.h * 0.3, p.h - 1);
-          for (let y = 0; y < l; y++) {
-            if (r.chance(0.25)) x += r.integer(-1, 1);
-            p.set(x, y, C(y < l * 0.5 ? Tl[1] : Tl[2]));
+          let x = random2.integer(2, 23);
+          const length = random2.integer(image.height * 0.3, image.height - 1);
+          for (let y = 0; y < length; y++) {
+            if (random2.chance(0.25)) x += random2.integer(-1, 1);
+            image.set(x, y, solid(y < length * 0.5 ? TEAL[1] : TEAL[2]));
             if (y % 3 === i % 3) {
-              p.set(x - 1, y, C(Tl[2]));
-              p.set(x + 1, y + 1, C(Tl[y > l * 0.6 ? 3 : 2]));
+              image.set(x - 1, y, solid(TEAL[2]));
+              image.set(x + 1, y + 1, solid(TEAL[y > length * 0.6 ? 3 : 2]));
             }
           }
-          p.set(x, l, C(Tl[3]));
+          image.set(x, length, solid(TEAL[3]));
         }
-        p.rect(0, 0, 26, 2, C(Tl[1]));
-        for (let x = 0; x < 26; x += 2) p.set(x, 0, C(Tl[3]));
+        image.rect(0, 0, 26, 2, solid(TEAL[1]));
+        for (let x = 0; x < 26; x += 2) image.set(x, 0, solid(TEAL[3]));
       },
-      { face: 1, sw: 2 }
+      { face: 1, swayWidth: 2 }
     );
-  prop(
+  defineProp(
     "banner",
     22,
     68,
-    (p) => {
-      const a = C(9055829), b = C(6561855), g = C(13081186);
-      p.rect(1, 2, 20, 56, a);
-      p.vl(18, 2, 56, b);
-      p.vl(19, 2, 56, b);
-      p.vl(20, 2, 56, b);
-      p.poly([1, 58, 21, 58, 11, 68], a);
-      p.rect(0, 0, 22, 3, C(Wd[2]));
-      p.hl(0, 0, 22, C(Wd[4]));
-      p.vl(3, 3, 54, g);
-      p.vl(16, 3, 54, g);
-      p.ring(10, 24, 6, 1, g);
-      p.vl(10, 16, 17, g);
-      p.disc(10, 24, 2, 3, g);
-      p.hl(6, 38, 9, g);
-      p.hl(7, 42, 7, g);
-      const r = new Random(6);
-      for (let i = 0; i < 9; i++) p.rect(r.integer(2, 17), r.integer(50, 64), r.integer(1, 3), r.integer(2, 6), 0);
+    (image) => {
+      const clothColor = solid(9055829), shadeColor = solid(6561855), goldColor = solid(13081186);
+      image.rect(1, 2, 20, 56, clothColor);
+      image.column(18, 2, 56, shadeColor);
+      image.column(19, 2, 56, shadeColor);
+      image.column(20, 2, 56, shadeColor);
+      image.polygon([1, 58, 21, 58, 11, 68], clothColor);
+      image.rect(0, 0, 22, 3, solid(WOOD[2]));
+      image.row(0, 0, 22, solid(WOOD[4]));
+      image.column(3, 3, 54, goldColor);
+      image.column(16, 3, 54, goldColor);
+      image.ring(10, 24, 6, 1, goldColor);
+      image.column(10, 16, 17, goldColor);
+      image.disc(10, 24, 2, 3, goldColor);
+      image.row(6, 38, 9, goldColor);
+      image.row(7, 42, 7, goldColor);
+      const random2 = new Random(6);
+      for (let i = 0; i < 9; i++)
+        image.rect(random2.integer(2, 17), random2.integer(50, 64), random2.integer(1, 3), random2.integer(2, 6), 0);
     },
-    { face: 1, sw: 2 }
+    { face: 1, swayWidth: 2 }
   );
-  prop(
+  defineProp(
     "gateframe",
     128,
     104,
-    (p) => {
-      const R = St;
-      p.rect(0, 12, 128, 92, C(R[2]));
+    (image) => {
+      const shades = STONE2;
+      image.rect(0, 12, 128, 92, solid(shades[2]));
       for (let y = 12; y < 104; y += 14) {
-        p.hl(0, y, 128, C(R[1]));
-        p.hl(0, y + 1, 128, C(R[3]));
+        image.row(0, y, 128, solid(shades[1]));
+        image.row(0, y + 1, 128, solid(shades[3]));
       }
-      p.rect(8, 16, 112, 88, C(R[1]));
-      p.rect(10, 18, 108, 86, C(R[2]));
-      p.frame(16, 20, 96, 90, C(R[3]));
-      p.frame(18, 22, 92, 90, C(R[1]));
-      p.poly([0, 14, 128, 14, 118, 4, 10, 4], C(R[3]));
-      p.hl(10, 4, 108, C(R[4]));
-      p.hl(0, 13, 128, C(R[0]));
-      p.poly([44, 4, 84, 4, 76, 0, 52, 0], C(R[2]));
-      p.ring(64, 13, 8, 2, C(11569754));
-      p.disc(64, 13, 3, 4, half(10117176));
+      image.rect(8, 16, 112, 88, solid(shades[1]));
+      image.rect(10, 18, 108, 86, solid(shades[2]));
+      image.frame(16, 20, 96, 90, solid(shades[3]));
+      image.frame(18, 22, 92, 90, solid(shades[1]));
+      image.polygon([0, 14, 128, 14, 118, 4, 10, 4], solid(shades[3]));
+      image.row(10, 4, 108, solid(shades[4]));
+      image.row(0, 13, 128, solid(shades[0]));
+      image.polygon([44, 4, 84, 4, 76, 0, 52, 0], solid(shades[2]));
+      image.ring(64, 13, 8, 2, solid(11569754));
+      image.disc(64, 13, 3, 4, halfGlow(10117176));
       for (const x of [2, 108]) {
-        p.rect(x + 2, 26, 14, 72, C(R[2]));
-        p.vl(x + 2, 26, 72, C(R[4]));
-        p.vl(x + 15, 26, 72, C(R[0]));
+        image.rect(x + 2, 26, 14, 72, solid(shades[2]));
+        image.column(x + 2, 26, 72, solid(shades[4]));
+        image.column(x + 15, 26, 72, solid(shades[0]));
         for (let y = 32; y < 96; y += 16) {
-          p.frame(x + 5, y, 8, 10, C(R[1]));
-          p.frame(x + 7, y + 3, 4, 4, C(11569754));
-          p.set(x + 8, y + 4, C(11569754));
+          image.frame(x + 5, y, 8, 10, solid(shades[1]));
+          image.frame(x + 7, y + 3, 4, 4, solid(11569754));
+          image.set(x + 8, y + 4, solid(11569754));
         }
       }
-      p.rect(24, 24, 80, 80, 0);
-      p.vl(23, 24, 80, C(R[4]));
-      p.vl(104, 24, 80, C(R[0]));
-      p.hl(24, 23, 80, C(R[0]));
+      image.rect(24, 24, 80, 80, 0);
+      image.column(23, 24, 80, solid(shades[4]));
+      image.column(104, 24, 80, solid(shades[0]));
+      image.row(24, 23, 80, solid(shades[0]));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "relief",
     176,
     176,
-    (p) => {
-      const a = C(4077913), b = C(8025240), g = C(10123868), cx = 87.5;
-      const ring = (r2, c, t = 1, y = 88) => {
-        for (let q = 0; q < 6.2832; q += 0.4 / r2)
-          for (let k = 0; k < t; k++) p.set(cx + Math.cos(q) * (r2 - k), y + Math.sin(q) * (r2 - k), c);
+    (image) => {
+      const darkColor = solid(4077913), lightColor = solid(8025240), goldColor = solid(10123868), centerX = 87.5;
+      const drawRing2 = (radius, color, thickness = 1, y = 88) => {
+        for (let angle = 0; angle < 6.2832; angle += 0.4 / radius)
+          for (let inset = 0; inset < thickness; inset++)
+            image.set(centerX + Math.cos(angle) * (radius - inset), y + Math.sin(angle) * (radius - inset), color);
       };
-      ring(86, a, 3);
-      ring(83, b);
-      ring(72, a, 2);
-      ring(70, g);
+      drawRing2(86, darkColor, 3);
+      drawRing2(83, lightColor);
+      drawRing2(72, darkColor, 2);
+      drawRing2(70, goldColor);
       for (let i = 0; i < 24; i++) {
-        const q = i / 24 * 6.2832;
-        for (let r2 = 73; r2 < 83; r2++) p.set(cx + Math.cos(q) * r2, 88 + Math.sin(q) * r2, i % 3 ? a : g);
+        const angle = i / 24 * 6.2832;
+        for (let radius = 73; radius < 83; radius++)
+          image.set(centerX + Math.cos(angle) * radius, 88 + Math.sin(angle) * radius, i % 3 ? darkColor : goldColor);
       }
-      p.poly([48, 70, 128, 70, 108, 44, 68, 44], a);
-      p.poly([54, 67, 122, 67, 105, 47, 71, 47], C(6446462));
-      p.hl(48, 70, 80, b);
-      p.rect(58, 74, 60, 40, a);
-      p.rect(62, 78, 52, 32, C(2300984));
-      p.rect(80, 34, 16, 10, a);
-      p.rect(50, 116, 76, 8, a);
-      p.hl(50, 116, 76, b);
-      p.rect(76, 126, 24, 28, a);
-      p.vl(76, 126, 28, b);
-      p.poly([87, 82, 96, 96, 92, 107, 84, 107, 79, 96], C(3943496));
-      p.poly([87, 90, 91, 98, 89, 105, 85, 105, 83, 98], C(5652570));
-      const r = new Random(9);
+      image.polygon([48, 70, 128, 70, 108, 44, 68, 44], darkColor);
+      image.polygon([54, 67, 122, 67, 105, 47, 71, 47], solid(6446462));
+      image.row(48, 70, 80, lightColor);
+      image.rect(58, 74, 60, 40, darkColor);
+      image.rect(62, 78, 52, 32, solid(2300984));
+      image.rect(80, 34, 16, 10, darkColor);
+      image.rect(50, 116, 76, 8, darkColor);
+      image.row(50, 116, 76, lightColor);
+      image.rect(76, 126, 24, 28, darkColor);
+      image.column(76, 126, 28, lightColor);
+      image.polygon([87, 82, 96, 96, 92, 107, 84, 107, 79, 96], solid(3943496));
+      image.polygon([87, 90, 91, 98, 89, 105, 85, 105, 83, 98], solid(5652570));
+      const random2 = new Random(9);
       for (let i = 0; i < 420; i++) {
-        const x = r.integer(0, 175), y = r.integer(0, 175);
-        if (vnoise(x / 12, y / 12, 4) > 0.64) p.rect(x, y, 3, 3, 0);
+        const x = random2.integer(0, 175), y = random2.integer(0, 175);
+        if (valueNoise(x / 12, y / 12, 4) > 0.64) image.rect(x, y, 3, 3, 0);
       }
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "liftrail",
     48,
     128,
-    (p) => {
-      p.rect(0, 0, 48, 128, C(2762050));
-      p.rect(3, 0, 42, 128, C(3353934));
+    (image) => {
+      image.rect(0, 0, 48, 128, solid(2762050));
+      image.rect(3, 0, 42, 128, solid(3353934));
       for (const x of [2, 40]) {
-        cyl(p, x, 0, 6, 128, Mt);
+        drawCylinder(image, x, 0, 6, 128, METAL);
         for (let y = 4; y < 128; y += 16) {
-          p.rect(x - 1, y, 8, 3, C(Mt[2]));
-          p.hl(x - 1, y, 8, C(Mt[4]));
+          image.rect(x - 1, y, 8, 3, solid(METAL[2]));
+          image.row(x - 1, y, 8, solid(METAL[4]));
         }
       }
       for (let y = 0; y < 128; y += 32) {
-        p.hl(8, y, 32, C(2301496));
-        p.hl(8, y + 1, 32, C(4867174));
+        image.row(8, y, 32, solid(2301496));
+        image.row(8, y + 1, 32, solid(4867174));
       }
-      p.vl(0, 0, 128, C(St[3]));
-      p.vl(47, 0, 128, C(St[0]));
+      image.column(0, 0, 128, solid(STONE2[3]));
+      image.column(47, 0, 128, solid(STONE2[0]));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "niche",
     24,
     32,
-    (p) => {
-      p.disc(12, 10, 10, 9, C(1840690));
-      p.rect(2, 10, 21, 20, C(1840690));
-      p.ring(12, 10, 10, 1, C(St[3]));
-      p.vl(1, 10, 20, C(St[3]));
-      p.vl(23, 10, 20, C(St[1]));
-      p.poly([7, 30, 17, 30, 15, 14, 9, 14], C(St[2]));
-      p.vl(8, 19, 11, C(St[3]));
-      p.vl(9, 15, 4, C(St[3]));
-      p.disc(12, 11, 3.4, 3.4, C(St[3]));
-      p.hl(10, 9, 3, C(St[4]));
-      p.set(11, 11, C(St[1]));
-      p.set(13, 11, C(St[1]));
-      p.poly([8, 16, 16, 16, 14, 20, 10, 20], C(11022910));
-      p.hl(9, 16, 7, C(14045260));
+    (image) => {
+      image.disc(12, 10, 10, 9, solid(1840690));
+      image.rect(2, 10, 21, 20, solid(1840690));
+      image.ring(12, 10, 10, 1, solid(STONE2[3]));
+      image.column(1, 10, 20, solid(STONE2[3]));
+      image.column(23, 10, 20, solid(STONE2[1]));
+      image.polygon([7, 30, 17, 30, 15, 14, 9, 14], solid(STONE2[2]));
+      image.column(8, 19, 11, solid(STONE2[3]));
+      image.column(9, 15, 4, solid(STONE2[3]));
+      image.disc(12, 11, 3.4, 3.4, solid(STONE2[3]));
+      image.row(10, 9, 3, solid(STONE2[4]));
+      image.set(11, 11, solid(STONE2[1]));
+      image.set(13, 11, solid(STONE2[1]));
+      image.polygon([8, 16, 16, 16, 14, 20, 10, 20], solid(11022910));
+      image.row(9, 16, 7, solid(14045260));
       for (const x of [4, 19]) {
-        p.rect(x, 27, 2, 3, C(St[4]));
-        p.set(x, 26, glow(Am[2]));
-        p.set(x + 1, 26, glow(Am[1]));
-        p.set(x, 25, glow(Am[3]));
+        image.rect(x, 27, 2, 3, solid(STONE2[4]));
+        image.set(x, 26, glow(AMBER[2]));
+        image.set(x + 1, 26, glow(AMBER[1]));
+        image.set(x, 25, glow(AMBER[3]));
       }
-      p.hl(0, 30, 24, C(St[4]));
-      p.hl(0, 31, 24, C(St[1]));
+      image.row(0, 30, 24, solid(STONE2[4]));
+      image.row(0, 31, 24, solid(STONE2[1]));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "pipe",
     14,
     128,
-    (p) => {
-      cyl(p, 3, 0, 8, 128, Mt);
+    (image) => {
+      drawCylinder(image, 3, 0, 8, 128, METAL);
       for (let y = 10; y < 128; y += 40) {
-        p.rect(1, y, 12, 5, C(Mt[2]));
-        p.hl(1, y, 12, C(Mt[4]));
-        p.hl(1, y + 4, 12, C(Mt[0]));
+        image.rect(1, y, 12, 5, solid(METAL[2]));
+        image.row(1, y, 12, solid(METAL[4]));
+        image.row(1, y + 4, 12, solid(METAL[0]));
       }
-      for (let y = 0; y < 128; y++) if (hash(y, 3) < 0.2) p.set(4 + (hash(y, 5) * 6 | 0), y, C(9067096));
+      for (let y = 0; y < 128; y++) if (hash(y, 3) < 0.2) image.set(4 + (hash(y, 5) * 6 | 0), y, solid(9067096));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "drip",
     20,
     56,
-    (p) => {
-      const r = new Random(12);
-      for (let i = 0; i < 12; i++) p.vl(r.integer(1, 18), 0, r.integer(10, 54), C(r.pick([3617370, 4209504])));
+    (image) => {
+      const random2 = new Random(12);
+      for (let i = 0; i < 12; i++)
+        image.column(random2.integer(1, 18), 0, random2.integer(10, 54), solid(random2.pick([3617370, 4209504])));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "arch",
     96,
     64,
-    (p) => {
-      p.each((x, y) => {
-        const d = Math.hypot((x - 47.5) / 47.5, (y - 64) / 58);
-        return d > 1 ? C(d < 1.06 ? St[3] : d < 1.1 ? St[0] : ((y >> 3) + (x + (y >> 3 & 1) * 8 >> 4)) % 3 ? 5656948 : 4999017) : 0;
+    (image) => {
+      image.each((x, y) => {
+        const distance = Math.hypot((x - 47.5) / 47.5, (y - 64) / 58);
+        return distance > 1 ? solid(
+          distance < 1.06 ? STONE2[3] : distance < 1.1 ? STONE2[0] : ((y >> 3) + (x + (y >> 3 & 1) * 8 >> 4)) % 3 ? 5656948 : 4999017
+        ) : 0;
       });
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "ladder",
     16,
     16,
-    (p) => {
+    (image) => {
       for (const x of [2, 12]) {
-        p.vl(x, 0, 16, C(Wd[4]));
-        p.vl(x + 1, 0, 16, C(Wd[2]));
+        image.column(x, 0, 16, solid(WOOD[4]));
+        image.column(x + 1, 0, 16, solid(WOOD[2]));
       }
       for (const y of [2, 7, 12]) {
-        p.hl(3, y, 10, C(Wd[3]));
-        p.hl(3, y + 1, 10, C(Wd[1]));
+        image.row(3, y, 10, solid(WOOD[3]));
+        image.row(3, y + 1, 10, solid(WOOD[1]));
       }
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "ladder_m",
     16,
     16,
-    (p) => {
+    (image) => {
       for (const x of [2, 12]) {
-        p.vl(x, 0, 16, C(Mt[4]));
-        p.vl(x + 1, 0, 16, C(Mt[1]));
+        image.column(x, 0, 16, solid(METAL[4]));
+        image.column(x + 1, 0, 16, solid(METAL[1]));
       }
       for (const y of [2, 7, 12]) {
-        p.hl(3, y, 10, C(Mt[3]));
-        p.hl(3, y + 1, 10, C(Mt[1]));
+        image.row(3, y, 10, solid(METAL[3]));
+        image.row(3, y + 1, 10, solid(METAL[1]));
       }
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "ladder_roll",
     16,
     20,
-    (p) => {
+    (image) => {
       for (let y = 1; y < 18; y += 4) {
-        p.rect(1, y, 14, 3, C(Wd[3]));
-        p.hl(1, y, 14, C(Wd[4]));
-        p.hl(1, y + 2, 14, C(Wd[1]));
+        image.rect(1, y, 14, 3, solid(WOOD[3]));
+        image.row(1, y, 14, solid(WOOD[4]));
+        image.row(1, y + 2, 14, solid(WOOD[1]));
       }
-      p.vl(3, 0, 19, C(Wd[0]));
-      p.vl(12, 0, 19, C(Wd[0]));
+      image.column(3, 0, 19, solid(WOOD[0]));
+      image.column(12, 0, 19, solid(WOOD[0]));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "gateL",
     40,
     80,
-    (p) => {
-      p.rect(0, 0, 40, 80, C(Wd[1]));
+    (image) => {
+      image.rect(0, 0, 40, 80, solid(WOOD[1]));
       for (let x = 0; x < 40; x += 8) {
-        p.rect(x, 0, 7, 80, C(Wd[2]));
-        p.vl(x, 0, 80, C(Wd[3]));
-        p.vl(x + 7, 0, 80, C(Wd[0]));
+        image.rect(x, 0, 7, 80, solid(WOOD[2]));
+        image.column(x, 0, 80, solid(WOOD[3]));
+        image.column(x + 7, 0, 80, solid(WOOD[0]));
       }
       for (const y of [4, 36, 68]) {
-        p.rect(0, y, 40, 7, C(Mt[1]));
-        p.hl(0, y, 40, C(Mt[3]));
-        p.hl(0, y + 6, 40, C(Mt[0]));
+        image.rect(0, y, 40, 7, solid(METAL[1]));
+        image.row(0, y, 40, solid(METAL[3]));
+        image.row(0, y + 6, 40, solid(METAL[0]));
         for (let x = 3; x < 40; x += 8) {
-          p.disc(x, y + 3, 1.6, 1.6, C(Mt[3]));
+          image.disc(x, y + 3, 1.6, 1.6, solid(METAL[3]));
         }
       }
-      p.vl(39, 0, 80, C(Wd[0]));
-      p.ring(40, 50, 12, 2, C(11569754));
-      p.ring(40, 50, 8, 1, C(8150090));
+      image.column(39, 0, 80, solid(WOOD[0]));
+      image.ring(40, 50, 12, 2, solid(11569754));
+      image.ring(40, 50, 8, 1, solid(8150090));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "gateR",
     40,
     80,
-    (p) => {
-      p.rect(0, 0, 40, 80, C(Wd[1]));
+    (image) => {
+      image.rect(0, 0, 40, 80, solid(WOOD[1]));
       for (let x = 0; x < 40; x += 8) {
-        p.rect(x, 0, 7, 80, C(Wd[2]));
-        p.vl(x, 0, 80, C(Wd[3]));
-        p.vl(x + 7, 0, 80, C(Wd[0]));
+        image.rect(x, 0, 7, 80, solid(WOOD[2]));
+        image.column(x, 0, 80, solid(WOOD[3]));
+        image.column(x + 7, 0, 80, solid(WOOD[0]));
       }
       for (const y of [4, 36, 68]) {
-        p.rect(0, y, 40, 7, C(Mt[1]));
-        p.hl(0, y, 40, C(Mt[3]));
-        p.hl(0, y + 6, 40, C(Mt[0]));
+        image.rect(0, y, 40, 7, solid(METAL[1]));
+        image.row(0, y, 40, solid(METAL[3]));
+        image.row(0, y + 6, 40, solid(METAL[0]));
         for (let x = 4; x < 40; x += 8) {
-          p.disc(x, y + 3, 1.6, 1.6, C(Mt[3]));
+          image.disc(x, y + 3, 1.6, 1.6, solid(METAL[3]));
         }
       }
-      p.vl(0, 0, 80, C(Wd[3]));
-      p.ring(-1, 50, 12, 2, C(11569754));
-      p.ring(-1, 50, 8, 1, C(8150090));
+      image.column(0, 0, 80, solid(WOOD[3]));
+      image.ring(-1, 50, 12, 2, solid(11569754));
+      image.ring(-1, 50, 8, 1, solid(8150090));
     },
     { face: 1 }
   );
-  prop(
+  defineProp(
     "face_giant",
     128,
     112,
-    (p) => {
-      const R = [1319987, 2376271, 3826800, 6262672, 10865592], S5 = (a, b, v) => {
-        const t = clamp((v - a) / (b - a), 0, 1);
-        return t * t * (3 - 2 * t);
-      }, g = (v, s) => Math.exp(-(v / s) * (v / s));
-      const mouth = (x, y) => Math.max(Math.abs(x) - 15.5, y < 94 ? Math.hypot(x, (y - 94) * 1.5) - 15.5 : -99);
-      const H = (x, y) => {
+    (image) => {
+      const shades = [1319987, 2376271, 3826800, 6262672, 10865592], smoothBetween = (from, to, value) => {
+        const ratio = clamp((value - from) / (to - from), 0, 1);
+        return ratio * ratio * (3 - 2 * ratio);
+      }, bump = (value, width) => Math.exp(-(value / width) * (value / width));
+      const mouthDistance = (x, y) => Math.max(Math.abs(x) - 15.5, y < 94 ? Math.hypot(x, (y - 94) * 1.5) - 15.5 : -99);
+      const heightAt = (x, y) => {
         x -= 63.5;
-        const a = Math.abs(x), e = 1 - (x / 59) ** 2 - ((y - 58) / 62) ** 2;
-        if (e <= 0) return 0;
-        let h = 46 * Math.sqrt(e);
-        h += 15 * g(x, 4.5 + Math.max(0, y - 44) * 0.16) * S5(34, 70, y) * (1 - S5(73, 79, y));
-        h += 6.5 * g(y - (41 - 5 * Math.sin(Math.min(1, a / 46) * 3.1)), 3.4) * S5(5, 12, a) * (1 - S5(42, 52, a));
-        h += 8 * g(a - 26, 13) * g(y - 53, 5.5);
-        h -= 5 * g(a - 26, 15) * g(y - 61, 2.4);
-        h += 5 * g(a - 34, 11) * g(y - 78, 11);
-        const m = mouth(x, y);
-        h += 7 * g(m - 4, 3);
-        return h;
+        const side = Math.abs(x), inside = 1 - (x / 59) ** 2 - ((y - 58) / 62) ** 2;
+        if (inside <= 0) return 0;
+        let height = 46 * Math.sqrt(inside);
+        height += 15 * bump(x, 4.5 + Math.max(0, y - 44) * 0.16) * smoothBetween(34, 70, y) * (1 - smoothBetween(73, 79, y));
+        height += 6.5 * bump(y - (41 - 5 * Math.sin(Math.min(1, side / 46) * 3.1)), 3.4) * smoothBetween(5, 12, side) * (1 - smoothBetween(42, 52, side));
+        height += 8 * bump(side - 26, 13) * bump(y - 53, 5.5);
+        height -= 5 * bump(side - 26, 15) * bump(y - 61, 2.4);
+        height += 5 * bump(side - 34, 11) * bump(y - 78, 11);
+        const mouthGap = mouthDistance(x, y);
+        height += 7 * bump(mouthGap - 4, 3);
+        return height;
       };
-      p.each((x, y) => {
-        const X = x - 63.5, a = Math.abs(X), e = 1 - (X / 59) ** 2 - ((y - 58) / 62) ** 2;
-        const ear = a > 55 && a < 63 && y > 38 && y < 98;
-        if (e <= 0 && !ear) return 0;
-        const m = mouth(X, y);
-        if (m < 0) return 0;
-        if (m < 1.2) return C(R[0]);
-        if (ear && e <= 0) return C(a > 61 || y < 40 || y > 95 ? R[0] : a > 58 ? R[X < 0 ? 2 : 1] : R[1]);
-        const hx = (H(x + 1, y) - H(x - 1, y)) / 2, hy = (H(x, y + 1) - H(x, y - 1)) / 2, d = (hx * 0.5 + hy * 0.66 + 0.56) / Math.sqrt(1 + hx * hx + hy * hy) + (hash(x >> 1, y >> 1, 3) - 0.5) * 0.05;
-        return C(d < 0.1 ? R[0] : d < 0.34 ? R[1] : d < 0.62 ? R[2] : d < 0.84 ? R[3] : R[4]);
+      image.each((x, y) => {
+        const offsetX = x - 63.5, side = Math.abs(offsetX), inside = 1 - (offsetX / 59) ** 2 - ((y - 58) / 62) ** 2;
+        const isEar = side > 55 && side < 63 && y > 38 && y < 98;
+        if (inside <= 0 && !isEar) return 0;
+        const mouthGap = mouthDistance(offsetX, y);
+        if (mouthGap < 0) return 0;
+        if (mouthGap < 1.2) return solid(shades[0]);
+        if (isEar && inside <= 0)
+          return solid(side > 61 || y < 40 || y > 95 ? shades[0] : side > 58 ? shades[offsetX < 0 ? 2 : 1] : shades[1]);
+        const slopeX = (heightAt(x + 1, y) - heightAt(x - 1, y)) / 2, slopeY = (heightAt(x, y + 1) - heightAt(x, y - 1)) / 2, light = (slopeX * 0.5 + slopeY * 0.66 + 0.56) / Math.sqrt(1 + slopeX * slopeX + slopeY * slopeY) + (hash(x >> 1, y >> 1, 3) - 0.5) * 0.05;
+        return solid(
+          light < 0.1 ? shades[0] : light < 0.34 ? shades[1] : light < 0.62 ? shades[2] : light < 0.84 ? shades[3] : shades[4]
+        );
       });
-      for (const s of [-1, 1])
+      for (const side of [-1, 1])
         for (let i = -15; i <= 15; i++) {
-          const x = 63.5 + s * 26 + i, y = 58 + Math.round(3.4 * (1 - (i / 15) ** 2));
-          p.set(x, y, C(R[0]));
-          p.set(x, y + 1, C(R[1]));
-          if (i % 5 === 0) p.set(x, y + 2, C(R[0]));
+          const x = 63.5 + side * 26 + i, y = 58 + Math.round(3.4 * (1 - (i / 15) ** 2));
+          image.set(x, y, solid(shades[0]));
+          image.set(x, y + 1, solid(shades[1]));
+          if (i % 5 === 0) image.set(x, y + 2, solid(shades[0]));
         }
       for (let i = 0; i < 6; i++) {
         const x = 51 + i * 4.4;
-        if (i !== 3) p.rect(x, 84 + Math.abs(i - 2.6) * 1.3, 3, 5, C(i < 3 ? R[4] : R[3]));
+        if (i !== 3) image.rect(x, 84 + Math.abs(i - 2.6) * 1.3, 3, 5, solid(i < 3 ? shades[4] : shades[3]));
       }
-      p.disc(63, 24, 4, 4, C(R[0]));
-      p.disc(63, 24, 2.6, 2.6, half(2914952));
-      p.set(62, 23, half(7336172));
-      const r = new Random(14);
-      for (let i = 0; i < 5; i++) crack(p, r, r.integer(24, 104), r.integer(6, 70), r.integer(16, 40), C(R[0]), C(R[3]));
+      image.disc(63, 24, 4, 4, solid(shades[0]));
+      image.disc(63, 24, 2.6, 2.6, halfGlow(2914952));
+      image.set(62, 23, halfGlow(7336172));
+      const random2 = new Random(14);
+      for (let i = 0; i < 5; i++)
+        drawCrack(
+          image,
+          random2,
+          random2.integer(24, 104),
+          random2.integer(6, 70),
+          random2.integer(16, 40),
+          solid(shades[0]),
+          solid(shades[3])
+        );
       for (let x = 4; x < 124; x++) {
-        if (p.get(x, 21)) {
-          p.mix(x, 21, 14481126, 0.5);
-          if (hash(x, 2) < 0.5) p.mix(x, 22, 14481126, 0.25);
+        if (image.get(x, 21)) {
+          image.mix(x, 21, 14481126, 0.5);
+          if (hash(x, 2) < 0.5) image.mix(x, 22, 14481126, 0.25);
         }
       }
       for (let i = 0; i < 46; i++) {
-        const x = r.integer(6, 121), l = r.integer(4, 26);
-        for (let y = 22; y < 22 + l; y++) if (p.get(x, y)) p.set(x, y, C(y > 18 + l ? Tl[2] : Tl[1]));
+        const x = random2.integer(6, 121), length = random2.integer(4, 26);
+        for (let y = 22; y < 22 + length; y++)
+          if (image.get(x, y)) image.set(x, y, solid(y > 18 + length ? TEAL[2] : TEAL[1]));
       }
     },
     { face: 1 }
   );
   var buildProps = (atlas) => {
-    for (const n in DEF) {
-      const d = DEF[n];
-      let p = new Pix(d.w, d.h);
-      d.f(p);
-      const m = d.o.sw ? d.o.sw * 2 : 0;
-      if (m) {
-        const q = new Pix(d.w + m * 2, d.h);
-        for (let y = 0; y < d.h; y++) q.d.set(p.d.subarray(y * d.w, (y + 1) * d.w), y * q.w + m);
-        p = q;
+    for (const name in PROPS) {
+      const definition = PROPS[name];
+      let image = new PixelImage(definition.width, definition.height);
+      definition.paint(image);
+      const margin = definition.placement.swayWidth ? definition.placement.swayWidth * 2 : 0;
+      if (margin) {
+        const widened = new PixelImage(definition.width + margin * 2, definition.height);
+        for (let y = 0; y < definition.height; y++)
+          widened.pixels.set(
+            image.pixels.subarray(y * definition.width, (y + 1) * definition.width),
+            y * widened.width + margin
+          );
+        image = widened;
       }
-      atlas.add(n, p, {
-        pad: m,
-        sw: d.o.sw || 0,
-        ax: d.o.ax ?? d.w >> 1,
-        ay: d.o.ay ?? d.h,
-        sway: d.o.sway || 0,
-        floor: d.o.floor,
-        face: d.o.face
+      atlas.add(name, image, {
+        padding: margin,
+        swayWidth: definition.placement.swayWidth || 0,
+        anchorX: definition.placement.anchorX ?? definition.width >> 1,
+        anchorY: definition.placement.anchorY ?? definition.height,
+        sway: definition.placement.sway || 0,
+        floor: definition.placement.floor,
+        face: definition.placement.face
       });
     }
   };
 
   // src/view/art/characters.ts
-  var { St: St2, Wd: Wd2, Am: Am2, Cy: Cy2, Mg: Mg2, Mt: Mt2 } = RAMPS;
-  var OUT = col(1183008);
-  var g3 = (a) => a.map(glow);
-  var c3 = (a) => a.map((h) => col(h));
-  var CPix = class extends Pix {
+  var { stone, wood, amber, cyan, magenta, metal } = PALETTE;
+  var OUTLINE = solid(1183008);
+  var PuppetImage = class extends PixelImage {
     // clipped writes into one cell of the live page
-    /** 書いてよい範囲。左上 (a, b) から、(c, e) の手前まで */
-    a = 0;
-    b = 0;
-    c;
-    e;
-    constructor(w, h) {
-      super(w, h);
-      this.c = w;
-      this.e = h;
+    /** 書いてよい範囲。左上 (clipLeft, clipTop) から、(clipRight, clipBottom) の手前まで */
+    clipLeft = 0;
+    clipTop = 0;
+    clipRight;
+    clipBottom;
+    constructor(width, height) {
+      super(width, height);
+      this.clipRight = width;
+      this.clipBottom = height;
     }
-    set(x, y, c) {
-      x = Math.floor(x + this.ox);
-      y = Math.floor(y + this.oy);
-      if (x >= this.a && y >= this.b && x < this.c && y < this.e) this.d[y * this.w + x] = c;
+    set(x, y, color) {
+      x = Math.floor(x + this.originX);
+      y = Math.floor(y + this.originY);
+      if (x >= this.clipLeft && y >= this.clipTop && x < this.clipRight && y < this.clipBottom)
+        this.pixels[y * this.width + x] = color;
     }
     get(x, y) {
-      x = Math.floor(x + this.ox);
-      y = Math.floor(y + this.oy);
-      return x >= this.a && y >= this.b && x < this.c && y < this.e ? this.d[y * this.w + x] : 0;
+      x = Math.floor(x + this.originX);
+      y = Math.floor(y + this.originY);
+      return x >= this.clipLeft && y >= this.clipTop && x < this.clipRight && y < this.clipBottom ? this.pixels[y * this.width + x] : 0;
     }
-    rect(x, y, w, h, c) {
-      x = Math.floor(x + this.ox);
-      y = Math.floor(y + this.oy);
-      const d = this.d, W = this.w, x0 = Math.max(this.a, x), x1 = Math.min(this.c, x + Math.ceil(w)), y1 = Math.min(this.e, y + Math.ceil(h));
-      for (let j = Math.max(this.b, y); j < y1; j++) for (let i = j * W + x0, e = j * W + x1; i < e; i++) d[i] = c;
+    rect(x, y, width, height, color) {
+      x = Math.floor(x + this.originX);
+      y = Math.floor(y + this.originY);
+      const pixels = this.pixels, imageWidth = this.width, left = Math.max(this.clipLeft, x), right = Math.min(this.clipRight, x + Math.ceil(width)), bottom = Math.min(this.clipBottom, y + Math.ceil(height));
+      for (let j = Math.max(this.clipTop, y); j < bottom; j++)
+        for (let i = j * imageWidth + left, rowEnd = j * imageWidth + right; i < rowEnd; i++) pixels[i] = color;
     }
-    hl(x, y, w, c) {
-      this.rect(x, y, w, 1, c);
+    row(x, y, width, color) {
+      this.rect(x, y, width, 1, color);
     }
-    vl(x, y, h, c) {
-      this.rect(x, y, 1, h, c);
+    column(x, y, height, color) {
+      this.rect(x, y, 1, height, color);
     }
-    poly(p, c) {
-      const n = p.length, d = this.d;
-      let y0 = 1e9, y1 = -1e9;
-      for (let i = 1; i < n; i += 2) {
-        if (p[i] < y0) y0 = p[i];
-        if (p[i] > y1) y1 = p[i];
+    polygon(points, color) {
+      const count = points.length, pixels = this.pixels;
+      let top = 1e9, bottom = -1e9;
+      for (let i = 1; i < count; i += 2) {
+        if (points[i] < top) top = points[i];
+        if (points[i] > bottom) bottom = points[i];
       }
-      const yb = Math.min(y1, this.e - 1 - this.oy);
-      for (let y = Math.max(Math.floor(y0), this.b - this.oy); y <= yb; y++) {
-        const yy = y + 0.5;
-        let m = 0;
-        for (let i = 0; i < n; i += 2) {
-          const j = i + 2 < n ? i + 2 : 0, ay = p[i + 1], by = p[j + 1];
-          if (ay <= yy !== by <= yy) {
-            const v = p[i] + (yy - ay) / (by - ay) * (p[j] - p[i]);
-            let k = m++;
-            while (k > 0 && XS[k - 1] > v) {
-              XS[k] = XS[k - 1];
-              k--;
+      const lastY = Math.min(bottom, this.clipBottom - 1 - this.originY);
+      for (let y = Math.max(Math.floor(top), this.clipTop - this.originY); y <= lastY; y++) {
+        const scanY = y + 0.5;
+        let crossingCount = 0;
+        for (let i = 0; i < count; i += 2) {
+          const j = i + 2 < count ? i + 2 : 0, startY = points[i + 1], endY = points[j + 1];
+          if (startY <= scanY !== endY <= scanY) {
+            const crossingX = points[i] + (scanY - startY) / (endY - startY) * (points[j] - points[i]);
+            let slot = crossingCount++;
+            while (slot > 0 && crossings[slot - 1] > crossingX) {
+              crossings[slot] = crossings[slot - 1];
+              slot--;
             }
-            XS[k] = v;
+            crossings[slot] = crossingX;
           }
         }
-        const r = (y + this.oy) * this.w + this.ox;
-        for (let i = 0; i + 1 < m; i += 2)
-          for (let x = Math.max(Math.round(XS[i]), this.a - this.ox), e = Math.min(Math.round(XS[i + 1]), this.c - this.ox); x < e; x++)
-            d[r + x] = c;
+        const rowStart = (y + this.originY) * this.width + this.originX;
+        for (let i = 0; i + 1 < crossingCount; i += 2)
+          for (let x = Math.max(Math.round(crossings[i]), this.clipLeft - this.originX), end = Math.min(Math.round(crossings[i + 1]), this.clipRight - this.originX); x < end; x++)
+            pixels[rowStart + x] = color;
       }
     }
   };
-  var XS = new Float64Array(64);
-  var OL = new Int32Array(236 * 210);
-  var Stage = class {
+  var crossings = new Float64Array(64);
+  var edgePixels = new Int32Array(236 * 210);
+  var PuppetSheet = class {
     // shelf allocator, reset every frame
-    p;
+    image;
     /** 次に置く場所と、いまの段の高さ */
     x = 0;
     y = 0;
-    rh = 0;
-    constructor(w = 1024, h = 512) {
-      this.p = new CPix(w, h);
+    rowHeight = 0;
+    constructor(width = 1024, height = 512) {
+      this.image = new PuppetImage(width, height);
     }
     reset() {
       this.x = 0;
       this.y = 0;
-      this.rh = 0;
+      this.rowHeight = 0;
     }
-    cell(w, h, ax, ay) {
-      const p = this.p;
-      if (this.x + w > p.w) {
+    cell(width, height, anchorX, anchorY) {
+      const image = this.image;
+      if (this.x + width > image.width) {
         this.x = 0;
-        this.y += this.rh;
-        this.rh = 0;
+        this.y += this.rowHeight;
+        this.rowHeight = 0;
       }
-      if (this.y + h > p.h) return null;
+      if (this.y + height > image.height) return null;
       const x = this.x, y = this.y;
-      this.x += w;
-      this.rh = Math.max(this.rh, h);
-      for (let j = 0; j < h; j++) p.d.fill(0, (y + j) * p.w + x, (y + j) * p.w + x + w);
-      p.a = x;
-      p.b = y;
-      p.c = x + w;
-      p.e = y + h;
-      p.ox = x + ax;
-      p.oy = y + ay;
-      return { u: x, v: y, w, h, ox: -ax, oy: -ay };
+      this.x += width;
+      this.rowHeight = Math.max(this.rowHeight, height);
+      for (let j = 0; j < height; j++) image.pixels.fill(0, (y + j) * image.width + x, (y + j) * image.width + x + width);
+      image.clipLeft = x;
+      image.clipTop = y;
+      image.clipRight = x + width;
+      image.clipBottom = y + height;
+      image.originX = x + anchorX;
+      image.originY = y + anchorY;
+      return { atlasX: x, atlasY: y, width, height, offsetX: -anchorX, offsetY: -anchorY };
     }
     get rows() {
-      return this.y + this.rh;
+      return this.y + this.rowHeight;
     }
-    outline(c, rim = 0) {
-      const p = this.p, W = p.w, d = p.d;
-      const o = OL;
-      let n = 0;
-      for (let y = p.b; y < p.e; y++)
-        for (let x = p.a; x < p.c; x++) {
-          const i = y * W + x;
-          if (d[i]) continue;
-          if (x > p.a && d[i - 1] || x < p.c - 1 && d[i + 1] || y > p.b && d[i - W] || y < p.e - 1 && d[i + W])
-            o[n++] = i;
+    outline(color, rim = 0) {
+      const image = this.image, imageWidth = image.width, pixels = image.pixels;
+      let count = 0;
+      for (let y = image.clipTop; y < image.clipBottom; y++)
+        for (let x = image.clipLeft; x < image.clipRight; x++) {
+          const i = y * imageWidth + x;
+          if (pixels[i]) continue;
+          if (x > image.clipLeft && pixels[i - 1] || x < image.clipRight - 1 && pixels[i + 1] || y > image.clipTop && pixels[i - imageWidth] || y < image.clipBottom - 1 && pixels[i + imageWidth])
+            edgePixels[count++] = i;
         }
-      for (let k = 0; k < n; k++) d[o[k]] = c;
+      for (let index = 0; index < count; index++) pixels[edgePixels[index]] = color;
       if (rim) {
-        for (let k = 0, i; k < n; k++)
-          if (i = o[k], d[i + W] && d[i + W] !== c && d[i + W] !== rim || d[i + 1] && d[i + 1] !== c && d[i + 1] !== rim)
-            d[i] = rim;
+        for (let index = 0, i; index < count; index++)
+          if (i = edgePixels[index], pixels[i + imageWidth] && pixels[i + imageWidth] !== color && pixels[i + imageWidth] !== rim || pixels[i + 1] && pixels[i + 1] !== color && pixels[i + 1] !== rim)
+            pixels[i] = rim;
       }
     }
   };
   var Rig = class {
-    p;
-    c;
-    s;
-    L = [];
-    constructor(p, a) {
-      this.p = p;
-      this.c = Math.cos(a);
-      this.s = Math.sin(a);
+    image;
+    cos;
+    sin;
+    layers = [];
+    constructor(image, angle) {
+      this.image = image;
+      this.cos = Math.cos(angle);
+      this.sin = Math.sin(angle);
     }
-    pt(f, r, u) {
-      const x = f * this.c - r * this.s, y = f * this.s + r * this.c;
-      return [x, y - u, y + u * 0.6];
+    point(forward, right, up) {
+      const x = forward * this.cos - right * this.sin, y = forward * this.sin + right * this.cos;
+      return [x, y - up, y + up * 0.6];
     }
-    ball(f, r, u, R, C2, o = 0) {
-      const [x, y, d] = this.pt(f, r, u);
-      this.L.push([d + o, () => ball(this.p, x, y, R, C2)]);
+    ball(forward, right, up, radius, shades, depthOffset = 0) {
+      const [x, y, depth] = this.point(forward, right, up);
+      this.layers.push([depth + depthOffset, () => drawBall(this.image, x, y, radius, shades)]);
       return this;
     }
-    seg(a, b, C2, w = 1, o = 0) {
-      const A = this.pt(...a), B = this.pt(...b);
-      this.L.push([(A[2] + B[2]) / 2 + o, () => this.p.line(A[0], A[1], B[0], B[1], C2, w)]);
+    segment(from, to, color, width = 1, depthOffset = 0) {
+      const start = this.point(...from), end = this.point(...to);
+      this.layers.push([
+        (start[2] + end[2]) / 2 + depthOffset,
+        () => this.image.line(start[0], start[1], end[0], end[1], color, width)
+      ]);
       return this;
     }
-    add(d, f) {
-      this.L.push([d, f]);
+    add(depth, draw) {
+      this.layers.push([depth, draw]);
       return this;
     }
     draw() {
-      this.L.sort((a, b) => a[0] - b[0]);
-      for (const l of this.L) l[1]();
+      this.layers.sort((first, second) => first[0] - second[0]);
+      for (const layer of this.layers) layer[1]();
     }
   };
-  var ball = (p, x, y, R, C2) => {
-    const ry = R, X = Math.floor(x + p.ox), Y = Math.floor(y + p.oy), d = p.d;
-    for (let j = Math.max(Math.ceil(-ry), p.b - Y); j <= ry && Y + j < p.e; j++) {
-      const w = R * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2)), r = (Y + j) * p.w + X;
-      for (let i = Math.max(Math.ceil(-w), p.a - X), e = Math.min(w, p.c - 1 - X); i <= e; i++) {
-        const k = (-i * 0.55 - j * 0.83) / R;
-        d[r + i] = k > 0.62 && R > 2.4 ? C2[4] : k > 0.15 ? C2[3] : k > -0.35 ? C2[2] : k > -0.75 ? C2[1] : C2[0];
+  var drawBall = (image, x, y, radius, shades) => {
+    const centerX = Math.floor(x + image.originX), centerY = Math.floor(y + image.originY), pixels = image.pixels;
+    for (let j = Math.max(Math.ceil(-radius), image.clipTop - centerY); j <= radius && centerY + j < image.clipBottom; j++) {
+      const halfWidth = radius * Math.sqrt(Math.max(0, 1 - (j / radius) ** 2)), rowStart = (centerY + j) * image.width + centerX;
+      for (let i = Math.max(Math.ceil(-halfWidth), image.clipLeft - centerX), rowEnd = Math.min(halfWidth, image.clipRight - 1 - centerX); i <= rowEnd; i++) {
+        const light = (-i * 0.55 - j * 0.83) / radius;
+        pixels[rowStart + i] = light > 0.62 && radius > 2.4 ? shades[4] : light > 0.15 ? shades[3] : light > -0.35 ? shades[2] : light > -0.75 ? shades[1] : shades[0];
       }
     }
   };
-  var robe = (p, x0, yh, wh, x1, yn, wn, C2, o) => {
-    const n = yh - yn;
-    for (let j = 0; j <= n; j++) {
-      const t = j / n, cx = lerp(x0, x1, t), w = lerp(wh, wn, Math.pow(t, o.pow || 0.8));
-      const y = yh - j, Y = Math.floor(y + p.oy);
-      if (Y < p.b || Y >= p.e) continue;
-      const r = Y * p.w + p.ox, fd = o.fold && t < 0.75, rc = Math.round(cx);
-      for (let i = Math.max(Math.round(cx - w), p.a - p.ox), e = Math.min(Math.round(cx + w), p.c - 1 - p.ox); i <= e; i++) {
-        const k = (i - cx) / (w + 0.01);
-        if (o.rag && j < 3 && hash(i + (o.seed || 0), j, 5) < 0.28 - j * 0.08) continue;
-        let c = k < -0.55 ? C2[3] : k < 0.15 ? C2[2] : k < 0.65 ? C2[1] : C2[0];
-        if (fd && (i - rc + 40) % o.fold === 0) c = C2[k < 0.2 ? 1 : 0];
-        p.d[r + i] = c;
+  var drawRobe = (image, hemX, hemY, hemWidth, neckX, neckY, neckWidth, shades, style) => {
+    const height = hemY - neckY;
+    for (let j = 0; j <= height; j++) {
+      const ratio = j / height, centerX = lerp(hemX, neckX, ratio), halfWidth = lerp(hemWidth, neckWidth, Math.pow(ratio, style.taper || 0.8));
+      const y = hemY - j, sheetY = Math.floor(y + image.originY);
+      if (sheetY < image.clipTop || sheetY >= image.clipBottom) continue;
+      const rowStart = sheetY * image.width + image.originX, hasFolds = style.foldSpacing && ratio < 0.75, foldCenter = Math.round(centerX);
+      for (let i = Math.max(Math.round(centerX - halfWidth), image.clipLeft - image.originX), end = Math.min(Math.round(centerX + halfWidth), image.clipRight - 1 - image.originX); i <= end; i++) {
+        const side = (i - centerX) / (halfWidth + 0.01);
+        if (style.isRagged && j < 3 && hash(i + (style.seed || 0), j, 5) < 0.28 - j * 0.08) continue;
+        let color = side < -0.55 ? shades[3] : side < 0.15 ? shades[2] : side < 0.65 ? shades[1] : shades[0];
+        if (hasFolds && (i - foldCenter + 40) % style.foldSpacing === 0) color = shades[side < 0.2 ? 1 : 0];
+        image.pixels[rowStart + i] = color;
       }
     }
   };
-  var legs = (p, R, ph, amp, C2, hip = 6, w = 2) => {
-    for (const s of [-1, 1]) {
-      const sw = Math.sin(ph + (s > 0 ? Math.PI : 0)), lift = Math.max(0, Math.cos(ph + (s > 0 ? Math.PI : 0))) * amp;
-      const [hx, hy] = R.pt(0, s * 1.8, hip), [fx, fy] = R.pt(sw * 3.6 * amp, s * 1.8, lift * 2.2);
-      p.line(hx, hy, fx, fy, C2[s > 0 ? 1 : 2], w);
-      const X = fx + Math.sign(R.c || 0.1) * (Math.abs(R.c) > 0.4 ? 1 : 0);
-      p.set(X, fy, C2[0]);
+  var drawLegs = (image, rig, walkPhase, stride, shades, hipHeight = 6, thickness = 2) => {
+    for (const side of [-1, 1]) {
+      const swing = Math.sin(walkPhase + (side > 0 ? Math.PI : 0)), lift = Math.max(0, Math.cos(walkPhase + (side > 0 ? Math.PI : 0))) * stride;
+      const [hipX, hipY] = rig.point(0, side * 1.8, hipHeight), [footX, footY] = rig.point(swing * 3.6 * stride, side * 1.8, lift * 2.2);
+      image.line(hipX, hipY, footX, footY, shades[side > 0 ? 1 : 2], thickness);
+      const toeX = footX + Math.sign(rig.cos || 0.1) * (Math.abs(rig.cos) > 0.4 ? 1 : 0);
+      image.set(toeX, footY, shades[0]);
     }
   };
-  var PUP = {};
-  var HAT = c3([7623230, 11240536, 14202496, 15916456, 16774872]);
-  var CLK = c3([793148, 1257566, 1854086, 2911920, 8176860]);
-  var SCF = [col(10232886), col(14829628), col(16747098)];
-  var LEG = c3([1512234, 2761794, 3814488]);
-  PUP.player = (p, s) => {
-    const a = s.dir, R = new Rig(p, a), act = s.act, t = s.at || 0, fx = R.c, fy = R.s, H = s.has || {};
-    let bob = 0, lean = 0, low = 0, amp = 0, hem = s.hem || [0, 0];
-    const dn = s.down ?? -1;
-    if (dn > 0.16 && dn < 0.62) return lying(p, s, fx, H);
-    if (act === "idle") bob = Math.sin(s.time * 2.4) > 0.3 ? 1 : 0;
-    if (act === "run") {
-      amp = 1.1;
-      const q = Math.abs(Math.sin(s.ph));
-      bob = q > 0.8 ? 2 : q > 0.35 ? 1 : 0;
+  var PUPPETS = {};
+  var HAT = solidColors([7623230, 11240536, 14202496, 15916456, 16774872]);
+  var CLOAK = solidColors([793148, 1257566, 1854086, 2911920, 8176860]);
+  var SCARF = [solid(10232886), solid(14829628), solid(16747098)];
+  var LEG = solidColors([1512234, 2761794, 3814488]);
+  PUPPETS.player = (image, pose) => {
+    const angle = pose.dir, rig = new Rig(image, angle), action = pose.action, progress = pose.progress || 0, facingX = rig.cos, facingY = rig.sin;
+    let bob = 0, lean = 0, low = 0, stride = 0, hem = pose.hem || [0, 0];
+    const downProgress = pose.down ?? -1;
+    if (downProgress > 0.16 && downProgress < 0.62) return drawLying(image, pose, facingX);
+    if (action === "idle") bob = Math.sin(pose.time * 2.4) > 0.3 ? 1 : 0;
+    if (action === "run") {
+      stride = 1.1;
+      const stepHeight = Math.abs(Math.sin(pose.walkPhase));
+      bob = stepHeight > 0.8 ? 2 : stepHeight > 0.35 ? 1 : 0;
       lean = 2;
-      hem = [hem[0] + Math.round(Math.sin(s.ph) * 1.6), hem[1]];
+      hem = [hem[0] + Math.round(Math.sin(pose.walkPhase) * 1.6), hem[1]];
     }
-    if (act === "dash") {
-      lean = s.back ? -4 : 5;
+    if (action === "dash") {
+      lean = pose.back ? -4 : 5;
       low = 3;
-      amp = 1.2;
+      stride = 1.2;
     }
-    if (act === "attack" || act === "thrust" || act === "heavy") {
-      const q = s.sw || 0;
-      lean = q < 0 ? -2.4 : q < 0.07 ? 5 : Math.max(1.2, 5 - (q - 0.07) * 24);
-      low = q < 0 ? 1 : q < 0.1 ? 3 : 2;
-      amp = q < 0 ? 0.4 : 0.9;
+    if (action === "attack" || action === "thrust" || action === "heavy") {
+      const swingTime = pose.swingTime || 0;
+      lean = swingTime < 0 ? -2.4 : swingTime < 0.07 ? 5 : Math.max(1.2, 5 - (swingTime - 0.07) * 24);
+      low = swingTime < 0 ? 1 : swingTime < 0.1 ? 3 : 2;
+      stride = swingTime < 0 ? 0.4 : 0.9;
     }
-    if (act === "charge") {
-      const q = s.chg || 0;
-      lean = -1.6 - 1.4 * q;
-      low = 2 + Math.round(q * 1.5);
-      if (q > 0.75 && q < 1) lean += s.time * 40 & 1 ? 1 : -1;
+    if (action === "charge") {
+      const charge = pose.charge || 0;
+      lean = -1.6 - 1.4 * charge;
+      low = 2 + Math.round(charge * 1.5);
+      if (charge > 0.75 && charge < 1) lean += pose.time * 40 & 1 ? 1 : -1;
     }
-    if (act === "heal") {
-      low = 1 + Math.round(3 * smoothstep(0, 0.3, t) * (1 - smoothstep(0.62, 0.8, t)));
+    if (action === "heal") {
+      low = 1 + Math.round(3 * smoothstep(0, 0.3, progress) * (1 - smoothstep(0.62, 0.8, progress)));
     }
-    if (act === "hurt") {
+    if (action === "hurt") {
       lean = -3;
       low = 1;
-      if (dn >= 0) {
-        lean = dn < 0.3 ? -5.5 : 3 * (1 - dn) / 0.38;
-        low = dn < 0.3 ? 4 : 9 * (1 - dn) / 0.38;
+      if (downProgress >= 0) {
+        lean = downProgress < 0.3 ? -5.5 : 3 * (1 - downProgress) / 0.38;
+        low = downProgress < 0.3 ? 4 : 9 * (1 - downProgress) / 0.38;
       }
     }
-    if (act === "rest" || act === "home") {
+    if (action === "rest" || action === "home") {
       low = 6;
     }
-    if (act === "die") {
-      low = Math.min(11, t * 16);
-      lean = 3 * t;
+    if (action === "die") {
+      low = Math.min(11, progress * 16);
+      lean = 3 * progress;
     }
-    if (act === "fall" || act === "plunge") {
+    if (action === "fall" || action === "plunge") {
       bob = 0;
-      amp = 0.5;
+      stride = 0.5;
     }
-    if (act === "kick") {
+    if (action === "kick") {
       lean = -2;
     }
-    const bx = fx * lean * 0.8, by = fy * lean * 0.5;
-    if (act !== "rest" && act !== "home" && !(act === "die" && t > 0.5)) {
-      const ph = act === "run" ? s.ph : act === "fall" ? 1.1 : act === "dash" ? 1.4 : act === "attack" || act === "heavy" || act === "thrust" ? 1.3 : act === "climb" ? s.ph : 0;
-      if (act === "climb") {
-        for (const q of [-1, 1]) p.line(q * 2, -7, q * 2, -2 - Math.max(0, Math.sin(ph) * q) * 4, LEG[1], 2);
-      } else if (act === "kick") {
-        const k = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6;
-        p.line(-1, -6, -1, 0, LEG[1], 2);
-        const [kx, ky] = R.pt(2 + k * 8, 1, 6);
-        p.line(1, -7, kx, ky, LEG[2], 2);
-      } else legs(p, R, ph, amp, LEG, 6 - low * 0.6);
+    const chestX = facingX * lean * 0.8, chestY = facingY * lean * 0.5;
+    if (action !== "rest" && action !== "home" && !(action === "die" && progress > 0.5)) {
+      const walkPhase = action === "run" ? pose.walkPhase : action === "fall" ? 1.1 : action === "dash" ? 1.4 : action === "attack" || action === "heavy" || action === "thrust" ? 1.3 : action === "climb" ? pose.walkPhase : 0;
+      if (action === "climb") {
+        for (const side of [-1, 1])
+          image.line(side * 2, -7, side * 2, -2 - Math.max(0, Math.sin(walkPhase) * side) * 4, LEG[1], 2);
+      } else if (action === "kick") {
+        const reach = progress < 0.4 ? progress / 0.4 : 1 - (progress - 0.4) / 0.6;
+        image.line(-1, -6, -1, 0, LEG[1], 2);
+        const [footX, footY] = rig.point(2 + reach * 8, 1, 6);
+        image.line(1, -7, footX, footY, LEG[2], 2);
+      } else drawLegs(image, rig, walkPhase, stride, LEG, 6 - low * 0.6);
     }
-    const back = fy < -0.25;
-    const lampSide = 1, held = !s.mask && !act || !s.mask && act === "idle" || !s.mask && act === "run" || act === "fall" || act === "kick" || act === "heal" || act === "light" || act === "hurt", up = act === "light" ? smoothstep(0, 0.4, t) * (1 - smoothstep(0.78, 1, t)) : 0, sw = held ? Math.round(Math.sin((s.ph || 0) + s.time * 2.2) * (act === "run" ? 1.2 : 0.6)) : 0;
-    const vx = Math.abs(fx) < 0.3 ? fy > 0 ? -1 : 1 : Math.sign(fx), diag = Math.abs(fy) > 0.55;
-    const [lx, ly] = !held ? R.pt(1.5, 5.2 * lampSide, 7 - low * 0.6) : diag ? [vx * (fy > 0 ? 9 : 10) - vx * up * 3, (fy > 0 ? -4 : -7) + low * 0.6 - up * 15] : [vx * 10 + vx * up * 2, -6.5 + low * 0.6 - up * 14];
+    const isSeenFromBehind = facingY < -0.25;
+    const isLampHeld = !pose.mask && !action || !pose.mask && action === "idle" || !pose.mask && action === "run" || action === "fall" || action === "kick" || action === "heal" || action === "light" || action === "hurt", raise = action === "light" ? smoothstep(0, 0.4, progress) * (1 - smoothstep(0.78, 1, progress)) : 0, lampSwing = isLampHeld ? Math.round(Math.sin((pose.walkPhase || 0) + pose.time * 2.2) * (action === "run" ? 1.2 : 0.6)) : 0;
+    const handSide = Math.abs(facingX) < 0.3 ? facingY > 0 ? -1 : 1 : Math.sign(facingX), isVertical = Math.abs(facingY) > 0.55;
+    const [lampX, lampY] = !isLampHeld ? rig.point(1.5, 5.2, 7 - low * 0.6) : isVertical ? [handSide * (facingY > 0 ? 9 : 10) - handSide * raise * 3, (facingY > 0 ? -4 : -7) + low * 0.6 - raise * 15] : [handSide * 10 + handSide * raise * 2, -6.5 + low * 0.6 - raise * 14];
     const drawLamp2 = () => {
-      const gl = s.lampOut || s.mask ? c3([4207690, 5917276, 8153716]) : g3([Am2[1], Am2[2], Am2[3]]);
-      if (held) {
-        const ax = vx * 3.4, ay = -9.5 + low * 0.6, tx = lx, ty = ly - 7 + bob;
-        p.line(bx, -11 + low + bob, ax, ay + bob, CLK[2], 2);
-        p.line(ax, ay + bob, tx, ty, HAT[1], 1);
-        p.set(tx, ty, HAT[3]);
-        p.vl(tx, ty + 1, 3, OUT);
-        p.rect(ax - 1, ay - 1 + bob, 2, 2, HAT[2]);
+      const lampColors = pose.lampOut || pose.mask ? solidColors([4207690, 5917276, 8153716]) : glowColors([amber[1], amber[2], amber[3]]);
+      if (isLampHeld) {
+        const handX = handSide * 3.4, handY = -9.5 + low * 0.6, poleTipX = lampX, poleTipY = lampY - 7 + bob;
+        image.line(chestX, -11 + low + bob, handX, handY + bob, CLOAK[2], 2);
+        image.line(handX, handY + bob, poleTipX, poleTipY, HAT[1], 1);
+        image.set(poleTipX, poleTipY, HAT[3]);
+        image.column(poleTipX, poleTipY + 1, 3, OUTLINE);
+        image.rect(handX - 1, handY - 1 + bob, 2, 2, HAT[2]);
       }
-      const L0 = held ? sw : 0;
-      p.rect(lx - 2 + L0, ly - 2 + bob, 4, 5, gl[0]);
-      p.rect(lx - 1 + L0, ly - 1 + bob, 2, 3, gl[2]);
-      p.hl(lx - 2 + L0, ly - 3 + bob, 4, OUT);
-      p.hl(lx - 2 + L0, ly + 3 + bob, 4, OUT);
+      const swingOffset = isLampHeld ? lampSwing : 0;
+      image.rect(lampX - 2 + swingOffset, lampY - 2 + bob, 4, 5, lampColors[0]);
+      image.rect(lampX - 1 + swingOffset, lampY - 1 + bob, 2, 3, lampColors[2]);
+      image.row(lampX - 2 + swingOffset, lampY - 3 + bob, 4, OUTLINE);
+      image.row(lampX - 2 + swingOffset, lampY + 3 + bob, 4, OUTLINE);
     };
-    const scarf = () => {
-      if (!s.scarf) return;
-      const n = s.scarf.length;
-      for (let i = n - 1; i > 0; i--) {
-        const A = s.scarf[i], B = s.scarf[i - 1], w = i < n * 0.35 ? 3 : i < n * 0.75 ? 3 : 2;
-        p.line(A[0], A[1], B[0], B[1], i % 5 === 4 ? SCF[0] : i < 3 ? SCF[1] : SCF[1], w);
+    const drawScarf = () => {
+      if (!pose.scarf) return;
+      const count = pose.scarf.length;
+      for (let i = count - 1; i > 0; i--) {
+        const from = pose.scarf[i], to = pose.scarf[i - 1], width = i < count * 0.75 ? 3 : 2;
+        image.line(from[0], from[1], to[0], to[1], i % 5 === 4 ? SCARF[0] : SCARF[1], width);
       }
-      for (let i = n - 1; i > 0; i--) {
-        const A = s.scarf[i], B = s.scarf[i - 1];
-        p.line(A[0], A[1] - 1, B[0], B[1] - 1, i % 5 === 4 ? SCF[1] : SCF[2], 1);
+      for (let i = count - 1; i > 0; i--) {
+        const from = pose.scarf[i], to = pose.scarf[i - 1];
+        image.line(from[0], from[1] - 1, to[0], to[1] - 1, i % 5 === 4 ? SCARF[1] : SCARF[2], 1);
       }
     };
-    const lampFront = R.pt(0, 1, 0)[1] > -0.2;
-    if (!lampFront) drawLamp2();
-    if (!back) scarf();
-    const hx = hem[0], hy = hem[1];
-    const yH = Math.round(-3 + low * 0.55 + Math.max(-1, Math.min(1, hy))), yN = Math.round(-15 + low + bob), wide = act === "rest" || act === "home" ? 7.5 : act === "dash" ? 5 : 5.4;
-    robe(p, hx, yH, wide, bx, yN + by, 2.8, CLK, { pow: 0.75, fold: 4 });
-    p.hl(Math.round(hx - wide), yH, Math.round(wide * 2 + 1), CLK[4]);
-    if (!back) {
-      p.vl(Math.round(bx + fx * 1.5), yN + 4, Math.max(1, yH - yN - 5), CLK[0]);
+    const isLampInFront = rig.point(0, 1, 0)[1] > -0.2;
+    if (!isLampInFront) drawLamp2();
+    if (!isSeenFromBehind) drawScarf();
+    const hemX = hem[0], hemLift = hem[1];
+    const hemY = Math.round(-3 + low * 0.55 + Math.max(-1, Math.min(1, hemLift))), neckY = Math.round(-15 + low + bob), hemWidth = action === "rest" || action === "home" ? 7.5 : action === "dash" ? 5 : 5.4;
+    drawRobe(image, hemX, hemY, hemWidth, chestX, neckY + chestY, 2.8, CLOAK, { taper: 0.75, foldSpacing: 4 });
+    image.row(Math.round(hemX - hemWidth), hemY, Math.round(hemWidth * 2 + 1), CLOAK[4]);
+    if (!isSeenFromBehind) {
+      image.column(Math.round(chestX + facingX * 1.5), neckY + 4, Math.max(1, hemY - neckY - 5), CLOAK[0]);
     }
-    if (lampFront) drawLamp2();
-    if (back) scarf();
-    p.rect(bx - 3, yN + by - 1, 7, 3, SCF[1]);
-    p.hl(bx - 3, yN + by - 1, 7, SCF[2]);
-    p.hl(bx - 2, yN + by + 1, 5, SCF[0]);
-    const hX = Math.round(bx * 1.25), hY = Math.round(yN - 3 + by);
-    if (!back) {
-      p.rect(hX - 3, hY - 2, 7, 5, col(2036776));
-      p.rect(hX - 2 + (fx > 0.3 ? 1 : fx < -0.3 ? -1 : 0), hY, 5, 2, col(6964296));
-      const ex = Math.round(fx * 2.2), e = s.blink ? col(9071208) : glow(16774874);
-      if (Math.abs(fx) < 0.85) {
-        p.set(hX + ex - 1, hY, e);
-        p.set(hX + ex + 1 + (Math.abs(fx) < 0.3 ? 0 : 0), hY, e);
-      } else p.set(hX + ex, hY, e);
+    if (isLampInFront) drawLamp2();
+    if (isSeenFromBehind) drawScarf();
+    image.rect(chestX - 3, neckY + chestY - 1, 7, 3, SCARF[1]);
+    image.row(chestX - 3, neckY + chestY - 1, 7, SCARF[2]);
+    image.row(chestX - 2, neckY + chestY + 1, 5, SCARF[0]);
+    const headX = Math.round(chestX * 1.25), headY = Math.round(neckY - 3 + chestY);
+    if (!isSeenFromBehind) {
+      image.rect(headX - 3, headY - 2, 7, 5, solid(2036776));
+      image.rect(headX - 2 + (facingX > 0.3 ? 1 : facingX < -0.3 ? -1 : 0), headY, 5, 2, solid(6964296));
+      const eyeOffset = Math.round(facingX * 2.2), eyeColor = pose.blink ? solid(9071208) : glow(16774874);
+      if (Math.abs(facingX) < 0.85) {
+        image.set(headX + eyeOffset - 1, headY, eyeColor);
+        image.set(headX + eyeOffset + 1, headY, eyeColor);
+      } else image.set(headX + eyeOffset, headY, eyeColor);
     }
-    if (s.mask) {
-      lantern2(p, hX, hY + 4, 11, 11, 0.86 + Math.sin(s.time * 7) * 0.06);
-      slit(p, hX, hY - 1, fx, fy, 11, 1);
-      p.poly([hX - fx * 5 - 5, yN + 4, hX - fx * 5 + 4, yN + 4, hX - fx * 5, yN - 1], HAT[1]);
+    if (pose.mask) {
+      drawLantern(image, headX, headY + 4, 11, 11, 0.86 + Math.sin(pose.time * 7) * 0.06);
+      drawFace(image, headX, headY - 1, facingX, facingY, 11);
+      image.polygon(
+        [headX - facingX * 5 - 5, neckY + 4, headX - facingX * 5 + 4, neckY + 4, headX - facingX * 5, neckY - 1],
+        HAT[1]
+      );
       return;
     }
-    const tilt = fx * 0.9 + bx * 0.2, rx = 8, ry = 3.4, cY = hY - 4;
+    const tilt = facingX * 0.9 + chestX * 0.2, rimRadiusX = 8, rimRadiusY = 3.4, rimY = headY - 4;
     for (let j = -3; j <= 3; j++) {
-      const w = rx * Math.sqrt(1 - (j / ry) ** 2 * 0.82);
-      for (let i = Math.round(-w); i <= Math.round(w); i++)
-        p.set(hX + i, cY + j, j > 1 ? HAT[1] : i < -3 ? HAT[3] : i > 4 ? HAT[1] : HAT[2]);
+      const halfWidth = rimRadiusX * Math.sqrt(1 - (j / rimRadiusY) ** 2 * 0.82);
+      for (let i = Math.round(-halfWidth); i <= Math.round(halfWidth); i++)
+        image.set(headX + i, rimY + j, j > 1 ? HAT[1] : i < -3 ? HAT[3] : i > 4 ? HAT[1] : HAT[2]);
     }
     for (let j = 0; j <= 6; j++) {
-      const w = lerp(6.4, 0.6, j / 6);
-      const cx = hX - tilt * j * 0.12;
-      for (let i = Math.round(cx - w); i <= Math.round(cx + w); i++) {
-        const k = (i - cx) / (w + 0.3);
-        p.set(i, cY - 1 - j, k < -0.45 ? HAT[4] : k < 0.15 ? HAT[3] : k < 0.6 ? HAT[2] : HAT[1]);
+      const halfWidth = lerp(6.4, 0.6, j / 6);
+      const coneX = headX - tilt * j * 0.12;
+      for (let i = Math.round(coneX - halfWidth); i <= Math.round(coneX + halfWidth); i++) {
+        const side = (i - coneX) / (halfWidth + 0.3);
+        image.set(i, rimY - 1 - j, side < -0.45 ? HAT[4] : side < 0.15 ? HAT[3] : side < 0.6 ? HAT[2] : HAT[1]);
       }
     }
-    p.set(hX - 5, cY + 1, HAT[1]);
-    p.set(hX - 1, cY - 2, HAT[1]);
-    p.set(hX + 3, cY, HAT[0]);
-    p.set(hX - 3, cY - 1, HAT[2]);
-    const B0 = glow(16777215), B1 = glow(Cy2[2]), B2 = glow(Cy2[1]);
-    const blade = (az, el, len, hf = 3, hu = 9, c0 = B0, c1 = B1) => {
-      const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-      const h = [ca * hf + bx, sa * hf - hu + low + by], q = [h[0] + ca * ce * len, h[1] + sa * ce * len - se * len];
-      p.line(bx, -11 + low + by, h[0], h[1], CLK[2], 2);
-      p.line(h[0], h[1], q[0], q[1], c1, 2);
-      p.line(h[0], h[1], q[0], q[1], c0, 1);
-      p.rect(h[0] - 1, h[1] - 1, 2, 2, HAT[2]);
-      return q;
+    image.set(headX - 5, rimY + 1, HAT[1]);
+    image.set(headX - 1, rimY - 2, HAT[1]);
+    image.set(headX + 3, rimY, HAT[0]);
+    image.set(headX - 3, rimY - 1, HAT[2]);
+    const bladeCore = glow(16777215), bladeEdge = glow(cyan[2]), bladeDim = glow(cyan[1]);
+    const drawBlade = (azimuth, elevation, length, handForward = 3, handHeight = 9, coreColor = bladeCore, edgeColor = bladeEdge) => {
+      const azimuthCos = Math.cos(azimuth), azimuthSin = Math.sin(azimuth), elevationCos = Math.cos(elevation), elevationSin = Math.sin(elevation);
+      const hand = [azimuthCos * handForward + chestX, azimuthSin * handForward - handHeight + low + chestY], tip = [
+        hand[0] + azimuthCos * elevationCos * length,
+        hand[1] + azimuthSin * elevationCos * length - elevationSin * length
+      ];
+      image.line(chestX, -11 + low + chestY, hand[0], hand[1], CLOAK[2], 2);
+      image.line(hand[0], hand[1], tip[0], tip[1], edgeColor, 2);
+      image.line(hand[0], hand[1], tip[0], tip[1], coreColor, 1);
+      image.rect(hand[0] - 1, hand[1] - 1, 2, 2, HAT[2]);
     };
-    if (act === "attack" || act === "heavy")
-      blade(
-        a + (s.blade || 0),
-        (s.sw || 0) < 0 ? 0.5 : 0.08,
-        act === "heavy" ? 18 : 15,
+    if (action === "attack" || action === "heavy")
+      drawBlade(
+        angle + (pose.blade || 0),
+        (pose.swingTime || 0) < 0 ? 0.5 : 0.08,
+        action === "heavy" ? 18 : 15,
         4,
         8,
-        B0,
-        s.amber ? glow(Am2[2]) : B1
+        bladeCore,
+        pose.amber ? glow(amber[2]) : bladeEdge
       );
-    else if (act === "charge") {
-      const f = s.chg || 0;
-      blade(a - 2.5 - 0.5 * f, 0.35 + 0.25 * f, 15 + f * 2, 2, 9, B0, f >= 1 ? glow(Am2[2]) : B1);
-    } else if (act === "thrust") blade(a, 0.04, t < 0.75 ? 18 : 12, 6, 8, B0, s.amber ? glow(Am2[2]) : B1);
-    else if (act === "plunge") {
-      p.line(bx, -10, bx, 5, B1, 3);
-      p.line(bx, -10, bx, 6, B0, 1);
-      p.rect(bx - 3, -11, 7, 2, HAT[2]);
-    } else if (act === "shoot") {
-      const [ax, ay] = R.pt(8, 1, 10);
-      p.line(bx, -11, ax, ay, CLK[2], 2);
-      p.rect(ax - 1, ay - 1, 3, 3, Mtl(3));
-      const [mx, my] = R.pt(11, 1, 10);
-      p.line(ax, ay, mx, my, Mtl(4), 1);
-      p.set(mx, my, glow(Am2[3]));
-    } else if (act === "heal") {
-      const up2 = smoothstep(0, 0.35, t) * (1 - smoothstep(0.85, 1, t));
-      const [ax, ay] = R.pt(3, 0, 9 + up2 * 7);
-      p.line(bx, -10 + low, ax, ay, CLK[2], 2);
-      p.rect(ax - 2, ay - 4, 5, 6, glow(Am2[1]));
-      p.rect(ax - 1, ay - 3, 3, 4, glow(Am2[2]));
-      p.set(ax, ay - 2, glow(Am2[3]));
-      p.rect(ax - 1, ay - 6, 3, 2, HAT[1]);
-    } else if (act === "home") {
-      const [ax, ay] = R.pt(4.5, 0, 6), q = 1 + Math.round(1.5 * smoothstep(0.2, 1.4, t));
-      p.line(bx, -8, ax, ay, CLK[3], 2);
-      p.rect(ax - q, ay - q - 1, q * 2 + 1, q * 2 + 1, glow(Am2[2]));
-      p.rect(ax - q + 1, ay - q, q * 2 - 1, q * 2 - 1, glow(16777215));
-    } else if (act !== "die" && act !== "climb" && act !== "rest") {
-      const A = R.pt(-2.5, -4, 13 - low), Bb = R.pt(-3.5, 5, 4 - low);
-      if (back) {
-        p.line(A[0], A[1], Bb[0], Bb[1], col(2761280), 2);
-        p.set(A[0], A[1], HAT[2]);
-        p.set(A[0], A[1] - 1, B2);
+    else if (action === "charge") {
+      const charge = pose.charge || 0;
+      drawBlade(
+        angle - 2.5 - 0.5 * charge,
+        0.35 + 0.25 * charge,
+        15 + charge * 2,
+        2,
+        9,
+        bladeCore,
+        charge >= 1 ? glow(amber[2]) : bladeEdge
+      );
+    } else if (action === "thrust")
+      drawBlade(angle, 0.04, progress < 0.75 ? 18 : 12, 6, 8, bladeCore, pose.amber ? glow(amber[2]) : bladeEdge);
+    else if (action === "plunge") {
+      image.line(chestX, -10, chestX, 5, bladeEdge, 3);
+      image.line(chestX, -10, chestX, 6, bladeCore, 1);
+      image.rect(chestX - 3, -11, 7, 2, HAT[2]);
+    } else if (action === "shoot") {
+      const [handX, handY] = rig.point(8, 1, 10);
+      image.line(chestX, -11, handX, handY, CLOAK[2], 2);
+      image.rect(handX - 1, handY - 1, 3, 3, metalColor(3));
+      const [muzzleX, muzzleY] = rig.point(11, 1, 10);
+      image.line(handX, handY, muzzleX, muzzleY, metalColor(4), 1);
+      image.set(muzzleX, muzzleY, glow(amber[3]));
+    } else if (action === "heal") {
+      const raise2 = smoothstep(0, 0.35, progress) * (1 - smoothstep(0.85, 1, progress));
+      const [handX, handY] = rig.point(3, 0, 9 + raise2 * 7);
+      image.line(chestX, -10 + low, handX, handY, CLOAK[2], 2);
+      image.rect(handX - 2, handY - 4, 5, 6, glow(amber[1]));
+      image.rect(handX - 1, handY - 3, 3, 4, glow(amber[2]));
+      image.set(handX, handY - 2, glow(amber[3]));
+      image.rect(handX - 1, handY - 6, 3, 2, HAT[1]);
+    } else if (action === "home") {
+      const [handX, handY] = rig.point(4.5, 0, 6), flameRadius = 1 + Math.round(1.5 * smoothstep(0.2, 1.4, progress));
+      image.line(chestX, -8, handX, handY, CLOAK[3], 2);
+      image.rect(handX - flameRadius, handY - flameRadius - 1, flameRadius * 2 + 1, flameRadius * 2 + 1, glow(amber[2]));
+      image.rect(handX - flameRadius + 1, handY - flameRadius, flameRadius * 2 - 1, flameRadius * 2 - 1, glow(16777215));
+    } else if (action !== "die" && action !== "climb" && action !== "rest") {
+      const hilt = rig.point(-2.5, -4, 13 - low), sheathTip = rig.point(-3.5, 5, 4 - low);
+      if (isSeenFromBehind) {
+        image.line(hilt[0], hilt[1], sheathTip[0], sheathTip[1], solid(2761280), 2);
+        image.set(hilt[0], hilt[1], HAT[2]);
+        image.set(hilt[0], hilt[1] - 1, bladeDim);
       } else {
-        const q = R.pt(-3, -6, 14 - low);
-        p.line(q[0], q[1] + 3, q[0] + (fx > 0 ? -1 : 1), q[1], HAT[1], 1);
+        const handle = rig.point(-3, -6, 14 - low);
+        image.line(handle[0], handle[1] + 3, handle[0] + (facingX > 0 ? -1 : 1), handle[1], HAT[1], 1);
       }
     }
   };
-  var lying = (p, s, fx, H) => {
-    const d = fx < 0 ? -1 : 1;
+  var drawLying = (image, pose, facingX) => {
+    const side = facingX < 0 ? -1 : 1;
     for (const y of [-2, 0]) {
-      p.line(d * 3, y - 1, d * 9, y, LEG[1], 2);
-      p.rect(d * 9, y - 1, 2, 2, LEG[0]);
+      image.line(side * 3, y - 1, side * 9, y, LEG[1], 2);
+      image.rect(side * 9, y - 1, 2, 2, LEG[0]);
     }
-    if (s.scarf)
-      for (let i = Math.min(5, s.scarf.length - 1); i > 0; i--)
-        p.line(-d * (6 + i * 1.5), -3 + i * 0.8, -d * (4.5 + i * 1.5), -3 + (i - 1) * 0.8, SCF[i & 1], 2);
+    if (pose.scarf)
+      for (let i = Math.min(5, pose.scarf.length - 1); i > 0; i--)
+        image.line(-side * (6 + i * 1.5), -3 + i * 0.8, -side * (4.5 + i * 1.5), -3 + (i - 1) * 0.8, SCARF[i & 1], 2);
     for (let j = -6; j <= 1; j++) {
-      const w = 6.6 * Math.sqrt(Math.max(0, 1 - ((j + 2.5) / 4.2) ** 2));
-      for (let i = Math.round(-w); i <= Math.round(w); i++)
-        p.set(i - d, j, j < -4 ? CLK[4] : j < -2 ? CLK[3] : j < 0 ? CLK[2] : CLK[1]);
+      const halfWidth = 6.6 * Math.sqrt(Math.max(0, 1 - ((j + 2.5) / 4.2) ** 2));
+      for (let i = Math.round(-halfWidth); i <= Math.round(halfWidth); i++)
+        image.set(i - side, j, j < -4 ? CLOAK[4] : j < -2 ? CLOAK[3] : j < 0 ? CLOAK[2] : CLOAK[1]);
     }
-    p.hl(-d - 5, 1, 11, CLK[0]);
-    p.line(d * 1, -1, d * 6, 2, CLK[2], 2);
-    p.rect(-d * 8 - 2, -5, 5, 5, col(2036776));
-    p.rect(-d * 8 - 1, -4, 3, 2, col(6964296));
-    p.rect(-d * 5 - 1, -4, 2, 5, SCF[1]);
+    image.row(-side - 5, 1, 11, CLOAK[0]);
+    image.line(side * 1, -1, side * 6, 2, CLOAK[2], 2);
+    image.rect(-side * 8 - 2, -5, 5, 5, solid(2036776));
+    image.rect(-side * 8 - 1, -4, 3, 2, solid(6964296));
+    image.rect(-side * 5 - 1, -4, 2, 5, SCARF[1]);
     for (let i = 0; i <= 7; i++) {
-      const h = lerp(6.4, 0.6, i / 7), x = -d * (9 + i);
-      for (let j = Math.round(-h); j <= Math.round(h); j++)
-        p.set(x, j - 2, j < -h * 0.3 ? HAT[4] : j < h * 0.3 ? HAT[3] : j < h * 0.7 ? HAT[2] : HAT[1]);
+      const halfHeight = lerp(6.4, 0.6, i / 7), x = -side * (9 + i);
+      for (let j = Math.round(-halfHeight); j <= Math.round(halfHeight); j++)
+        image.set(
+          x,
+          j - 2,
+          j < -halfHeight * 0.3 ? HAT[4] : j < halfHeight * 0.3 ? HAT[3] : j < halfHeight * 0.7 ? HAT[2] : HAT[1]
+        );
     }
-    const lx = d * 6, ly = 5;
-    p.rect(lx - 2, ly - 2, 5, 4, glow(Am2[1]));
-    p.rect(lx - 1, ly - 1, 3, 2, glow(Am2[3]));
-    p.vl(lx + d * 3, ly - 2, 4, OUT);
+    const lampX = side * 6, lampY = 5;
+    image.rect(lampX - 2, lampY - 2, 5, 4, glow(amber[1]));
+    image.rect(lampX - 1, lampY - 1, 3, 2, glow(amber[3]));
+    image.column(lampX + side * 3, lampY - 2, 4, OUTLINE);
   };
-  var Mtl = (i) => col(Mt2[i]);
-  var PAPER = c3([2892342, 4996690, 7232620, 9403526, 12035238]);
-  var lantern2 = (p, x, y, w, h, lit, o = {}) => {
+  var metalColor = (shade) => solid(metal[shade]);
+  var PAPER = solidColors([2892342, 4996690, 7232620, 9403526, 12035238]);
+  var drawLantern = (image, x, y, width, height, lit, shape = {}) => {
     if (lit > 1.5) {
-      w += 2;
-      h += 1;
+      width += 2;
+      height += 1;
     }
-    const hot = lit > 0.02, W = w / 2;
-    for (let j = 0; j < h; j++) {
-      const t = (j + 0.5) / h, b = o.box ? 1 : o.round ? Math.sqrt(1 - (t * 2 - 1) ** 2 * 0.92) : 0.8 + 0.2 * Math.sin(t * Math.PI);
-      const hw = W * b;
-      for (let i = Math.round(-hw); i < Math.round(hw); i++) {
-        const k = (i + 0.5) / hw;
-        let c;
-        if (hot) {
-          const e = Math.hypot(k * 0.9, (t - 0.55) * 1.8);
-          const v = lit * 1.02 - e;
-          c = lit > 1.5 ? glow(16777215) : v > 0.5 ? glow(Mg2[3]) : v > 0.05 ? glow(Mg2[2]) : v > -0.5 ? glow(Mg2[1]) : half(Mg2[0]);
-        } else c = k < -0.5 ? PAPER[3] : k < 0.2 ? PAPER[2] : k < 0.7 ? PAPER[1] : PAPER[0];
-        if (j % 3 === 2 && !o.box) c = hot ? half(lit > 0.6 ? 11015248 : Mg2[0]) : PAPER[k < 0.2 ? 1 : 0];
-        p.set(x + i, y - h + j, c);
+    const isLit = lit > 0.02, halfWidth = width / 2;
+    for (let j = 0; j < height; j++) {
+      const ratio = (j + 0.5) / height, bulge = shape.isBox ? 1 : shape.isRound ? Math.sqrt(1 - (ratio * 2 - 1) ** 2 * 0.92) : 0.8 + 0.2 * Math.sin(ratio * Math.PI);
+      const rowHalfWidth = halfWidth * bulge;
+      for (let i = Math.round(-rowHalfWidth); i < Math.round(rowHalfWidth); i++) {
+        const side = (i + 0.5) / rowHalfWidth;
+        let color;
+        if (isLit) {
+          const distance = Math.hypot(side * 0.9, (ratio - 0.55) * 1.8);
+          const brightness = lit * 1.02 - distance;
+          color = lit > 1.5 ? glow(16777215) : brightness > 0.5 ? glow(magenta[3]) : brightness > 0.05 ? glow(magenta[2]) : brightness > -0.5 ? glow(magenta[1]) : halfGlow(magenta[0]);
+        } else color = side < -0.5 ? PAPER[3] : side < 0.2 ? PAPER[2] : side < 0.7 ? PAPER[1] : PAPER[0];
+        if (j % 3 === 2 && !shape.isBox)
+          color = isLit ? halfGlow(lit > 0.6 ? 11015248 : magenta[0]) : PAPER[side < 0.2 ? 1 : 0];
+        image.set(x + i, y - height + j, color);
       }
     }
-    const cap = col(1839656), cl = col(4994116);
-    p.hl(Math.round(x - W * 0.7), y - h - 1, Math.round(w * 0.7) + 1, cap);
-    p.hl(Math.round(x - W * 0.7), y - h, Math.round(w * 0.7), cl);
-    p.hl(Math.round(x - W * 0.7), y, Math.round(w * 0.7) + 1, cap);
-    if (o.box) {
-      p.vl(x - W, y - h, h, cap);
-      p.vl(x + W - 1, y - h, h, cap);
-      p.vl(x, y - h, h, hot ? half(Mg2[0]) : cap);
+    const capColor = solid(1839656), rimColor = solid(4994116);
+    image.row(Math.round(x - halfWidth * 0.7), y - height - 1, Math.round(width * 0.7) + 1, capColor);
+    image.row(Math.round(x - halfWidth * 0.7), y - height, Math.round(width * 0.7), rimColor);
+    image.row(Math.round(x - halfWidth * 0.7), y, Math.round(width * 0.7) + 1, capColor);
+    if (shape.isBox) {
+      image.column(x - halfWidth, y - height, height, capColor);
+      image.column(x + halfWidth - 1, y - height, height, capColor);
+      image.column(x, y - height, height, isLit ? halfGlow(magenta[0]) : capColor);
     }
   };
-  var slit = (p, x, y, fx, fy, w, hot) => {
-    if (fy < -0.3) return;
-    const c = col(1378844), ex = Math.round(fx * w * 0.36);
-    p.set(x + ex - 1 - (Math.abs(fx) < 0.5 ? 1 : 0), y - 2, c);
-    if (Math.abs(fx) < 0.75) p.set(x + ex + 2, y - 2, c);
-    for (let i = -1; i <= 2; i++) p.set(x + ex + i - (fx > 0.5 ? 1 : 0), y + (i & 1), c);
+  var drawFace = (image, x, y, facingX, facingY, width) => {
+    if (facingY < -0.3) return;
+    const color = solid(1378844), faceX = Math.round(facingX * width * 0.36);
+    image.set(x + faceX - 1 - (Math.abs(facingX) < 0.5 ? 1 : 0), y - 2, color);
+    if (Math.abs(facingX) < 0.75) image.set(x + faceX + 2, y - 2, color);
+    for (let i = -1; i <= 2; i++) image.set(x + faceX + i - (facingX > 0.5 ? 1 : 0), y + (i & 1), color);
   };
-  PUP.head = (p, s) => {
-    const side = Math.abs(Math.sin(s.a)) > 0.7, box = s.k === "shield", w = s.k === "archer" ? 9 : s.k === "thrower" ? 13 : 11, h = s.k === "archer" ? 13 : 11;
-    if (side) {
+  PUPPETS.head = (image, pose) => {
+    const isOnSide = Math.abs(Math.sin(pose.angle)) > 0.7, isBox = pose.kind === "shield", width = pose.kind === "archer" ? 9 : pose.kind === "thrower" ? 13 : 11, height = pose.kind === "archer" ? 13 : 11;
+    if (isOnSide) {
       for (let j = -5; j < 5; j++)
         for (let i = -6; i < 6; i++) {
-          const e = Math.hypot(i / 6.5, j / 5.5);
-          if (e > 1) continue;
-          const hot = s.lit - e * 0.7;
-          p.set(
+          const distance = Math.hypot(i / 6.5, j / 5.5);
+          if (distance > 1) continue;
+          const brightness = pose.lit - distance * 0.7;
+          image.set(
             i,
             j,
-            s.lit > 0.05 ? hot > 0.5 ? glow(Mg2[3]) : hot > 0.1 ? glow(Mg2[2]) : half(Mg2[0]) : (i + 9) % 3 === 0 ? PAPER[0] : j < -1 ? PAPER[3] : j < 2 ? PAPER[2] : PAPER[1]
+            pose.lit > 0.05 ? brightness > 0.5 ? glow(magenta[3]) : brightness > 0.1 ? glow(magenta[2]) : halfGlow(magenta[0]) : (i + 9) % 3 === 0 ? PAPER[0] : j < -1 ? PAPER[3] : j < 2 ? PAPER[2] : PAPER[1]
           );
         }
-      p.vl(-7, -3, 6, col(1839656));
-      p.vl(6, -3, 6, col(1839656));
-    } else lantern2(p, 0, 5, w, h, s.lit, { box, round: s.k === "thrower" });
+      image.column(-7, -3, 6, solid(1839656));
+      image.column(6, -3, 6, solid(1839656));
+    } else drawLantern(image, 0, 5, width, height, pose.lit, { isBox, isRound: pose.kind === "thrower" });
   };
   var ROBE = {
-    soldier: c3([1906480, 3287109, 4864604, 6902901, 9271444]),
-    shield: c3([1711156, 2830672, 4082284, 5926028, 8624302]),
-    archer: c3([2364976, 4203583, 6173520, 8538722, 11562612]),
-    thrower: c3([2759200, 4861744, 7161408, 9659472, 12619368]),
-    watch: c3([1315359, 2368054, 3618382, 5658739, 10133684])
+    soldier: solidColors([1906480, 3287109, 4864604, 6902901, 9271444]),
+    shield: solidColors([1711156, 2830672, 4082284, 5926028, 8624302]),
+    archer: solidColors([2364976, 4203583, 6173520, 8538722, 11562612]),
+    thrower: solidColors([2759200, 4861744, 7161408, 9659472, 12619368]),
+    watch: solidColors([1315359, 2368054, 3618382, 5658739, 10133684])
   };
-  var steel = c3([3947088, 7039616, 10987960, 14672874]);
-  var weapon = (R, az, el, len, o) => {
-    const p = R.p, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), hf = o.hf ?? 5, hu = o.hu ?? 11;
-    const h = [ca * hf + (o.bx || 0), sa * hf - hu + (o.by || 0)], q = [h[0] + ca * ce * len, h[1] + sa * ce * len - se * len];
-    const d = sa * 6 + (se > 0.5 ? 4 : 0);
-    R.add(d + (o.o || 0), () => {
-      p.line(o.bx || 0, -(o.sh ?? 14), h[0], h[1], o.arm || col(4864604), 2);
-      if (o.pole) {
-        const b = [h[0] - ca * ce * o.pole, h[1] - sa * ce * o.pole + se * o.pole];
-        p.line(b[0], b[1], q[0], q[1], col(Wd2[2]), 1);
-        const m = [lerp(h[0], q[0], 0.62), lerp(h[1], q[1], 0.62)];
-        p.line(m[0], m[1], q[0], q[1], o.hot ? glow(16777215) : steel[2], 2);
-        p.line(m[0], m[1], q[0], q[1], o.hot ? glow(16777215) : steel[3], 1);
+  var STEEL = solidColors([3947088, 7039616, 10987960, 14672874]);
+  var addWeapon = (rig, azimuth, elevation, length, style) => {
+    const image = rig.image, azimuthCos = Math.cos(azimuth), azimuthSin = Math.sin(azimuth), elevationCos = Math.cos(elevation), elevationSin = Math.sin(elevation), handForward = style.handForward ?? 5, handHeight = style.handHeight ?? 11;
+    const hand = [
+      azimuthCos * handForward + (style.chestX || 0),
+      azimuthSin * handForward - handHeight + (style.chestY || 0)
+    ], tip = [
+      hand[0] + azimuthCos * elevationCos * length,
+      hand[1] + azimuthSin * elevationCos * length - elevationSin * length
+    ];
+    const depth = azimuthSin * 6 + (elevationSin > 0.5 ? 4 : 0);
+    rig.add(depth + (style.depthOffset || 0), () => {
+      image.line(
+        style.chestX || 0,
+        -(style.shoulderHeight ?? 14),
+        hand[0],
+        hand[1],
+        style.armColor || solid(4864604),
+        2
+      );
+      if (style.poleLength) {
+        const buttEnd = [
+          hand[0] - azimuthCos * elevationCos * style.poleLength,
+          hand[1] - azimuthSin * elevationCos * style.poleLength + elevationSin * style.poleLength
+        ];
+        image.line(buttEnd[0], buttEnd[1], tip[0], tip[1], solid(wood[2]), 1);
+        const bladeStart = [lerp(hand[0], tip[0], 0.62), lerp(hand[1], tip[1], 0.62)];
+        image.line(bladeStart[0], bladeStart[1], tip[0], tip[1], style.isHot ? glow(16777215) : STEEL[2], 2);
+        image.line(bladeStart[0], bladeStart[1], tip[0], tip[1], style.isHot ? glow(16777215) : STEEL[3], 1);
       } else {
-        p.line(h[0], h[1], q[0], q[1], o.hot ? glow(Mg2[3]) : steel[1], o.w || 2);
-        p.line(h[0], h[1], q[0], q[1], o.hot ? glow(16777215) : steel[3], 1);
+        image.line(hand[0], hand[1], tip[0], tip[1], style.isHot ? glow(magenta[3]) : STEEL[1], style.width || 2);
+        image.line(hand[0], hand[1], tip[0], tip[1], style.isHot ? glow(16777215) : STEEL[3], 1);
       }
     });
-    return q;
   };
-  var bowOf = (s) => s.phase || s.stun ? 0 : clamp(1.15 - s.lit * 1.9, 0, 1);
-  var mantle = (p, bx, y, w0, w1, h, C2, seed) => {
-    for (let j = 0; j < h; j++) {
-      const t = j / (h - 1), w = lerp(w0, w1, Math.sqrt(t));
-      for (let i = Math.round(bx - w); i <= Math.round(bx + w); i++) {
-        const k = (i - bx) / (w + 0.01);
-        if (j > h - 4 && hash(i + seed, j >> 1, 8) < (j - h + 4) * 0.24) continue;
-        p.set(i, y + j, j === 0 ? C2[4] : k < -0.5 ? C2[4] : k < 0.1 ? C2[3] : k < 0.6 ? C2[2] : C2[1]);
+  var droopOf = (pose) => pose.phase || pose.stun ? 0 : clamp(1.15 - pose.lit * 1.9, 0, 1);
+  var drawMantle = (image, centerX, y, topWidth, bottomWidth, height, shades, seed) => {
+    for (let j = 0; j < height; j++) {
+      const ratio = j / (height - 1), halfWidth = lerp(topWidth, bottomWidth, Math.sqrt(ratio));
+      for (let i = Math.round(centerX - halfWidth); i <= Math.round(centerX + halfWidth); i++) {
+        const side = (i - centerX) / (halfWidth + 0.01);
+        if (j > height - 4 && hash(i + seed, j >> 1, 8) < (j - height + 4) * 0.24) continue;
+        image.set(
+          i,
+          y + j,
+          j === 0 ? shades[4] : side < -0.5 ? shades[4] : side < 0.1 ? shades[3] : side < 0.6 ? shades[2] : shades[1]
+        );
       }
     }
   };
-  var swing = (s, a, from, to) => {
-    if (s.phase === "wind") return a + from * easeOut(clamp01(s.at * 1.6));
-    if (s.phase === "hit") return a + lerp(from, to, easeOut(s.at));
-    if (s.phase === "rec") return a + lerp(to, 1.3, smoothstep(0.4, 1, s.at));
-    return a + 1.3;
+  var swingAngle = (pose, angle, from, to) => {
+    if (pose.phase === "wind") return angle + from * easeOut(clamp01(pose.progress * 1.6));
+    if (pose.phase === "hit") return angle + lerp(from, to, easeOut(pose.progress));
+    if (pose.phase === "rec") return angle + lerp(to, 1.3, smoothstep(0.4, 1, pose.progress));
+    return angle + 1.3;
   };
-  PUP.soldier = (p, s) => {
-    const R = new Rig(p, s.dir), a = s.dir, fx = R.c, fy = R.s, act = s.phase;
-    const lean = act === "wind" ? -2.2 * clamp01(s.at * 2) : act === "hit" ? 4.5 : act === "rec" ? 3 * (1 - s.at) : s.stun ? -3 : s.mv * 1.4;
-    const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0 : Math.sin(s.time * 2 + s.seed) > 0.2 ? 1 : 0;
-    const bx = fx * lean, by = fy * lean * 0.5;
-    legs(p, R, s.ph, s.mv, c3([1511466, 2891840, 4141142]), 7, 2);
-    robe(p, 0, -3, 5.6, bx, -17 + bob, 3, ROBE.soldier, { rag: 1, seed: s.seed * 9 | 0, fold: 4 });
-    p.hl(bx - 4, -8 + bob, 8, col(9263708));
-    p.hl(bx - 3, -7 + bob, 7, col(4992832));
-    mantle(p, bx, -18 + bob, 3.4, 7.4, 9, ROBE.soldier, s.seed * 40 | 0);
-    const bow = bowOf(s);
-    const el = act === "wind" ? s.k ? 0.75 : 1 * clamp01(s.at * 2.4) : act === "hit" ? 0.05 : act === "rec" ? -0.1 : -0.75;
-    const hot = act === "wind" && s.at > 0.72;
-    weapon(R, swing(s, a, s.k ? 1.9 : -2, s.k ? -1.2 : 1.2), el, act === "wind" ? 19 : 16, {
-      bx,
-      by,
-      hot,
-      w: act === "wind" ? 3 : 2,
-      hu: act === "wind" ? 14 : 9
+  PUPPETS.soldier = (image, pose) => {
+    const rig = new Rig(image, pose.dir), angle = pose.dir, facingX = rig.cos, facingY = rig.sin, phase = pose.phase;
+    const lean = phase === "wind" ? -2.2 * clamp01(pose.progress * 2) : phase === "hit" ? 4.5 : phase === "rec" ? 3 * (1 - pose.progress) : pose.stun ? -3 : pose.moving * 1.4;
+    const bob = pose.moving > 0.1 ? Math.abs(Math.sin(pose.walkPhase)) > 0.5 ? 1 : 0 : Math.sin(pose.time * 2 + pose.seed) > 0.2 ? 1 : 0;
+    const chestX = facingX * lean, chestY = facingY * lean * 0.5;
+    drawLegs(image, rig, pose.walkPhase, pose.moving, solidColors([1511466, 2891840, 4141142]), 7, 2);
+    drawRobe(image, 0, -3, 5.6, chestX, -17 + bob, 3, ROBE.soldier, {
+      isRagged: 1,
+      seed: pose.seed * 9 | 0,
+      foldSpacing: 4
     });
-    R.add(6, () => {
-      const hx = Math.round(bx * 1.3 + fx * 3 * bow), hy = Math.round(-17 + bob + by + (fy > -0.3 ? 2.6 : 1) * bow);
-      p.rect(hx - 1, hy - 1, 3, 2, OUT);
-      lantern2(p, hx, hy - 1, 11, 12, s.lit);
-      slit(p, hx, hy - 6, fx, fy, 11, s.lit);
+    image.row(chestX - 4, -8 + bob, 8, solid(9263708));
+    image.row(chestX - 3, -7 + bob, 7, solid(4992832));
+    drawMantle(image, chestX, -18 + bob, 3.4, 7.4, 9, ROBE.soldier, pose.seed * 40 | 0);
+    const droop = droopOf(pose);
+    const elevation = phase === "wind" ? pose.attack ? 0.75 : 1 * clamp01(pose.progress * 2.4) : phase === "hit" ? 0.05 : phase === "rec" ? -0.1 : -0.75;
+    const isHot = phase === "wind" && pose.progress > 0.72;
+    addWeapon(
+      rig,
+      swingAngle(pose, angle, pose.attack ? 1.9 : -2, pose.attack ? -1.2 : 1.2),
+      elevation,
+      phase === "wind" ? 19 : 16,
+      {
+        chestX,
+        chestY,
+        isHot,
+        width: phase === "wind" ? 3 : 2,
+        handHeight: phase === "wind" ? 14 : 9
+      }
+    );
+    rig.add(6, () => {
+      const headX = Math.round(chestX * 1.3 + facingX * 3 * droop), headY = Math.round(-17 + bob + chestY + (facingY > -0.3 ? 2.6 : 1) * droop);
+      image.rect(headX - 1, headY - 1, 3, 2, OUTLINE);
+      drawLantern(image, headX, headY - 1, 11, 12, pose.lit);
+      drawFace(image, headX, headY - 6, facingX, facingY, 11);
     });
-    R.draw();
+    rig.draw();
   };
-  PUP.shield = (p, s) => {
-    const R = new Rig(p, s.dir), a = s.dir, fx = R.c, fy = R.s, act = s.phase;
-    const bash = act === "wind" && !s.k ? clamp01(s.at * 3) : 0;
-    const lean = act === "wind" ? (s.k ? -3 : -7) * clamp01(s.at * 2.4) : act === "hit" ? 6 : s.stun ? -4 : s.mv;
-    const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0 : Math.round(bash * 3);
-    const bx = fx * lean, by = fy * lean * 0.5;
-    legs(p, R, s.ph, s.mv, c3([1316392, 2435652, 3554912]), 7, 2);
-    robe(p, 0, -3, 6.6, bx, -18 + bob, 4, ROBE.shield, { fold: 5, seed: s.seed * 7 | 0 });
-    const bow = bowOf(s);
-    R.add(5, () => {
-      const hx = Math.round(bx * 1.2 + fx * 2.4 * bow), hy = Math.round(-18 + bob + by + 2 * bow);
-      lantern2(p, hx, hy, 12, 12, s.lit, { box: 1 });
-      slit(p, hx, hy - 5, fx, fy, 11, s.lit);
+  PUPPETS.shield = (image, pose) => {
+    const rig = new Rig(image, pose.dir), angle = pose.dir, facingX = rig.cos, facingY = rig.sin, phase = pose.phase;
+    const bash = phase === "wind" && !pose.attack ? clamp01(pose.progress * 3) : 0;
+    const lean = phase === "wind" ? (pose.attack ? -3 : -7) * clamp01(pose.progress * 2.4) : phase === "hit" ? 6 : pose.stun ? -4 : pose.moving;
+    const bob = pose.moving > 0.1 ? Math.abs(Math.sin(pose.walkPhase)) > 0.5 ? 1 : 0 : Math.round(bash * 3);
+    const chestX = facingX * lean, chestY = facingY * lean * 0.5;
+    drawLegs(image, rig, pose.walkPhase, pose.moving, solidColors([1316392, 2435652, 3554912]), 7, 2);
+    drawRobe(image, 0, -3, 6.6, chestX, -18 + bob, 4, ROBE.shield, { foldSpacing: 5, seed: pose.seed * 7 | 0 });
+    const droop = droopOf(pose);
+    rig.add(5, () => {
+      const headX = Math.round(chestX * 1.2 + facingX * 2.4 * droop), headY = Math.round(-18 + bob + chestY + 2 * droop);
+      drawLantern(image, headX, headY, 12, 12, pose.lit, { isBox: 1 });
+      drawFace(image, headX, headY - 5, facingX, facingY, 11);
     });
-    const open = act === "wind" && s.k === 1 ? 0.9 : act === "hit" && s.k === 1 ? 1.1 : s.stun ? 1.2 : 0;
-    const sa = a + open + (R.c > 0 ? 1 : -1) * 0.62 * Math.min(1, Math.abs(R.c) * 1.2) * (R.s > -0.4 ? 1 : 0), sf = 6 + (act === "hit" && s.k === 0 ? 5 : 0) - bash * 7;
-    const S2 = new Rig(p, sa + bash * 0.35);
-    const dn = s.stun ? 5 : bash * 3;
-    R.add(Math.sin(sa) * 8 + 1, () => {
-      const q = [
-        [1.5, -8, 21 - dn],
-        [1.5, 8, 21 - dn],
-        [1.5, 8, 2 - dn],
-        [1.5, -8, 2 - dn]
-      ].map(([f, r, u]) => S2.pt(sf + f, r, u));
-      const b = q.map((v) => [v[0] - S2.c * 3, v[1] - S2.s * 3]);
-      const P = (l) => l.flatMap((v) => [v[0] + bx * 0.5, v[1]]);
-      p.poly(P(b), col(Wd2[1]));
+    const opening = phase === "wind" && pose.attack === 1 ? 0.9 : phase === "hit" && pose.attack === 1 ? 1.1 : pose.stun ? 1.2 : 0;
+    const shieldAngle = angle + opening + (rig.cos > 0 ? 1 : -1) * 0.62 * Math.min(1, Math.abs(rig.cos) * 1.2) * (rig.sin > -0.4 ? 1 : 0), shieldForward = 6 + (phase === "hit" && pose.attack === 0 ? 5 : 0) - bash * 7;
+    const shieldRig = new Rig(image, shieldAngle + bash * 0.35);
+    const shieldDrop = pose.stun ? 5 : bash * 3;
+    rig.add(Math.sin(shieldAngle) * 8 + 1, () => {
+      const corners = [
+        [1.5, -8, 21 - shieldDrop],
+        [1.5, 8, 21 - shieldDrop],
+        [1.5, 8, 2 - shieldDrop],
+        [1.5, -8, 2 - shieldDrop]
+      ].map(([forward, right, up]) => shieldRig.point(shieldForward + forward, right, up));
+      const backCorners = corners.map((corner) => [corner[0] - shieldRig.cos * 3, corner[1] - shieldRig.sin * 3]);
+      const toPolygon = (points) => points.flatMap((point) => [point[0] + chestX * 0.5, point[1]]);
+      image.polygon(toPolygon(backCorners), solid(wood[1]));
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4;
-        p.poly(P([q[i], q[j], b[j], b[i]]), col(i === 0 ? Wd2[3] : Wd2[1]));
+        image.polygon(
+          toPolygon([corners[i], corners[j], backCorners[j], backCorners[i]]),
+          solid(i === 0 ? wood[3] : wood[1])
+        );
       }
-      const front = fy > -0.35 || Math.abs(fx) > 0.5;
-      p.poly(P(q), col(front ? Wd2[2] : Wd2[1]));
-      const m = (u, v) => {
-        const A = q[0], B = q[1], D = q[3];
-        return [A[0] + (B[0] - A[0]) * u + (D[0] - A[0]) * v + bx * 0.5, A[1] + (B[1] - A[1]) * u + (D[1] - A[1]) * v];
+      const isFront = facingY > -0.35 || Math.abs(facingX) > 0.5;
+      image.polygon(toPolygon(corners), solid(isFront ? wood[2] : wood[1]));
+      const pointOn = (across, down) => {
+        const topLeft = corners[0], topRight = corners[1], bottomLeft = corners[3];
+        return [
+          topLeft[0] + (topRight[0] - topLeft[0]) * across + (bottomLeft[0] - topLeft[0]) * down + chestX * 0.5,
+          topLeft[1] + (topRight[1] - topLeft[1]) * across + (bottomLeft[1] - topLeft[1]) * down
+        ];
       };
-      const L = (u0, v0, u1, v1, c) => {
-        const A = m(u0, v0), B = m(u1, v1);
-        p.line(A[0], A[1], B[0], B[1], c);
+      const drawStripe = (fromAcross, fromDown, toAcross, toDown, color) => {
+        const start = pointOn(fromAcross, fromDown), end = pointOn(toAcross, toDown);
+        image.line(start[0], start[1], end[0], end[1], color);
       };
-      L(0, 0, 1, 0, col(Wd2[4]));
-      L(0, 0, 0, 1, col(Wd2[3]));
-      L(1, 0, 1, 1, col(Wd2[0]));
-      L(0, 0.22, 1, 0.22, col(Mt2[3]));
-      L(0, 0.8, 1, 0.8, col(Mt2[3]));
-      L(0, 0.26, 1, 0.26, col(Mt2[1]));
-      L(0, 0.84, 1, 0.84, col(Mt2[1]));
-      if (Math.sin(sa) > 0.2) {
-        const c = m(0.5, 0.52);
-        p.ring(c[0], c[1], 3, 1, s.lit > 0.1 ? glow(Mg2[1]) : col(11569754));
+      drawStripe(0, 0, 1, 0, solid(wood[4]));
+      drawStripe(0, 0, 0, 1, solid(wood[3]));
+      drawStripe(1, 0, 1, 1, solid(wood[0]));
+      drawStripe(0, 0.22, 1, 0.22, solid(metal[3]));
+      drawStripe(0, 0.8, 1, 0.8, solid(metal[3]));
+      drawStripe(0, 0.26, 1, 0.26, solid(metal[1]));
+      drawStripe(0, 0.84, 1, 0.84, solid(metal[1]));
+      if (Math.sin(shieldAngle) > 0.2) {
+        const center = pointOn(0.5, 0.52);
+        image.ring(center[0], center[1], 3, 1, pose.lit > 0.1 ? glow(magenta[1]) : solid(11569754));
       }
     });
-    if (act && s.k === 1)
-      weapon(R, act === "wind" ? a - 0.5 : a, act === "wind" ? 0.3 : 0, act === "hit" ? 20 : 13, {
-        bx,
-        by,
-        pole: 8,
-        hot: act === "wind" && s.at > 0.72,
-        hf: act === "hit" ? 8 : 2,
-        o: 3
+    if (phase && pose.attack === 1)
+      addWeapon(rig, phase === "wind" ? angle - 0.5 : angle, phase === "wind" ? 0.3 : 0, phase === "hit" ? 20 : 13, {
+        chestX,
+        chestY,
+        poleLength: 8,
+        isHot: phase === "wind" && pose.progress > 0.72,
+        handForward: phase === "hit" ? 8 : 2,
+        depthOffset: 3
       });
-    R.draw();
+    rig.draw();
   };
-  PUP.archer = (p, s) => {
-    const R = new Rig(p, s.dir), fx = R.c, fy = R.s, act = s.phase;
-    const lean = act === "hit" ? -2 : s.stun ? -3 : s.mv;
-    const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0 : Math.sin(s.time * 1.6 + s.seed) > 0.3 ? 1 : 0, bx = fx * lean, by = fy * lean * 0.5;
-    legs(p, R, s.ph, s.mv, c3([1839142, 3481144, 4860488]), 9, 2);
-    robe(p, 0, -5, 4.4, bx, -21 + bob, 2.4, ROBE.archer, { rag: 1, seed: s.seed * 5 | 0, fold: 3 });
-    mantle(p, bx, -22 + bob, 2.6, 6.2, 9, ROBE.archer, s.seed * 30 | 0);
-    const bow = bowOf(s);
-    R.add(4, () => {
-      const hx = Math.round(bx * 1.2 + fx * 3 * bow), hy = Math.round(-21 + bob + by + 2.6 * bow);
-      lantern2(p, hx, hy, 9, 15, s.lit);
-      slit(p, hx, hy - 7, fx, fy, 9, s.lit);
+  PUPPETS.archer = (image, pose) => {
+    const rig = new Rig(image, pose.dir), facingX = rig.cos, facingY = rig.sin, phase = pose.phase;
+    const lean = phase === "hit" ? -2 : pose.stun ? -3 : pose.moving;
+    const bob = pose.moving > 0.1 ? Math.abs(Math.sin(pose.walkPhase)) > 0.5 ? 1 : 0 : Math.sin(pose.time * 1.6 + pose.seed) > 0.3 ? 1 : 0, chestX = facingX * lean, chestY = facingY * lean * 0.5;
+    drawLegs(image, rig, pose.walkPhase, pose.moving, solidColors([1839142, 3481144, 4860488]), 9, 2);
+    drawRobe(image, 0, -5, 4.4, chestX, -21 + bob, 2.4, ROBE.archer, {
+      isRagged: 1,
+      seed: pose.seed * 5 | 0,
+      foldSpacing: 3
     });
-    const aim = act === "wind" || act === "hit";
-    const f = aim ? 7 : 3, pull = act === "wind" ? clamp01(s.at * 1.5) * 5 : 0;
-    R.add(fy * 7 + 1, () => {
-      let prev = null;
+    drawMantle(image, chestX, -22 + bob, 2.6, 6.2, 9, ROBE.archer, pose.seed * 30 | 0);
+    const droop = droopOf(pose);
+    rig.add(4, () => {
+      const headX = Math.round(chestX * 1.2 + facingX * 3 * droop), headY = Math.round(-21 + bob + chestY + 2.6 * droop);
+      drawLantern(image, headX, headY, 9, 15, pose.lit);
+      drawFace(image, headX, headY - 7, facingX, facingY, 9);
+    });
+    const isAiming = phase === "wind" || phase === "hit";
+    const bowForward = isAiming ? 7 : 3, pull = phase === "wind" ? clamp01(pose.progress * 1.5) * 5 : 0;
+    rig.add(facingY * 7 + 1, () => {
+      let previous = null;
       for (let i = 0; i <= 10; i++) {
-        const t = i / 10 * 2 - 1, q = R.pt(f + (1 - t * t) * 5, aim ? 0 : 4, 13 + t * 12 - bob);
-        if (prev) p.line(prev[0], prev[1], q[0], q[1], col(i > 3 && i < 8 ? Wd2[4] : Wd2[3]), i > 3 && i < 8 ? 2 : 1);
-        prev = q;
+        const ratio = i / 10 * 2 - 1, point = rig.point(bowForward + (1 - ratio * ratio) * 5, isAiming ? 0 : 4, 13 + ratio * 12 - bob);
+        if (previous)
+          image.line(
+            previous[0],
+            previous[1],
+            point[0],
+            point[1],
+            solid(i > 3 && i < 8 ? wood[4] : wood[3]),
+            i > 3 && i < 8 ? 2 : 1
+          );
+        previous = point;
       }
-      const A = R.pt(f, aim ? 0 : 4, 25 - bob), B = R.pt(f, aim ? 0 : 4, 1 - bob), M2 = R.pt(f - pull, aim ? 0 : 4, 13 - bob);
-      p.line(A[0], A[1], M2[0], M2[1], col(14274002));
-      p.line(M2[0], M2[1], B[0], B[1], col(14274002));
-      if (act === "wind") {
-        const T = R.pt(f + 9 - pull, 0, 13 - bob);
-        p.line(M2[0], M2[1], T[0], T[1], s.at > 0.75 ? glow(16777215) : glow(Mg2[2]), 1);
-        p.disc(T[0], T[1], 1.4, 1.4, glow(Mg2[3]));
+      const stringTop = rig.point(bowForward, isAiming ? 0 : 4, 25 - bob), stringBottom = rig.point(bowForward, isAiming ? 0 : 4, 1 - bob), nock = rig.point(bowForward - pull, isAiming ? 0 : 4, 13 - bob);
+      image.line(stringTop[0], stringTop[1], nock[0], nock[1], solid(14274002));
+      image.line(nock[0], nock[1], stringBottom[0], stringBottom[1], solid(14274002));
+      if (phase === "wind") {
+        const arrowTip = rig.point(bowForward + 9 - pull, 0, 13 - bob);
+        image.line(
+          nock[0],
+          nock[1],
+          arrowTip[0],
+          arrowTip[1],
+          pose.progress > 0.75 ? glow(16777215) : glow(magenta[2]),
+          1
+        );
+        image.disc(arrowTip[0], arrowTip[1], 1.4, 1.4, glow(magenta[3]));
       }
-      p.line(bx, -17, M2[0], M2[1], ROBE.archer[2], 2);
+      image.line(chestX, -17, nock[0], nock[1], ROBE.archer[2], 2);
     });
-    R.draw();
+    rig.draw();
   };
-  PUP.thrower = (p, s) => {
-    const R = new Rig(p, s.dir), fx = R.c, fy = R.s, act = s.phase;
-    const lean = act === "wind" ? -2.5 * clamp01(s.at * 2) : act === "hit" ? 4 : s.stun ? -3 : s.mv;
-    const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0 : Math.sin(s.time * 2.4 + s.seed) > 0 ? 1 : 0, bx = fx * lean, by = fy * lean * 0.5;
-    legs(p, R, s.ph, s.mv, c3([2102300, 3679274, 4994104]), 6, 2);
-    robe(p, 0, -3, 7.4, bx, -14 + bob, 4.6, ROBE.thrower, { fold: 5, seed: s.seed * 3 | 0, pow: 1.4 });
-    p.hl(bx - 6, -8, 13, col(2759200));
-    for (const i of [-4, 0, 4]) p.disc(bx + i, -7, 1.6, 1.8, col(8738930));
-    const bow = bowOf(s);
-    R.add(4, () => {
-      const hx = Math.round(bx * 1.2 + fx * 2.4 * bow), hy = Math.round(-14 + bob + by + 2 * bow);
-      lantern2(p, hx, hy, 14, 13, s.lit, { round: 1 });
-      slit(p, hx, hy - 6, fx, fy, 12, s.lit);
+  PUPPETS.thrower = (image, pose) => {
+    const rig = new Rig(image, pose.dir), facingX = rig.cos, facingY = rig.sin, phase = pose.phase;
+    const lean = phase === "wind" ? -2.5 * clamp01(pose.progress * 2) : phase === "hit" ? 4 : pose.stun ? -3 : pose.moving;
+    const bob = pose.moving > 0.1 ? Math.abs(Math.sin(pose.walkPhase)) > 0.5 ? 1 : 0 : Math.sin(pose.time * 2.4 + pose.seed) > 0 ? 1 : 0, chestX = facingX * lean, chestY = facingY * lean * 0.5;
+    drawLegs(image, rig, pose.walkPhase, pose.moving, solidColors([2102300, 3679274, 4994104]), 6, 2);
+    drawRobe(image, 0, -3, 7.4, chestX, -14 + bob, 4.6, ROBE.thrower, {
+      foldSpacing: 5,
+      seed: pose.seed * 3 | 0,
+      taper: 1.4
     });
-    if (act !== "hit") {
-      const up = act === "wind" ? clamp01(s.at * 1.8) : 0;
-      const [jx, jy] = R.pt(lerp(6, -3, up), 5, lerp(8, 24, up));
-      R.add(fy * 5 + up * 9, () => {
-        p.line(bx + 2, -12, jx, jy + 2, ROBE.thrower[2], 2);
-        ball(p, jx, jy, 4, c3([3089472, 5913946, 8738930, 11762310, 14922404]));
-        p.rect(jx - 1, jy - 6, 3, 2, col(5913946));
-        if (s.lit > 0.1) {
-          p.set(jx, jy - 7, glow(Mg2[3]));
-          p.set(jx + (s.time * 20 & 1), jy - 8, glow(Mg2[2]));
+    image.row(chestX - 6, -8, 13, solid(2759200));
+    for (const i of [-4, 0, 4]) image.disc(chestX + i, -7, 1.6, 1.8, solid(8738930));
+    const droop = droopOf(pose);
+    rig.add(4, () => {
+      const headX = Math.round(chestX * 1.2 + facingX * 2.4 * droop), headY = Math.round(-14 + bob + chestY + 2 * droop);
+      drawLantern(image, headX, headY, 14, 13, pose.lit, { isRound: 1 });
+      drawFace(image, headX, headY - 6, facingX, facingY, 12);
+    });
+    if (phase !== "hit") {
+      const raise = phase === "wind" ? clamp01(pose.progress * 1.8) : 0;
+      const [jarX, jarY] = rig.point(lerp(6, -3, raise), 5, lerp(8, 24, raise));
+      rig.add(facingY * 5 + raise * 9, () => {
+        image.line(chestX + 2, -12, jarX, jarY + 2, ROBE.thrower[2], 2);
+        drawBall(image, jarX, jarY, 4, solidColors([3089472, 5913946, 8738930, 11762310, 14922404]));
+        image.rect(jarX - 1, jarY - 6, 3, 2, solid(5913946));
+        if (pose.lit > 0.1) {
+          image.set(jarX, jarY - 7, glow(magenta[3]));
+          image.set(jarX + (pose.time * 20 & 1), jarY - 8, glow(magenta[2]));
         }
       });
     }
-    R.draw();
+    rig.draw();
   };
-  PUP.watch = (p, s) => {
-    const R = new Rig(p, s.dir), a = s.dir, fx = R.c, fy = R.s, act = s.phase;
-    const lean = act === "wind" ? -3 * clamp01(s.at * 2) : act === "hit" ? 6 : act === "rec" ? 3 * (1 - s.at) : s.stun ? -4 : s.mv * 2;
-    const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) > 0.5 ? 1 : 0 : 0, bx = fx * lean, by = fy * lean * 0.5;
-    legs(p, R, s.ph, s.mv, c3([986392, 1907500, 2894656]), 10, 2);
-    const cp = s.cape || [0, 0];
-    robe(p, cp[0], -3, 7.6, bx, -24 + bob, 4, ROBE.watch, { rag: 1, seed: 3, fold: 5, pow: 0.9 });
-    p.poly([bx - 7, -25 + bob, bx + 7, -25 + bob, bx + 5, -18 + bob, bx - 5, -18 + bob], ROBE.watch[3]);
-    p.hl(bx - 7, -25 + bob, 14, ROBE.watch[4]);
-    p.hl(bx - 5, -12 + bob, 11, col(11569754));
-    p.vl(bx, -18 + bob, 6, col(11569754));
-    const bow = bowOf(s);
-    R.add(8, () => {
-      const hx = Math.round(bx * 1.2 + fx * 2.4 * bow), hy = Math.round(-25 + bob + by + 2 * bow);
-      lantern2(p, hx, hy, 11, 13, s.lit);
-      p.poly([hx - 6, hy - 13, hx + 6, hy - 13, hx + 3, hy - 18, hx - 3, hy - 18], ROBE.watch[2]);
-      p.hl(hx - 8, hy - 13, 16, ROBE.watch[3]);
-      p.vl(hx - 5, hy - 21, 8, col(11569754));
-      p.vl(hx + 5, hy - 21, 8, col(11569754));
-      slit(p, hx, hy - 6, fx, fy, 11, s.lit);
+  PUPPETS.watch = (image, pose) => {
+    const rig = new Rig(image, pose.dir), angle = pose.dir, facingX = rig.cos, facingY = rig.sin, phase = pose.phase;
+    const lean = phase === "wind" ? -3 * clamp01(pose.progress * 2) : phase === "hit" ? 6 : phase === "rec" ? 3 * (1 - pose.progress) : pose.stun ? -4 : pose.moving * 2;
+    const bob = pose.moving > 0.1 ? Math.abs(Math.sin(pose.walkPhase)) > 0.5 ? 1 : 0 : 0, chestX = facingX * lean, chestY = facingY * lean * 0.5;
+    drawLegs(image, rig, pose.walkPhase, pose.moving, solidColors([986392, 1907500, 2894656]), 10, 2);
+    const capeOffset = pose.cape || [0, 0];
+    drawRobe(image, capeOffset[0], -3, 7.6, chestX, -24 + bob, 4, ROBE.watch, {
+      isRagged: 1,
+      seed: 3,
+      foldSpacing: 5,
+      taper: 0.9
     });
-    const th = s.k === 2;
-    const az = th ? act === "wind" ? a : a : swing(s, a, s.k ? 2.2 : -2.3, s.k ? -1.5 : 1.5), el = act === "wind" ? th ? 0.1 : 0.8 : act === "hit" ? 0 : -0.2;
-    weapon(R, act ? az : a + 1, act ? el : 0.9, th && act === "hit" ? 26 : 21, {
-      bx,
-      by,
-      pole: 11,
-      hot: act === "wind" && s.at > 0.7,
-      hu: 13,
-      hf: th && act === "hit" ? 9 : th && act === "wind" ? -3 : 4,
-      sh: 19,
-      arm: ROBE.watch[2]
+    image.polygon(
+      [chestX - 7, -25 + bob, chestX + 7, -25 + bob, chestX + 5, -18 + bob, chestX - 5, -18 + bob],
+      ROBE.watch[3]
+    );
+    image.row(chestX - 7, -25 + bob, 14, ROBE.watch[4]);
+    image.row(chestX - 5, -12 + bob, 11, solid(11569754));
+    image.column(chestX, -18 + bob, 6, solid(11569754));
+    const droop = droopOf(pose);
+    rig.add(8, () => {
+      const headX = Math.round(chestX * 1.2 + facingX * 2.4 * droop), headY = Math.round(-25 + bob + chestY + 2 * droop);
+      drawLantern(image, headX, headY, 11, 13, pose.lit);
+      image.polygon(
+        [headX - 6, headY - 13, headX + 6, headY - 13, headX + 3, headY - 18, headX - 3, headY - 18],
+        ROBE.watch[2]
+      );
+      image.row(headX - 8, headY - 13, 16, ROBE.watch[3]);
+      image.column(headX - 5, headY - 21, 8, solid(11569754));
+      image.column(headX + 5, headY - 21, 8, solid(11569754));
+      drawFace(image, headX, headY - 6, facingX, facingY, 11);
     });
-    R.draw();
+    const isThrust = pose.attack === 2;
+    const azimuth = isThrust ? angle : swingAngle(pose, angle, pose.attack ? 2.2 : -2.3, pose.attack ? -1.5 : 1.5), elevation = phase === "wind" ? isThrust ? 0.1 : 0.8 : phase === "hit" ? 0 : -0.2;
+    addWeapon(rig, phase ? azimuth : angle + 1, phase ? elevation : 0.9, isThrust && phase === "hit" ? 26 : 21, {
+      chestX,
+      chestY,
+      poleLength: 11,
+      isHot: phase === "wind" && pose.progress > 0.7,
+      handHeight: 13,
+      handForward: isThrust && phase === "hit" ? 9 : isThrust && phase === "wind" ? -3 : 4,
+      shoulderHeight: 19,
+      armColor: ROBE.watch[2]
+    });
+    rig.draw();
   };
-  PUP.moth = (p, s) => {
-    const f = Math.abs(Math.sin(s.time * 22 + s.seed * 7)), w = 3 + f * 5, c = c3([3816034, 7106204, 10725068, 14474484]), hot = s.phase === "wind" || s.phase === "hit";
-    const y = 0;
-    for (const k of [-1, 1]) {
-      p.poly([k, y - 1, k * w, y - 4 - f * 3, k * (w + 1), y, k * 2, y + 2], hot ? glow(Mg2[2]) : c[k < 0 ? 2 : 1]);
-      p.poly([k, y, k * w * 0.7, y + 4, k * 1, y + 3], hot ? glow(Mg2[1]) : c[1]);
-      p.set(k * (w - 2), y - 2, hot ? glow(16777215) : c[3]);
+  PUPPETS.moth = (image, pose) => {
+    const flap = Math.abs(Math.sin(pose.time * 22 + pose.seed * 7)), wingWidth = 3 + flap * 5, shades = solidColors([3816034, 7106204, 10725068, 14474484]), isAttacking = pose.phase === "wind" || pose.phase === "hit";
+    for (const side of [-1, 1]) {
+      image.polygon(
+        [side, -1, side * wingWidth, -4 - flap * 3, side * (wingWidth + 1), 0, side * 2, 2],
+        isAttacking ? glow(magenta[2]) : shades[side < 0 ? 2 : 1]
+      );
+      image.polygon([side, 0, side * wingWidth * 0.7, 4, side * 1, 3], isAttacking ? glow(magenta[1]) : shades[1]);
+      image.set(side * (wingWidth - 2), -2, isAttacking ? glow(16777215) : shades[3]);
     }
-    p.rect(-1, y - 2, 2, 6, col(2235448));
-    const ex = Math.cos(s.dir) * 2;
-    p.set(ex - 1, y - 2, glow(Mg2[2]));
-    p.set(ex + 1, y - 2, glow(Mg2[2]));
-    p.set(-2, y - 5, c[2]);
-    p.set(2, y - 5, c[2]);
+    image.rect(-1, -2, 2, 6, solid(2235448));
+    const eyeX = Math.cos(pose.dir) * 2;
+    image.set(eyeX - 1, -2, glow(magenta[2]));
+    image.set(eyeX + 1, -2, glow(magenta[2]));
+    image.set(-2, -5, shades[2]);
+    image.set(2, -5, shades[2]);
   };
-  var FUR = c3([725030, 1384514, 2241630, 3494526, 7313332]);
-  var BONE = c3([4536920, 8221328, 11773880, 14734808, 16446698]);
-  PUP.angler = (p, s) => {
-    const R = new Rig(p, s.dir), act = s.phase, cr = act === "wind" ? 3.4 * clamp01(s.at * 2) : 0, st = act === "hit" ? 6 : 0, gait = s.mv, hide = s.hide || 0, sink = hide * 7, u = 9 - cr * 0.7 + (act === "hit" ? 3 : 0) + (gait > 0.1 ? Math.abs(Math.sin(s.ph * 1.3)) * 1.2 : 0), br = Math.sin(s.time * 3 + s.seed * 9) * 0.4;
-    const k = lerp(0.52, 1, Math.min(1, Math.abs(R.c) * 1.35)), wd = lerp(1.25, 1, Math.min(1, Math.abs(R.c) * 1.35)), P = (f, r, h) => R.pt(f * k, r * wd, h);
-    for (const [f, r, o] of [
+  var FUR = solidColors([725030, 1384514, 2241630, 3494526, 7313332]);
+  var BONE2 = solidColors([4536920, 8221328, 11773880, 14734808, 16446698]);
+  PUPPETS.angler = (image, pose) => {
+    const rig = new Rig(image, pose.dir), phase = pose.phase, crouch = phase === "wind" ? 3.4 * clamp01(pose.progress * 2) : 0, lunge = phase === "hit" ? 6 : 0, gait = pose.moving, hide = pose.hide || 0, sink = hide * 7, bodyHeight = 9 - crouch * 0.7 + (phase === "hit" ? 3 : 0) + (gait > 0.1 ? Math.abs(Math.sin(pose.walkPhase * 1.3)) * 1.2 : 0), breath = Math.sin(pose.time * 3 + pose.seed * 9) * 0.4;
+    const lengthScale = lerp(0.52, 1, Math.min(1, Math.abs(rig.cos) * 1.35)), widthScale = lerp(1.25, 1, Math.min(1, Math.abs(rig.cos) * 1.35)), pointAt = (forward, right, up) => rig.point(forward * lengthScale, right * widthScale, up);
+    for (const [forward, right, phaseOffset] of [
       [6, 5, 0],
       [6, -5, 3.1],
       [-8, 4.4, 3.4],
       [-8, -4.4, 0.3]
     ]) {
       if (hide > 0.5) break;
-      const q = f > 0 ? 1 : -1, sw = Math.sin(s.ph * 1.3 + o) * 5 * gait + (act === "hit" ? q * 9 : act === "wind" ? q * 1.5 : 0), l = Math.max(0, Math.cos(s.ph * 1.3 + o)) * 3.4 * gait + (act === "hit" ? 2.5 : 0), J = [(f + sw * 0.4 - q) * k, r * 1.55 * wd, 4.6 + l * 0.4], T = [(f + sw + 1) * k, r * 1.5 * wd, l + 0.5];
-      R.seg([f * k, r * wd, u - 1], J, FUR[2], 3).seg(J, T, FUR[1], 3);
-      R.add(R.pt(...T)[2] + 1, () => {
-        const z = R.pt(T[0] + 1.6, T[1], T[2]);
-        p.hl(Math.round(z[0]) - 1, Math.round(z[1]), 3, BONE[2]);
+      const side = forward > 0 ? 1 : -1, swing = Math.sin(pose.walkPhase * 1.3 + phaseOffset) * 5 * gait + (phase === "hit" ? side * 9 : phase === "wind" ? side * 1.5 : 0), lift = Math.max(0, Math.cos(pose.walkPhase * 1.3 + phaseOffset)) * 3.4 * gait + (phase === "hit" ? 2.5 : 0), knee = [(forward + swing * 0.4 - side) * lengthScale, right * 1.55 * widthScale, 4.6 + lift * 0.4], foot = [(forward + swing + 1) * lengthScale, right * 1.5 * widthScale, lift + 0.5];
+      rig.segment([forward * lengthScale, right * widthScale, bodyHeight - 1], knee, FUR[2], 3).segment(knee, foot, FUR[1], 3);
+      rig.add(rig.point(...foot)[2] + 1, () => {
+        const toe = rig.point(foot[0] + 1.6, foot[1], foot[2]);
+        image.row(Math.round(toe[0]) - 1, Math.round(toe[1]), 3, BONE2[2]);
       });
     }
-    const tw = Math.sin(s.time * 5 + s.seed) * 3;
-    R.seg([-12 * k, 0, u + 1 - sink], [-19 * k, tw, u + 6 - sink * 0.6], FUR[1], 3).ball(
-      -19.5 * k,
-      tw,
-      u + 6.5 - sink * 0.6,
-      2,
-      FUR
-    );
-    R.ball(-8.5 * k, 0, u - 0.2 - sink + br, 5.2 * wd, FUR).ball(-1 * k, 0, u + 1.6 - sink + br, 6.6 * wd, FUR).ball(6 * k, 0, u + 2.6 - cr * 0.5 - sink, 6.4 * wd, FUR);
+    const tailSway = Math.sin(pose.time * 5 + pose.seed) * 3;
+    rig.segment(
+      [-12 * lengthScale, 0, bodyHeight + 1 - sink],
+      [-19 * lengthScale, tailSway, bodyHeight + 6 - sink * 0.6],
+      FUR[1],
+      3
+    ).ball(-19.5 * lengthScale, tailSway, bodyHeight + 6.5 - sink * 0.6, 2, FUR);
+    rig.ball(-8.5 * lengthScale, 0, bodyHeight - 0.2 - sink + breath, 5.2 * widthScale, FUR).ball(-1 * lengthScale, 0, bodyHeight + 1.6 - sink + breath, 6.6 * widthScale, FUR).ball(6 * lengthScale, 0, bodyHeight + 2.6 - crouch * 0.5 - sink, 6.4 * widthScale, FUR);
     for (let i = 0; i < 5; i++) {
-      const f = -9 + i * 3.8, h = 3.2 + (i > 0 && i < 4 ? 1.8 : 0) + (act ? 1.4 : 0), z = u + 6.2 + (i > 1 ? 1.4 : 0) - sink;
-      R.add(P(f, 0, u + 11)[2] + 3, () => {
-        const q = P(f, 0, z), t = P(f - 2.6, 0, z + h);
-        p.line(q[0], q[1], t[0], t[1], BONE[1], 2);
-        p.set(t[0], t[1], BONE[3]);
+      const forward = -9 + i * 3.8, spineLength = 3.2 + (i > 0 && i < 4 ? 1.8 : 0) + (phase ? 1.4 : 0), spineHeight = bodyHeight + 6.2 + (i > 1 ? 1.4 : 0) - sink;
+      rig.add(pointAt(forward, 0, bodyHeight + 11)[2] + 3, () => {
+        const spineRoot = pointAt(forward, 0, spineHeight), spineTip = pointAt(forward - 2.6, 0, spineHeight + spineLength);
+        image.line(spineRoot[0], spineRoot[1], spineTip[0], spineTip[1], BONE2[1], 2);
+        image.set(spineTip[0], spineTip[1], BONE2[3]);
       });
     }
-    const jaw = act === "wind" ? 1.5 + 4 * clamp01(s.at * 1.5) : act === "hit" ? 5.5 : s.lit > 0.5 ? 1.6 : 0.4, hf = 12.5 + st, hu = u + 3.6 - cr * 0.5 - sink, hot = s.lit > 0.1;
-    R.ball((hf + 2.5) * k, 0, hu - 5 - jaw * 0.75, 3.6 * wd, FUR, -2);
-    R.add(P(hf + 5, 0, hu)[2] + 1, () => {
+    const jaw = phase === "wind" ? 1.5 + 4 * clamp01(pose.progress * 1.5) : phase === "hit" ? 5.5 : pose.lit > 0.5 ? 1.6 : 0.4, headForward = 12.5 + lunge, headHeight = bodyHeight + 3.6 - crouch * 0.5 - sink, isLit = pose.lit > 0.1;
+    rig.ball((headForward + 2.5) * lengthScale, 0, headHeight - 5 - jaw * 0.75, 3.6 * widthScale, FUR, -2);
+    rig.add(pointAt(headForward + 5, 0, headHeight)[2] + 1, () => {
       if (jaw < 1) return;
-      const q = P(hf + 4, 0, hu - 3.4 - jaw * 0.3);
-      p.disc(q[0], q[1], 3.2 * wd, 1 + jaw * 0.5, hot ? glow(Mg2[1]) : col(1707812));
+      const mouth = pointAt(headForward + 4, 0, headHeight - 3.4 - jaw * 0.3);
+      image.disc(mouth[0], mouth[1], 3.2 * widthScale, 1 + jaw * 0.5, isLit ? glow(magenta[1]) : solid(1707812));
     });
-    R.add(P(hf + 5, 0, hu)[2] + 4, () => {
-      for (const r of [-4.4, 4.4]) {
-        const h0 = P(hf - 2, r, hu + 4), h1 = P(hf - 7, r * 1.45, hu + 6.8);
-        p.line(h0[0], h0[1], h1[0], h1[1], BONE[1], 2);
-        p.set(h1[0], h1[1], BONE[3]);
+    rig.add(pointAt(headForward + 5, 0, headHeight)[2] + 4, () => {
+      for (const right of [-4.4, 4.4]) {
+        const earRoot = pointAt(headForward - 2, right, headHeight + 4), earTip = pointAt(headForward - 7, right * 1.45, headHeight + 6.8);
+        image.line(earRoot[0], earRoot[1], earTip[0], earTip[1], BONE2[1], 2);
+        image.set(earTip[0], earTip[1], BONE2[3]);
       }
-      const A = P(hf, 0, hu + 1), B = P(hf + 5.5, 0, hu - 1.4);
-      ball(p, A[0], A[1], 5.8 * wd, BONE);
-      ball(p, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 0.4, 4.9 * wd, BONE);
-      ball(p, B[0], B[1], 4 * wd, BONE);
-      if (R.s > -0.6)
-        for (const r of [-3.4, 3.4]) {
-          const e = P(hf + 3.4, r, hu + 0.8), n = P(hf + 8.8, r * 0.35, hu - 1);
-          p.disc(e[0], e[1], 2, 1.8, OUT);
-          if (hot) p.rect(Math.round(e[0]) - 1, Math.round(e[1]) - 1, 2, 2, glow(s.lit > 1.5 ? 16777215 : Mg2[2]));
-          if (R.s > 0.2) p.set(n[0], n[1], OUT);
+      const skull = pointAt(headForward, 0, headHeight + 1), snout = pointAt(headForward + 5.5, 0, headHeight - 1.4);
+      drawBall(image, skull[0], skull[1], 5.8 * widthScale, BONE2);
+      drawBall(image, (skull[0] + snout[0]) / 2, (skull[1] + snout[1]) / 2 + 0.4, 4.9 * widthScale, BONE2);
+      drawBall(image, snout[0], snout[1], 4 * widthScale, BONE2);
+      if (rig.sin > -0.6)
+        for (const right of [-3.4, 3.4]) {
+          const eye = pointAt(headForward + 3.4, right, headHeight + 0.8), nostril = pointAt(headForward + 8.8, right * 0.35, headHeight - 1);
+          image.disc(eye[0], eye[1], 2, 1.8, OUTLINE);
+          if (isLit)
+            image.rect(
+              Math.round(eye[0]) - 1,
+              Math.round(eye[1]) - 1,
+              2,
+              2,
+              glow(pose.lit > 1.5 ? 16777215 : magenta[2])
+            );
+          if (rig.sin > 0.2) image.set(nostril[0], nostril[1], OUTLINE);
         }
-      if (R.s > -0.5)
-        for (const r of [-2.8, 0, 2.8]) {
-          const t = P(hf + 7, r, hu - 4.4);
-          p.vl(Math.round(t[0]), Math.round(t[1]), 2, BONE[4]);
+      if (rig.sin > -0.5)
+        for (const right of [-2.8, 0, 2.8]) {
+          const tooth = pointAt(headForward + 7, right, headHeight - 4.4);
+          image.column(Math.round(tooth[0]), Math.round(tooth[1]), 2, BONE2[4]);
         }
     });
-    const L0 = P(hf - 1, 0, hu + 5.5), up = hide > 0.5 ? 7 : 12, sway = Math.sin(s.time * 1.9 + s.seed) * 2, L1 = P(hf + 4, sway, hu + up), L2 = P(hf + 9.5, sway * 1.4, hu + up - 4.5);
-    R.add(30, () => {
-      p.line(L0[0], L0[1], L1[0], L1[1], FUR[3]);
-      p.line(L1[0], L1[1], L2[0], L2[1], FUR[3]);
-      const c = s.lit > 0.3 ? [glow(Mg2[1]), glow(Mg2[2]), glow(Mg2[3])] : [glow(Am2[1]), glow(Am2[2]), glow(Am2[3])];
-      p.disc(L2[0], L2[1] + 1, 2.2, 2.4, c[0]);
-      p.disc(L2[0], L2[1] + 1, 1.3, 1.5, c[1]);
-      p.set(L2[0], L2[1] + 1, c[2]);
-      p.hl(Math.round(L2[0]) - 1, Math.round(L2[1]) - 2, 3, OUT);
+    const stalkRoot = pointAt(headForward - 1, 0, headHeight + 5.5), lureHeight = hide > 0.5 ? 7 : 12, sway = Math.sin(pose.time * 1.9 + pose.seed) * 2, stalkTop = pointAt(headForward + 4, sway, headHeight + lureHeight), lure = pointAt(headForward + 9.5, sway * 1.4, headHeight + lureHeight - 4.5);
+    rig.add(30, () => {
+      image.line(stalkRoot[0], stalkRoot[1], stalkTop[0], stalkTop[1], FUR[3]);
+      image.line(stalkTop[0], stalkTop[1], lure[0], lure[1], FUR[3]);
+      const lureColors = pose.lit > 0.3 ? [glow(magenta[1]), glow(magenta[2]), glow(magenta[3])] : [glow(amber[1]), glow(amber[2]), glow(amber[3])];
+      image.disc(lure[0], lure[1] + 1, 2.2, 2.4, lureColors[0]);
+      image.disc(lure[0], lure[1] + 1, 1.3, 1.5, lureColors[1]);
+      image.set(lure[0], lure[1] + 1, lureColors[2]);
+      image.row(Math.round(lure[0]) - 1, Math.round(lure[1]) - 2, 3, OUTLINE);
     });
-    R.draw();
+    rig.draw();
   };
-  var STONE2 = c3(St2);
-  PUP.golem = (p, s) => {
-    const R = new Rig(p, s.dir), act = s.phase, up = s.rise ?? 1, k = s.k || 0;
-    const lean = act === "wind" ? -3 * clamp01(s.at * 1.6) : act === "hit" ? 7 : act === "rec" ? 5 * (1 - s.at) : 0;
-    const bob = s.mv > 0.1 ? Math.abs(Math.sin(s.ph)) * 2 : 0, h = lerp(0, 16, up), bx = R.c * lean, by = R.s * lean * 0.5;
-    for (const r of [-6, 6]) {
-      const o = r > 0 ? Math.PI : 0, sw = Math.sin(s.ph + o) * 5 * s.mv, l = Math.max(0, Math.cos(s.ph + o)) * 4 * s.mv;
-      if (up > 0.2) {
-        R.seg([0, r, h], [sw, r * 1.2, 4 + l], STONE2[1], 7, -4);
-        R.ball(sw + 1, r * 1.2, 3 + l, 5, STONE2, -3);
+  var STONE3 = solidColors(stone);
+  PUPPETS.golem = (image, pose) => {
+    const rig = new Rig(image, pose.dir), phase = pose.phase, raised = pose.rise ?? 1, attack = pose.attack || 0;
+    const lean = phase === "wind" ? -3 * clamp01(pose.progress * 1.6) : phase === "hit" ? 7 : phase === "rec" ? 5 * (1 - pose.progress) : 0;
+    const bob = pose.moving > 0.1 ? Math.abs(Math.sin(pose.walkPhase)) * 2 : 0, hipHeight = lerp(0, 16, raised), chestX = rig.cos * lean, chestY = rig.sin * lean * 0.5;
+    for (const right of [-6, 6]) {
+      const phaseOffset = right > 0 ? Math.PI : 0, swing = Math.sin(pose.walkPhase + phaseOffset) * 5 * pose.moving, lift = Math.max(0, Math.cos(pose.walkPhase + phaseOffset)) * 4 * pose.moving;
+      if (raised > 0.2) {
+        rig.segment([0, right, hipHeight], [swing, right * 1.2, 4 + lift], STONE3[1], 7, -4);
+        rig.ball(swing + 1, right * 1.2, 3 + lift, 5, STONE3, -3);
       }
     }
-    const T = (x, y, w, hh, C2 = STONE2) => {
-      p.rect(x, y, w, hh, C2[2]);
-      p.hl(x, y, w, C2[4]);
-      p.vl(x, y, hh, C2[3]);
-      p.vl(x + 1, y, hh, C2[3]);
-      p.vl(x + w - 1, y, hh, C2[1]);
-      p.vl(x + w - 2, y, hh, C2[1]);
-      p.hl(x, y + hh - 1, w, C2[1]);
+    const drawBlock = (x, y, width, height, shades = STONE3) => {
+      image.rect(x, y, width, height, shades[2]);
+      image.row(x, y, width, shades[4]);
+      image.column(x, y, height, shades[3]);
+      image.column(x + 1, y, height, shades[3]);
+      image.column(x + width - 1, y, height, shades[1]);
+      image.column(x + width - 2, y, height, shades[1]);
+      image.row(x, y + height - 1, width, shades[1]);
     };
-    R.add(3, () => {
-      const X = Math.round(bx), Y = Math.round(-h - bob + by * 0.5);
-      T(X - 10, Y - 5, 21, 6);
-      T(X - 8, Y - 20, 17, 16);
-      p.hl(X - 8, Y - 13, 17, STONE2[1]);
-      T(X - 12, Y - 25, 25, 5);
+    rig.add(3, () => {
+      const centerX = Math.round(chestX), baseY = Math.round(-hipHeight - bob + chestY * 0.5);
+      drawBlock(centerX - 10, baseY - 5, 21, 6);
+      drawBlock(centerX - 8, baseY - 20, 17, 16);
+      image.row(centerX - 8, baseY - 13, 17, STONE3[1]);
+      drawBlock(centerX - 12, baseY - 25, 25, 5);
     });
-    R.add(9, () => {
-      const X = Math.round(bx * 1.5), Y = Math.round(-h - bob - 25 + by);
-      T(X - 8, Y - 12, 17, 12);
-      const L = s.lit, a = s.fake ? [glow(16752714), glow(16767120)] : L > 1.5 ? [glow(16777215), glow(16777215)] : L > 0.1 ? [glow(Mg2[1]), glow(Mg2[3])] : [col(1774896), col(2366524)];
-      p.rect(X - 6, Y - 10, 5, 8, a[0]);
-      p.rect(X + 2, Y - 10, 5, 8, a[0]);
-      p.rect(X - 5, Y - 8, 3, 5, a[1]);
-      p.rect(X + 3, Y - 8, 3, 5, a[1]);
-      p.poly([X - 16, Y - 12, X + 17, Y - 12, X + 9, Y - 19, X - 8, Y - 19], STONE2[2]);
-      p.hl(X - 16, Y - 13, 33, STONE2[1]);
-      p.hl(X - 14, Y - 14, 29, STONE2[3]);
-      p.hl(X - 8, Y - 19, 17, STONE2[4]);
-      T(X - 3, Y - 23, 7, 4);
-      p.set(X - 17, Y - 14, STONE2[3]);
-      p.set(X + 17, Y - 14, STONE2[2]);
-      p.hl(X - 6, Y - 20, 5, col(3114878));
+    rig.add(9, () => {
+      const centerX = Math.round(chestX * 1.5), baseY = Math.round(-hipHeight - bob - 25 + chestY);
+      drawBlock(centerX - 8, baseY - 12, 17, 12);
+      const lit = pose.lit, eyeColors = pose.fake ? [glow(16752714), glow(16767120)] : lit > 1.5 ? [glow(16777215), glow(16777215)] : lit > 0.1 ? [glow(magenta[1]), glow(magenta[3])] : [solid(1774896), solid(2366524)];
+      image.rect(centerX - 6, baseY - 10, 5, 8, eyeColors[0]);
+      image.rect(centerX + 2, baseY - 10, 5, 8, eyeColors[0]);
+      image.rect(centerX - 5, baseY - 8, 3, 5, eyeColors[1]);
+      image.rect(centerX + 3, baseY - 8, 3, 5, eyeColors[1]);
+      image.polygon(
+        [centerX - 16, baseY - 12, centerX + 17, baseY - 12, centerX + 9, baseY - 19, centerX - 8, baseY - 19],
+        STONE3[2]
+      );
+      image.row(centerX - 16, baseY - 13, 33, STONE3[1]);
+      image.row(centerX - 14, baseY - 14, 29, STONE3[3]);
+      image.row(centerX - 8, baseY - 19, 17, STONE3[4]);
+      drawBlock(centerX - 3, baseY - 23, 7, 4);
+      image.set(centerX - 17, baseY - 14, STONE3[3]);
+      image.set(centerX + 17, baseY - 14, STONE3[2]);
+      image.row(centerX - 6, baseY - 20, 5, solid(3114878));
     });
-    if (up > 0.3)
-      for (const r of [-1, 1]) {
-        const main = k === 1 ? r === 1 : true;
-        let az = r * 1.25, el = -0.9, len = 13;
-        if (act && main) {
-          if (k === 0) {
-            az = r * lerp(0.9, 0.25, act === "wind" ? clamp01(s.at * 2) : 1);
-            el = act === "wind" ? lerp(-0.6, 1.35, easeOut(clamp01(s.at * 1.5))) : act === "hit" ? lerp(1.35, -0.5, easeOut(s.at)) : -0.55;
-            len = 16;
-          } else if (k === 1) {
-            az = act === "wind" ? lerp(1.2, 2.5, clamp01(s.at * 1.5)) : act === "hit" ? lerp(2.5, -1.4, easeOut(s.at)) : -1.2;
-            el = -0.15;
-            len = 18;
+    if (raised > 0.3)
+      for (const right of [-1, 1]) {
+        const isActive = attack === 1 ? right === 1 : true;
+        let azimuth = right * 1.25, elevation = -0.9, length = 13;
+        if (phase && isActive) {
+          if (attack === 0) {
+            azimuth = right * lerp(0.9, 0.25, phase === "wind" ? clamp01(pose.progress * 2) : 1);
+            elevation = phase === "wind" ? lerp(-0.6, 1.35, easeOut(clamp01(pose.progress * 1.5))) : phase === "hit" ? lerp(1.35, -0.5, easeOut(pose.progress)) : -0.55;
+            length = 16;
+          } else if (attack === 1) {
+            azimuth = phase === "wind" ? lerp(1.2, 2.5, clamp01(pose.progress * 1.5)) : phase === "hit" ? lerp(2.5, -1.4, easeOut(pose.progress)) : -1.2;
+            elevation = -0.15;
+            length = 18;
           } else {
-            el = act === "wind" ? 1.2 : -1.2;
+            elevation = phase === "wind" ? 1.2 : -1.2;
           }
         }
-        const ca = Math.cos(az), sa = Math.sin(az), sh = [lean * 0.8, r * 11, h + 18 + bob], el2 = [
-          sh[0] + ca * Math.cos(el) * len * 0.5,
-          sh[1] + sa * Math.cos(el) * len * 0.5,
-          sh[2] + Math.sin(el) * len * 0.5
-        ], hd = [sh[0] + ca * Math.cos(el) * len, sh[1] + sa * Math.cos(el) * len, sh[2] + Math.sin(el) * len];
-        R.ball(sh[0], sh[1], sh[2], 4.6, STONE2);
-        R.seg(sh, el2, STONE2[2], 5);
-        R.seg(el2, hd, STONE2[1], 5);
-        R.ball(hd[0], hd[1], hd[2], 6.4, STONE2, 2);
+        const azimuthCos = Math.cos(azimuth), azimuthSin = Math.sin(azimuth), shoulder = [lean * 0.8, right * 11, hipHeight + 18 + bob], elbow = [
+          shoulder[0] + azimuthCos * Math.cos(elevation) * length * 0.5,
+          shoulder[1] + azimuthSin * Math.cos(elevation) * length * 0.5,
+          shoulder[2] + Math.sin(elevation) * length * 0.5
+        ], hand = [
+          shoulder[0] + azimuthCos * Math.cos(elevation) * length,
+          shoulder[1] + azimuthSin * Math.cos(elevation) * length,
+          shoulder[2] + Math.sin(elevation) * length
+        ];
+        rig.ball(shoulder[0], shoulder[1], shoulder[2], 4.6, STONE3);
+        rig.segment(shoulder, elbow, STONE3[2], 5);
+        rig.segment(elbow, hand, STONE3[1], 5);
+        rig.ball(hand[0], hand[1], hand[2], 6.4, STONE3, 2);
       }
-    R.draw();
+    rig.draw();
   };
-  PUP.bird = (p, s) => {
-    const c = c3([2761792, 5525614, 11051704]);
-    if (s.fly) {
-      const f = Math.sin(s.time * 26 + s.seed) > 0;
-      p.rect(-1, -1, 3, 2, c[1]);
-      if (f) {
-        p.line(-1, -1, -4, -4, c[2]);
-        p.line(1, -1, 4, -4, c[2]);
+  PUPPETS.bird = (image, pose) => {
+    const shades = solidColors([2761792, 5525614, 11051704]);
+    if (pose.fly) {
+      const isWingUp = Math.sin(pose.time * 26 + pose.seed) > 0;
+      image.rect(-1, -1, 3, 2, shades[1]);
+      if (isWingUp) {
+        image.line(-1, -1, -4, -4, shades[2]);
+        image.line(1, -1, 4, -4, shades[2]);
       } else {
-        p.line(-1, 0, -4, 2, c[2]);
-        p.line(1, 0, 4, 2, c[2]);
+        image.line(-1, 0, -4, 2, shades[2]);
+        image.line(1, 0, 4, 2, shades[2]);
       }
     } else {
-      const d = Math.cos(s.dir) > 0 ? 1 : -1, pk = s.peck ? 2 : 0;
-      p.rect(-1, -4, 3, 3, c[1]);
-      p.set(d * 2, -5 + pk, c[2]);
-      p.set(d * 3, -5 + pk, col(15501874));
-      p.set(-d * 2, -3, c[0]);
-      p.set(0, -1, c[0]);
-      p.set(1, -1, c[0]);
+      const side = Math.cos(pose.dir) > 0 ? 1 : -1, peckDepth = pose.peck ? 2 : 0;
+      image.rect(-1, -4, 3, 3, shades[1]);
+      image.set(side * 2, -5 + peckDepth, shades[2]);
+      image.set(side * 3, -5 + peckDepth, solid(15501874));
+      image.set(-side * 2, -3, shades[0]);
+      image.set(0, -1, shades[0]);
+      image.set(1, -1, shades[0]);
     }
   };
 
   // src/view/art/boss.ts
-  var F = [920094, 1708854, 2760788, 4273532, 7496892].map((h) => col(h));
-  var NKC = [1710680, 2832036, 4744938, 8365311, 13623551].map((h) => col(h));
-  var LG = [2235448, 4011096, 6115964, 8747684, 11840456].map((h) => col(h));
-  var BN = RAMPS.Bn.map((h) => col(h));
-  var BZ = [3810352, 8016708, 11896408, 15254664].map((h) => col(h));
-  var drawLegs = (p, s, R, c, sn, H, L) => {
-    s.feet.forEach((f, i) => {
-      const sd = i ? 8 : -8, hip = R.pt(-1, sd, H - 3), ft = f;
-      const dx = ft[0] - hip[0], dy = ft[1] - hip[1], d = Math.hypot(dx, dy), LEN = 25, bend = Math.sqrt(Math.max(0, LEN * LEN - d * d / 4));
-      const mx = (hip[0] + ft[0]) / 2 - c * bend * 0.75, my = (hip[1] + ft[1]) / 2 - sn * bend * 0.35 - Math.abs(c) * 2;
-      const dep = ft[2] * 16 * 0.06 + (i ? c : -c) * 3 + sn * 2;
-      L.push([
-        dep - 6,
+  var FEATHER = solidColors([920094, 1708854, 2760788, 4273532, 7496892]);
+  var NECK = solidColors([1710680, 2832036, 4744938, 8365311, 13623551]);
+  var LEG2 = solidColors([2235448, 4011096, 6115964, 8747684, 11840456]);
+  var BONE3 = solidColors(PALETTE.bone);
+  var BRONZE = solidColors([3810352, 8016708, 11896408, 15254664]);
+  var drawLegs2 = (image, pose, rig, facingX, facingY, bodyHeight, layers) => {
+    pose.feet.forEach((foot, i) => {
+      const side = i ? 8 : -8, hip = rig.point(-1, side, bodyHeight - 3);
+      const distanceX = foot[0] - hip[0], distanceY = foot[1] - hip[1], distance = Math.hypot(distanceX, distanceY), legLength = 25, bend = Math.sqrt(Math.max(0, legLength * legLength - distance * distance / 4));
+      const ankleX = (hip[0] + foot[0]) / 2 - facingX * bend * 0.75, ankleY = (hip[1] + foot[1]) / 2 - facingY * bend * 0.35 - Math.abs(facingX) * 2;
+      const depth = foot[2] * 16 * 0.06 + (i ? facingX : -facingX) * 3 + facingY * 2;
+      layers.push([
+        depth - 6,
         () => {
-          p.line(hip[0], hip[1], mx, my, LG[1], 6);
-          p.line(hip[0] - 1, hip[1], mx - 1, my, LG[2], 3);
-          p.line(mx, my, ft[0], ft[1] - 1, LG[2], 4);
-          p.line(mx - 1, my, ft[0] - 1, ft[1] - 1, LG[3], 1);
-          p.disc(mx, my, 3, 3, LG[3]);
-          for (const t of [-0.6, 0, 0.6]) {
-            const a = s.dir + t, tx = ft[0] + Math.cos(a) * 9, ty = ft[1] + Math.sin(a) * 7;
-            p.line(ft[0], ft[1], tx, ty, LG[2], 3);
-            p.line(tx, ty, tx + Math.cos(a) * 2, ty + Math.sin(a) * 2, BN[3], 2);
+          image.line(hip[0], hip[1], ankleX, ankleY, LEG2[1], 6);
+          image.line(hip[0] - 1, hip[1], ankleX - 1, ankleY, LEG2[2], 3);
+          image.line(ankleX, ankleY, foot[0], foot[1] - 1, LEG2[2], 4);
+          image.line(ankleX - 1, ankleY, foot[0] - 1, foot[1] - 1, LEG2[3], 1);
+          image.disc(ankleX, ankleY, 3, 3, LEG2[3]);
+          for (const spread of [-0.6, 0, 0.6]) {
+            const angle = pose.dir + spread, toeX = foot[0] + Math.cos(angle) * 9, toeY = foot[1] + Math.sin(angle) * 7;
+            image.line(foot[0], foot[1], toeX, toeY, LEG2[2], 3);
+            image.line(toeX, toeY, toeX + Math.cos(angle) * 2, toeY + Math.sin(angle) * 2, BONE3[3], 2);
           }
-          p.line(ft[0], ft[1], ft[0] - c * 5, ft[1] - sn * 4, LG[1], 2);
+          image.line(foot[0], foot[1], foot[0] - facingX * 5, foot[1] - facingY * 4, LEG2[1], 2);
         }
       ]);
     });
   };
-  var drawBelly = (p, s, R, c, sn, H, br) => {
-    R.add(R.pt(12, 0, H + 2)[2] + 9, () => {
-      const vis = clamp((sn + 0.8) / 0.5, 0, 1);
-      if (vis < 0.05) return;
-      const q = R.pt(14.5, 0, H - 1 + br), b = Math.min(1.35, s.belly), fl = 1 + Math.sin(s.time * 13) * 0.05 + Math.sin(s.time * 7.3) * 0.05, r = (6.2 + 4.2 * b) * vis * fl, x = q[0] - c * 1.5, y = q[1] + 1;
-      p.disc(x, y, r, r * 0.95, half(RAMPS.Am[0]));
-      p.disc(x, y + 0.5, r * 0.8, r * 0.76, glow(RAMPS.Am[1]));
-      p.disc(x, y + 1, r * 0.56, r * 0.54, glow(RAMPS.Am[2]));
-      if (b > 0.6) p.disc(x, y + 1.4, r * 0.3, r * 0.28, glow(RAMPS.Am[3]));
+  var drawBelly = (image, pose, rig, facingX, facingY, bodyHeight, breath) => {
+    rig.add(rig.point(12, 0, bodyHeight + 2)[2] + 9, () => {
+      const visibility = clamp((facingY + 0.8) / 0.5, 0, 1);
+      if (visibility < 0.05) return;
+      const center = rig.point(14.5, 0, bodyHeight - 1 + breath), fullness = Math.min(1.35, pose.belly), flicker = 1 + Math.sin(pose.time * 13) * 0.05 + Math.sin(pose.time * 7.3) * 0.05, radius = (6.2 + 4.2 * fullness) * visibility * flicker, x = center[0] - facingX * 1.5, y = center[1] + 1;
+      image.disc(x, y, radius, radius * 0.95, halfGlow(PALETTE.amber[0]));
+      image.disc(x, y + 0.5, radius * 0.8, radius * 0.76, glow(PALETTE.amber[1]));
+      image.disc(x, y + 1, radius * 0.56, radius * 0.54, glow(PALETTE.amber[2]));
+      if (fullness > 0.6) image.disc(x, y + 1.4, radius * 0.3, radius * 0.28, glow(PALETTE.amber[3]));
       for (let i = -2; i <= 2; i++) {
-        const w = Math.sin(s.time * 5 + i * 1.7) * 0.9;
-        p.line(x + i * r * 0.44, y - r * 0.95, x + i * r * 0.36 + w - c * 2, y + r * 0.55 + (i & 1) * 2, F[1], 1);
-        p.set(x + i * r * 0.36 + w - c * 2, y + r * 0.55 + (i & 1) * 2, F[3]);
+        const sway = Math.sin(pose.time * 5 + i * 1.7) * 0.9;
+        image.line(
+          x + i * radius * 0.44,
+          y - radius * 0.95,
+          x + i * radius * 0.36 + sway - facingX * 2,
+          y + radius * 0.55 + (i & 1) * 2,
+          FEATHER[1],
+          1
+        );
+        image.set(x + i * radius * 0.36 + sway - facingX * 2, y + radius * 0.55 + (i & 1) * 2, FEATHER[3]);
       }
     });
   };
-  var drawFeathers = (p, s, R, H, L, w, fk) => {
+  var drawFeathers = (image, pose, rig, bodyHeight, layers, speed, foreshortening) => {
     for (let i = 0; i < 46; i++) {
-      const h1 = hash(i, 1), h2 = hash(i, 2), f = (-26 + h1 * 38) * fk, r = (h2 - 0.5) * 30, u = H + 4 + (1 - Math.abs(h2 - 0.5) * 2) * 10;
-      const len = 9 + hash(i, 3) * 11 + s.wing * 8;
-      const A = R.pt(f, r, u), out2 = Math.sign(r || 1) * (3 + s.wing * 12), B = R.pt(f - 5 - w * 10 + Math.sin(s.time * 6 + i) * 1.2, r + out2, u - len + s.wing * 14);
-      L.push([
-        (A[2] + B[2]) / 2 + 3,
+      const along = hash(i, 1), across = hash(i, 2), forward = (-26 + along * 38) * foreshortening, right = (across - 0.5) * 30, up = bodyHeight + 4 + (1 - Math.abs(across - 0.5) * 2) * 10;
+      const length = 9 + hash(i, 3) * 11 + pose.wing * 8;
+      const root = rig.point(forward, right, up), outward = Math.sign(right || 1) * (3 + pose.wing * 12), tip = rig.point(
+        forward - 5 - speed * 10 + Math.sin(pose.time * 6 + i) * 1.2,
+        right + outward,
+        up - length + pose.wing * 14
+      );
+      layers.push([
+        (root[2] + tip[2]) / 2 + 3,
         () => {
-          const k = h2 < 0.3 ? 2 : h2 < 0.6 ? 1 : 3;
-          p.line(A[0], A[1], B[0], B[1], F[k], 2);
-          p.set(B[0], B[1], F[4]);
+          const shade = across < 0.3 ? 2 : across < 0.6 ? 1 : 3;
+          image.line(root[0], root[1], tip[0], tip[1], FEATHER[shade], 2);
+          image.set(tip[0], tip[1], FEATHER[4]);
         }
       ]);
     }
   };
-  var drawHarness = (p, s, R, H, fk) => {
-    R.add(R.pt(8, 0, H + 12)[2] + 14, () => {
-      for (let t = -1; t <= 1; t += 0.06) {
-        const q2 = R.pt((9 + (1 - t * t) * 2) * fk, t * 12, H + 3 + Math.sqrt(1 - t * t) * 13);
-        p.rect(q2[0] - 1, q2[1] - 1, 3, 3, BZ[2]);
-        p.set(q2[0] - 1, q2[1] - 1, BZ[3]);
-        p.set(q2[0] + 1, q2[1] + 1, BZ[1]);
+  var drawHarness = (image, pose, rig, bodyHeight, foreshortening) => {
+    rig.add(rig.point(8, 0, bodyHeight + 12)[2] + 14, () => {
+      for (let across = -1; across <= 1; across += 0.06) {
+        const point = rig.point(
+          (9 + (1 - across * across) * 2) * foreshortening,
+          across * 12,
+          bodyHeight + 3 + Math.sqrt(1 - across * across) * 13
+        );
+        image.rect(point[0] - 1, point[1] - 1, 3, 3, BRONZE[2]);
+        image.set(point[0] - 1, point[1] - 1, BRONZE[3]);
+        image.set(point[0] + 1, point[1] + 1, BRONZE[1]);
       }
-      const q = R.pt(12, 5, H - 1);
-      for (let i = 0; i < 6; i++) p.set(q[0] + Math.sin(s.time * 4 + i * 0.5) * i * 0.5, q[1] + i * 2, BZ[3]);
+      const chainTop = rig.point(12, 5, bodyHeight - 1);
+      for (let i = 0; i < 6; i++)
+        image.set(chainTop[0] + Math.sin(pose.time * 4 + i * 0.5) * i * 0.5, chainTop[1] + i * 2, BRONZE[3]);
     });
   };
-  var drawNeck = (p, s, c, sn, L) => {
-    s.neck.forEach((q, i) => {
-      const t = i / (NECK_JOINTS - 1), r = lerp(7.4, 4.2, t), o = s.neck[i - 1];
-      if (o) {
-        const n = Math.floor(Math.hypot(q[0] - o[0], q[1] - o[1]) / (r * 0.7));
-        for (let j = 1; j <= n; j++) {
-          const v = j / (n + 1);
-          L.push([
-            lerp(o[2], q[2], v) * 16 * 0.1 + 9 + i,
-            () => ball(p, lerp(o[0], q[0], v), lerp(o[1], q[1], v), r - 0.4, i < 2 ? F : NKC)
+  var drawNeck = (image, pose, facingX, facingY, layers) => {
+    pose.neck.forEach((joint, i) => {
+      const ratio = i / (NECK_JOINTS - 1), radius = lerp(7.4, 4.2, ratio), previous = pose.neck[i - 1];
+      if (previous) {
+        const count = Math.floor(Math.hypot(joint[0] - previous[0], joint[1] - previous[1]) / (radius * 0.7));
+        for (let j = 1; j <= count; j++) {
+          const blend = j / (count + 1);
+          layers.push([
+            lerp(previous[2], joint[2], blend) * 16 * 0.1 + 9 + i,
+            () => drawBall(
+              image,
+              lerp(previous[0], joint[0], blend),
+              lerp(previous[1], joint[1], blend),
+              radius - 0.4,
+              i < 2 ? FEATHER : NECK
+            )
           ]);
         }
       }
-      L.push([
-        q[2] * 16 * 0.1 + 10 + i,
+      layers.push([
+        joint[2] * 16 * 0.1 + 10 + i,
         () => {
-          ball(p, q[0], q[1], r, i < 2 ? F : NKC);
-          if (i > 2 && i < 7 && sn > -0.3) p.rect(q[0] + c * r * 0.5 - 1, q[1] + 2, 2, 5, col(12592212));
-          if (i % 2 && i > 1) p.hl(q[0] - 2, q[1] - r * 0.4, 3, NKC[4]);
+          drawBall(image, joint[0], joint[1], radius, i < 2 ? FEATHER : NECK);
+          if (i > 2 && i < 7 && facingY > -0.3)
+            image.rect(joint[0] + facingX * radius * 0.5 - 1, joint[1] + 2, 2, 5, solid(12592212));
+          if (i % 2 && i > 1) image.row(joint[0] - 2, joint[1] - radius * 0.4, 3, NECK[4]);
         }
       ]);
     });
   };
-  var drawHead = (p, s, c, sn, L, hs) => {
-    const e = s.neck[NECK_JOINTS - 1], pr = s.neck[NECK_JOINTS - 2];
-    const hx = e[0] + c * 4, hy = e[1] + sn * 3;
-    const down = clamp((e[1] - pr[1]) / 8, -1, 1.4);
-    L.push([
-      e[2] * 16 * 0.1 + 40,
+  var drawHead = (image, pose, facingX, facingY, layers, headScale) => {
+    const head = pose.neck[NECK_JOINTS - 1], previous = pose.neck[NECK_JOINTS - 2];
+    const beakX = head[0] + facingX * 4, beakY = head[1] + facingY * 3;
+    const down = clamp((head[1] - previous[1]) / 8, -1, 1.4);
+    layers.push([
+      head[2] * 16 * 0.1 + 40,
       () => {
-        ball(p, e[0], e[1], 5.6 * hs, NKC);
-        const bl = 13, op = s.beak * 4;
-        const tx = hx + c * bl, ty = hy + sn * bl * 0.8 + down * 5 + 1;
-        p.line(hx, hy - 1, tx, ty - op * 0.3, col(2760760), 4);
-        p.line(hx, hy - 2, tx, ty - 1 - op * 0.3, col(5917288), 2);
-        p.line(hx, hy + 2, tx - c * 3, ty + op, col(2760760), 3);
-        if (s.beak > 0.2) {
-          p.line(hx, hy + 1, tx - c * 3, ty + op * 0.4, glow(RAMPS.Am[2]), 2);
-          p.set(tx - c * 4, ty + op * 0.4, glow(RAMPS.Am[3]));
+        drawBall(image, head[0], head[1], 5.6 * headScale, NECK);
+        const beakLength = 13, opening = pose.beak * 4;
+        const tipX = beakX + facingX * beakLength, tipY = beakY + facingY * beakLength * 0.8 + down * 5 + 1;
+        image.line(beakX, beakY - 1, tipX, tipY - opening * 0.3, solid(2760760), 4);
+        image.line(beakX, beakY - 2, tipX, tipY - 1 - opening * 0.3, solid(5917288), 2);
+        image.line(beakX, beakY + 2, tipX - facingX * 3, tipY + opening, solid(2760760), 3);
+        if (pose.beak > 0.2) {
+          image.line(beakX, beakY + 1, tipX - facingX * 3, tipY + opening * 0.4, glow(PALETTE.amber[2]), 2);
+          image.set(tipX - facingX * 4, tipY + opening * 0.4, glow(PALETTE.amber[3]));
         }
-        const kh = 14 * hs, kw = 5 * hs;
-        p.poly(
-          [e[0] - kw, e[1] - 3, e[0] + kw, e[1] - 3, e[0] + 3 - c * 3, e[1] - kh - 1, e[0] - 2 - c * 5, e[1] - kh],
-          BN[2]
+        const casqueHeight = 14 * headScale, casqueWidth = 5 * headScale;
+        image.polygon(
+          [
+            head[0] - casqueWidth,
+            head[1] - 3,
+            head[0] + casqueWidth,
+            head[1] - 3,
+            head[0] + 3 - facingX * 3,
+            head[1] - casqueHeight - 1,
+            head[0] - 2 - facingX * 5,
+            head[1] - casqueHeight
+          ],
+          BONE3[2]
         );
-        p.poly([e[0] - kw, e[1] - 3, e[0], e[1] - 3, e[0] - c * 4, e[1] - kh, e[0] - 2 - c * 5, e[1] - kh], BN[3]);
-        p.line(e[0] - 2 - c * 5, e[1] - kh, e[0] + 3 - c * 3, e[1] - kh - 1, BN[4]);
-        if (sn > 0.3) p.vl(e[0], e[1] - kh + 2, kh - 6, BN[4]);
-        const eye = s.staggered ? col(16777215) : glow(RAMPS.Mg[2]);
-        if (sn > -0.7) {
-          if (Math.abs(c) > 0.75) {
-            p.rect(e[0] + c * 2 - 1, e[1] - 1, 3, 2, eye);
+        image.polygon(
+          [
+            head[0] - casqueWidth,
+            head[1] - 3,
+            head[0],
+            head[1] - 3,
+            head[0] - facingX * 4,
+            head[1] - casqueHeight,
+            head[0] - 2 - facingX * 5,
+            head[1] - casqueHeight
+          ],
+          BONE3[3]
+        );
+        image.line(
+          head[0] - 2 - facingX * 5,
+          head[1] - casqueHeight,
+          head[0] + 3 - facingX * 3,
+          head[1] - casqueHeight - 1,
+          BONE3[4]
+        );
+        if (facingY > 0.3) image.column(head[0], head[1] - casqueHeight + 2, casqueHeight - 6, BONE3[4]);
+        const eyeColor = pose.staggered ? solid(16777215) : glow(PALETTE.magenta[2]);
+        if (facingY > -0.7) {
+          if (Math.abs(facingX) > 0.75) {
+            image.rect(head[0] + facingX * 2 - 1, head[1] - 1, 3, 2, eyeColor);
           } else {
-            const eo = Math.round(3.4 * hs);
-            p.rect(e[0] - eo - 1, e[1] - 1, 3, 2, eye);
-            p.rect(e[0] + eo - 1, e[1] - 1, 3, 2, eye);
+            const eyeOffset = Math.round(3.4 * headScale);
+            image.rect(head[0] - eyeOffset - 1, head[1] - 1, 3, 2, eyeColor);
+            image.rect(head[0] + eyeOffset - 1, head[1] - 1, 3, 2, eyeColor);
           }
         }
       }
     ]);
   };
-  PUP.boss = (p, s) => {
-    const R = new Rig(p, s.dir), c = R.c, sn = R.s, H = s.bodyHeight, L = R.L;
-    const w = Math.min(1, Math.hypot(s.velocityX, s.velocityY) / 8), fk = lerp(0.6, 1, Math.min(1, Math.abs(c) * 1.3)), hs = 1 + 0.32 * clamp((sn - 0.35) * 1.8, 0, 1);
-    drawLegs(p, s, R, c, sn, H, L);
-    const st = s.staggered ? 2 : 0, br = Math.sin(s.time * 3) * 0.6;
+  PUPPETS.boss = (image, pose) => {
+    const rig = new Rig(image, pose.dir), facingX = rig.cos, facingY = rig.sin, bodyHeight = pose.bodyHeight, layers = rig.layers;
+    const speed = Math.min(1, Math.hypot(pose.velocityX, pose.velocityY) / 8), foreshortening = lerp(0.6, 1, Math.min(1, Math.abs(facingX) * 1.3)), headScale = 1 + 0.32 * clamp((facingY - 0.35) * 1.8, 0, 1);
+    drawLegs2(image, pose, rig, facingX, facingY, bodyHeight, layers);
+    const stagger = pose.staggered ? 2 : 0, breath = Math.sin(pose.time * 3) * 0.6;
     const body = [
       [-23, 6, 8],
       [-16, 4, 12],
@@ -14889,429 +15180,503 @@ WWWnWWWWWOOWWBBW
       [3, 1, 16],
       [12, 2, 13]
     ];
-    for (const [f, u, r] of body) R.ball(f * fk, 0, H + u - st + br, r, F, 0);
-    drawBelly(p, s, R, c, sn, H, br);
-    drawFeathers(p, s, R, H, L, w, fk);
-    drawHarness(p, s, R, H, fk);
-    drawNeck(p, s, c, sn, L);
-    drawHead(p, s, c, sn, L, hs);
-    R.draw();
+    for (const [forward, up, radius] of body)
+      rig.ball(forward * foreshortening, 0, bodyHeight + up - stagger + breath, radius, FEATHER, 0);
+    drawBelly(image, pose, rig, facingX, facingY, bodyHeight, breath);
+    drawFeathers(image, pose, rig, bodyHeight, layers, speed, foreshortening);
+    drawHarness(image, pose, rig, bodyHeight, foreshortening);
+    drawNeck(image, pose, facingX, facingY, layers);
+    drawHead(image, pose, facingX, facingY, layers, headScale);
+    rig.draw();
   };
 
   // src/view/art/folk.ts
-  var G5 = (a) => a.map((h) => glow(h));
-  var C5 = (a) => a.map((h) => col(h));
   var EMBER = {
-    cl: G5([4857354, 8273168, 12084766, 15243834, 16764800]),
-    c2: G5([5909004, 9850895, 13664292, 16166988, 16769184]),
-    sk: G5([9062936, 12614192, 15773792, 16767128, 16773320]),
-    hr: G5([3019270, 4857354, 7222286, 9719834, 12614192]),
+    cloth: glowColors([4857354, 8273168, 12084766, 15243834, 16764800]),
+    secondCloth: glowColors([5909004, 9850895, 13664292, 16166988, 16769184]),
+    skin: glowColors([9062936, 12614192, 15773792, 16767128, 16773320]),
+    hair: glowColors([3019270, 4857354, 7222286, 9719834, 12614192]),
     eye: glow(3019270),
-    hi: glow(16774874),
+    bright: glow(16774874),
     sash: glow(16769184),
-    wd: G5([5909004, 9850895, 13664292]),
+    wood: glowColors([5909004, 9850895, 13664292]),
     core: glow(16777215),
-    dim: G5([3807240, 5909004, 8273168])
+    dim: glowColors([3807240, 5909004, 8273168])
   };
   var REAL = {
-    cl: C5([5903400, 9184312, 12597828, 14835802, 16752778]),
-    c2: C5([1854086, 2911920, 5018828, 8176860, 12643568]),
-    sk: C5([9067088, 12092528, 15252636, 16768188, 16773340]),
-    hr: C5([1182232, 2036776, 3417150, 5521502, 8021120]),
-    eye: col(2036776),
-    hi: col(16774874),
-    sash: col(16766346),
-    wd: C5([4860962, 8014900, 11040848]),
+    cloth: solidColors([5903400, 9184312, 12597828, 14835802, 16752778]),
+    secondCloth: solidColors([1854086, 2911920, 5018828, 8176860, 12643568]),
+    skin: solidColors([9067088, 12092528, 15252636, 16768188, 16773340]),
+    hair: solidColors([1182232, 2036776, 3417150, 5521502, 8021120]),
+    eye: solid(2036776),
+    bright: solid(16774874),
+    sash: solid(16766346),
+    wood: solidColors([4860962, 8014900, 11040848]),
     core: glow(16774874),
-    dim: C5([2761792, 4208732, 6050936])
+    dim: solidColors([2761792, 4208732, 6050936])
   };
-  var KIND = {
-    // h height, w width of the hem, hd head
-    man: { h: 1, w: 5, hd: 3, knot: 1 },
-    woman: { h: 0.95, w: 5.4, hd: 3, bun: 1, long: 1, alt: 1 },
-    girl: { h: 0.62, w: 4, hd: 2.9, bob: 1, long: 1 },
-    teen: { h: 0.82, w: 4.6, hd: 2.9, bob: 1, long: 1 },
-    keeper: { h: 1, w: 5.4, hd: 3, hat: 1 },
-    old: { h: 0.86, w: 5, hd: 3, bald: 1, bent: 2 },
-    watch: { h: 1.08, w: 5.4, hd: 3, band: 1, knot: 1 }
+  var FOLK_BODIES = {
+    man: { height: 1, hemWidth: 5, headRadius: 3, knot: 1 },
+    woman: { height: 0.95, hemWidth: 5.4, headRadius: 3, bun: 1, long: 1, alt: 1 },
+    girl: { height: 0.62, hemWidth: 4, headRadius: 2.9, bob: 1, long: 1 },
+    teen: { height: 0.82, hemWidth: 4.6, headRadius: 2.9, bob: 1, long: 1 },
+    keeper: { height: 1, hemWidth: 5.4, headRadius: 3, hat: 1 },
+    old: { height: 0.86, hemWidth: 5, headRadius: 3, bald: 1, bent: 2 },
+    watch: { height: 1.08, hemWidth: 5.4, headRadius: 3, band: 1, knot: 1 }
   };
-  var POSE = {
-    // low: how far the body sinks; lean: forwards; a, b: hands as [forwards, sideways, height] of a grown-up
-    stand: { a: [1, 4.4, 7], b: [1, -4.4, 7] },
-    crouch: { low: 5, lean: 1.6, a: [5.4, 1.6, 8.6], b: [5.4, -1.6, 8.6] },
-    sit: { low: 6.5, a: [4, 3, 7.5], b: [4, -3, 7.5] },
-    reach: { lean: 1.4, a: [8, 1, 11], b: [1, -4.4, 7] },
-    low: { low: 3, lean: 2.4, a: [8, 1.5, 5], b: [7, -1.5, 5] },
-    up: { a: [2.4, 2.6, 21], b: [2.4, -2.6, 21] },
-    wave: { a: [1, 5.6, 20], b: [1, -4.4, 7] },
-    hold: { a: [5, 1.4, 11], b: [5, -1.4, 11] },
-    spread: { lean: 0.6, a: [2, 9.5, 14], b: [2, -9.5, 14] },
-    bow: { low: 1, lean: 4.4, nod: 3, a: [2.4, 2.6, 6.5], b: [2.4, -2.6, 6.5] },
-    droop: { low: 0.6, lean: 0.8, nod: 2.2, a: [0.6, 3.8, 6], b: [0.6, -3.8, 6] },
-    hug: { lean: 1.6, nod: 1, a: [6, 3, 11], b: [6, -3, 11] },
-    head: { a: [1.4, 3.6, 20], b: [1.4, -3.6, 20] },
-    push: { lean: 3, a: [7, 2, 11.5], b: [7, -2, 11.5] },
-    guard: { low: 1, lean: 1, a: [5, 2, 12], b: [3, -1.6, 9] },
-    swing: { low: 2, lean: 3, a: [5, 2.4, 17], b: [3, 0, 15] }
+  var STANCES = {
+    // low: how far the body sinks; lean: forwards; hands as [forwards, sideways, height] of a grown-up
+    stand: { rightHand: [1, 4.4, 7], leftHand: [1, -4.4, 7] },
+    crouch: { low: 5, lean: 1.6, rightHand: [5.4, 1.6, 8.6], leftHand: [5.4, -1.6, 8.6] },
+    sit: { low: 6.5, rightHand: [4, 3, 7.5], leftHand: [4, -3, 7.5] },
+    reach: { lean: 1.4, rightHand: [8, 1, 11], leftHand: [1, -4.4, 7] },
+    low: { low: 3, lean: 2.4, rightHand: [8, 1.5, 5], leftHand: [7, -1.5, 5] },
+    up: { rightHand: [2.4, 2.6, 21], leftHand: [2.4, -2.6, 21] },
+    wave: { rightHand: [1, 5.6, 20], leftHand: [1, -4.4, 7] },
+    hold: { rightHand: [5, 1.4, 11], leftHand: [5, -1.4, 11] },
+    spread: { lean: 0.6, rightHand: [2, 9.5, 14], leftHand: [2, -9.5, 14] },
+    bow: { low: 1, lean: 4.4, nod: 3, rightHand: [2.4, 2.6, 6.5], leftHand: [2.4, -2.6, 6.5] },
+    droop: { low: 0.6, lean: 0.8, nod: 2.2, rightHand: [0.6, 3.8, 6], leftHand: [0.6, -3.8, 6] },
+    hug: { lean: 1.6, nod: 1, rightHand: [6, 3, 11], leftHand: [6, -3, 11] },
+    head: { rightHand: [1.4, 3.6, 20], leftHand: [1.4, -3.6, 20] },
+    push: { lean: 3, rightHand: [7, 2, 11.5], leftHand: [7, -2, 11.5] },
+    guard: { low: 1, lean: 1, rightHand: [5, 2, 12], leftHand: [3, -1.6, 9] },
+    swing: { low: 2, lean: 3, rightHand: [5, 2.4, 17], leftHand: [3, 0, 15] }
   };
-  var stance = (n) => POSE[n];
-  var mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-  PUP.folk = (p, s) => {
-    const K = KIND[s.k], C2 = s.real ? REAL : EMBER, R = new Rig(p, s.dir), fx = R.c, fy = R.s, h = K.h, P = stance(s.pose) || POSE.stand, Q = stance(s.from) || P, k = s.pk ?? 1, v = (n) => lerp(Q[n] || 0, P[n] || 0, k);
-    const mv = s.mv || 0, step = Math.abs(Math.sin(s.ph || 0));
-    const low = v("low") * h, lean = v("lean") + mv * 1.2 + (K.bent || 0), nod = v("nod") + (K.bent || 0) * 0.5, bob = mv > 0.3 ? step > 0.7 ? 1 : 0 : Math.sin((s.time || 0) * 2.2 + (s.seed || 0) * 9) > 0.35 ? 1 : 0, back = fy < -0.3;
-    const bx = fx * lean * 0.8, by = fy * lean * 0.5, yS = Math.round(-14 * h + low + bob * (mv > 0.3 ? 1 : 0.6) + by), cl = K.alt ? C2.c2 : C2.cl;
-    if (!K.long || mv > 0.3) legs(p, R, s.ph || 0, mv * (K.long ? 0.55 : 1), C2.hr, Math.max(1.5, 6 * h - low * 0.6));
+  var stanceOf = (name) => STANCES[name];
+  var mixPoints = (from, to, ratio) => [
+    lerp(from[0], to[0], ratio),
+    lerp(from[1], to[1], ratio),
+    lerp(from[2], to[2], ratio)
+  ];
+  PUPPETS.folk = (image, pose) => {
+    const body = FOLK_BODIES[pose.kind], colors = pose.real ? REAL : EMBER, rig = new Rig(image, pose.dir), facingX = rig.cos, facingY = rig.sin, height = body.height, stance = stanceOf(pose.stance) || STANCES.stand, previousStance = stanceOf(pose.previousStance) || stance, blend = pose.stanceBlend ?? 1, blended = (key) => lerp(previousStance[key] || 0, stance[key] || 0, blend);
+    const moving = pose.moving || 0, step = Math.abs(Math.sin(pose.walkPhase || 0));
+    const low = blended("low") * height, lean = blended("lean") + moving * 1.2 + (body.bent || 0), nod = blended("nod") + (body.bent || 0) * 0.5, bob = moving > 0.3 ? step > 0.7 ? 1 : 0 : Math.sin((pose.time || 0) * 2.2 + (pose.seed || 0) * 9) > 0.35 ? 1 : 0, isSeenFromBehind = facingY < -0.3;
+    const chestX = facingX * lean * 0.8, chestY = facingY * lean * 0.5, shoulderY = Math.round(-14 * height + low + bob * (moving > 0.3 ? 1 : 0.6) + chestY), cloth = body.alt ? colors.secondCloth : colors.cloth;
+    if (!body.long || moving > 0.3)
+      drawLegs(
+        image,
+        rig,
+        pose.walkPhase || 0,
+        moving * (body.long ? 0.55 : 1),
+        colors.hair,
+        Math.max(1.5, 6 * height - low * 0.6)
+      );
     else if (low < 3) {
-      p.rect(-2, -1, 1, 1, C2.sk[2]);
-      p.rect(1, -1, 1, 1, C2.sk[2]);
+      image.rect(-2, -1, 1, 1, colors.skin[2]);
+      image.rect(1, -1, 1, 1, colors.skin[2]);
     }
-    const A = mix(Q.a, P.a, k), B = mix(Q.b, P.b, k);
-    const hand = (q, sd) => {
-      let [f, r2, u] = q;
-      if (mv > 0.3 && (s.pose === "stand" || !s.pose)) f += Math.sin((s.ph || 0) + (sd > 0 ? Math.PI : 0)) * 3;
-      if (s.pose === "dance") {
-        const w = Math.sin((s.time || 0) * 5 + (sd > 0 ? 0 : Math.PI));
-        f = 2;
-        r2 = sd * 6;
-        u = 13 + w * 7;
+    const rightHand = mixPoints(previousStance.rightHand, stance.rightHand, blend), leftHand = mixPoints(previousStance.leftHand, stance.leftHand, blend);
+    const placeHand = (target, side) => {
+      let [forward, right, up] = target;
+      if (moving > 0.3 && (pose.stance === "stand" || !pose.stance))
+        forward += Math.sin((pose.walkPhase || 0) + (side > 0 ? Math.PI : 0)) * 3;
+      if (pose.stance === "dance") {
+        const wave = Math.sin((pose.time || 0) * 5 + (side > 0 ? 0 : Math.PI));
+        forward = 2;
+        right = side * 6;
+        up = 13 + wave * 7;
       }
-      const [x, y] = R.pt(f * (h * 0.3 + 0.7), r2 * (h * 0.3 + 0.7), u * h - low);
-      return [x + bx * 0.4, y + bob * 0.6];
+      const [x, y] = rig.point(forward * (height * 0.3 + 0.7), right * (height * 0.3 + 0.7), up * height - low);
+      return [x + chestX * 0.4, y + bob * 0.6];
     };
-    const hands = [hand(A, 1), hand(B, -1)];
-    const arm = (i) => {
-      const sd = i ? -1 : 1, [sx, sy] = R.pt(0, sd * 2.6 * (h * 0.4 + 0.6), 0), [x, y] = hands[i];
-      p.line(sx + bx, yS + 2 + sy * 0.5, x, y, cl[i ? 1 : 3], 2);
-      p.rect(Math.round(x), Math.round(y), 2, 2, C2.sk[3]);
+    const hands = [placeHand(rightHand, 1), placeHand(leftHand, -1)];
+    const drawArm = (i) => {
+      const side = i ? -1 : 1, [shoulderX, shoulderOffset] = rig.point(0, side * 2.6 * (height * 0.4 + 0.6), 0), [x, y] = hands[i];
+      image.line(shoulderX + chestX, shoulderY + 2 + shoulderOffset * 0.5, x, y, cloth[i ? 1 : 3], 2);
+      image.rect(Math.round(x), Math.round(y), 2, 2, colors.skin[3]);
     };
-    const far = R.pt(0, 1, 0)[1] < 0 ? 0 : 1;
-    const item = () => thing(p, C2, s, R, hands, h, yS, bx, back);
-    arm(far);
-    if (back) item();
-    const yH = Math.round(-(K.long ? 1.4 : 2.6) * h + low * 0.5), wd = K.w * (h * 0.35 + 0.65) + (low > 3 ? 1.2 : 0);
-    robe(p, 0, yH, wd, bx, yS + 1, 2.6 * (h * 0.3 + 0.7), cl, { pow: 0.8, fold: 4 });
-    p.hl(Math.round(-wd), yH, Math.round(wd * 2 + 1), cl[4]);
+    const farHand = rig.point(0, 1, 0)[1] < 0 ? 0 : 1;
+    const drawItem = () => drawHeld(image, colors, pose, rig, hands, shoulderY, chestX, isSeenFromBehind);
+    drawArm(farHand);
+    if (isSeenFromBehind) drawItem();
+    const hemY = Math.round(-(body.long ? 1.4 : 2.6) * height + low * 0.5), hemWidth = body.hemWidth * (height * 0.35 + 0.65) + (low > 3 ? 1.2 : 0);
+    drawRobe(image, 0, hemY, hemWidth, chestX, shoulderY + 1, 2.6 * (height * 0.3 + 0.7), cloth, {
+      taper: 0.8,
+      foldSpacing: 4
+    });
+    image.row(Math.round(-hemWidth), hemY, Math.round(hemWidth * 2 + 1), cloth[4]);
     {
-      const y = Math.round(lerp(yS, yH, 0.46)), w = Math.round(lerp(2.6, wd, 0.4)) + 1;
-      p.rect(Math.round(bx * 0.6) - w, y, w * 2 + 1, h > 0.7 ? 2 : 1, C2.sash);
-      if (back && K.long) p.rect(Math.round(bx * 0.6) - 2, y - 1, 5, 4, C2.sash);
+      const y = Math.round(lerp(shoulderY, hemY, 0.46)), halfWidth = Math.round(lerp(2.6, hemWidth, 0.4)) + 1;
+      image.rect(Math.round(chestX * 0.6) - halfWidth, y, halfWidth * 2 + 1, height > 0.7 ? 2 : 1, colors.sash);
+      if (isSeenFromBehind && body.long) image.rect(Math.round(chestX * 0.6) - 2, y - 1, 5, 4, colors.sash);
     }
-    if (K.bun || K.bob || K.hat) p.hl(Math.round(bx) - 2, yS + 1, 5, C2.hi);
-    const r = K.hd, hx = Math.round(bx * 1.2 + fx * nod * 0.7), hy = Math.round(yS - r - 0.4 + nod * 0.7);
-    const cap = s.cap || 0;
+    if (body.bun || body.bob || body.hat) image.row(Math.round(chestX) - 2, shoulderY + 1, 5, colors.bright);
+    const headRadius = body.headRadius, headX = Math.round(chestX * 1.2 + facingX * nod * 0.7), headY = Math.round(shoulderY - headRadius - 0.4 + nod * 0.7);
+    const cap = pose.cap || 0;
     if (cap < 1) {
-      ball(p, hx, hy, r + 0.2, back ? C2.hr : C2.sk);
-      if (!back) {
-        const ex = Math.round(fx * 1.6), e = C2.eye;
-        if (Math.abs(fx) < 0.85) {
-          p.set(hx + ex - 1, hy + 1, e);
-          p.set(hx + ex + 1, hy + 1, e);
-        } else p.set(hx + ex, hy + 1, e);
+      drawBall(image, headX, headY, headRadius + 0.2, isSeenFromBehind ? colors.hair : colors.skin);
+      if (!isSeenFromBehind) {
+        const eyeOffset = Math.round(facingX * 1.6), eyeColor = colors.eye;
+        if (Math.abs(facingX) < 0.85) {
+          image.set(headX + eyeOffset - 1, headY + 1, eyeColor);
+          image.set(headX + eyeOffset + 1, headY + 1, eyeColor);
+        } else image.set(headX + eyeOffset, headY + 1, eyeColor);
       }
-      if (K.hat) {
+      if (body.hat) {
         for (let j = -2; j <= 2; j++) {
-          const w = 7 * Math.sqrt(1 - (j / 3.1) ** 2);
-          for (let i = Math.round(-w); i <= Math.round(w); i++)
-            p.set(hx + i, hy - 2 + j, j > 0 ? C2.c2[1] : i < -2 ? C2.c2[4] : i > 3 ? C2.c2[1] : C2.c2[3]);
+          const halfWidth = 7 * Math.sqrt(1 - (j / 3.1) ** 2);
+          for (let i = Math.round(-halfWidth); i <= Math.round(halfWidth); i++)
+            image.set(
+              headX + i,
+              headY - 2 + j,
+              j > 0 ? colors.secondCloth[1] : i < -2 ? colors.secondCloth[4] : i > 3 ? colors.secondCloth[1] : colors.secondCloth[3]
+            );
         }
         for (let j = 0; j <= 5; j++) {
-          const w = lerp(5.4, 0.5, j / 5);
-          for (let i = Math.round(-w); i <= Math.round(w); i++)
-            p.set(hx + i, hy - 3 - j, i < -w * 0.3 ? C2.c2[4] : i > w * 0.4 ? C2.c2[1] : C2.c2[3]);
+          const halfWidth = lerp(5.4, 0.5, j / 5);
+          for (let i = Math.round(-halfWidth); i <= Math.round(halfWidth); i++)
+            image.set(
+              headX + i,
+              headY - 3 - j,
+              i < -halfWidth * 0.3 ? colors.secondCloth[4] : i > halfWidth * 0.4 ? colors.secondCloth[1] : colors.secondCloth[3]
+            );
         }
       } else {
-        if (!K.bald) {
-          for (let j = -r - 1; j <= (back ? r - 1 : -1); j++) {
-            const w = (r + 0.6) * Math.sqrt(Math.max(0, 1 - (j / (r + 1.2)) ** 2));
-            for (let i = Math.round(-w); i <= Math.round(w); i++)
-              if (back || j < -1 || Math.abs(i) > w - 1.4)
-                p.set(hx + i, hy + j, i < -w * 0.4 && j < 0 ? C2.hr[3] : C2.hr[1]);
+        if (!body.bald) {
+          for (let j = -headRadius - 1; j <= (isSeenFromBehind ? headRadius - 1 : -1); j++) {
+            const halfWidth = (headRadius + 0.6) * Math.sqrt(Math.max(0, 1 - (j / (headRadius + 1.2)) ** 2));
+            for (let i = Math.round(-halfWidth); i <= Math.round(halfWidth); i++)
+              if (isSeenFromBehind || j < -1 || Math.abs(i) > halfWidth - 1.4)
+                image.set(headX + i, headY + j, i < -halfWidth * 0.4 && j < 0 ? colors.hair[3] : colors.hair[1]);
           }
         }
-        if (K.knot) p.rect(hx - 1, hy - r - 3, 2, 2, C2.hr[2]);
-        if (K.bun) {
-          ball(p, hx - fx * 2.4, hy - r - 0.4 + (back ? 1 : 0), 1.9, C2.hr);
-          p.set(hx - Math.round(fx * 2.4) + 1, hy - r - 1, C2.hi);
+        if (body.knot) image.rect(headX - 1, headY - headRadius - 3, 2, 2, colors.hair[2]);
+        if (body.bun) {
+          drawBall(image, headX - facingX * 2.4, headY - headRadius - 0.4 + (isSeenFromBehind ? 1 : 0), 1.9, colors.hair);
+          image.set(headX - Math.round(facingX * 2.4) + 1, headY - headRadius - 1, colors.bright);
         }
-        if (K.bob) {
-          const w = r + 1;
-          for (const q2 of [-1, 1]) if (back || q2 * fx < 0.5) p.vl(hx + q2 * w, hy - 1, 4, C2.hr[2]);
-          if (back) p.rect(hx - r, hy + 1, r * 2 + 1, 2, C2.hr[1]);
-          const q = fx > 0.2 ? -1 : 1;
-          p.rect(hx + q * 2, hy - r - 2, 2, 2, C2.hi);
-          p.set(hx + q * 4 - (q < 0 ? 0 : 0), hy - r - 1, C2.hi);
+        if (body.bob) {
+          const halfWidth = headRadius + 1;
+          for (const side of [-1, 1])
+            if (isSeenFromBehind || side * facingX < 0.5)
+              image.column(headX + side * halfWidth, headY - 1, 4, colors.hair[2]);
+          if (isSeenFromBehind) image.rect(headX - headRadius, headY + 1, headRadius * 2 + 1, 2, colors.hair[1]);
+          const ribbonSide = facingX > 0.2 ? -1 : 1;
+          image.rect(headX + ribbonSide * 2, headY - headRadius - 2, 2, 2, colors.bright);
+          image.set(headX + ribbonSide * 4, headY - headRadius - 1, colors.bright);
         }
-        if (K.band) {
-          p.hl(hx - r, hy - 1, r * 2 + 1, C2.hi);
+        if (body.band) {
+          image.row(headX - headRadius, headY - 1, headRadius * 2 + 1, colors.bright);
         }
       }
     }
     if (cap > 0) {
-      const y = lerp(hy - 9, hy + 3, smoothstep(0, 1, cap)), lit = s.lit ?? 1, W = 5;
+      const y = lerp(headY - 9, headY + 3, smoothstep(0, 1, cap)), lit = pose.lit ?? 1, capHalfWidth = 5;
       for (let j = 0; j < 10; j++) {
-        const t = (j + 0.5) / 10, w = W * (0.8 + 0.2 * Math.sin(t * Math.PI));
-        for (let i = Math.round(-w); i < Math.round(w); i++) {
-          const e = Math.hypot((i + 0.5) / w * 0.9, (t - 0.55) * 1.8), q = lit * 1.05 - e, hot = s.hue === "bad" ? [glow(16756940), glow(16722542), glow(11015248)] : [C2.core, glow(16765040), glow(15501874)];
-          p.set(
-            hx + i,
+        const ratio = (j + 0.5) / 10, halfWidth = capHalfWidth * (0.8 + 0.2 * Math.sin(ratio * Math.PI));
+        for (let i = Math.round(-halfWidth); i < Math.round(halfWidth); i++) {
+          const distance = Math.hypot((i + 0.5) / halfWidth * 0.9, (ratio - 0.55) * 1.8), brightness = lit * 1.05 - distance, flameColors = pose.hue === "bad" ? [glow(16756940), glow(16722542), glow(11015248)] : [colors.core, glow(16765040), glow(15501874)];
+          image.set(
+            headX + i,
             y - 10 + j,
-            j % 3 === 2 ? C2.dim[lit > 0.3 ? 2 : 1] : q > 0.45 ? hot[0] : q > 0 ? hot[1] : q > -0.5 && lit > 0.05 ? hot[2] : C2.dim[i < 0 ? 2 : 1]
+            j % 3 === 2 ? colors.dim[lit > 0.3 ? 2 : 1] : brightness > 0.45 ? flameColors[0] : brightness > 0 ? flameColors[1] : brightness > -0.5 && lit > 0.05 ? flameColors[2] : colors.dim[i < 0 ? 2 : 1]
           );
         }
       }
-      p.hl(hx - 3, y - 11, 7, C2.dim[0]);
-      p.hl(hx - 3, y, 7, C2.dim[0]);
+      image.row(headX - 3, y - 11, 7, colors.dim[0]);
+      image.row(headX - 3, y, 7, colors.dim[0]);
     }
-    arm(1 - far);
-    if (!back) item();
+    drawArm(1 - farHand);
+    if (!isSeenFromBehind) drawItem();
   };
-  var thing = (p, C2, s, R, H, h, yS, bx, back) => {
-    const n = s.hold;
-    if (!n) return;
-    const [a, b] = H, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = s.lamp ?? 1, X = Math.round;
-    const lamp = (x, y) => {
-      x = X(x);
-      y = X(y);
-      p.set(x, y, C2.wd[2]);
-      p.hl(x - 2, y + 1, 4, C2.dim[0]);
+  var drawHeld = (image, colors, pose, rig, hands, shoulderY, chestX, isSeenFromBehind) => {
+    const held = pose.held;
+    if (!held) return;
+    const [rightHand, leftHand] = hands, middle = [(rightHand[0] + leftHand[0]) / 2, (rightHand[1] + leftHand[1]) / 2], light = pose.lamp ?? 1;
+    const drawLamp2 = (x, y) => {
+      x = Math.round(x);
+      y = Math.round(y);
+      image.set(x, y, colors.wood[2]);
+      image.row(x - 2, y + 1, 4, colors.dim[0]);
       for (let j = 0; j < 4; j++)
         for (let i = 0; i < 4; i++)
-          p.set(
+          image.set(
             x - 2 + i,
             y + 2 + j,
-            L > 0.06 ? i > 0 && i < 3 && j < 3 ? C2.core : glow(L > 0.5 ? 16762984 : 12084766) : C2.dim[1]
+            light > 0.06 ? i > 0 && i < 3 && j < 3 ? colors.core : glow(light > 0.5 ? 16762984 : 12084766) : colors.dim[1]
           );
-      p.hl(x - 2, y + 6, 4, C2.dim[0]);
+      image.row(x - 2, y + 6, 4, colors.dim[0]);
     };
-    if (n === "lamp") lamp(a[0] + 1, a[1] + 1);
-    else if (n === "lamps") {
-      lamp(a[0] + 1, a[1] + 1);
-      lamp(b[0] + 1, b[1] + 1);
-    } else if (n === "egg") {
-      const x = X(mid[0]) + 1, y = X(mid[1]) - 1;
-      p.rect(x - 1, y - 3, 3, 1, C2.core);
-      p.rect(x - 2, y - 2, 5, 3, C2.core);
-      p.rect(x - 1, y + 1, 3, 1, C2.sk[3]);
-      p.set(x + 1, y - 1, C2.sk[3]);
-    } else if (n === "big") {
-      const x = X(mid[0]), y = X(mid[1]) + 2;
+    if (held === "lamp") drawLamp2(rightHand[0] + 1, rightHand[1] + 1);
+    else if (held === "lamps") {
+      drawLamp2(rightHand[0] + 1, rightHand[1] + 1);
+      drawLamp2(leftHand[0] + 1, leftHand[1] + 1);
+    } else if (held === "egg") {
+      const x = Math.round(middle[0]) + 1, y = Math.round(middle[1]) - 1;
+      image.rect(x - 1, y - 3, 3, 1, colors.core);
+      image.rect(x - 2, y - 2, 5, 3, colors.core);
+      image.rect(x - 1, y + 1, 3, 1, colors.skin[3]);
+      image.set(x + 1, y - 1, colors.skin[3]);
+    } else if (held === "big") {
+      const x = Math.round(middle[0]), y = Math.round(middle[1]) + 2;
       for (let j = 0; j < 9; j++) {
-        const t = (j + 0.5) / 9, w = 4.6 * (0.8 + 0.2 * Math.sin(t * Math.PI));
-        for (let i = Math.round(-w); i < Math.round(w); i++) {
-          const q = 1.05 - Math.hypot((i + 0.5) / w * 0.9, (t - 0.55) * 1.8);
-          p.set(x + i, y - 8 + j, j % 3 === 2 ? C2.dim[2] : q > 0.45 ? C2.core : q > 0 ? glow(16765040) : glow(15501874));
+        const ratio = (j + 0.5) / 9, halfWidth = 4.6 * (0.8 + 0.2 * Math.sin(ratio * Math.PI));
+        for (let i = Math.round(-halfWidth); i < Math.round(halfWidth); i++) {
+          const brightness = 1.05 - Math.hypot((i + 0.5) / halfWidth * 0.9, (ratio - 0.55) * 1.8);
+          image.set(
+            x + i,
+            y - 8 + j,
+            j % 3 === 2 ? colors.dim[2] : brightness > 0.45 ? colors.core : brightness > 0 ? glow(16765040) : glow(15501874)
+          );
         }
       }
-      p.hl(x - 3, y - 9, 7, C2.dim[0]);
-      p.hl(x - 3, y + 1, 7, C2.dim[0]);
-    } else if (n === "bundle") {
-      const x = X(bx - R.c * 5), y = yS + 4;
-      ball(p, x, y, 3.8, C2.c2);
-      p.rect(x - 1, y - 5, 2, 2, C2.hi);
-    } else if (n === "yoke") {
-      const y = yS + 1;
-      p.line(bx - 10, y - 1, bx + 10, y - 1, C2.wd[2], 1);
-      for (const q of [-1, 1]) {
-        const x = X(bx + q * 10);
-        p.vl(x, y, 5, C2.wd[1]);
-        p.rect(x - 2, y + 5, 5, 4, C2.wd[1]);
-        p.hl(x - 2, y + 5, 5, L > 0.1 ? C2.core : C2.wd[2]);
+      image.row(x - 3, y - 9, 7, colors.dim[0]);
+      image.row(x - 3, y + 1, 7, colors.dim[0]);
+    } else if (held === "bundle") {
+      const x = Math.round(chestX - rig.cos * 5), y = shoulderY + 4;
+      drawBall(image, x, y, 3.8, colors.secondCloth);
+      image.rect(x - 1, y - 5, 2, 2, colors.bright);
+    } else if (held === "yoke") {
+      const y = shoulderY + 1;
+      image.line(chestX - 10, y - 1, chestX + 10, y - 1, colors.wood[2], 1);
+      for (const side of [-1, 1]) {
+        const x = Math.round(chestX + side * 10);
+        image.column(x, y, 5, colors.wood[1]);
+        image.rect(x - 2, y + 5, 5, 4, colors.wood[1]);
+        image.row(x - 2, y + 5, 5, light > 0.1 ? colors.core : colors.wood[2]);
       }
-    } else if (n === "cask") {
-      const x = X(mid[0] + 1), y = X(mid[1]);
-      p.rect(x - 3, y - 4, 7, 6, C2.wd[1]);
-      p.hl(x - 3, y - 4, 7, C2.wd[2]);
-      p.hl(x - 3, y - 1, 7, C2.dim[0]);
-    } else if (n === "snuff") {
-      const [x, y] = b, tx = a[0] + R.c * 7 + (Math.abs(R.c) < 0.3 ? 5 : 0), ty = a[1] - 9 * (s.tip ?? 0.6);
-      p.line(x, y, tx, ty, C2.wd[2], 1);
-      p.rect(X(tx) - 1, X(ty), 3, 2, C2.dim[1]);
-    } else if (n === "blade") {
-      const u = s.tip ?? 0.7, sd = Math.sign(R.c) || 1, x = a[0], y = a[1], tx = x + sd * lerp(15, 3, u), ty = y - lerp(-1, 17, u);
-      p.line(b[0], b[1], x, y, C2.wd[2], 1);
-      p.line(x, y, tx, ty, C2.hi, 2);
+    } else if (held === "cask") {
+      const x = Math.round(middle[0] + 1), y = Math.round(middle[1]);
+      image.rect(x - 3, y - 4, 7, 6, colors.wood[1]);
+      image.row(x - 3, y - 4, 7, colors.wood[2]);
+      image.row(x - 3, y - 1, 7, colors.dim[0]);
+    } else if (held === "snuff") {
+      const [x, y] = leftHand, tipX = rightHand[0] + rig.cos * 7 + (Math.abs(rig.cos) < 0.3 ? 5 : 0), tipY = rightHand[1] - 9 * (pose.tip ?? 0.6);
+      image.line(x, y, tipX, tipY, colors.wood[2], 1);
+      image.rect(Math.round(tipX) - 1, Math.round(tipY), 3, 2, colors.dim[1]);
+    } else if (held === "blade") {
+      const tilt = pose.tip ?? 0.7, side = Math.sign(rig.cos) || 1, x = rightHand[0], y = rightHand[1], tipX = x + side * lerp(15, 3, tilt), tipY = y - lerp(-1, 17, tilt);
+      image.line(leftHand[0], leftHand[1], x, y, colors.wood[2], 1);
+      image.line(x, y, tipX, tipY, colors.bright, 2);
     }
   };
-  PUP.mbird = (p, s) => {
-    const g = s.g, C2 = s.real ? REAL : EMBER, f = Math.abs(Math.cos(s.dir)) < 0.25 ? 0.25 * (Math.cos(s.dir) < 0 ? -1 : 1) : Math.cos(s.dir), sd = f < 0 ? -1 : 1, po = s.pose || "idle", k = s.pk ?? 1, was = s.from || "idle", T = s.time || 0;
-    const amt = (n) => po === n ? was === n ? 1 : k : was === n ? 1 - k : 0, sit = amt("sit"), peck = amt("peck"), gulp = amt("gulp"), fl = amt("flap") + amt("glide") + amt("shield");
-    const mv = s.mv || 0, bob = mv > 0.3 ? Math.abs(Math.sin(s.ph || 0)) * 1.4 * g : 0, leg = lerp(7.5, 1.4, sit) * g, bx = 0, by = -leg - 4.4 * g - bob + (amt("glide") ? Math.sin(T * 9) * 0.5 : 0), body = [C2.hr[1], C2.hr[2], C2.cl[1], C2.cl[2], C2.cl[3]];
-    if (sit < 0.7 && !amt("glide"))
-      for (const q of [-1, 1]) {
-        const w = Math.sin((s.ph || 0) + (q > 0 ? Math.PI : 0)) * mv, x0 = q * 1.6 * g, x1 = x0 + w * 4 * g * sd + (q > 0 ? 1 : 0), up = Math.max(0, Math.cos((s.ph || 0) + (q > 0 ? Math.PI : 0))) * mv * 2 * g;
-        p.line(x0, by + 3 * g, (x0 + x1) / 2 - sd * 1.2 * g, by + 3 * g + leg * 0.5, C2.sk[1], g > 0.7 ? 2 : 1);
-        p.line((x0 + x1) / 2 - sd * 1.2 * g, by + 3 * g + leg * 0.5, x1, -up, C2.sk[1], g > 0.7 ? 2 : 1);
-        p.hl(Math.round(Math.min(x1, x1 + sd * 2.4 * g)), -up, Math.max(1, Math.round(2.6 * g)), C2.sk[2]);
+  PUPPETS.memoryBird = (image, pose) => {
+    const scale = pose.scale, colors = pose.real ? REAL : EMBER, facingX = Math.abs(Math.cos(pose.dir)) < 0.25 ? 0.25 * (Math.cos(pose.dir) < 0 ? -1 : 1) : Math.cos(pose.dir), facing = facingX < 0 ? -1 : 1, stance = pose.stance || "idle", blend = pose.stanceBlend ?? 1, previousStance = pose.previousStance || "idle", time = pose.time || 0;
+    const amountOf = (name) => stance === name ? previousStance === name ? 1 : blend : previousStance === name ? 1 - blend : 0, sit = amountOf("sit"), peck = amountOf("peck"), gulp = amountOf("gulp"), spread = amountOf("flap") + amountOf("glide") + amountOf("shield");
+    const moving = pose.moving || 0, bob = moving > 0.3 ? Math.abs(Math.sin(pose.walkPhase || 0)) * 1.4 * scale : 0, legLength = lerp(7.5, 1.4, sit) * scale, bodyY = -legLength - 4.4 * scale - bob + (amountOf("glide") ? Math.sin(time * 9) * 0.5 : 0), bodyColors = [colors.hair[1], colors.hair[2], colors.cloth[1], colors.cloth[2], colors.cloth[3]];
+    if (sit < 0.7 && !amountOf("glide"))
+      for (const side of [-1, 1]) {
+        const swing = Math.sin((pose.walkPhase || 0) + (side > 0 ? Math.PI : 0)) * moving, hipX = side * 1.6 * scale, footX = hipX + swing * 4 * scale * facing + (side > 0 ? 1 : 0), lift = Math.max(0, Math.cos((pose.walkPhase || 0) + (side > 0 ? Math.PI : 0))) * moving * 2 * scale;
+        image.line(
+          hipX,
+          bodyY + 3 * scale,
+          (hipX + footX) / 2 - facing * 1.2 * scale,
+          bodyY + 3 * scale + legLength * 0.5,
+          colors.skin[1],
+          scale > 0.7 ? 2 : 1
+        );
+        image.line(
+          (hipX + footX) / 2 - facing * 1.2 * scale,
+          bodyY + 3 * scale + legLength * 0.5,
+          footX,
+          -lift,
+          colors.skin[1],
+          scale > 0.7 ? 2 : 1
+        );
+        image.row(
+          Math.round(Math.min(footX, footX + facing * 2.4 * scale)),
+          -lift,
+          Math.max(1, Math.round(2.6 * scale)),
+          colors.skin[2]
+        );
       }
     for (let i = 0; i < 5; i++) {
-      const x = -sd * (2 + i * 1.3) * g, y = by - (1.6 - i * 0.5) * g, l = (5 + i * 0.9 + Math.sin(T * 2 + i) * 0.4) * g;
-      p.line(x, y, x - sd * 1.6 * g, y + l * 0.8, body[i & 1 ? 1 : 2], g > 0.9 ? 2 : 1);
+      const x = -facing * (2 + i * 1.3) * scale, y = bodyY - (1.6 - i * 0.5) * scale, length = (5 + i * 0.9 + Math.sin(time * 2 + i) * 0.4) * scale;
+      image.line(x, y, x - facing * 1.6 * scale, y + length * 0.8, bodyColors[i & 1 ? 1 : 2], scale > 0.9 ? 2 : 1);
     }
-    const wing = (q) => {
-      const a = amt("glide") ? 0.15 + Math.sin(T * 7) * 0.06 : amt("shield") ? 0.5 : 0.35 + 0.55 * Math.sin(T * 17);
+    const drawWing = (side) => {
+      const wingAngle = amountOf("glide") ? 0.15 + Math.sin(time * 7) * 0.06 : amountOf("shield") ? 0.5 : 0.35 + 0.55 * Math.sin(time * 17);
       for (let i = 0; i < 5; i++) {
-        const l = (7 + i * 2.2) * g * fl, an = -a - i * 0.13, x = q * (2 + i * 0.5) * g;
-        p.line(
+        const length = (7 + i * 2.2) * scale * spread, featherAngle = -wingAngle - i * 0.13, x = side * (2 + i * 0.5) * scale;
+        image.line(
           x,
-          by - 2 * g,
-          x + q * Math.cos(an) * l,
-          by - 2 * g + Math.sin(an) * l + i * 0.9 * g,
-          body[2 + (i & 1)],
-          g > 0.7 ? 2 : 1
+          bodyY - 2 * scale,
+          x + side * Math.cos(featherAngle) * length,
+          bodyY - 2 * scale + Math.sin(featherAngle) * length + i * 0.9 * scale,
+          bodyColors[2 + (i & 1)],
+          scale > 0.7 ? 2 : 1
         );
       }
     };
-    if (fl > 0.05) {
-      wing(-1);
-      wing(1);
+    if (spread > 0.05) {
+      drawWing(-1);
+      drawWing(1);
     }
-    ball(p, bx - sd * 0.8 * g, by, 5.6 * g, body);
-    ball(p, bx + sd * 2.2 * g, by - 0.8 * g, 4.4 * g, body);
-    if (s.fire > 0.02) {
-      const r = (1.6 + 2 * s.fire) * g;
-      ball(p, bx + sd * 1.4 * g, by + 0.6 * g, r + 1, [
+    drawBall(image, -facing * 0.8 * scale, bodyY, 5.6 * scale, bodyColors);
+    drawBall(image, facing * 2.2 * scale, bodyY - 0.8 * scale, 4.4 * scale, bodyColors);
+    if (pose.fire > 0.02) {
+      const radius = (1.6 + 2 * pose.fire) * scale;
+      drawBall(image, facing * 1.4 * scale, bodyY + 0.6 * scale, radius + 1, [
         glow(15501874),
         glow(15501874),
         glow(16762984),
         glow(16762984),
         glow(16771248)
       ]);
-      ball(p, bx + sd * 1.4 * g, by + 0.6 * g, r, [C2.core, C2.core, C2.core, C2.core, C2.core]);
+      drawBall(image, facing * 1.4 * scale, bodyY + 0.6 * scale, radius, [
+        colors.core,
+        colors.core,
+        colors.core,
+        colors.core,
+        colors.core
+      ]);
     }
-    const c0 = [bx + sd * 4.6 * g, by - 3 * g];
-    let hd = [bx + sd * 7.4 * g, by - 11.5 * g + Math.sin(T * 1.7) * 0.5 * g];
-    const to = (q, w) => {
-      hd = [lerp(hd[0], q[0], w), lerp(hd[1], q[1], w)];
+    const neckBase = [facing * 4.6 * scale, bodyY - 3 * scale];
+    let head = [facing * 7.4 * scale, bodyY - 11.5 * scale + Math.sin(time * 1.7) * 0.5 * scale];
+    const moveHead = (target, weight) => {
+      head = [lerp(head[0], target[0], weight), lerp(head[1], target[1], weight)];
     };
-    to([bx + sd * 5 * g, by - 3.4 * g], sit);
-    to([bx + sd * 11 * g, -1.6 * g - (s.py || 0)], peck * (0.72 + 0.28 * Math.max(0, Math.sin(T * 11))));
-    to([bx + sd * 5.6 * g, by - 14 * g], gulp);
-    if (amt("shield")) to([bx + sd * 8.6 * g, by - 8 * g], amt("shield"));
-    if (amt("glide")) to([bx + sd * 11 * g, by - 6 * g], amt("glide"));
-    const m = [
-      lerp(c0[0], hd[0], 0.5) + sd * (peck > 0.3 ? 2.6 : -1.2) * g,
-      Math.min(c0[1], hd[1]) - (peck > 0.3 ? 1.5 : -3) * g
-    ];
-    let q0 = c0;
-    for (let i = 1; i <= 6; i++) {
-      const t = i / 6, a = (1 - t) ** 2, b = 2 * t * (1 - t), e = t * t, q = [c0[0] * a + m[0] * b + hd[0] * e, c0[1] * a + m[1] * b + hd[1] * e];
-      p.line(
-        q0[0],
-        q0[1],
-        q[0],
-        q[1],
-        s.fire > 0.02 && gulp > 0.2 && Math.abs(t - (1 - (s.gk ?? 1))) < 0.22 ? C2.core : C2.sk[1],
-        Math.max(1, Math.round((3.4 - 1.6 * t) * g))
-      );
-      q0 = q;
-    }
-    ball(p, hd[0], hd[1], Math.max(1, 1.9 * g), C2.sk);
-    p.line(
-      hd[0] + sd * 1.4 * g,
-      hd[1] + 0.3 * g,
-      hd[0] + sd * 4.2 * g,
-      hd[1] + 1 * g + (gulp > 0.3 ? -2 * g : 0),
-      C2.hi,
-      g > 0.9 ? 2 : 1
+    moveHead([facing * 5 * scale, bodyY - 3.4 * scale], sit);
+    moveHead(
+      [facing * 11 * scale, -1.6 * scale - (pose.peckHeight || 0)],
+      peck * (0.72 + 0.28 * Math.max(0, Math.sin(time * 11)))
     );
-    if (g > 0.5) {
-      p.poly(
-        [hd[0] - sd * 1.8 * g, hd[1] - 1 * g, hd[0] + sd * 1.6 * g, hd[1] - 1 * g, hd[0] - sd * 0.2 * g, hd[1] - 4.4 * g],
-        C2.hi
+    moveHead([facing * 5.6 * scale, bodyY - 14 * scale], gulp);
+    if (amountOf("shield")) moveHead([facing * 8.6 * scale, bodyY - 8 * scale], amountOf("shield"));
+    if (amountOf("glide")) moveHead([facing * 11 * scale, bodyY - 6 * scale], amountOf("glide"));
+    const bend = [
+      lerp(neckBase[0], head[0], 0.5) + facing * (peck > 0.3 ? 2.6 : -1.2) * scale,
+      Math.min(neckBase[1], head[1]) - (peck > 0.3 ? 1.5 : -3) * scale
+    ];
+    let previous = neckBase;
+    for (let i = 1; i <= 6; i++) {
+      const ratio = i / 6, baseWeight = (1 - ratio) ** 2, bendWeight = 2 * ratio * (1 - ratio), headWeight = ratio * ratio, point = [
+        neckBase[0] * baseWeight + bend[0] * bendWeight + head[0] * headWeight,
+        neckBase[1] * baseWeight + bend[1] * bendWeight + head[1] * headWeight
+      ];
+      image.line(
+        previous[0],
+        previous[1],
+        point[0],
+        point[1],
+        pose.fire > 0.02 && gulp > 0.2 && Math.abs(ratio - (1 - (pose.gulpProgress ?? 1))) < 0.22 ? colors.core : colors.skin[1],
+        Math.max(1, Math.round((3.4 - 1.6 * ratio) * scale))
+      );
+      previous = point;
+    }
+    drawBall(image, head[0], head[1], Math.max(1, 1.9 * scale), colors.skin);
+    image.line(
+      head[0] + facing * 1.4 * scale,
+      head[1] + 0.3 * scale,
+      head[0] + facing * 4.2 * scale,
+      head[1] + 1 * scale + (gulp > 0.3 ? -2 * scale : 0),
+      colors.bright,
+      scale > 0.9 ? 2 : 1
+    );
+    if (scale > 0.5) {
+      image.polygon(
+        [
+          head[0] - facing * 1.8 * scale,
+          head[1] - 1 * scale,
+          head[0] + facing * 1.6 * scale,
+          head[1] - 1 * scale,
+          head[0] - facing * 0.2 * scale,
+          head[1] - 4.4 * scale
+        ],
+        colors.bright
       );
     }
-    p.set(hd[0] + sd * 0.6 * g, hd[1] - 0.3 * g, C2.eye);
-    if (g > 0.9) p.line(hd[0] - sd * 0.4 * g, hd[1] + 2 * g, hd[0] - sd * 0.6 * g, hd[1] + 4 * g, C2.cl[3], 1);
+    image.set(head[0] + facing * 0.6 * scale, head[1] - 0.3 * scale, colors.eye);
+    if (scale > 0.9)
+      image.line(
+        head[0] - facing * 0.4 * scale,
+        head[1] + 2 * scale,
+        head[0] - facing * 0.6 * scale,
+        head[1] + 4 * scale,
+        colors.cloth[3],
+        1
+      );
   };
-  PUP.mthing = (p, s) => {
-    const C2 = s.real ? REAL : EMBER, L = s.lamp ?? 1, T = s.time || 0;
-    const flame = (x, y, r) => {
-      if (r < 0.4) return;
-      for (let j = 0; j < r * 2.6; j++) {
-        const t = j / (r * 2.6), w = r * Math.sqrt(1 - t) * (0.75 + 0.25 * Math.sin(T * 13 + j * 1.3)), o = Math.sin(T * 9 + j * 0.7) * t * r * 0.5 + (s.wind || 0) * t * t * r * 2;
-        for (let i = Math.round(-w); i <= Math.round(w); i++)
-          p.set(
-            x + i + o,
+  PUPPETS.memoryThing = (image, pose) => {
+    const colors = pose.real ? REAL : EMBER, light = pose.lamp ?? 1, time = pose.time || 0;
+    const drawFlame = (x, y, radius) => {
+      if (radius < 0.4) return;
+      for (let j = 0; j < radius * 2.6; j++) {
+        const ratio = j / (radius * 2.6), halfWidth = radius * Math.sqrt(1 - ratio) * (0.75 + 0.25 * Math.sin(time * 13 + j * 1.3)), drift = Math.sin(time * 9 + j * 0.7) * ratio * radius * 0.5 + (pose.wind || 0) * ratio * ratio * radius * 2;
+        for (let i = Math.round(-halfWidth); i <= Math.round(halfWidth); i++)
+          image.set(
+            x + i + drift,
             y - j,
-            Math.abs(i) < w * 0.45 && t < 0.6 ? C2.core : t < 0.75 ? glow(16765040) : glow(15501874)
+            Math.abs(i) < halfWidth * 0.45 && ratio < 0.6 ? colors.core : ratio < 0.75 ? glow(16765040) : glow(15501874)
           );
       }
     };
-    if (s.k === "nest") {
+    if (pose.kind === "nest") {
       for (let i = -5; i <= 5; i++) {
-        p.set(i, -1 - (Math.abs(i) > 3 ? 1 : 0), C2.wd[1]);
-        p.set(i, 0, C2.wd[hash(i, 3) < 0.5 ? 1 : 2]);
+        image.set(i, -1 - (Math.abs(i) > 3 ? 1 : 0), colors.wood[1]);
+        image.set(i, 0, colors.wood[hash(i, 3) < 0.5 ? 1 : 2]);
       }
-      if (s.n) {
-        p.rect(-1, -5, 3, 1, C2.core);
-        p.rect(-2, -4, 5, 3, C2.core);
-        p.set(1, -3, C2.sk[3]);
+      if (pose.amount) {
+        image.rect(-1, -5, 3, 1, colors.core);
+        image.rect(-2, -4, 5, 3, colors.core);
+        image.set(1, -3, colors.skin[3]);
       }
-    } else if (s.k === "egg") {
-      const q = Math.round(Math.sin(T * 30) * (s.shake || 0) * 1.4);
-      p.rect(-1 + q, -5, 3, 1, C2.core);
-      p.rect(-2 + q, -4, 5, 3, C2.core);
-      p.rect(-1 + q, -1, 3, 1, C2.sk[3]);
-      p.set(1 + q, -3, C2.sk[3]);
-      if (s.n) {
-        p.set(q, -4, C2.eye);
-        p.set(1 + q, -3, C2.eye);
-        p.set(q, -2, C2.eye);
+    } else if (pose.kind === "egg") {
+      const shakeOffset = Math.round(Math.sin(time * 30) * (pose.shake || 0) * 1.4);
+      image.rect(-1 + shakeOffset, -5, 3, 1, colors.core);
+      image.rect(-2 + shakeOffset, -4, 5, 3, colors.core);
+      image.rect(-1 + shakeOffset, -1, 3, 1, colors.skin[3]);
+      image.set(1 + shakeOffset, -3, colors.skin[3]);
+      if (pose.amount) {
+        image.set(shakeOffset, -4, colors.eye);
+        image.set(1 + shakeOffset, -3, colors.eye);
+        image.set(shakeOffset, -2, colors.eye);
       }
-    } else if (s.k === "shell") {
-      p.rect(-3, -1, 3, 1, C2.hi);
-      p.set(-3, -2, C2.hi);
-      p.set(1, 0, C2.hi);
-      p.rect(2, -1, 2, 1, C2.hi);
-      p.set(4, -2, C2.hi);
-    } else if (s.k === "floorlamp") {
-      p.hl(-3, -8, 6, C2.dim[0]);
-      p.rect(-3, -7, 6, 6, L > 0.06 ? glow(L > 0.5 ? 16762984 : 12084766) : C2.dim[1]);
-      if (L > 0.06) p.rect(-2, -6, 4, 4, C2.core);
-      p.hl(-3, -1, 6, C2.dim[0]);
-      p.set(0, -9, C2.wd[2]);
-    } else if (s.k === "post") {
-      p.vl(0, -19, 19, C2.wd[1]);
-      p.hl(-2, 0, 5, C2.wd[0]);
-      p.hl(-3, -26, 7, C2.dim[0]);
-      p.rect(-3, -25, 7, 6, L > 0.06 ? glow(L > 0.5 ? 16762984 : 12084766) : C2.dim[1]);
-      if (L > 0.06) p.rect(-2, -24, 5, 4, C2.core);
-      p.hl(-3, -19, 7, C2.dim[0]);
-    } else if (s.k === "bowl") {
-      p.poly([-9, -8, 10, -8, 6, -3, -5, -3], C2.wd[1]);
-      p.hl(-9, -8, 19, C2.wd[2]);
-      p.rect(-3, -3, 7, 3, C2.wd[0]);
-      flame(0, -9, 6.5 * L);
-    } else if (s.k === "crank") {
-      const r = 8;
+    } else if (pose.kind === "shell") {
+      image.rect(-3, -1, 3, 1, colors.bright);
+      image.set(-3, -2, colors.bright);
+      image.set(1, 0, colors.bright);
+      image.rect(2, -1, 2, 1, colors.bright);
+      image.set(4, -2, colors.bright);
+    } else if (pose.kind === "floorlamp") {
+      image.row(-3, -8, 6, colors.dim[0]);
+      image.rect(-3, -7, 6, 6, light > 0.06 ? glow(light > 0.5 ? 16762984 : 12084766) : colors.dim[1]);
+      if (light > 0.06) image.rect(-2, -6, 4, 4, colors.core);
+      image.row(-3, -1, 6, colors.dim[0]);
+      image.set(0, -9, colors.wood[2]);
+    } else if (pose.kind === "post") {
+      image.column(0, -19, 19, colors.wood[1]);
+      image.row(-2, 0, 5, colors.wood[0]);
+      image.row(-3, -26, 7, colors.dim[0]);
+      image.rect(-3, -25, 7, 6, light > 0.06 ? glow(light > 0.5 ? 16762984 : 12084766) : colors.dim[1]);
+      if (light > 0.06) image.rect(-2, -24, 5, 4, colors.core);
+      image.row(-3, -19, 7, colors.dim[0]);
+    } else if (pose.kind === "bowl") {
+      image.polygon([-9, -8, 10, -8, 6, -3, -5, -3], colors.wood[1]);
+      image.row(-9, -8, 19, colors.wood[2]);
+      image.rect(-3, -3, 7, 3, colors.wood[0]);
+      drawFlame(0, -9, 6.5 * light);
+    } else if (pose.kind === "crank") {
+      const radius = 8;
       for (let i = 0; i < 40; i++) {
-        const a = i / 40 * 6.283;
-        p.set(Math.cos(a) * r, -12 + Math.sin(a) * r, C2.wd[2]);
-        p.set(Math.cos(a) * (r - 1), -12 + Math.sin(a) * (r - 1), C2.wd[1]);
+        const angle = i / 40 * 6.283;
+        image.set(Math.cos(angle) * radius, -12 + Math.sin(angle) * radius, colors.wood[2]);
+        image.set(Math.cos(angle) * (radius - 1), -12 + Math.sin(angle) * (radius - 1), colors.wood[1]);
       }
       for (let i = 0; i < 4; i++) {
-        const a = s.a + i * Math.PI / 2;
-        p.line(0, -12, Math.cos(a) * (r + 2.4), -12 + Math.sin(a) * (r + 2.4), C2.wd[2], 1);
-        p.rect(Math.cos(a) * (r + 2.4) - 1, -13 + Math.sin(a) * (r + 2.4), 2, 2, C2.hi);
+        const angle = pose.angle + i * Math.PI / 2;
+        image.line(0, -12, Math.cos(angle) * (radius + 2.4), -12 + Math.sin(angle) * (radius + 2.4), colors.wood[2], 1);
+        image.rect(Math.cos(angle) * (radius + 2.4) - 1, -13 + Math.sin(angle) * (radius + 2.4), 2, 2, colors.bright);
       }
-      p.rect(-1, -4, 3, 4, C2.wd[0]);
-    } else if (s.k === "vat") {
-      p.rect(-6, -9, 13, 9, C2.wd[1]);
-      p.hl(-6, -9, 13, L > 0.1 ? C2.core : C2.wd[2]);
-      p.hl(-5, -10, 11, C2.wd[2]);
-      p.hl(-6, -5, 13, C2.dim[0]);
-      p.hl(-6, -1, 13, C2.dim[0]);
-      if (s.n) for (let j = 0; j < 9; j++) p.set(s.n + Math.sin(T * 20 + j) * 0.4, -18 + j, C2.core);
-    } else if (s.k === "boat") {
-      p.poly([-19, -7, 21, -7, 14, 0, -12, 0], C2.wd[1]);
-      p.hl(-19, -7, 40, C2.wd[2]);
-      p.hl(-16, -4, 32, C2.dim[0]);
-      p.line(19, -8, 23, -15, C2.wd[2], 1);
-    } else if (s.k === "flame") flame(0, 0, 5 * L);
+      image.rect(-1, -4, 3, 4, colors.wood[0]);
+    } else if (pose.kind === "vat") {
+      image.rect(-6, -9, 13, 9, colors.wood[1]);
+      image.row(-6, -9, 13, light > 0.1 ? colors.core : colors.wood[2]);
+      image.row(-5, -10, 11, colors.wood[2]);
+      image.row(-6, -5, 13, colors.dim[0]);
+      image.row(-6, -1, 13, colors.dim[0]);
+      if (pose.amount)
+        for (let j = 0; j < 9; j++) image.set(pose.amount + Math.sin(time * 20 + j) * 0.4, -18 + j, colors.core);
+    } else if (pose.kind === "boat") {
+      image.polygon([-19, -7, 21, -7, 14, 0, -12, 0], colors.wood[1]);
+      image.row(-19, -7, 40, colors.wood[2]);
+      image.row(-16, -4, 32, colors.dim[0]);
+      image.line(19, -8, 23, -15, colors.wood[2], 1);
+    } else if (pose.kind === "flame") drawFlame(0, 0, 5 * light);
   };
-  var FOLK = { KIND, POSE, EMBER, REAL };
-  var isFolk = (k) => k in KIND;
+  var isFolk = (kind) => kind in FOLK_BODIES;
 
   // src/view/webgl/mesh.ts
   var CHUNK_SIZE = 12;
@@ -15534,7 +15899,7 @@ WWWnWWWWWOOWWBBW
             if (other !== span && !other.dynamic && !other.ghost && other.bottom <= span.top + 0.01 && geometry.surfaceAt(other, 0.5, 0.5) > span.top + 0.01)
               covered = true;
           if (span.top > -33) {
-            const tile = MATS[span.topTile ?? "slab"] || MATS.slab, textureX = tile.u + (x & 7) * 16, textureY = tile.v + (y & 7) * 16;
+            const tile = MATERIALS[span.topTile ?? "slab"] || MATERIALS.slab, textureX = tile.atlasX + (x & 7) * 16, textureY = tile.atlasY + (y & 7) * 16;
             let drops = 0, walls = 0;
             const centerZ = geometry.surfaceAt(span, 0.5, 0.5), north = relationAt(x, y - 1, 0.5, 1, geometry.surfaceAt(span, 0.5, 0)), east = relationAt(x + 1, y, 0, 0.5, geometry.surfaceAt(span, 1, 0.5)), south = relationAt(x, y + 1, 0.5, 0, geometry.surfaceAt(span, 0.5, 1)), west = relationAt(x - 1, y, 1, 0.5, geometry.surfaceAt(span, 0, 0.5));
             if (north < 0) drops |= 1;
@@ -15645,7 +16010,7 @@ WWWnWWWWWOOWWBBW
               for (const wall of roomWalls)
                 if (wall.bottom < (bottom + top) / 2 && wall.top > (bottom + top) / 2) tileName = wall.sideTile;
             }
-            const tile = MATS[tileName ?? "brick"] || MATS.brick;
+            const tile = MATERIALS[tileName ?? "brick"] || MATERIALS.brick;
             let edges = 0;
             const middle = (bottom + top) / 2;
             const hasFaceAt = (tileX) => {
@@ -15666,7 +16031,7 @@ WWWnWWWWWOOWWBBW
               const wallTop = top;
               const wallBottom = bottom;
               const textureOffset = (-wallTop * 16 % 128 + 128) % 128;
-              const textureY = tile.v + Math.min(textureOffset, 128 - Math.min(128, (wallTop - wallBottom) * 16));
+              const textureY = tile.atlasY + Math.min(textureOffset, 128 - Math.min(128, (wallTop - wallBottom) * 16));
               addFaceQuad(
                 quads,
                 x,
@@ -15675,7 +16040,7 @@ WWWnWWWWWOOWWBBW
                 leftZ,
                 rightZ,
                 wallBottom,
-                tile.u + (x & 7) * 16,
+                tile.atlasX + (x & 7) * 16,
                 textureY + Math.round((wallTop - leftZ) * 16),
                 16,
                 Math.round((leftZ - wallBottom) * 16),
@@ -15702,8 +16067,8 @@ WWWnWWWWWOOWWBBW
                   pieceTop,
                   pieceTop,
                   pieceBottom,
-                  tile.u + (x & 7) * 16,
-                  tile.v + textureOffset,
+                  tile.atlasX + (x & 7) * 16,
+                  tile.atlasY + textureOffset,
                   16,
                   Math.round((pieceTop - pieceBottom) * 16),
                   Math.round((pieceTop - pieceBottom) * 16),
@@ -15732,17 +16097,17 @@ WWWnWWWWWOOWWBBW
         }
       }
     for (const decal of decals) {
-      const cell = atlas.map[decal.name];
+      const cell = atlas.cells[decal.name];
       if (!cell) throw new Error("decal? " + decal.name);
-      const heightPixels = decal.heightPixels || cell.h, heightTiles = heightPixels / 16, givenSky = decal.sky ?? null;
+      const heightPixels = decal.heightPixels || cell.height, heightTiles = heightPixels / 16, givenSky = decal.sky ?? null;
       if (decal.face) {
         let offsetX = 0;
-        while (offsetX < cell.w) {
-          const partX = decal.x + (offsetX - (cell.pad || 0)) / 16, tileX = Math.floor(partX + 1e-4), partWidth = Math.min(cell.w - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
+        while (offsetX < cell.width) {
+          const partX = decal.x + (offsetX - (cell.padding || 0)) / 16, tileX = Math.floor(partX + 1e-4), partWidth = Math.min(cell.width - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
           const tileY = Math.round(decal.y) - 1;
           const quads = chunkOf(tileX, tileY).decals, sky = givenSky ?? 0.25 + 0.75 * skyAt2(clamp(tileX, 0, width - 1), clamp(tileY + 1, 0, height - 1), decal.z - heightTiles / 2);
           const bottomZ = decal.z - heightTiles;
-          const textureX = decal.flip ? cell.u + cell.w - offsetX : cell.u + offsetX, textureWidth = decal.flip ? -partWidth : partWidth;
+          const textureX = decal.flip ? cell.atlasX + cell.width - offsetX : cell.atlasX + offsetX, textureWidth = decal.flip ? -partWidth : partWidth;
           addFaceQuad(
             quads,
             partX,
@@ -15752,7 +16117,7 @@ WWWnWWWWWOOWWBBW
             decal.z,
             bottomZ,
             textureX,
-            cell.v,
+            cell.atlasY,
             textureWidth,
             heightPixels,
             heightPixels,
@@ -15761,17 +16126,17 @@ WWWnWWWWWOOWWBBW
             3,
             sky,
             decal.bottomZ ?? -60,
-            cell.sw || 0,
+            cell.swayWidth || 0,
             decal.z,
             bottomZ
           );
           offsetX += partWidth;
         }
       } else {
-        for (let offsetY = 0; offsetY < cell.h; ) {
-          const partY = decal.y + offsetY / 16, tileY = Math.floor(partY + 1e-4), partHeight = Math.min(cell.h - offsetY, Math.round((tileY + 1 - partY) * 16)) || 16;
-          for (let offsetX = 0; offsetX < cell.w; ) {
-            const partX = decal.x + offsetX / 16, tileX = Math.floor(partX + 1e-4), partWidth = Math.min(cell.w - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
+        for (let offsetY = 0; offsetY < cell.height; ) {
+          const partY = decal.y + offsetY / 16, tileY = Math.floor(partY + 1e-4), partHeight = Math.min(cell.height - offsetY, Math.round((tileY + 1 - partY) * 16)) || 16;
+          for (let offsetX = 0; offsetX < cell.width; ) {
+            const partX = decal.x + offsetX / 16, tileX = Math.floor(partX + 1e-4), partWidth = Math.min(cell.width - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
             let support = null;
             for (const span of geometry.columnAt(tileX, tileY))
               if (!span.dynamic && Math.abs(geometry.surfaceAt(span, 0.5, 0.5) - decal.z) < 0.3) support = span;
@@ -15791,8 +16156,8 @@ WWWnWWWWWOOWWBBW
                 partX + partWidth / 16,
                 partY + partHeight / 16,
                 heights,
-                cell.u + offsetX,
-                cell.v + offsetY,
+                cell.atlasX + offsetX,
+                cell.atlasY + offsetY,
                 partWidth,
                 partHeight,
                 tileX,
@@ -17580,12 +17945,12 @@ void main() {
     setAtlas(picture) {
       const gl = this.gl;
       this.atlasTexture = this.createTexture(
-        picture.w,
-        picture.h,
+        picture.width,
+        picture.height,
         gl.RGBA8,
         gl.RGBA,
         gl.UNSIGNED_BYTE,
-        new Uint8Array(picture.d.buffer),
+        new Uint8Array(picture.pixels.buffer),
         gl.NEAREST
       );
     }
@@ -17721,11 +18086,11 @@ void main() {
         0,
         0,
         0,
-        picture.w,
-        Math.min(picture.h, rows),
+        picture.width,
+        Math.min(picture.height, rows),
         gl.RGBA,
         gl.UNSIGNED_BYTE,
-        new Uint8Array(picture.d.buffer, 0, picture.w * Math.min(picture.h, rows) * 4)
+        new Uint8Array(picture.pixels.buffer, 0, picture.width * Math.min(picture.height, rows) * 4)
       );
     }
     // ---- per frame instance writers
@@ -17937,8 +18302,8 @@ void main() {
       gl.useProgram(program.program);
       this.setUniforms(program, sceneUniforms);
       {
-        const grass = MATS.grass;
-        gl.uniform4f(program.uniforms.uGrassArea, grass.u, grass.v, grass.u + 128, grass.v + 128);
+        const grass = MATERIALS.grass;
+        gl.uniform4f(program.uniforms.uGrassArea, grass.atlasX, grass.atlasY, grass.atlasX + 128, grass.atlasY + 128);
       }
       this.bindTextures(program, [
         ["uAtlas", this.atlasTexture],
@@ -17949,8 +18314,8 @@ void main() {
         program.uniforms.uNaturalAreas,
         this.naturalTiles ??= new Float32Array(
           ["grass", "rock", "sand", "cliff"].flatMap((name) => {
-            const tile = MATS[name];
-            return [tile.u, tile.v, tile.u + 128, tile.v + 128];
+            const tile = MATERIALS[name];
+            return [tile.atlasX, tile.atlasY, tile.atlasX + 128, tile.atlasY + 128];
           })
         )
       );
@@ -18128,7 +18493,7 @@ void main() {
     }
     // helper for lifts, doors: textured box in level vertex format
     addBox(minX, minY, maxX, maxY, bottomZ, topZ, topTile, faceTile, sky = 1, baseZ = null) {
-      const topCell = topTile && MATS[topTile], faceCell = MATS[faceTile], quads = this.movingQuads;
+      const topCell = topTile && MATERIALS[topTile], faceCell = MATERIALS[faceTile], quads = this.movingQuads;
       if (topCell)
         for (let y = Math.floor(minY); y < maxY; y++)
           for (let x = Math.floor(minX); x < maxX; x++) {
@@ -18145,8 +18510,8 @@ void main() {
               right,
               front,
               [topZ, topZ, topZ, topZ],
-              topCell.u + (x & 7) * 16,
-              topCell.v + (y & 7) * 16,
+              topCell.atlasX + (x & 7) * 16,
+              topCell.atlasY + (y & 7) * 16,
               (right - left) * 16,
               (front - back) * 16,
               x,
@@ -18172,8 +18537,8 @@ void main() {
               pieceTop,
               pieceTop,
               pieceBottom,
-              faceCell.u + (x & 7) * 16,
-              faceCell.v + ((topZ - pieceTop) * 16 | 0) % 2,
+              faceCell.atlasX + (x & 7) * 16,
+              faceCell.atlasY + ((topZ - pieceTop) * 16 | 0) % 2,
               (right - left) * 16,
               heightPixels,
               heightPixels,
@@ -18191,7 +18556,7 @@ void main() {
         }
     }
     addQuad(name, x, y, z, width, height, options = {}) {
-      const cell = this.atlas.map[name], quads = this.movingQuads;
+      const cell = this.atlas.cells[name], quads = this.movingQuads;
       if (options.face)
         addFaceQuad(
           quads,
@@ -18201,11 +18566,11 @@ void main() {
           z,
           z,
           z - height,
-          cell.u,
-          cell.v,
-          cell.w,
-          cell.h,
-          cell.h,
+          cell.atlasX,
+          cell.atlasY,
+          cell.width,
+          cell.height,
+          cell.height,
           Math.floor(x + width / 2),
           Math.max(0, Math.ceil(y) - 1),
           3,
@@ -18223,10 +18588,10 @@ void main() {
           x + width,
           y + height,
           [z, z, z, z],
-          cell.u,
-          cell.v,
-          cell.w,
-          cell.h,
+          cell.atlasX,
+          cell.atlasY,
+          cell.width,
+          cell.height,
           Math.floor(x + width / 2),
           Math.floor(y + height / 2),
           2,
@@ -18651,12 +19016,12 @@ void main() {
     x,
     y,
     z,
-    atlasX: cell.u,
-    atlasY: cell.v,
-    width: cell.w,
-    height: cell.h,
-    offsetX: -cell.ax,
-    offsetY: -cell.ay,
+    atlasX: cell.atlasX,
+    atlasY: cell.atlasY,
+    width: cell.width,
+    height: cell.height,
+    offsetX: -cell.anchorX,
+    offsetY: -cell.anchorY,
     flags: 0,
     ...options
   });
@@ -18772,9 +19137,9 @@ void main() {
       () => buildProps(atlas),
       () => {
         view.gfx.ready();
-        view.gfx.setAtlas(atlas.pix);
-        view.puppetSheet = new Stage(1024, 512);
-        atlas.pix.d = new Uint32Array(0);
+        view.gfx.setAtlas(atlas.image);
+        view.puppetSheet = new PuppetSheet(1024, 512);
+        atlas.image.pixels = new Uint32Array(0);
       }
     ];
   };
@@ -18818,7 +19183,7 @@ void main() {
       fly: 0,
       dir: index
     }));
-    const items = game.props.filter((prop2) => view.atlas.map[prop2.name]).map((prop2) => ({ prop: prop2, cell: view.atlas.map[prop2.name], sky: skyAt(prop2.x, prop2.y, prop2.z), glow: 0, lit: 0 }));
+    const items = game.props.filter((prop) => view.atlas.cells[prop.name]).map((prop) => ({ prop, cell: view.atlas.cells[prop.name], sky: skyAt(prop.x, prop.y, prop.z), glow: 0, lit: 0 }));
     view.memoryLanterns = items.filter((placed) => placed.prop.oldLantern);
     view.memoryCount = 0;
     view.blocks = [];
@@ -19104,9 +19469,9 @@ void main() {
   var addLight = (x, y, z, radius, color, brightness) => {
     lights.push({ x, y, z, radius, color, brightness });
   };
-  var AMBER = [1, 0.6, 0.26];
-  var MAGENTA = [1, 0.16, 0.46];
-  var CYAN = [0.3, 0.9, 1];
+  var AMBER2 = [1, 0.6, 0.26];
+  var MAGENTA2 = [1, 0.16, 0.46];
+  var CYAN2 = [0.3, 0.9, 1];
   var drawSunbeams = () => {
     const windows = game.region && PLACES.windows[game.region.name];
     if (windows)
@@ -19332,7 +19697,7 @@ void main() {
   };
 
   // src/view/art/icons.ts
-  var PAL = {
+  var ICON_COLORS = {
     k: "#160e24",
     w: "#fff6da",
     W: "#ffffff",
@@ -19358,7 +19723,7 @@ void main() {
     e: "#e08a76",
     E: "#9c4c4a"
   };
-  var ICON = {
+  var ICONS = {
     ember: `
 ................
 .......y........
@@ -19463,49 +19828,49 @@ nNSssssccSSSSzNm
 ......EEEE......`
   };
   var cache = {};
-  var iconOf = (n, dim) => {
-    const key = n + (dim ? "-" : "");
+  var drawIcon = (name, isDark) => {
+    const key = name + (isDark ? "-" : "");
     if (cache[key]) return cache[key];
-    const r = ICON[n].trim().split("\n"), k = document.createElement("canvas");
-    k.width = k.height = 18;
-    const x = k.getContext("2d"), on = (i, j) => {
-      const q = (r[j] || "")[i];
-      return q && q !== "." && q !== " ";
+    const rows = ICONS[name].trim().split("\n"), canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 18;
+    const context2 = canvas.getContext("2d"), isFilled = (i, j) => {
+      const letter = (rows[j] || "")[i];
+      return letter && letter !== "." && letter !== " ";
     };
     for (let j = -1; j < 17; j++)
       for (let i = -1; i < 17; i++) {
-        if (on(i, j)) {
-          x.fillStyle = dim ? "#3a3056" : PAL[r[j][i]];
-          x.fillRect(i + 1, j + 1, 1, 1);
-        } else if (!dim && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) {
-          x.fillStyle = "#120a1e";
-          x.fillRect(i + 1, j + 1, 1, 1);
+        if (isFilled(i, j)) {
+          context2.fillStyle = isDark ? "#3a3056" : ICON_COLORS[rows[j][i]];
+          context2.fillRect(i + 1, j + 1, 1, 1);
+        } else if (!isDark && (isFilled(i - 1, j) || isFilled(i + 1, j) || isFilled(i, j - 1) || isFilled(i, j + 1))) {
+          context2.fillStyle = "#120a1e";
+          context2.fillRect(i + 1, j + 1, 1, 1);
         }
       }
-    return cache[key] = k;
+    return cache[key] = canvas;
   };
 
   // src/view/scene/objects.ts
   var itemDots = {};
   var drawLyingItem = (kind, x, y, z, bob) => {
-    const dots = itemDots[kind] ??= (ICON[kind] || "").trim().split("\n").flatMap(
+    const dots = itemDots[kind] ??= (ICONS[kind] || "").trim().split("\n").flatMap(
       (row, j) => [...row].flatMap(
-        (letter, i) => PAL[letter] ? [[i - 8, j - 16, half(parseInt(PAL[letter].slice(1), 16))]] : []
+        (letter, i) => ICON_COLORS[letter] ? [[i - 8, j - 16, halfGlow(parseInt(ICON_COLORS[letter].slice(1), 16))]] : []
       )
     ), cell = dots.length ? view.puppetSheet.cell(20, 21, 10, 18) : null;
     if (!cell) return false;
-    for (const [i, j, color] of dots) view.puppetSheet.p.set(i, j, color);
-    view.puppetSheet.outline(OUT);
+    for (const [i, j, color] of dots) view.puppetSheet.image.set(i, j, color);
+    view.puppetSheet.outline(OUTLINE);
     view.puppetSprites.push({
       x,
       y,
       z: z + 0.26 + bob,
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: cell.h,
-      offsetX: cell.ox,
-      offsetY: cell.oy,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: cell.height,
+      offsetX: cell.offsetX,
+      offsetY: cell.offsetY,
       sky: Math.max(120, skyAt(x, y, z)),
       flags: 0
     });
@@ -19555,7 +19920,7 @@ nNSssssccSSSSzNm
         9,
         0.8
       );
-      addLight(x, y, z + 0.7, 2.8, CYAN, 0.62);
+      addLight(x, y, z + 0.7, 2.8, CYAN2, 0.62);
       return;
     }
     const color = isItem ? 10483455 : 16761694;
@@ -19601,7 +19966,7 @@ nNSssssccSSSSzNm
         1.3,
         0.7
       );
-    addLight(x, y, z + 0.6, isItem ? 2.6 : 1.7, isItem ? CYAN : AMBER, isItem ? 0.5 : 0.36);
+    addLight(x, y, z + 0.6, isItem ? 2.6 : 1.7, isItem ? CYAN2 : AMBER2, isItem ? 0.5 : 0.36);
     if (isItem && game.frame % 14 === 0)
       addParticle(
         x + hash(game.frame, 1) * 0.6 - 0.3,
@@ -19620,10 +19985,10 @@ nNSssssccSSSSzNm
         }
       );
   };
-  var drawSkullFire = (post2, litTime, strength) => {
+  var drawSkullFire = (post, litTime, strength) => {
     for (const eyeX of [-0.86, 0.8]) {
-      const x = post2.x + eyeX, y = post2.y - 1.38, z = post2.z + 1.62, phase = game.time * 9 + eyeX * 7;
-      if (!post2.activated) {
+      const x = post.x + eyeX, y = post.y - 1.38, z = post.z + 1.62, phase = game.time * 9 + eyeX * 7;
+      if (!post.activated) {
         const pulse = 0.5 + 0.5 * Math.sin(game.time * 2.1 + eyeX * 3);
         drawDot(x, y, z - 0.12, 2, 15501874, 110 + 90 * pulse, 0.9, 14);
         drawGlow(x, y, z, 8, 15497778, 36 + 34 * pulse, -1, 14);
@@ -19650,14 +20015,14 @@ nNSssssccSSSSzNm
           sway: 2
         });
     }
-    if (post2.activated) {
+    if (post.activated) {
       const flicker = 1 + Math.sin(game.time * 7.3) * 0.05 + Math.sin(game.time * 12.9) * 0.03;
       addLight(
-        post2.x,
-        post2.y + 0.5,
-        post2.z + 1.5,
+        post.x,
+        post.y + 0.5,
+        post.z + 1.5,
         8.5 * strength + 0.1,
-        AMBER,
+        AMBER2,
         (1.15 + 0.8 * (1 - clamp01(litTime / 1.6))) * flicker
       );
     }
@@ -19667,7 +20032,7 @@ nNSssssccSSSSzNm
     drawSprite(cells[isLit ? "lantern_on" : "lantern"], lamp.x, lamp.y, lamp.z, { sky: 255 });
     if (isLit) {
       const flicker = 1 + Math.sin(game.time * 6.1) * 0.04 + Math.sin(game.time * 13.7) * 0.03, strength = smoothstep(0, 1.2, game.lampTime);
-      addLight(lamp.x, lamp.y + 0.3, lamp.z + 1.9, 10 * strength + 0.1, AMBER, 1.25 * flicker);
+      addLight(lamp.x, lamp.y + 0.3, lamp.z + 1.9, 10 * strength + 0.1, AMBER2, 1.25 * flicker);
       drawGlow(lamp.x, lamp.y, lamp.z + 1.9, 36, 15501874, 88 * flicker);
       drawGlow(lamp.x, lamp.y + 0.1, lamp.z + 1.9, 15, 16769696, 90);
       if (game.frame % 9 === 0)
@@ -19685,46 +20050,46 @@ nNSssssccSSSSzNm
         );
     }
   };
-  var drawPost = (post2, cells) => {
-    if (!isInView(post2.x, post2.y - post2.z, 110)) return;
-    const litTime = post2.activated ? game.time - (post2.litAt ?? -99) : 0, strength = post2.activated ? smoothstep(0, 0.5, litTime) : 0;
-    if (post2.skull) {
-      drawSkullFire(post2, litTime, strength);
+  var drawPost = (post, cells) => {
+    if (!isInView(post.x, post.y - post.z, 110)) return;
+    const litTime = post.activated ? game.time - (post.litAt ?? -99) : 0, strength = post.activated ? smoothstep(0, 0.5, litTime) : 0;
+    if (post.skull) {
+      drawSkullFire(post, litTime, strength);
       return;
     }
-    const sky = lookOf(post2).sky ??= skyAt(post2.x, post2.y, post2.z);
-    if (post2.auto) {
-      drawSprite(cells[post2.activated ? "toro_on" : "toro"], post2.x, post2.y, post2.z, { sky });
-      if (post2.activated) {
-        const flicker = 1 + Math.sin(game.time * 7.3 + post2.x) * 0.04 + Math.sin(game.time * 12.9 + post2.y) * 0.03, flare = 1 - clamp01(litTime / 1.6);
+    const sky = lookOf(post).sky ??= skyAt(post.x, post.y, post.z);
+    if (post.auto) {
+      drawSprite(cells[post.activated ? "toro_on" : "toro"], post.x, post.y, post.z, { sky });
+      if (post.activated) {
+        const flicker = 1 + Math.sin(game.time * 7.3 + post.x) * 0.04 + Math.sin(game.time * 12.9 + post.y) * 0.03, flare = 1 - clamp01(litTime / 1.6);
         addLight(
-          post2.x,
-          post2.y + 0.2,
-          post2.z + 1.1,
+          post.x,
+          post.y + 0.2,
+          post.z + 1.1,
           4.8 * strength + 3 * flare * strength + 0.1,
-          AMBER,
+          AMBER2,
           0.8 * flicker + 0.8 * flare
         );
-        drawGlow(post2.x, post2.y, post2.z + 1.05, 12, 16756816, 80 * strength * flicker);
+        drawGlow(post.x, post.y, post.z + 1.05, 12, 16756816, 80 * strength * flicker);
       }
       return;
     }
-    drawSprite(cells[post2.activated ? "post_on" : "post"], post2.x, post2.y, post2.z, { sky });
-    if (post2.activated) {
-      const flicker = 1 + Math.sin(game.time * 7.3 + post2.x) * 0.04 + Math.sin(game.time * 12.9 + post2.y) * 0.03;
+    drawSprite(cells[post.activated ? "post_on" : "post"], post.x, post.y, post.z, { sky });
+    if (post.activated) {
+      const flicker = 1 + Math.sin(game.time * 7.3 + post.x) * 0.04 + Math.sin(game.time * 12.9 + post.y) * 0.03;
       addLight(
-        post2.x + 0.4,
-        post2.y + 0.15,
-        post2.z + 1.9,
+        post.x + 0.4,
+        post.y + 0.15,
+        post.z + 1.9,
         5.4 * strength + 3 * (1 - clamp01(litTime / 1.6)) * strength + 0.1,
-        AMBER,
+        AMBER2,
         0.8 * flicker + 0.8 * (1 - clamp01(litTime / 1.6))
       );
-      drawGlow(post2.x + 0.42, post2.y, post2.z + 1.75, 13, 16756816, 70 * strength * flicker);
-    } else if (post2.flag) {
-      const pulse = 0.5 + 0.5 * Math.sin(game.time * 2.1 + post2.x);
-      drawDot(post2.x + 0.42, post2.y + 0.05, post2.z + 1.62, 2, 15501874, 120 + 90 * pulse, 0.9, 4);
-      drawGlow(post2.x + 0.42, post2.y, post2.z + 1.65, 7, 15497778, 40 + 40 * pulse);
+      drawGlow(post.x + 0.42, post.y, post.z + 1.75, 13, 16756816, 70 * strength * flicker);
+    } else if (post.flag) {
+      const pulse = 0.5 + 0.5 * Math.sin(game.time * 2.1 + post.x);
+      drawDot(post.x + 0.42, post.y + 0.05, post.z + 1.62, 2, 15501874, 120 + 90 * pulse, 0.9, 4);
+      drawGlow(post.x + 0.42, post.y, post.z + 1.65, 7, 15497778, 40 + 40 * pulse);
     }
   };
   var drawLadder = (ladder) => {
@@ -19849,7 +20214,7 @@ nNSssssccSSSSzNm
           9,
           0.6
         );
-        addLight(plank.catchX, plank.catchY, plank.z + 1, 2.4, CYAN, 0.5);
+        addLight(plank.catchX, plank.catchY, plank.z + 1, 2.4, CYAN2, 0.5);
       }
       return;
     }
@@ -19881,7 +20246,7 @@ nNSssssccSSSSzNm
       sky: 0.55
     });
     if (vine.activated)
-      addLight(vine.minX + width / 2, vine.y + 1.4, vine.bottomZ + height * 0.6, 6, AMBER, 1.8 * (1 - burned));
+      addLight(vine.minX + width / 2, vine.y + 1.4, vine.bottomZ + height * 0.6, 6, AMBER2, 1.8 * (1 - burned));
   };
   var drawCrackwall = (wall) => {
     const gfx = view.gfx;
@@ -19906,7 +20271,7 @@ nNSssssccSSSSzNm
     });
     if (!lever.activated) {
       drawGlow(lever.x - 0.3, lever.y, lever.z + 0.9, 9, 2601152, 90 + Math.sin(game.time * 4) * 30);
-      addLight(lever.x, lever.y + 0.3, lever.z + 0.9, 2.6, CYAN, 0.5);
+      addLight(lever.x, lever.y + 0.3, lever.z + 0.9, 2.6, CYAN2, 0.5);
     }
   };
   var drawValve = (valve, cells, player) => {
@@ -19917,7 +20282,7 @@ nNSssssccSSSSzNm
     });
     if (!valve.activated) {
       drawGlow(valve.x, valve.y, valve.z + 1.1, 9, 2601152, has ? 110 : 40);
-      addLight(valve.x, valve.y + 0.3, valve.z + 1, 2.6, CYAN, 0.5);
+      addLight(valve.x, valve.y + 0.3, valve.z + 1, 2.6, CYAN2, 0.5);
     }
   };
   var drawCat = (cat, cells) => {
@@ -19950,8 +20315,8 @@ nNSssssccSSSSzNm
   };
   var drawBell = (bell, cells, player) => {
     if (bell.fallen) {
-      const swing2 = Math.sin(game.time * 31) * bell.swing * 1.6;
-      drawSprite(cells.bellF, bell.x + swing2 / 16, bell.y + 0.5, bell.z, { sky: 255, flags: 0 });
+      const swing = Math.sin(game.time * 31) * bell.swing * 1.6;
+      drawSprite(cells.bellF, bell.x + swing / 16, bell.y + 0.5, bell.z, { sky: 255, flags: 0 });
       view.gfx.addEffect(
         EFFECT_SHAPES.glow,
         bell.x,
@@ -19972,14 +20337,14 @@ nNSssssccSSSSzNm
         0
       );
     } else {
-      const swing2 = Math.sin(game.time * 5.5) * bell.swing * 5;
-      drawSprite(cells.bell, bell.x + swing2 / 16, bell.y, bell.z + 1.35, {
+      const swing = Math.sin(game.time * 5.5) * bell.swing * 5;
+      drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.35, {
         sky: 120,
         flags: 0,
         alpha: player.z > bell.z - 1 && player.z < bell.z + 1 && Math.abs(player.x - bell.x) < 1.5 && player.y < bell.y + 0.2 && player.y > bell.y - 3.6 ? 96 : 255
       });
       for (let i = 0; i < 2; i++)
-        drawSprite(cells.chainv, bell.x + swing2 / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
+        drawSprite(cells.chainv, bell.x + swing / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
       view.gfx.addEffect(EFFECT_SHAPES.glow, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
     }
   };
@@ -20014,7 +20379,7 @@ nNSssssccSSSSzNm
     const lit = lamp.lit || 0, dimming = 1 - 0.72 * (lamp.calm || 0);
     drawSprite(cells.brazier, ...PLACES.greatLamp.brazier, { sky: 255 });
     if (lit > 0) {
-      addLight(x, y, z + 1, 26 * lit, AMBER, 1.8 * lit * dimming);
+      addLight(x, y, z + 1, 26 * lit, AMBER2, 1.8 * lit * dimming);
       drawGlow(x, y, z + 0.4, 90 * lit, 16755018, 150 * lit * dimming);
       drawGlow(x, y, z + 0.2, 40 * lit, 16773823, 200 * lit * lerp(1, dimming, 0.5));
       for (let i = 0; i < 3 * lit; i++)
@@ -20047,7 +20412,7 @@ nNSssssccSSSSzNm
           }
         );
         if (barrel.burn) {
-          addLight(barrel.x, barrel.y, barrel.z + 0.8, 3.4, barrel.mine ? AMBER : MAGENTA, 0.8);
+          addLight(barrel.x, barrel.y, barrel.z + 0.8, 3.4, barrel.mine ? AMBER2 : MAGENTA2, 0.8);
           drawGlow(barrel.x, barrel.y, barrel.z + 0.7, 15, barrel.mine ? 15501874 : 16730750, 100);
         }
       }
@@ -20064,7 +20429,7 @@ nNSssssccSSSSzNm
       const lost = game.lost, bob = Math.sin(game.time * 3) * 0.1;
       drawGlow(lost.x, lost.y, lost.z + 0.7 + bob, 20, 16755018, 130);
       drawGlow(lost.x, lost.y, lost.z + 0.7 + bob, 8, 16773823, 220);
-      addLight(lost.x, lost.y, lost.z + 0.8, 4, AMBER, 0.9);
+      addLight(lost.x, lost.y, lost.z + 0.8, 4, AMBER2, 0.9);
       if (game.frame % 5 === 0)
         addParticle(lost.x + hash(game.frame, 4) - 0.5, lost.y, lost.z + 0.2, 0, 0, 1.6, 1, 1, 16761694, {
           gravity: 0,
@@ -20094,7 +20459,7 @@ nNSssssccSSSSzNm
     greatlamp: drawGreatLamp
   };
   var drawObjects = (player) => {
-    const cells = view.atlas.map;
+    const cells = view.atlas.cells;
     for (const object of game.objects)
       DRAW[object.type]?.(
         object,
@@ -20134,7 +20499,7 @@ nNSssssccSSSSzNm
         remaining -= length;
         if (remaining <= 0 && progress < 1) {
           drawGlow(fromX + directionX * reached, fromY + directionY * reached, 0.1, 16, 16761694, 200);
-          addLight(fromX + directionX * reached, fromY + directionY * reached, 0.5, 3, AMBER, 1);
+          addLight(fromX + directionX * reached, fromY + directionY * reached, 0.5, 3, AMBER2, 1);
         }
       }
     }
@@ -20160,7 +20525,7 @@ nNSssssccSSSSzNm
     golem: foeLook([104, 100, 52, 79], { light: 5, glow: 22 }),
     boss: foeLook([236, 210, 118, 168])
   };
-  var RIM_COLOR = half(5261958);
+  var RIM_COLOR = halfGlow(5261958);
   var drawBossLights = (boss, x, y, z) => {
     if (boss.lampStun) {
       const recovered = 1 - clamp01(boss.stateTime / boss.stunLength);
@@ -20190,12 +20555,12 @@ nNSssssccSSSSzNm
       y + 0.5,
       z + 1.4,
       5.5 + belly * 1.4,
-      AMBER,
+      AMBER2,
       0.75 * belly * (1 - clamp01(boss.deadTime / 2 || 0))
     );
     drawGlow(x + Math.cos(boss.dir) * 0.3, y + 0.4, z + boss.bodyHeight - 0.3, 26, 15501874, 60 * belly);
     const beakPoint = boss.neck[8];
-    if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8);
+    if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER2, boss.beak * 0.8);
     view.gfx.addEffect(
       EFFECT_SHAPES.glow,
       x,
@@ -20219,11 +20584,11 @@ nNSssssccSSSSzNm
   var drawFoeLantern = (foe, x, y, z) => {
     const look = FOE_LOOKS[foe.type], lanternZ = z + (foe.type === "golem" ? 2.4 * (foe.rise || 0.4) + 0.3 : look.lanternHeight);
     if (foe.type === "golem" && foe.fake) {
-      addLight(x, y + 0.3, z + 1.9, 9.5, AMBER, 1.2 + Math.sin(game.time * 7) * 0.06);
+      addLight(x, y + 0.3, z + 1.9, 9.5, AMBER2, 1.2 + Math.sin(game.time * 7) * 0.06);
       drawGlow(x, y, z + 1.5, 36, 15501874, 88);
       drawGlow(x, y + 0.1, z + 1.5, 15, 16769696, 80);
       if (foe.eye) {
-        addLight(x, y + 0.4, z + 1.6, 6, MAGENTA, 2.4);
+        addLight(x, y + 0.4, z + 1.6, 6, MAGENTA2, 2.4);
         for (const eyeX of [-0.2, 0.2]) {
           drawGlow(x + eyeX, y + 0.3, z + 1.62, 9, 16722542, 240, -1, 20);
           drawDot(x + eyeX, y + 0.3, z + 1.62, 3, 16777215, 255, 0.6, 21);
@@ -20231,11 +20596,11 @@ nNSssssccSSSSzNm
       }
     } else if (foe.lit > 0.2) {
       const strength = foe.lit > 1.5 ? 1.7 : foe.lit;
-      addLight(x, y + 0.15, lanternZ, look.light, MAGENTA, strength * (foe.fly ? 0.4 : 0.62));
+      addLight(x, y + 0.15, lanternZ, look.light, MAGENTA2, strength * (foe.fly ? 0.4 : 0.62));
       drawGlow(x, y, lanternZ, look.glow, foe.lit > 1.5 ? 16777215 : 16722542, foe.lit > 1.5 ? 130 : 54);
     }
     if (foe.type === "angler" && !foe.alert)
-      addLight(x + Math.cos(foe.dir) * 1.2, y + Math.sin(foe.dir) * 1.2, z + 1, 2, AMBER, 0.4);
+      addLight(x + Math.cos(foe.dir) * 1.2, y + Math.sin(foe.dir) * 1.2, z + 1, 2, AMBER2, 0.4);
     return lanternZ;
   };
   var drawFoeBehindWall = (foe, x, y, z, lanternZ) => {
@@ -20264,12 +20629,12 @@ nNSssssccSSSSzNm
     }
     return {
       dir: foe.dir,
-      ph: foe.stridePhase,
-      mv: foe.moveAmount,
+      walkPhase: foe.stridePhase,
+      moving: foe.moveAmount,
       lit: foe.flash > 0.05 && foe.type !== "golem" ? 2 : foe.lit,
       phase: foe.state === "camp" ? "wind" : foe.state === "drop" ? "hit" : foe.state === "wind" || foe.state === "hit" || foe.state === "rec" ? foe.state : null,
-      at: progress,
-      k: foe.blow ? foe.blow.index : 0,
+      progress,
+      attack: foe.blow ? foe.blow.index : 0,
       stun: ["stun", "broken", "stag"].includes(foe.state) ? 1 : 0,
       time: game.time,
       seed: foe.seed,
@@ -20311,16 +20676,16 @@ nNSssssccSSSSzNm
     const cell = view.puppetSheet.cell(...cellSize);
     if (!cell) return;
     const shake = game.stop > 0 && foe.flash > 0 ? (game.frame & 1 ? 1.5 : -1.5) / 16 : 0;
-    if (foe.type === "boss") PUP.boss(view.puppetSheet.p, foe.pose());
+    if (foe.type === "boss") PUPPETS.boss(view.puppetSheet.image, foe.pose());
     else {
       const pose = poseFoe(foe);
       if (foe.kick > 0) {
         pose.phase = "hit";
-        pose.at = 1 - foe.kick / 0.4;
+        pose.progress = 1 - foe.kick / 0.4;
       }
-      PUP[foe.type](view.puppetSheet.p, pose);
+      PUPPETS[foe.type](view.puppetSheet.image, pose);
     }
-    view.puppetSheet.outline(OUT, (look.sky ?? 255) < 110 && foe.type !== "boss" ? RIM_COLOR : 0);
+    view.puppetSheet.outline(OUTLINE, (look.sky ?? 255) < 110 && foe.type !== "boss" ? RIM_COLOR : 0);
     let opacity = 255, scaleX = 1, scaleY = 1;
     if (foe.squashTime > 0 && foe.type !== "boss") {
       const squash = foe.squashTime / 0.12, amount = foe.mass > 5 ? 0.3 : 1;
@@ -20339,12 +20704,12 @@ nNSssssccSSSSzNm
       x: x + shake,
       y,
       z,
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: cell.h,
-      offsetX: cell.ox * scaleX,
-      offsetY: cell.oy * scaleY,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: cell.height,
+      offsetX: cell.offsetX * scaleX,
+      offsetY: cell.offsetY * scaleY,
       scaleX,
       scaleY,
       alpha: opacity,
@@ -20483,35 +20848,35 @@ nNSssssccSSSSzNm
   var poseActor = (actor, sceneTime, time, seed) => {
     const place = positionAt(actor.path, sceneTime), walking = actor.stepRate === 0 ? 0 : clamp01((place.speed - 0.12) * 1.6), [facing] = valueAt(actor.facing, sceneTime, void 0);
     const direction = actor.face !== void 0 ? actor.face : walking > 0.2 || facing === void 0 ? place.direction ?? Math.PI / 2 : facing;
-    const [stance2, from, stanceTime] = valueAt(
+    const [stance, previousStance, stanceTime] = valueAt(
       actor.stance,
       sceneTime,
       actor.kind === "bird" ? "idle" : "stand"
-    ), [hold] = valueAt(actor.held, sceneTime, null), scale = actor.scale ?? 1;
+    ), [held] = valueAt(actor.held, sceneTime, null), scale = actor.scale ?? 1;
     return {
       x: place.x,
       y: place.y,
       z: place.z,
       pose: {
-        k: actor.kind,
+        kind: actor.kind,
         dir: direction,
-        pose: stance2,
-        from,
-        pk: smoothstep(0, 0.26, stanceTime),
-        ph: place.walked * (actor.kind === "bird" ? 3.4 / scale : actor.kind === "girl" ? 5.4 : 3.6),
-        mv: walking,
-        hold,
+        stance,
+        previousStance,
+        stanceBlend: smoothstep(0, 0.26, stanceTime),
+        walkPhase: place.walked * (actor.kind === "bird" ? 3.4 / scale : actor.kind === "girl" ? 5.4 : 3.6),
+        moving: walking,
+        held,
         lamp: numberAt(actor.lamp, sceneTime, 1),
         lit: numberAt(actor.lit, sceneTime, 1),
         cap: numberAt(actor.cap, sceneTime, 0),
         tip: numberAt(actor.tip, sceneTime, void 0),
-        g: scale,
+        scale,
         fire: numberAt(actor.fire, sceneTime, 0),
-        gk: numberAt(actor.gulp, sceneTime, 1),
-        py: actor.peckHeight || 0,
-        n: valueAt(actor.amount, sceneTime, 0)[0],
+        gulpProgress: numberAt(actor.gulp, sceneTime, 1),
+        peckHeight: actor.peckHeight || 0,
+        amount: valueAt(actor.amount, sceneTime, 0)[0],
         shake: numberAt(actor.shake, sceneTime, 0),
-        a: numberAt(actor.angle, sceneTime, 0),
+        angle: numberAt(actor.angle, sceneTime, 0),
         wind: numberAt(actor.wind, sceneTime, 0),
         hue: actor.bad && sceneTime > actor.bad ? "bad" : null,
         time,
@@ -20533,7 +20898,7 @@ nNSssssccSSSSzNm
     boat: [50, 24, 22, 21],
     flame: [24, 30, 12, 27]
   };
-  var puppetOf = (actor) => actor.kind === "bird" ? "mbird" : isFolk(actor.kind) ? "folk" : "mthing";
+  var puppetOf = (actor) => actor.kind === "bird" ? "memoryBird" : isFolk(actor.kind) ? "folk" : "memoryThing";
   var cellSizeOf = (actor) => {
     if (actor.kind === "bird") {
       const scale = actor.scale ?? 1;
@@ -20554,18 +20919,18 @@ nNSssssccSSSSzNm
       const cell = view.puppetSheet.cell(...cellSizeOf(actor));
       if (!cell) return;
       const isBird = actor.kind === "bird", pose = posed.pose;
-      PUP[puppetOf(actor)](view.puppetSheet.p, pose);
-      if (actor.real) view.puppetSheet.outline(OUT);
+      PUPPETS[puppetOf(actor)](view.puppetSheet.image, pose);
+      if (actor.real) view.puppetSheet.outline(OUTLINE);
       view.puppetSprites.push({
         x,
         y,
         z,
-        atlasX: cell.u,
-        atlasY: cell.v,
-        width: cell.w,
-        height: cell.h,
-        offsetX: cell.ox,
-        offsetY: cell.oy,
+        atlasX: cell.atlasX,
+        atlasY: cell.atlasY,
+        width: cell.width,
+        height: cell.height,
+        offsetX: cell.offsetX,
+        offsetY: cell.offsetY,
         red: 128 * brightness,
         green: 128 * brightness,
         blue: 128 * brightness,
@@ -20578,9 +20943,9 @@ nNSssssccSSSSzNm
           EFFECT_SHAPES.glow,
           x,
           y + 0.1,
-          z + (isBird ? 0.9 * pose.g : 0.6),
-          isBird ? 26 * pose.g : 15,
-          isBird ? 24 * pose.g : 17,
+          z + (isBird ? 0.9 * pose.scale : 0.6),
+          isBird ? 26 * pose.scale : 15,
+          isBird ? 24 * pose.scale : 17,
           255,
           150,
           60,
@@ -20595,24 +20960,24 @@ nNSssssccSSSSzNm
         );
       opacity *= still ? 0.42 : 1;
       if (pose.cap > 0.5 && pose.lit > 0.1)
-        addLight(x, y + 0.2, z + 1.3, pose.hue ? 3 : 3.4, pose.hue ? MAGENTA : AMBER, 0.6 * opacity * pose.lit);
-      else if (pose.hold === "lamp" || pose.hold === "lamps" || pose.hold === "big")
+        addLight(x, y + 0.2, z + 1.3, pose.hue ? 3 : 3.4, pose.hue ? MAGENTA2 : AMBER2, 0.6 * opacity * pose.lit);
+      else if (pose.held === "lamp" || pose.held === "lamps" || pose.held === "big")
         addLight(
           x,
           y + 0.3,
           z + 0.8,
-          pose.hold === "big" ? 3.4 : 4.6,
-          AMBER,
-          (pose.hold === "big" ? 0.55 : 0.95) * opacity * pose.lamp
+          pose.held === "big" ? 3.4 : 4.6,
+          AMBER2,
+          (pose.held === "big" ? 0.55 : 0.95) * opacity * pose.lamp
         );
-      else if (actor.kind === "post") addLight(x, y + 0.3, z + 1.4, 4, AMBER, 0.85 * opacity * pose.lamp);
-      else if (actor.kind === "floorlamp") addLight(x, y + 0.3, z + 0.5, 3.6, AMBER, 0.9 * opacity * pose.lamp);
+      else if (actor.kind === "post") addLight(x, y + 0.3, z + 1.4, 4, AMBER2, 0.85 * opacity * pose.lamp);
+      else if (actor.kind === "floorlamp") addLight(x, y + 0.3, z + 0.5, 3.6, AMBER2, 0.9 * opacity * pose.lamp);
       else if (actor.kind === "bowl" || actor.kind === "flame")
-        addLight(x, y + 0.4, z + 1.2, 7.5, AMBER, 1.5 * opacity * pose.lamp);
+        addLight(x, y + 0.4, z + 1.2, 7.5, AMBER2, 1.5 * opacity * pose.lamp);
       else if (isBird && pose.fire > 0.05)
-        addLight(x, y + 0.3, z + 0.9 * pose.g, 3 + 3 * pose.g, AMBER, 1.2 * opacity * pose.fire);
-      if (puppetOf(actor) === "folk" && !actor.real) addLight(x, y + 0.3, z + 0.7, 1.9, AMBER, 0.38 * opacity);
-      if (!still && !actor.real && game.frame % 5 === i % 5 && puppetOf(actor) !== "mthing")
+        addLight(x, y + 0.3, z + 0.9 * pose.scale, 3 + 3 * pose.scale, AMBER2, 1.2 * opacity * pose.fire);
+      if (puppetOf(actor) === "folk" && !actor.real) addLight(x, y + 0.3, z + 0.7, 1.9, AMBER2, 0.38 * opacity);
+      if (!still && !actor.real && game.frame % 5 === i % 5 && puppetOf(actor) !== "memoryThing")
         addParticle(
           x + (hash(game.frame, i) - 0.5) * 0.5,
           y,
@@ -20692,7 +21057,7 @@ nNSssssccSSSSzNm
           );
       if (time > memory.end - 1 && game.frame % 2 === 0)
         for (const actor of scene.actors) {
-          if (puppetOf(actor) === "mthing" || actor.real || actor.leaveAt !== void 0 && actor.leaveAt < scene.length)
+          if (puppetOf(actor) === "memoryThing" || actor.real || actor.leaveAt !== void 0 && actor.leaveAt < scene.length)
             continue;
           const place = positionAt(actor.path, scene.length);
           addParticle(
@@ -20710,17 +21075,17 @@ nNSssssccSSSSzNm
         }
     }
     if (memory && memory.scene === EPILOGUE) {
-      const time = memory.time, progress = clamp01(time / 4.2), x = memory.place.x + 0.1, y = memory.place.y + lerp(9.2, 2.5, smoothstep(0, 1, progress)), cell = time < 4.1 ? view.atlas.map["cat" + ((time * 7 | 0) & 1)] : view.atlas.map[time > 6.5 ? "cat2" : "cat0"];
+      const time = memory.time, progress = clamp01(time / 4.2), x = memory.place.x + 0.1, y = memory.place.y + lerp(9.2, 2.5, smoothstep(0, 1, progress)), cell = time < 4.1 ? view.atlas.cells["cat" + ((time * 7 | 0) & 1)] : view.atlas.cells[time > 6.5 ? "cat2" : "cat0"];
       view.gfx.addSprite({
         x,
         y,
         z: memory.place.z + (time < 4.1 ? Math.abs(Math.sin(time * 11)) * 0.06 : 0),
-        atlasX: cell.u,
-        atlasY: cell.v,
-        width: cell.w,
-        height: cell.h,
-        offsetX: -cell.ax,
-        offsetY: -cell.ay,
+        atlasX: cell.atlasX,
+        atlasY: cell.atlasY,
+        width: cell.width,
+        height: cell.height,
+        offsetX: -cell.anchorX,
+        offsetY: -cell.anchorY,
         flags: 0,
         sky: 255
       });
@@ -20744,7 +21109,7 @@ nNSssssccSSSSzNm
         0
       );
       if (time > 5.2 && time < 10.4)
-        addLight(memory.place.x + 1.4, memory.place.y + 1.2, memory.place.z + 1, 3.4, AMBER, 0.7);
+        addLight(memory.place.x + 1.4, memory.place.y + 1.2, memory.place.z + 1, 3.4, AMBER2, 0.7);
     }
     view.memoryStrength = damp(
       view.memoryStrength,
@@ -20775,20 +21140,20 @@ nNSssssccSSSSzNm
   // src/view/scene/background.ts
   var lightMemoryLanterns = (dt) => {
     const player = game.player;
-    for (const lantern3 of view.memoryLanterns) {
-      const prop2 = lantern3.prop;
-      if (!isInView(prop2.x, prop2.y - prop2.z, 60) || !isShown(prop2.x, prop2.y, prop2.z)) {
-        lantern3.glow = lantern3.lit = 0;
+    for (const lantern of view.memoryLanterns) {
+      const prop = lantern.prop;
+      if (!isInView(prop.x, prop.y - prop.z, 60) || !isShown(prop.x, prop.y, prop.z)) {
+        lantern.glow = lantern.lit = 0;
         continue;
       }
-      const distance = Math.hypot(prop2.x - player.x, prop2.y - player.y), isNear = !player.dead && Math.abs(prop2.z - player.z) < 2.5 && distance < (lantern3.lit ? 3.4 : 2.7) && !game.foes.some((foe) => foe.state === "bait" && !foe.dead && Math.hypot(foe.x - prop2.x, foe.y - prop2.y) < 2.4), staysLit = player.has.mirror && inBox(prop2, PLACES.mirrorRoom);
-      if (isNear && !lantern3.lit && !(lantern3.glow > 0.35)) game.sfx("memo", prop2.x, prop2.y, prop2.z, view.memoryCount++);
-      lantern3.lit = isNear ? 1 : 0;
-      lantern3.glow = damp(lantern3.glow, isNear || staysLit ? 1 : 0, isNear || staysLit ? 7 : 0.9, dt);
-      if (lantern3.glow > 0.02) {
-        const strength = lantern3.glow * (0.94 + Math.sin(game.time * 8 + prop2.x * 5) * 0.04 + Math.sin(game.time * 13 + prop2.y * 3) * 0.03);
-        addLight(prop2.x, prop2.y + 0.3, prop2.z + 1.1, 3.6, AMBER, 0.9 * strength);
-        drawGlow(prop2.x, prop2.y + 0.1, prop2.z + 1.1, 15, 16756816, 120 * strength);
+      const distance = Math.hypot(prop.x - player.x, prop.y - player.y), isNear = !player.dead && Math.abs(prop.z - player.z) < 2.5 && distance < (lantern.lit ? 3.4 : 2.7) && !game.foes.some((foe) => foe.state === "bait" && !foe.dead && Math.hypot(foe.x - prop.x, foe.y - prop.y) < 2.4), staysLit = player.has.mirror && inBox(prop, PLACES.mirrorRoom);
+      if (isNear && !lantern.lit && !(lantern.glow > 0.35)) game.sfx("memo", prop.x, prop.y, prop.z, view.memoryCount++);
+      lantern.lit = isNear ? 1 : 0;
+      lantern.glow = damp(lantern.glow, isNear || staysLit ? 1 : 0, isNear || staysLit ? 7 : 0.9, dt);
+      if (lantern.glow > 0.02) {
+        const strength = lantern.glow * (0.94 + Math.sin(game.time * 8 + prop.x * 5) * 0.04 + Math.sin(game.time * 13 + prop.y * 3) * 0.03);
+        addLight(prop.x, prop.y + 0.3, prop.z + 1.1, 3.6, AMBER2, 0.9 * strength);
+        drawGlow(prop.x, prop.y + 0.1, prop.z + 1.1, 15, 16756816, 120 * strength);
       }
     }
   };
@@ -20889,7 +21254,7 @@ nNSssssccSSSSzNm
       }
       const cell = view.puppetSheet.cell(14, 14, 7, 11);
       if (!cell) continue;
-      PUP.bird(view.puppetSheet.p, {
+      PUPPETS.bird(view.puppetSheet.image, {
         time: game.time,
         seed: bird.index,
         dir: bird.dir,
@@ -20900,12 +21265,12 @@ nNSssssccSSSSzNm
         x: bird.x,
         y: bird.y,
         z: bird.z,
-        atlasX: cell.u,
-        atlasY: cell.v,
-        width: cell.w,
-        height: cell.h,
-        offsetX: cell.ox,
-        offsetY: cell.oy,
+        atlasX: cell.atlasX,
+        atlasY: cell.atlasY,
+        width: cell.width,
+        height: cell.height,
+        offsetX: cell.offsetX,
+        offsetY: cell.offsetY,
         sky: 255,
         flags: 0
       });
@@ -21065,29 +21430,29 @@ nNSssssccSSSSzNm
     for (let blockY = Math.max(0, view.top - 110 + 512 >> 7), lastBlockY = view.top + view.viewHeight + 110 + 512 >> 7; blockY <= lastBlockY; blockY++)
       for (let blockX = Math.max(0, view.left - 110 >> 7), lastBlockX = Math.min(31, view.left + view.viewWidth + 110 >> 7); blockX <= lastBlockX; blockX++)
         for (const placed of view.blocks[blockX + 32 * blockY] || NONE) {
-          const prop2 = placed.prop;
-          if (prop2.dead || !isInView(prop2.x, prop2.y - prop2.z, 110)) continue;
-          const cell = placed.glow > 0.3 ? view.atlas.map.toro_on : placed.cell;
-          if (cell.h > 34 && cell.w > 20 && !prop2.down && prop2.y + prop2.z > playerY + playerZ + 0.2) {
-            const left = prop2.x * 16 - cell.ax, top = (prop2.y - prop2.z) * 16 - cell.ay;
-            if (playerScreenX > left + 3 && playerScreenX < left + cell.w - 3 && playerScreenY > top - 2 && playerScreenY < top + cell.h - 6 && isShown(prop2.x, prop2.y, prop2.z))
+          const prop = placed.prop;
+          if (prop.dead || !isInView(prop.x, prop.y - prop.z, 110)) continue;
+          const cell = placed.glow > 0.3 ? view.atlas.cells.toro_on : placed.cell;
+          if (cell.height > 34 && cell.width > 20 && !prop.down && prop.y + prop.z > playerY + playerZ + 0.2) {
+            const left = prop.x * 16 - cell.anchorX, top = (prop.y - prop.z) * 16 - cell.anchorY;
+            if (playerScreenX > left + 3 && playerScreenX < left + cell.width - 3 && playerScreenY > top - 2 && playerScreenY < top + cell.height - 6 && isShown(prop.x, prop.y, prop.z))
               isHidden = 1;
           }
           const sprite = propSprite;
-          sprite.x = prop2.x;
-          sprite.y = prop2.y;
-          sprite.z = prop2.z;
-          sprite.atlasX = cell.u;
-          sprite.atlasY = cell.v;
-          sprite.width = cell.w;
-          sprite.height = cell.h;
-          sprite.offsetX = -cell.ax;
-          sprite.offsetY = prop2.down ? 0 : -cell.ay;
-          sprite.flags = (prop2.flip ? 1 : 0) | (prop2.noShadow || prop2.rail ? 16 : 0);
+          sprite.x = prop.x;
+          sprite.y = prop.y;
+          sprite.z = prop.z;
+          sprite.atlasX = cell.atlasX;
+          sprite.atlasY = cell.atlasY;
+          sprite.width = cell.width;
+          sprite.height = cell.height;
+          sprite.offsetX = -cell.anchorX;
+          sprite.offsetY = prop.down ? 0 : -cell.anchorY;
+          sprite.flags = (prop.flip ? 1 : 0) | (prop.noShadow || prop.rail ? 16 : 0);
           sprite.sway = Math.round((cell.sway || 0) * 255);
           sprite.sky = placed.sky;
-          if (prop2.shakenAt !== void 0 && prop2.shakenAt > game.time - 1.2) {
-            const time = game.time - prop2.shakenAt, bounce = (prop2.shakeStrength || 1) * Math.exp(-4.5 * time) * Math.cos(21 * time);
+          if (prop.shakenAt !== void 0 && prop.shakenAt > game.time - 1.2) {
+            const time = game.time - prop.shakenAt, bounce = (prop.shakeStrength || 1) * Math.exp(-4.5 * time) * Math.cos(21 * time);
             sprite.scaleX = 1 + 0.2 * bounce;
             sprite.scaleY = 1 - 0.26 * bounce;
             sprite.offsetX *= sprite.scaleX;
@@ -21106,15 +21471,15 @@ nNSssssccSSSSzNm
     if (view.nearBank > 0.03 && top < bottom - 6) {
       const scroll = view.left * 0.4, z = -10;
       for (let i = Math.floor(scroll / 250) - 1; i < (scroll + viewWidth) / 250 + 1; i++) {
-        const cell = view.atlas.map[hash(i, 31) < 0.55 ? "fg1" : "fg2"], screenX = view.left + i * 250 + hash(i, 32) * 60 - scroll, screenY = top + hash(i, 33) * 26, x = clamp(screenX / 16, 1, game.level.width - 2);
+        const cell = view.atlas.cells[hash(i, 31) < 0.55 ? "fg1" : "fg2"], screenX = view.left + i * 250 + hash(i, 32) * 60 - scroll, screenY = top + hash(i, 33) * 26, x = clamp(screenX / 16, 1, game.level.width - 2);
         gfx.addSprite({
           x,
           y: screenY / 16 + z,
           z,
-          atlasX: cell.u,
-          atlasY: cell.v,
-          width: cell.w,
-          height: cell.h,
+          atlasX: cell.atlasX,
+          atlasY: cell.atlasY,
+          width: cell.width,
+          height: cell.height,
           offsetX: screenX - x * 16,
           offsetY: 0,
           flags: 16 | 8,
@@ -21129,23 +21494,27 @@ nNSssssccSSSSzNm
       if (!isInView(head.x, head.y - head.z, 20)) continue;
       const lit = head.age < 1.2 ? 1 - head.age / 1.2 : 0, cell = view.puppetSheet.cell(22, 22, 11, 11);
       if (!cell) break;
-      PUP.head(view.puppetSheet.p, { k: head.foeType, a: head.angle, lit: head.age < 0.5 ? 1 : lit * 0.8 });
-      view.puppetSheet.outline(OUT);
+      PUPPETS.head(view.puppetSheet.image, {
+        kind: head.foeType,
+        angle: head.angle,
+        lit: head.age < 0.5 ? 1 : lit * 0.8
+      });
+      view.puppetSheet.outline(OUTLINE);
       view.puppetSprites.push({
         x: head.x,
         y: head.y,
         z: head.z + 0.3,
-        atlasX: cell.u,
-        atlasY: cell.v,
-        width: cell.w,
-        height: cell.h,
-        offsetX: cell.ox,
-        offsetY: cell.oy,
+        atlasX: cell.atlasX,
+        atlasY: cell.atlasY,
+        width: cell.width,
+        height: cell.height,
+        offsetX: cell.offsetX,
+        offsetY: cell.offsetY,
         alpha: head.age > 7.5 ? 255 * (1 - (head.age - 7.5) / 1.5) : 255,
         sky: skyAt(head.x, head.y, head.z),
         flags: 0
       });
-      if (lit > 0) addLight(head.x, head.y, head.z + 0.4, 2.6, MAGENTA, 0.7 * lit);
+      if (lit > 0) addLight(head.x, head.y, head.z + 0.4, 2.6, MAGENTA2, 0.7 * lit);
     }
   };
   var drawFlags = (playerX, playerY, playerZ, dt) => {
@@ -21155,7 +21524,7 @@ nNSssssccSSSSzNm
       const look = lookOf(pole);
       look.phase = (look.phase ?? pole.seed * 9) + dt * (3.4 + gust * 2.4);
       drawSprite(
-        view.atlas.map["flag" + pole.kind + Math.min(3, Math.round(gust * 3.3)) + "_" + (Math.floor(look.phase / TAU * 12) % 12 + 12) % 12],
+        view.atlas.cells["flag" + pole.kind + Math.min(3, Math.round(gust * 3.3)) + "_" + (Math.floor(look.phase / TAU * 12) % 12 + 12) % 12],
         pole.x,
         pole.y,
         pole.z,
@@ -21393,7 +21762,7 @@ nNSssssccSSSSzNm
       };
     } else view.edgeMark = null;
   };
-  var drawLantern = (player, x, y, z, sky) => {
+  var drawLantern2 = (player, x, y, z, sky) => {
     const dark = 1 - sky / 255, flicker = 1 + Math.sin(game.time * 11) * 0.03 + Math.sin(game.time * 17.3) * 0.02;
     const cos = Math.cos(player.dir), sin = Math.sin(player.dir), lanternX = x + (Math.abs(cos) < 0.3 ? sin > 0 ? -1 : 1 : Math.sign(cos)) * 0.6, lanternY = y + sin * 0.3 + 0.12;
     view.lampDark = damp(view.lampDark ?? dark, dark, 4, view.dt);
@@ -21404,7 +21773,7 @@ nNSssssccSSSSzNm
         y: isInWall ? y + 0.02 : lanternY,
         z: z + 0.75,
         radius: lerp(4.2, 9.2, view.lampDark) * (player.action === "heal" ? lerp(1, 1.6, clamp01(player.actionTime / 0.6)) : player.action === "charge" ? lerp(1, 0.62, player.charge) : 1),
-        color: player.mask ? MAGENTA : AMBER,
+        color: player.mask ? MAGENTA2 : AMBER2,
         brightness: lerp(0.42, 1.5, view.lampDark) * flicker * (player.mask ? 0.8 : 1) * (player.action === "heal" ? lerp(1, 1.7, clamp01(player.actionTime / 0.6)) : 1)
       });
       drawGlow(
@@ -21415,7 +21784,7 @@ nNSssssccSSSSzNm
         player.mask ? 16722542 : 16755018,
         player.mask ? 70 : lerp(26, 80, view.lampDark)
       );
-    } else lights.unshift({ x, y, z, radius: 0.1, color: AMBER, brightness: 0 });
+    } else lights.unshift({ x, y, z, radius: 0.1, color: AMBER2, brightness: 0 });
   };
   var drawPuppet = (player, scarf) => {
     const action = player.action === "plunge" && !player.air ? "heavy" : player.action;
@@ -21426,27 +21795,25 @@ nNSssssccSSSSzNm
       const isHeavy = action === "heavy", halfAngle = isHeavy ? 2.05 : player.combo === 2 ? 1.75 : 1.32, side = !isHeavy && player.combo === 1 ? -1 : 1, eased = easeOut(clamp01(swingTime / (isHeavy ? 0.26 : 0.17) * 1.9));
       blade = swingTime < 0 ? -side * (halfAngle + 0.35) : side * (lerp(-halfAngle, halfAngle, eased) - 0.14);
     }
-    PUP.player(view.puppetSheet.p, {
+    PUPPETS.player(view.puppetSheet.image, {
       dir: player.dir,
-      act: action,
-      at: progress,
-      sw: swingTime,
+      action,
+      progress,
+      swingTime,
       blade,
       amber: player.action === "heavy" ? player.full : player.sharp > 0,
       back: player.back && player.action === "dash",
-      ph: player.stridePhase,
-      combo: player.combo,
-      chg: player.charge,
+      walkPhase: player.stridePhase,
+      charge: player.charge,
       scarf,
       hem: player.hem,
       time: game.time,
       blink: (game.time * 0.31 + 3) % 1 < 0.04,
       lampOut: player.dead && player.actionTime > 0.5,
-      has: player.has,
       mask: player.mask,
       down: player.action === "hurt" && player.knockedDown ? player.actionTime / PLAYER_CONFIG.down.time : -1
     });
-    view.puppetSheet.outline(OUT);
+    view.puppetSheet.outline(OUTLINE);
   };
   var drawPlayer = (player, x, y, z) => {
     const cell = view.puppetSheet.cell(80, 72, 40, 52);
@@ -21469,12 +21836,12 @@ nNSssssccSSSSzNm
       x,
       y,
       z,
-      atlasX: cell.u,
-      atlasY: cell.v,
-      width: cell.w,
-      height: sinkDots ? cell.oy - sinkDots + 1 : cell.h,
-      offsetX: cell.ox * scaleX,
-      offsetY: (cell.oy - sinkDots) * scaleY,
+      atlasX: cell.atlasX,
+      atlasY: cell.atlasY,
+      width: cell.width,
+      height: sinkDots ? cell.offsetY - sinkDots + 1 : cell.height,
+      offsetX: cell.offsetX * scaleX,
+      offsetY: (cell.offsetY - sinkDots) * scaleY,
       scaleX,
       scaleY,
       alpha: opacity,
@@ -21491,7 +21858,7 @@ nNSssssccSSSSzNm
     drawShadow(player, x, y, z);
     drawStaminaRing(player, x, y, z);
     updateEdgeMark(player);
-    drawLantern(player, x, y, z, sky);
+    drawLantern2(player, x, y, z, sky);
   };
 
   // src/view/scene/effects.ts
@@ -21548,7 +21915,7 @@ nNSssssccSSSSzNm
         y + Math.sin(effect.dir),
         z + 0.3,
         3.6,
-        effect.amber ? AMBER : [0.5, 0.95, 1],
+        effect.amber ? AMBER2 : [0.5, 0.95, 1],
         0.8 * (1 - progress * 2)
       );
   };
@@ -21637,7 +22004,7 @@ nNSssssccSSSSzNm
       9,
       0.2
     );
-    addLight(effect.x, effect.y, effect.z + 0.8, effect.radius * 4.5, AMBER, 1.9 * (1 - progress));
+    addLight(effect.x, effect.y, effect.z + 0.8, effect.radius * 4.5, AMBER2, 1.9 * (1 - progress));
   };
   var drawStar = (gfx, effect, progress) => {
     const color = rgb(effect.color), radius = effect.radius * (1 - progress * 0.4);
@@ -21911,9 +22278,9 @@ nNSssssccSSSSzNm
           i ? 15501874 : 16761694,
           { gravity: -0.05, glow: 1, floor: 0 }
         );
-    } else drawSprite(view.atlas.map.jar, x, y, z - 0.3, { sky: 255, flags: 16 | Math.floor(pot.age * 14) & 1 });
+    } else drawSprite(view.atlas.cells.jar, x, y, z - 0.3, { sky: 255, flags: 16 | Math.floor(pot.age * 14) & 1 });
     drawGlow(x, y, z + 0.2, 9, pot.mine ? 16755018 : 16730750, 160);
-    addLight(x, y, z, 2.6, pot.mine ? AMBER : MAGENTA, 0.6);
+    addLight(x, y, z, 2.6, pot.mine ? AMBER2 : MAGENTA2, 0.6);
     if (game.frame % 2 === 0)
       addParticle(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, pot.mine ? 16761694 : 16738972, { gravity: 0, glow: 1, floor: 0 });
     if (!pot.reflected)
@@ -21944,7 +22311,7 @@ nNSssssccSSSSzNm
         8
       );
     drawGlow(x, y, z, 10, color, 150);
-    addLight(x, y, z, 3, shot.mine ? AMBER : MAGENTA, 0.6);
+    addLight(x, y, z, 3, shot.mine ? AMBER2 : MAGENTA2, 0.6);
   };
   var drawFlames = (gfx) => {
     for (const flame of game.flames) {
@@ -21990,7 +22357,7 @@ nNSssssccSSSSzNm
         );
       }
       drawGlow(flame.x, flame.y, flame.z + 0.5, 30, 16751164, 170 * strength);
-      addLight(flame.x, flame.y, flame.z + 0.9, 5.6, AMBER, 1.7 * strength);
+      addLight(flame.x, flame.y, flame.z + 0.9, 5.6, AMBER2, 1.7 * strength);
     }
   };
   var drawFires = (gfx) => {
@@ -22015,7 +22382,7 @@ nNSssssccSSSSzNm
         1.6,
         0.8
       );
-      addLight(fire.x, fire.y, fire.z + 0.5, 3.2, fire.mine ? AMBER : [1, 0.4, 0.35], 0.85 * strength);
+      addLight(fire.x, fire.y, fire.z + 0.5, 3.2, fire.mine ? AMBER2 : [1, 0.4, 0.35], 0.85 * strength);
     }
   };
   var drawOrb = () => {
@@ -22026,7 +22393,7 @@ nNSssssccSSSSzNm
       if (!game.ended) {
         drawGlow(x, y, z, 40, 15501874, 150);
         drawGlow(x, y, z, 16, 16773823, 240);
-        addLight(x, y, z, 9, AMBER, 1.2);
+        addLight(x, y, z, 9, AMBER2, 1.2);
         if (game.frame % 2 === 0)
           addParticle(x, y, z, hash(game.frame, 1) - 0.5, hash(game.frame, 2) - 0.5, 0.6, 0.9, 1, 16761694, {
             gravity: 0.1,
@@ -22124,7 +22491,7 @@ nNSssssccSSSSzNm
     drawAttacksAndEffects(blend);
     const atlasSprites = gfx.sprites.count;
     for (const sprite of view.puppetSprites) gfx.addSprite(sprite);
-    gfx.uploadPuppets(view.puppetSheet.p, view.puppetSheet.rows);
+    gfx.uploadPuppets(view.puppetSheet.image, view.puppetSheet.rows);
     sortLights(viewWidth, viewHeight);
     const boss = game.boss;
     view.isBehindBird = !!(game.bossOn && boss && !boss.dead && !player.dead && boss.jumpHeight < 1) && Math.abs(playerX - boss.x) < 2.5 && playerY < boss.y + 0.2 && playerY > boss.y - 4.4;
@@ -23037,11 +23404,11 @@ nNSssssccSSSSzNm
     context.globalAlpha = opening;
     const scale = time < 0.12 ? 2 : time < 0.2 ? 4 : 3, bob = time > 0.4 ? Math.round(Math.sin(time * 2.4)) : 0;
     if (time > 0.04)
-      context.drawImage(iconOf(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
+      context.drawImage(drawIcon(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
     if (time < 0.26) {
       context.globalAlpha = 1 - time / 0.26;
       context.globalCompositeOperation = "lighter";
-      context.drawImage(iconOf(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
+      context.drawImage(drawIcon(kind), centerX - 9 * scale, itemY - 9 * scale + bob, 18 * scale, 18 * scale);
       context.globalCompositeOperation = "source-over";
     }
     context.globalAlpha = clamp01(time * 5 - 0.7);
@@ -23129,7 +23496,7 @@ nNSssssccSSSSzNm
         const scale = cellSize >= 40 ? 2 : 1.75;
         context.globalAlpha = kind2 === "ember" && !game.ember ? 0.4 : 1;
         context.drawImage(
-          iconOf(kind2),
+          drawIcon(kind2),
           Math.round(cellX + cellSize / 2 - 9 * scale),
           Math.round(gridY + cellSize / 2 - 9 * scale),
           18 * scale,
@@ -23921,7 +24288,12 @@ nNSssssccSSSSzNm
       canvas.width = WIDTH;
       canvas.height = HEIGHT;
       const context2 = canvas.getContext("2d");
-      memoryStage = { canvas, context: context2, puppetSheet: new Stage(256, 160), image: context2.createImageData(WIDTH, HEIGHT) };
+      memoryStage = {
+        canvas,
+        context: context2,
+        puppetSheet: new PuppetSheet(256, 160),
+        image: context2.createImageData(WIDTH, HEIGHT)
+      };
     }
     const pixels = new Uint32Array(memoryStage.image.data.buffer), puppetSheet = memoryStage.puppetSheet;
     pixels.fill(0);
@@ -23939,15 +24311,15 @@ nNSssssccSSSSzNm
       puppetSheet.reset();
       const cell = puppetSheet.cell(...cellSizeOf(actor));
       if (!cell) return;
-      PUP[puppetOf(actor)](puppetSheet.p, posed.pose);
-      const left = Math.round(WIDTH / 2 + posed.x * 16 + cell.ox), top = Math.round(HEIGHT - 14 + (posed.y - posed.z) * 16 + cell.oy), puppet = puppetSheet.p;
-      for (let j = 0; j < cell.h; j++) {
+      PUPPETS[puppetOf(actor)](puppetSheet.image, posed.pose);
+      const left = Math.round(WIDTH / 2 + posed.x * 16 + cell.offsetX), top = Math.round(HEIGHT - 14 + (posed.y - posed.z) * 16 + cell.offsetY), puppet = puppetSheet.image;
+      for (let j = 0; j < cell.height; j++) {
         const pixelY = top + j;
         if (pixelY < 0 || pixelY >= HEIGHT) continue;
-        for (let i = 0; i < cell.w; i++) {
+        for (let i = 0; i < cell.width; i++) {
           const pixelX = left + i;
           if (pixelX < 0 || pixelX >= WIDTH) continue;
-          const color = puppet.d[(cell.v + j) * puppet.w + cell.u + i];
+          const color = puppet.pixels[(cell.atlasY + j) * puppet.width + cell.atlasX + i];
           if (color && (opacity > 0.98 || (i * 5 + j * 3 & 7) / 8 < opacity))
             pixels[pixelY * WIDTH + pixelX] = color | 4278190080;
         }
@@ -24081,7 +24453,7 @@ nNSssssccSSSSzNm
   var rr = (a, b) => a + (b - a) * (rn() * 0.5 + 0.5);
 
   // src/view/audio/samples.ts
-  var makers = (C2) => {
+  var makers = (C) => {
     const W = new Float32Array(32768);
     {
       let r = 625341585;
@@ -24093,7 +24465,7 @@ nNSssssccSSSSzNm
       }
     }
     const mono = (n, sr, f0 = 0) => {
-      const b = C2.createBuffer(1, n | 0, sr);
+      const b = C.createBuffer(1, n | 0, sr);
       b.f0 = f0;
       return b;
     };
@@ -25940,7 +26312,7 @@ nNSssssccSSSSzNm
   var BOS_LD = ln(256, ...BOS_L1, ...BOS_L2);
 
   // src/view/audio/mixer.ts
-  var createMixer = (C2, opt) => {
+  var createMixer = (C, opt) => {
     const playing = {
       TD: TD0,
       quiet: 0,
@@ -25948,13 +26320,13 @@ nNSssssccSSSSzNm
       made: 0
     };
     if (opt.seed) seedRandom(opt.seed);
-    const SR = C2.sampleRate, mkr = makers(C2), offline = "startRendering" in C2, B = {}, buf = (k) => B[k] ??= mkr[k]();
+    const SR = C.sampleRate, mkr = makers(C), offline = "startRendering" in C, B = {}, buf = (k) => B[k] ??= mkr[k]();
     for (const k of FIRST) buf(k);
     const queue = Object.keys(mkr).filter((k) => !B[k]);
-    const E2 = { log: null, ctx: C2 };
+    const E2 = { log: null, ctx: C };
     const G = (v, to) => {
       playing.made++;
-      const g = C2.createGain();
+      const g = C.createGain();
       g.gain.value = v;
       if (to instanceof AudioParam) g.connect(to);
       else if (to) g.connect(to);
@@ -25962,7 +26334,7 @@ nNSssssccSSSSzNm
     };
     const BQ = (type, f, q, to) => {
       playing.made++;
-      const b = C2.createBiquadFilter();
+      const b = C.createBiquadFilter();
       b.type = type;
       try {
         b.frequency.automationRate = "k-rate";
@@ -25975,14 +26347,14 @@ nNSssssccSSSSzNm
     };
     const PAN = (v, to) => {
       playing.made++;
-      const p = C2.createStereoPanner();
+      const p = C.createStereoPanner();
       p.pan.value = v;
       p.connect(to);
       return p;
     };
     const OSC = (type, f) => {
       playing.made++;
-      const o = C2.createOscillator();
+      const o = C.createOscillator();
       if (typeof type === "string") o.type = type;
       else o.setPeriodicWave(type);
       o.frequency.value = f;
@@ -25990,7 +26362,7 @@ nNSssssccSSSSzNm
     };
     const SRC = (k, r) => {
       playing.made++;
-      const s = C2.createBufferSource();
+      const s = C.createBufferSource();
       s.buffer = typeof k === "string" ? buf(k) : k;
       s.playbackRate.value = r;
       return s;
@@ -25998,7 +26370,7 @@ nNSssssccSSSSzNm
     const shape = (f) => {
       const c = new Float32Array(2049);
       for (let i = 0; i < 2049; i++) c[i] = f(i / 1024 - 1);
-      const w = C2.createWaveShaper();
+      const w = C.createWaveShaper();
       w.curve = c;
       return w;
     };
@@ -26009,31 +26381,31 @@ nNSssssccSSSSzNm
         to(x, tau) {
           if (Math.abs(x - this.v) < 0.015 * Math.abs(this.v) + 2e-4) return;
           this.v = x;
-          p.setTargetAtTime(x, C2.currentTime, tau);
+          p.setTargetAtTime(x, C.currentTime, tau);
         }
       };
     };
     const pw = (h) => {
       const re = new Float32Array(h.length), im = new Float32Array(h);
-      return C2.createPeriodicWave(re, im);
+      return C.createPeriodicWave(re, im);
     };
     const lid = shape((x) => {
       const a = Math.abs(x);
       return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.26 * Math.tanh((a - 0.7) / 0.26));
     });
-    lid.connect(C2.destination);
-    const comp = C2.createDynamicsCompressor();
+    lid.connect(C.destination);
+    const comp = C.createDynamicsCompressor();
     comp.threshold.value = -10;
     comp.knee.value = 8;
     comp.ratio.value = 12;
     comp.attack.value = 3e-3;
     comp.release.value = 0.16;
     comp.connect(lid);
-    const master = G(1, opt.raw ? C2.destination : comp), sVol = G(1, master), mVol = G(1, master);
+    const master = G(1, opt.raw ? C.destination : comp), sVol = G(1, master), mVol = G(1, master);
     const drive = shape((x) => 0.92 * Math.tanh(2.4 * x)), cBus = G(0.42, sVol);
     drive.connect(cBus);
     const sBus = G(0.5, drive);
-    const room = G(0.8, master), conv = C2.createConvolver();
+    const room = G(0.8, master), conv = C.createConvolver();
     conv.normalize = false;
     const rG = G(0, room);
     conv.connect(rG);
@@ -26053,7 +26425,7 @@ nNSssssccSSSSzNm
         E2.fail = String(e);
       }
     );
-    const mSt = G(1, mVol), mDuck = G(1, mSt), mLP = BQ("lowpass", 15e3, -2, mDuck), tape = C2.createDelay(1.2), mus = G(1, tape);
+    const mSt = G(1, mVol), mDuck = G(1, mSt), mLP = BQ("lowpass", 15e3, -2, mDuck), tape = C.createDelay(1.2), mus = G(1, tape);
     tape.delayTime.value = 0.024;
     tape.connect(mLP);
     const kLP = knob(mLP.frequency, 15e3), kSt = knob(mSt.gain, 1);
@@ -26066,7 +26438,7 @@ nNSssssccSSSSzNm
       o.connect(G(d, tape.delayTime));
       o.start();
     }
-    const dIn = G(1), dL = C2.createDelay(1.6), dR = C2.createDelay(1.6), dLP = BQ("lowpass", 2500, -3), dHP = BQ("highpass", 230, -3, dLP), dFb = G(0.5, dL), dO = G(1, mus), dX = G(0.7, dR);
+    const dIn = G(1), dL = C.createDelay(1.6), dR = C.createDelay(1.6), dLP = BQ("lowpass", 2500, -3), dHP = BQ("highpass", 230, -3, dLP), dFb = G(0.5, dL), dO = G(1, mus), dX = G(0.7, dR);
     dIn.connect(dL);
     dL.connect(PAN(-0.72, dO));
     dL.connect(dX);
@@ -26100,7 +26472,7 @@ nNSssssccSSSSzNm
     const dng = G(0, mDuck), kD = knob(dng.gain, 0);
     let duckT = -1, duckV = 1;
     const duck = (v, hold, rel) => {
-      const t = C2.currentTime;
+      const t = C.currentTime;
       if (t < duckT && v > duckV) return;
       duckT = t + hold;
       duckV = v;
@@ -26110,22 +26482,22 @@ nNSssssccSSSSzNm
       p.setTargetAtTime(1, t + hold, rel);
     };
     let vols = [1, 1, 1];
-    const out2 = (v, tau) => {
+    const out = (v, tau) => {
       E2.mute = !v;
-      const t = C2.currentTime;
+      const t = C.currentTime;
       master.gain.cancelScheduledValues(t);
       master.gain.setTargetAtTime(v ? vols[0] : 0, t, tau);
     };
     const setVolume = (m, u, s) => {
       vols = [m, u, s].map((v, i) => clamp(v ?? vols[i], 0, 1));
-      const t = C2.currentTime;
+      const t = C.currentTime;
       master.gain.setTargetAtTime(vols[0], t, 0.03);
       mVol.gain.setTargetAtTime(vols[1], t, 0.03);
       mRev.gain.setTargetAtTime(vols[1], t, 0.03);
       sVol.gain.setTargetAtTime(vols[2], t, 0.03);
       sRev.gain.setTargetAtTime(vols[2], t, 0.03);
     };
-    const S2 = {
+    const S = {
       cuts: {},
       n: 0,
       lamp: 0,
@@ -26134,7 +26506,7 @@ nNSssssccSSSSzNm
       hp: 1
     };
     return {
-      C: C2,
+      C,
       pw,
       E: E2,
       SRC,
@@ -26144,7 +26516,7 @@ nNSssssccSSSSzNm
       BQ,
       PAN,
       buf,
-      S: S2,
+      S,
       gA,
       aB,
       mus,
@@ -26174,7 +26546,7 @@ nNSssssccSSSSzNm
       cBus,
       duck,
       playing,
-      out: out2,
+      out,
       setVolume
     };
   };
@@ -26496,7 +26868,7 @@ nNSssssccSSSSzNm
 
   // src/view/audio/tracks.ts
   var createTracks = (mixer, instruments) => {
-    const { playing, S: S2, gA, aB, SRC, BQ, G } = mixer;
+    const { playing, S, gA, aB, SRC, BQ, G } = mixer;
     const {
       breeze,
       glass,
@@ -26568,17 +26940,17 @@ nNSssssccSSSSzNm
         amb: [0.13, 400, 0.05, 0, 900],
         room: 0.8,
         mix: (T) => {
-          T.knob(0.74 + 0.24 * S2.lamp + 0.03 * S2.n, 1150 + 900 * S2.lamp + 190 * S2.n);
+          T.knob(0.74 + 0.24 * S.lamp + 0.03 * S.n, 1150 + 900 * S.lamp + 190 * S.n);
         },
         f(T, n, t) {
-          const q = n & 255, k = q & 15, bar = q >> 4, c = S2.cuts;
+          const q = n & 255, k = q & 15, bar = q >> 4, c = S.cuts;
           prog(T, PLZ, n, t, { g: 0.23, b: 0.2, v: [0.9, 0.85, 0.8, 1], a: 1.7, r: 2.6 });
           if (q === 0 || q === 50 || q === 96 || q === 128 || q === 160 || q === 192) T.ok = t + 1.2 > playing.quiet;
           if (T.ok) {
             const w = M_AT.indexOf(q), mv = M_VAR[n >> 8 & 3];
             line(PLZ_EP, n, (m, v) => ep(T, t + h(), w < 0 ? m : mv[w], v));
-            if (S2.n > 0) line(PLZ_EP2, n, (m, v) => ep(T, t + h(), m, v));
-            if (S2.n > 1) line(PLZ_EP3, n, (m, v) => ep(T, t + h(), m, v));
+            if (S.n > 0) line(PLZ_EP2, n, (m, v) => ep(T, t + h(), m, v));
+            if (S.n > 1) line(PLZ_EP3, n, (m, v) => ep(T, t + h(), m, v));
           }
           if (c.s1) arp(T, chordAt(PLZ, q), k, bar, t, 0.4);
           if (c.s2) line(PLZ_BAS, n, (m, v) => bass(T, t + h(6e-3), m, (v > 0.7 ? 5.5 : 2.2) * playing.TD, v * 0.82));
@@ -26591,11 +26963,11 @@ nNSssssccSSSSzNm
             if (k === 0 && bar & 1)
               glass(T, t + 1, 14 * playing.TD, PLZ_AIR_LO[bar >> 1], 0.03, { a: 1.6, r: 2.5, to: T.air });
           }
-          if (S2.n > 4 && q >= 196 && q < 230) hum(T, t, PLZ_EP, q, 0.5);
-          if (S2.n && T.ok && q === 9) rise(T, t, 5 * playing.TD, M_VAR[n >> 8 & 3][3], 0.3);
-          if (S2.n > 1 && q === 194) rise(T, t, 6 * playing.TD, 80, 0.24);
+          if (S.n > 4 && q >= 196 && q < 230) hum(T, t, PLZ_EP, q, 0.5);
+          if (S.n && T.ok && q === 9) rise(T, t, 5 * playing.TD, M_VAR[n >> 8 & 3][3], 0.3);
+          if (S.n > 1 && q === 194) rise(T, t, 6 * playing.TD, 80, 0.24);
           if (c.s5) pulse(T, k, bar, t, 1.1);
-          if (r1() < 0.22 * S2.lamp) ember(T, t + r1() * 0.2, 0.5 * S2.lamp * S2.lamp * rr(0.4, 1));
+          if (r1() < 0.22 * S.lamp) ember(T, t + r1() * 0.2, 0.5 * S.lamp * S.lamp * rr(0.4, 1));
         }
       },
       dawn: {
@@ -26674,7 +27046,7 @@ nNSssssccSSSSzNm
             const c = chordAt(AQU, n);
             glass(T, t + 0.4, 20 * playing.TD, c[4] + 12, 0.055, { a: 2.4, r: 3, to: T.air });
           }
-          const q = n % 192, see = q > 53 && q < 71 ? 1 + 0.5 * S2.lamp : 1;
+          const q = n % 192, see = q > 53 && q < 71 ? 1 + 0.5 * S.lamp : 1;
           line(AQU_EP, n, (m, v) => ep(T, t + h(), m, v * 0.8 * see, { len: 3, br: 0.8 }));
           line(AQU_KAL, n, (m, v) => smp("kal", T, t + h(), m, v * 0.3, { pan: -0.3 }));
         }
@@ -26837,10 +27209,10 @@ nNSssssccSSSSzNm
         amb: [0.16, 420, 0.05, 0, 900],
         room: 0.8,
         mix: (T) => {
-          T.knob(1, S2.boss === 2 ? 3200 : 2300);
+          T.knob(1, S.boss === 2 ? 3200 : 2300);
         },
         f(T, n, t) {
-          const p2 = S2.boss === 2;
+          const p2 = S.boss === 2;
           if (n < 32) {
             const e2 = { 0: 1, 12: 0.5, 16: 0.9, 22: 0.6, 26: 0.7, 28: 0.5, 29: 0.4, 30: 0.8, 31: 0.6 }[n];
             if (e2) drum("taiko", T, t, e2, n > 26 ? 1.12 : 0.86);
@@ -26948,7 +27320,7 @@ nNSssssccSSSSzNm
   // src/view/audio/music.ts
   var createMusic = (mixer, instruments, tracks) => {
     const {
-      C: C2,
+      C,
       playing,
       G,
       mus,
@@ -26960,7 +27332,7 @@ nNSssssccSSSSzNm
       dL,
       dR,
       dng,
-      S: S2,
+      S,
       queue,
       buf,
       offline,
@@ -27105,7 +27477,7 @@ nNSssssccSSSSzNm
           }
       }
       for (let i = 0; tkT < t + 0.3 && i < 16; i++) {
-        if (cur === "boss" && (tk & 15) === 0) playing.TD = S2.boss === 2 ? TDC : TDB;
+        if (cur === "boss" && (tk & 15) === 0) playing.TD = S.boss === 2 ? TDC : TDB;
         const here = live.find((T) => T.name === cur), B = here && here.d.bar || 16;
         if (cur !== "boss" && dg > 0.06) threat(tkT, here ? here.n % B : tk & 15, B);
         for (const T of live)
@@ -27115,7 +27487,7 @@ nNSssssccSSSSzNm
             T.fresh = false;
             T.skip = 0;
           }
-        if (S2.hp < 0.28 && !dead && cur !== "title" && (tk & 7) === 0) {
+        if (S.hp < 0.28 && !dead && cur !== "title" && (tk & 7) === 0) {
           drum("tom", HRT, tkT, 0.15, 0.6, { f: 700 });
           drum("tom", HRT, tkT + 0.17, 0.09, 0.55, { f: 600 });
         }
@@ -27127,19 +27499,19 @@ nNSssssccSSSSzNm
       dt = dt > 0 && dt < 1 ? dt : 0.016;
       const next = queue.shift();
       if (next) buf(next);
-      if (C2.state !== "running" && !offline) return;
-      const t = C2.currentTime;
-      S2.cuts = s.cuts || {};
-      S2.n = 0;
-      for (const on of Object.values(S2.cuts)) if (on) S2.n++;
-      S2.lamp = clamp(s.lamp || 0, 0, 1);
-      S2.danger = clamp(s.danger || 0, 0, 1);
-      S2.boss = s.boss || 0;
-      S2.hp = s.hp ?? 1;
+      if (C.state !== "running" && !offline) return;
+      const t = C.currentTime;
+      S.cuts = s.cuts || {};
+      S.n = 0;
+      for (const on of Object.values(S.cuts)) if (on) S.n++;
+      S.lamp = clamp(s.lamp || 0, 0, 1);
+      S.danger = clamp(s.danger || 0, 0, 1);
+      S.boss = s.boss || 0;
+      S.hp = s.hp ?? 1;
       if (s.title) lit = false;
       else if (s.lit !== void 0) lit = !!s.lit;
-      else if (S2.lamp > 1e-3) lit = true;
-      const want = s.title ? "title" : s.dawn ? "dawn" : S2.boss ? "boss" : !s.zone || !TRK[s.zone] || s.zone === "plaza" ? lit ? "plaza" : "dusk" : s.zone;
+      else if (S.lamp > 1e-3) lit = true;
+      const want = s.title ? "title" : s.dawn ? "dawn" : S.boss ? "boss" : !s.zone || !TRK[s.zone] || s.zone === "plaza" ? lit ? "plaza" : "dusk" : s.zone;
       if (want !== cur) go(want, t);
       if (!!s.dead !== dead) {
         dead = !!s.dead;
@@ -27157,12 +27529,12 @@ nNSssssccSSSSzNm
           kSt.v = 1;
         }
       }
-      dg += ((dead || cur === "boss" || cur === "title" || cur === "dawn" ? 0 : S2.danger) - dg) * (1 - Math.exp(-dt * (S2.danger > dg ? 2.6 : 0.55)));
+      dg += ((dead || cur === "boss" || cur === "title" || cur === "dawn" ? 0 : S.danger) - dg) * (1 - Math.exp(-dt * (S.danger > dg ? 2.6 : 0.55)));
       if (dg < 4e-3) dg = 0;
       kD.to(dg * 0.2, 0.25);
       if (!dead) kSt.to(s.paused ? 0.5 : 1, 0.25);
       kLP.to(
-        dead ? 170 : s.paused ? 750 : Math.min(S2.hp < 0.28 ? 5200 : 15e3, 15e3 * Math.pow(0.2, dg)),
+        dead ? 170 : s.paused ? 750 : Math.min(S.hp < 0.28 ? 5200 : 15e3, 15e3 * Math.pow(0.2, dg)),
         dead ? 0.6 : 0.35
       );
       for (let i = live.length - 1; i >= 0; i--) {
@@ -27480,7 +27852,7 @@ nNSssssccSSSSzNm
 
   // src/view/audio/effects.ts
   var createEffects = (mixer, instruments, voices) => {
-    const { C: C2, playing, BQ, SRC, G, S: S2, offline, sRev, sBus, cBus, PAN, duck } = mixer;
+    const { C, playing, BQ, SRC, G, S, offline, sRev, sBus, cBus, PAN, duck } = mixer;
     const { W } = instruments;
     const {
       voice,
@@ -28738,14 +29110,14 @@ nNSssssccSSSSzNm
           M.forEach((m, i) => {
             const q = t + 0.05 + T0[i], v = [0.6, 0.66, 0.74, 1, 0.8, 0.86][i];
             key(q, m, v * 0.55, i > 4 ? 2.6 : 1.5);
-            chime(q, m + 12, v * (0.1 + 0.02 * S2.n));
-            if (S2.n > 2) nt("sine", q, 3e-3, 0.9, 0.07, m + 24);
+            chime(q, m + 12, v * (0.1 + 0.02 * S.n));
+            if (S.n > 2) nt("sine", q, 3e-3, 0.9, 0.07, m + 24);
           });
           chord("warm", t, 0.3, 1.3, 2.2, 0.3, 49, 56, 58, 65);
           chord("warm", t + 0.9, 0.5, 0.5, 2, 0.2, 70, 75);
           chord("glass", t + 0.5, 0.8, 0.6, 2, 0.13, 80, 87);
           tn(W.bass, t, 0.03, 2.2, 0.34, mf(42), void 0, { h: 0.7 });
-          if (S2.n > 1)
+          if (S.n > 1)
             for (const [i, m] of [
               [0, 61],
               [1, 65],
@@ -29210,8 +29582,8 @@ nNSssssccSSSSzNm
     for (const k of ["ewind", "glint", "lock", "hurt", "shortcut"]) DB[k] *= 6;
     const sfx = (name, o = {}) => {
       const R = SFX[name];
-      if (!R || C2.state !== "running" && !offline) return;
-      const t = C2.currentTime, vol = clamp(o.vol ?? 1, 0, 1.5), id = name === "ewind" ? name + o.mat : name;
+      if (!R || C.state !== "running" && !offline) return;
+      const t = C.currentTime, vol = clamp(o.vol ?? 1, 0, 1.5), id = name === "ewind" ? name + o.mat : name;
       if (vol < 0.012 || t - (lastT[id] ?? -9) < 0.035) return;
       let load = 0;
       for (let i = vs.length - 1; i >= 0; i--)
@@ -29238,11 +29610,11 @@ nNSssssccSSSSzNm
       }
       lastT[id] = t;
       if (name === "shortcut" || name === "kindle") playing.quiet = t + 3.6;
-      const lp = clamp(o.lp ?? 0, 0, 1), pan = clamp(o.pan ?? 0, -1, 1) * 0.8, out2 = G(vol * R[0] * (1 - 0.3 * lp));
-      let n = out2;
+      const lp = clamp(o.lp ?? 0, 0, 1), pan = clamp(o.pan ?? 0, -1, 1) * 0.8, out = G(vol * R[0] * (1 - 0.3 * lp));
+      let n = out;
       if (lp > 0.03) {
         n = BQ("lowpass", 15e3 * Math.pow(0.022, lp), -2);
-        out2.connect(n);
+        out.connect(n);
       }
       const snd = G(R[1] * 0.42 * (1 + lp * 0.5), sRev);
       n.connect(snd);
@@ -29253,7 +29625,7 @@ nNSssssccSSSSzNm
         n = p;
       } else n.connect(bus);
       const v = {
-        out: out2,
+        out,
         src: [],
         end: 0,
         last: null,
@@ -29277,22 +29649,22 @@ nNSssssccSSSSzNm
   };
 
   // src/view/audio/engine.ts
-  var build = (C2, opt = {}) => {
-    const mixer = createMixer(C2, opt);
+  var build = (C, opt = {}) => {
+    const mixer = createMixer(C, opt);
     const instruments = createInstruments(mixer);
     const tracks = createTracks(mixer, instruments);
     const music = createMusic(mixer, instruments, tracks);
     const voices = createEffectVoices(mixer, instruments);
     const effects = createEffects(mixer, instruments, voices);
     return Object.assign(mixer.E, {
-      ctx: C2,
+      ctx: C,
       names: Object.keys(effects.SFX),
       out: mixer.out,
       setVolume: mixer.setVolume,
       update: music.update,
       sfx: effects.sfx,
       stats: () => ({
-        voices: voices.vs.filter((v) => v.end > C2.currentTime).length,
+        voices: voices.vs.filter((v) => v.end > C.currentTime).length,
         tracks: music.live.map((T) => T.name),
         src: music.live.reduce((a, T) => a + T.src.length, 0),
         made: mixer.playing.made,
@@ -29324,13 +29696,13 @@ nNSssssccSSSSzNm
       }
       if (typeof AudioContext === "undefined") return;
       try {
-        const C2 = new AudioContext({ latencyHint: matchMedia("(pointer: coarse)").matches ? 0.028 : "interactive" });
-        E = build(C2);
+        const C = new AudioContext({ latencyHint: matchMedia("(pointer: coarse)").matches ? 0.028 : "interactive" });
+        E = build(C);
         Audio.resume();
         let on = false;
         document.addEventListener("visibilitychange", () => {
           if (document.hidden) {
-            on = C2.state === "running";
+            on = C.state === "running";
             Audio.suspend();
           } else if (on) Audio.resume();
         });

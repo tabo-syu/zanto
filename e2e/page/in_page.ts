@@ -139,7 +139,8 @@ export const startRecording = () => {
   };
   const uploadPuppets = painter.uploadPuppets.bind(painter);
   painter.uploadPuppets = (pixels, rows) => {
-    if (rows > 0) hashes.draw = hashBytes(pixels.d.buffer, pixels.w * Math.min(pixels.h, rows) * 4, hashes.draw);
+    if (rows > 0)
+      hashes.draw = hashBytes(pixels.pixels.buffer, pixels.width * Math.min(pixels.height, rows) * 4, hashes.draw);
     uploadPuppets(pixels, rows);
   };
   watchDrawingStart();
