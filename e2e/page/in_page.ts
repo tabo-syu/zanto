@@ -125,9 +125,11 @@ export const startRecording = () => {
   const { g: painter } = Z.V;
   const render = painter.render.bind(painter);
   painter.render = (frame) => {
-    const text = JSON.stringify(frame, (_, value: unknown) =>
-      ArrayBuffer.isView(value) ? Array.from(value as Float32Array, rounded) : rounded(value),
-    );
+    // 項目の名前は記録しない。名前を変えただけの時に、基準と違うことにならないように
+    const text = JSON.stringify(frame, (_, value: unknown) => {
+      if (ArrayBuffer.isView(value)) return Array.from(value as Float32Array, rounded);
+      return typeof value === 'object' && value ? Object.values(value) : rounded(value);
+    });
     hashes.draw = hashText(text, hashes.draw);
     for (const { buf, n, stride } of [painter.spr, painter.fxb]) hashes.draw = hashBytes(buf, n * stride, hashes.draw);
     hashes.draw = hashBytes(painter.dq.buf, Math.min(painter.dq.n, 2048) * 28, hashes.draw);
