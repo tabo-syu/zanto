@@ -1,4 +1,5 @@
 node_modules/
-shots/
+shots/*
+!shots/.gitkeep
 __pycache__/
 .DS_Store

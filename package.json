@@ -1,0 +1,15 @@
+{
+  "name": "zanto",
+  "version": "1.2.0",
+  "private": true,
+  "description": "見下ろし視点のソウルライクアクションゲーム「残灯」",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "serve": "node tools/serve.js 8123",
+    "test": "bash tools/all.sh"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.63.0",
+    "sharp": "^0.35.5"
+  }
+}

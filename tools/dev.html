@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>dev</title><style>body{margin:0;background:#000}canvas{image-rendering:pixelated;display:block}</style></head><body><canvas id="c" width="960" height="540"></canvas>
+<script src="../js/core.js"></script><script src="../js/geom.js"></script><script src="../js/art_tiles.js"></script><script src="../js/art_props.js"></script><script src="../js/art_chars.js"></script><script src="../js/mesh.js"></script><script src="../js/shaders.js"></script><script src="../js/gfx.js"></script><script src="../js/level.js"></script><script src="../js/level_content.js"></script>
+<script>
+const L=Z.makeLevel(),g=L.geo,at=new Z.Atlas(2048,2048);Z.buildMaterials(at);Z.buildProps(at);const t0=performance.now();const m=Z.buildMesh(g,L.decals,at);const t1=performance.now();
+const cv=document.getElementById('c');const G=new Z.Gfx(cv);G.setAtlas(at.pix);G.setLevel(m,L.W,L.H,[]);
+window.info={mesh:t1-t0,nv:m.nv,chunks:m.list.length,shadowTris:m.shadow.length/9,atlasY:at.y,err:G.gl.getError()};
+const env={sunI:1,sun:[1.02,.66,.46],amb:[.46,.40,.74],ambLo:[.13,.12,.25],fog:[.22,.20,.42],fogR:[4,22],bg0:[.2,.14,.36],bg1:[.10,.30,.40],void:[.035,.022,.07],cutA:[.05,.035,.09],cutB:[.085,.06,.15],bloom:1,grad0:[.62,.46,.58],grad1:[.40,.52,.60],gradK:.35,shT:[.02,0,.06],hiT:[1.04,1,.97],vig:.2};
+// view: tile rect in screen space (x, row) and scale
+window.view=(x0,r0,wT,hT,o={})=>{const vw=wT*16,vh=hT*16;const s=o.s||1;cv.width=vw*s;cv.height=vh*s;cv.style.width=vw*s+'px';cv.style.height=vh*s+'px';G.maxW=0;G.resize(vw,vh,1);G.begin();const r=o.region?g.regByName[o.region]:null;const cm=g.clipMap(r,o.flags||{});G.setClip(cm,cm);
+let n=0;for(const p of L.props){const a=at.map[p.name];if(!a)continue;if(p.y-p.z<r0-8||p.y-p.z>r0+hT+8)continue;G.sprite({x:p.x,y:p.y,z:p.z,u:a.u,v:a.v,w:a.w,h:a.h,ox:-a.ax,oy:p.down?0:-a.ay,flags:(p.flip?1:0),sky:Math.round(255*g.sky(Math.floor(p.x),Math.floor(p.y),p.z))});n++}
+G.render({cam:[x0*16,r0*16],vw,vh,time:o.t||1,env:{...env,...(o.env||{})},lights:o.lights||[],wave:[0,0,9999,0],hole:[0,0,0,0],holeZ:0,pz:o.pz||0,clipped:!!r,bgMix:r?1:0,water:{z:new Float32Array(8),on:new Float32Array(8),col:new Float32Array(24)},lampSh:o.lampSh||0});return [G.gl.getError(),n]};
+</script></body></html>

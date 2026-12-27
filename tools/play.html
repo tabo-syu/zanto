@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>play</title><style>body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="../js/core.js"></script><script src="../js/geom.js"></script><script src="../js/art_tiles.js"></script><script src="../js/art_props.js"></script><script src="../js/art_chars.js"></script><script src="../js/folk.js"></script><script src="../js/mesh.js"></script><script src="../js/shaders.js"></script><script src="../js/gfx.js"></script><script src="../js/level.js"></script><script src="../js/level_content.js"></script><script src="../js/sim.js"></script><script src="../js/objs.js"></script><script src="../js/foes.js"></script><script src="../js/boss.js"></script><script src="../js/view.js"></script><script src="../js/memory.js"></script><script src="../js/icons.js"></script>
+<script>
+const G=Z.G,V=Z.V;const cv=document.getElementById('c');V.init(cv);G.init(Z.makeLevel());V.level();
+let bw=480,bh=270,sc=2;window.size=(w,h,s)=>{bw=w;bh=h;sc=s;V.size(w*s,h*s,w,h);cv.style.width=w*s+'px'};size(480,270,2);
+const I0={mag:0,ang:0,aim:null,atk:0,atkHeld:0,dash:0,shoot:0,heal:0,use:0};window.I0=I0;
+// run n ticks with input f(i) → partial input, then draw
+window.run=(n,f)=>{for(let i=0;i<n;i++){V.prev();G.step({...I0,...(f?f(i):{})},Z.DT)}};
+window.draw=(k=1)=>{for(let i=0;i<k;i++)V.frame(1/60,1);return V.g.gl.getError()};
+window.tp=(x,y,z,d=0)=>{G.player.place(x,y,z,d);V.snap=1;V.jump=1;V.jumped=1;run(2);V.first=0;draw(1);V.snap=1;draw(2);V.jumped=0};
+
+// film strip: n pictures, one every `ev` ticks, w x h game pixels around the player (or fixed point)
+window.strip=(n,ev,f,w=150,h=110,cols=6,k=2,at=null)=>{const c=document.createElement('canvas');c.width=cols*(w*k+4);c.height=Math.ceil(n/cols)*(h*k+4);const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);let t=0;for(let i=0;i<n;i++){for(let j=0;j<ev;j++){V.prev();G.step({...I0,...(f?f(t):{})},Z.DT);t++}V.frame(ev/60,1);const p=at||[G.player.x,G.player.y-G.player.z-.6];const sx=(p[0]*16-V.x0-w/2)*(V.canvas.width/V.vw),sy=(p[1]*16-V.y0-h/2)*(V.canvas.height/V.vh),q=V.canvas.width/V.vw;x.drawImage(V.canvas,sx,sy,w*q,h*q,(i%cols)*(w*k+4),Math.floor(i/cols)*(h*k+4),w*k,h*k)}return c.toDataURL('image/png')};
+// whole camera view, n pictures
+window.full=(n,ev,f,cols=3,w=600)=>{const c=document.createElement('canvas');const h=Math.round(w*V.canvas.height/V.canvas.width);c.width=cols*(w+4);c.height=Math.ceil(n/cols)*(h+4);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);let t=0;for(let i=0;i<n;i++){for(let j=0;j<ev;j++){V.prev();G.step({...I0,...(f?f(t):{})},Z.DT);t++;if(j%4===3&&j<ev-1)V.frame(4/60,1)}V.frame(1/60,1);x.drawImage(V.canvas,(i%cols)*(w+4),Math.floor(i/cols)*(h+4),w,h)}return c.toDataURL('image/png')};
+</script></body></html>
