@@ -3,13 +3,13 @@ import * as espree from 'espree';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import type { ITEM } from '../../src/rules/objects/objects';
-import type { MEMS } from '../../src/view/scene/memories';
+import type { MEMS } from '../../src/stage/memories';
 import { bundle, GAME_SCRIPT, ROOT } from './bundle.ts';
 
 const texts = vm.runInNewContext(
   bundle({
     stdin: {
-      contents: `export { ITEM } from './src/rules/objects/objects'; export { MEMS } from './src/view/scene/memories';`,
+      contents: `export { ITEM } from './src/rules/objects/objects'; export { MEMS } from './src/stage/memories';`,
       resolveDir: ROOT,
     },
     globalName: 'texts',

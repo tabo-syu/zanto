@@ -1,7 +1,8 @@
 // Everything that stands in the stage: mechanisms, enemies, items, lights, dressing.
-import { hash, RNG } from '../math/core';
+import { hash, RNG } from '../math/random';
 import type { Geo } from './geometry';
-import type { Decal, FoeDef, FoeType, Item, ItemKind, Level, Light, ObjDef, Prop, Vec3 } from '../rules/types';
+import type { Decal, FoeDef, FoeType, Item, ItemKind, Level, Light, ObjDef, Prop } from './types';
+import type { Vec3 } from '../math/vector';
 
 const PI = Math.PI,
   S = PI / 2,

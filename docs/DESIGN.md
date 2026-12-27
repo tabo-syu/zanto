@@ -220,7 +220,7 @@ FOUR THINGS, each can do something new and has a price. No find raises a number 
 | 銅の鏡 | the first .075 s of a dodge turn arrows and pots | the graves |
 Three vessels (雫の器) and the sluice handle stay.
 
-MEMORIES (src/view/art/folk.ts the figures, src/view/scene/memories.ts the scenes). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
+MEMORIES (src/view/art/folk.ts the figures, src/stage/memories.ts the scenes, src/view/scene/memories.ts how they are drawn). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
 5-8 s, the evening darkens, two lines of text, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
 Order: egg, chick eats the flame, learns to glide, festival, oil, last boat, sluice, lights put out, she feeds the bird, she stands before the watch,
 lanterns put on, names forgotten, the keeper leaves, the bird swallows the last fire to save it. With all fourteen the ending has one more scene.

@@ -1,17 +1,13 @@
 // The people of the town, as embers remember them. Small rigs like all the others, but in one colour of light.
 // Also the bird, from the chick to the size it had when it still let itself be ridden.
-import { col, glow, lerp, smooth, hash } from '../../math/core';
-import { PUP, Rig, ball, robe, legs } from './characters';
+import { glow, col } from './pixels';
+import { lerp, smooth } from '../../math/numbers';
+import { hash } from '../../math/random';
+import { PUP, Rig, legs, robe, ball } from './characters';
 import type { CPix } from './characters';
-import type { Vec2, Vec3 } from '../../rules/types';
+import type { Vec3, Vec2 } from '../../math/vector';
+import type { FolkKind, ThingKind, FolkStance, BirdStance, Held } from '../../stage/memories';
 
-export type FolkKind = 'man' | 'woman' | 'girl' | 'teen' | 'keeper' | 'old' | 'watch';
-export type ThingKind = 'nest' | 'egg' | 'shell' | 'floorlamp' | 'post' | 'bowl' | 'crank' | 'vat' | 'boat' | 'flame';
-/** 人の姿勢（表 POSE）と、鳥の姿勢 */
-export type FolkStance = keyof typeof POSE | 'dance';
-export type BirdStance = 'idle' | 'walk' | 'peck' | 'gulp' | 'sit' | 'flap' | 'glide' | 'shield';
-/** 手に持つ物 */
-export type Held = 'lamp' | 'lamps' | 'egg' | 'big' | 'bundle' | 'yoke' | 'cask' | 'snuff' | 'blade';
 /** 町の記憶に出る、人・鳥・物の絵に渡す値 */
 export interface FolkPose {
   k: FolkKind | ThingKind | 'bird';
@@ -121,7 +117,7 @@ const POSE = {
   push: { lean: 3, a: [7, 2, 11.5], b: [7, -2, 11.5] },
   guard: { low: 1, lean: 1, a: [5, 2, 12], b: [3, -1.6, 9] },
   swing: { low: 2, lean: 3, a: [5, 2.4, 17], b: [3, 0, 15] },
-} satisfies Record<string, Stance>;
+} satisfies Record<Exclude<FolkStance, 'dance'>, Stance>;
 const stance = (n: FolkPose['pose']): Stance | undefined => (POSE as Partial<Record<string, Stance>>)[n];
 const mix = (a: Vec3, b: Vec3, k: number): Vec3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 // s: {k, dir, pose, from, pk (0..1 from → pose), ph, mv (0..1 walking), hold, lit, cap (0..1 a lantern over the head), time, real, dim}

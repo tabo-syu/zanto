@@ -1,18 +1,17 @@
 // Mechanisms, items, breakables, the lamp, death and saving.
-import { clamp, lerp, sat, angDiff, approach, smooth } from '../../math/core';
+import { clamp, lerp, sat, angDiff, approach, smooth } from '../../math/numbers';
 import { rnd, G, Player, PC } from '../game';
 import { inBox, PLACES as PL } from '../../stage/places';
 import { makeFoe } from '../foes';
 import type { Geo } from '../../stage/geometry';
+import type { Barrel, Input, Prompt } from '../types';
 import type {
-  Barrel,
   Bell,
   Cat,
   Flag,
   Fog,
   Gate,
   GreatLamp,
-  Input,
   Item,
   ItemKind,
   Ladder,
@@ -27,7 +26,6 @@ import type {
   ObjOf,
   Plank,
   Post,
-  Prompt,
   Region,
   Roller,
   Shortcut,
@@ -35,10 +33,9 @@ import type {
   SpanObj,
   Spanned,
   Valve,
-  Vec3,
   Vine,
-  XYZ,
-} from '../types';
+} from '../../stage/types';
+import type { Vec3, XYZ } from '../../math/vector';
 
 export const ITEM: Record<ItemKind, [name: string, text: string]> = {
   // the lantern raises numbers (body, breath, blade). What lies in the stage lets you do one new thing, and each has its price

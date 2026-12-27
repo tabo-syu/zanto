@@ -1,5 +1,6 @@
 // World state, physics, damage, the player. No drawing, no DOM: runs headless for the test bots.
-import { clamp, lerp, sat, angDiff, angLerp, approach, RNG, TAU } from '../math/core';
+import { clamp, lerp, sat, angDiff, angLerp, approach, TAU } from '../math/numbers';
+import { RNG } from '../math/random';
 import { PLACES as PL } from '../stage/places';
 import type { Foe } from './foes';
 import type {
@@ -9,28 +10,22 @@ import type {
   Button,
   DeathCause,
   EdgeLook,
-  Flag,
   Flow,
   Gait,
   Game,
   Growth,
   HitSet,
   Input,
-  ItemKind,
-  Ladder,
   MoveResult,
   PlayState,
   PlayerAct,
   PlayerHit,
-  Prop,
   ScarfKnot,
   Shot,
   SoftSpot,
-  Solid,
-  Vec2,
-  Vec3,
-  XYZ,
 } from './types';
+import type { Flag, ItemKind, Ladder, Prop, Solid } from '../stage/types';
+import type { Vec2, Vec3, XYZ } from '../math/vector';
 
 const DT = 1 / 60,
   GRAV = 30,

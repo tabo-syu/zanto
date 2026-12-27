@@ -1,64 +1,7 @@
-// 残灯 ZANTO — core: maths, random numbers, colour packing, pixel buffers
+// 色と、点を打って描く絵。canvas を使わないので、Node.js でも動く
+import { lerp, clamp } from '../../math/numbers';
+import { hash } from '../../math/random';
 
-export const TAU = Math.PI * 2;
-export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const sat = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const smooth = (a: number, b: number, v: number) => {
-  const t = sat((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-export const damp = (cur: number, target: number, rate: number, dt: number) =>
-  lerp(cur, target, 1 - Math.exp(-rate * dt));
-export const angDiff = (a: number, b: number) => {
-  let d = (b - a) % TAU;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
-  return d;
-};
-export const angLerp = (a: number, b: number, t: number) => a + angDiff(a, b) * t;
-export const approach = (v: number, t: number, d: number) => (v < t ? Math.min(v + d, t) : Math.max(v - d, t));
-export const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
-export const easeIn = (t: number) => t * t;
-export const easeIO = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
-export const backOut = (t: number) => {
-  const c = 1.70158;
-  t -= 1;
-  return 1 + (c + 1) * t * t * t + c * t * t;
-};
-
-// deterministic hash in [0,1)
-export const hash = (x: number, y = 0, s = 0) => {
-  let h = (x | 0) * 374761393 + (y | 0) * 668265263 + (s | 0) * 1274126177;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-};
-export class RNG {
-  s: number;
-  constructor(seed = 1) {
-    this.s = seed >>> 0;
-  }
-  f() {
-    let t = (this.s += 0x6d2b79f5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    this.s = this.s >>> 0;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
-  r(a: number, b: number) {
-    return a + (b - a) * this.f();
-  }
-  i(a: number, b: number) {
-    return Math.floor(this.r(a, b + 1));
-  }
-  pick<T>(a: readonly T[]): T {
-    return a[Math.floor(this.f() * a.length)];
-  }
-  chance(p: number) {
-    return this.f() < p;
-  }
-}
 // smooth value noise (tileable when period given)
 export const vnoise = (x: number, y: number, s = 0, per = 0) => {
   const x0 = Math.floor(x),
@@ -83,12 +26,6 @@ export const mixHex = (a: number, b: number, t: number) => {
   const r = lerp((a >> 16) & 255, (b >> 16) & 255, t),
     g = lerp((a >> 8) & 255, (b >> 8) & 255, t),
     c = lerp(a & 255, b & 255, t);
-  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(c);
-};
-export const scaleHex = (a: number, k: number) => {
-  const r = clamp(((a >> 16) & 255) * k, 0, 255),
-    g = clamp(((a >> 8) & 255) * k, 0, 255),
-    c = clamp((a & 255) * k, 0, 255);
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(c);
 };
 

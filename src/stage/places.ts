@@ -1,6 +1,7 @@
 // ステージの中の決まった場所。地形や物の配置は level.ts と level_content.ts、ここにはルール・描画・場面が使う座標を置く。
 // 単位はタイル（x 東、y 南、z 上）。範囲は [x0, x1, y0, y1, z0, z1]、カメラの行き先は { x, y, z, k: 倍率 }
-import type { Box, CamTo, Shortcut, Vec2, Vec4, XYZ } from '../rules/types';
+import type { Box, Vec2, Vec4, XYZ } from '../math/vector';
+import type { CamTo, Shortcut } from './types';
 
 const ALL = Infinity;
 // 範囲の中にいるか。grow: 四方へ広げる長さ

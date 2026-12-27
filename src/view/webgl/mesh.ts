@@ -1,10 +1,11 @@
 // Turns the column geometry (plus painted decals) into one static vertex buffer, split in chunks for culling.
-import { clamp } from '../../math/core';
+import { clamp } from '../../math/numbers';
 import { MATS } from '../art/tiles';
 import { INF } from '../../stage/geometry';
 import type { Atlas } from '../art/tiles';
 import type { Geo } from '../../stage/geometry';
-import type { Decal, Vec2, Vec3 } from '../../rules/types';
+import type { Decal } from '../../stage/types';
+import type { Vec2, Vec3 } from '../../math/vector';
 
 const CH = 12;
 

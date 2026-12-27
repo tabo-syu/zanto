@@ -1,8 +1,10 @@
 // Hand-placed pixel props and wall/floor decals, painted once into the atlas at start-up.
-import { Pix, RNG, col, glow, half, mixHex, vnoise, hash, clamp } from '../../math/core';
+import { Pix, col, glow, half, mixHex, vnoise } from './pixels';
+import { RNG, hash } from '../../math/random';
+import { clamp } from '../../math/numbers';
 import { crack } from './tiles';
 import type { Atlas, Pin } from './tiles';
-import type { Vec2 } from '../../rules/types';
+import type { Vec2 } from '../../math/vector';
 
 const St = [0x2a253e, 0x4a4564, 0x6b6686, 0x8c87a4, 0xb6b0c6],
   Wd = [0x26182a, 0x4a323e, 0x6d4e52, 0x906e68, 0xba9884],

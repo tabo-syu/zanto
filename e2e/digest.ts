@@ -1,7 +1,8 @@
 // ゲームの状態を短い値にまとめて、基準と比べられるようにする。Node.js とページの中の両方で動く。
 // 名前を変えるリファクタリングでは、この値は変わらない（項目の名前ではなく、値だけを並べる）
 import type { Foe } from '../src/rules/foes';
-import type { Boss, Game, Obj } from '../src/rules/types';
+import type { Boss, Game } from '../src/rules/types';
+import type { Obj } from '../src/stage/types';
 
 /** 計算の順で最後の桁が変わることがあるので、小数点以下 6 桁にそろえる */
 export const rounded = (value: unknown) =>

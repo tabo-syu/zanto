@@ -1,7 +1,8 @@
 // 画面のテスト。実際のページを決まった手順で動かし、全コマの状態と描き方、主な画面の画像を、基準と比べる
 import { describe } from 'vitest';
 import { EAST, NORTH, SOUTH, WEST } from '../../src/rules/testing';
-import type { FoeType, Vec3 } from '../../src/rules/types';
+import type { FoeType } from '../../src/stage/types';
+import type { Vec3 } from '../../src/math/vector';
 import { type GamePage, test } from './game_page';
 import { ScreenRecorder } from './recorder';
 

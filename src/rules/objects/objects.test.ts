@@ -13,7 +13,7 @@ import {
   tick,
   WEST,
 } from '../testing';
-import type { Ladder, Post } from '../types';
+import type { Ladder, Post } from '../../stage/types';
 
 const ladders = makeLevel().objs.filter((object): object is Ladder => object.t === 'ladder');
 

@@ -1,9 +1,10 @@
-// 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は main.ts にある
+// 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は src/view/scene/ending_picture.ts にある
 import { G } from './game';
-import { lerp, smooth, easeIO, sat } from '../math/core';
+import { lerp, smooth, easeIO, sat } from '../math/numbers';
 import { PLACES as PL } from '../stage/places';
-import { EPILOGUE } from '../view/scene/memories';
-import type { EndState, GreatLamp } from './types';
+import { EPILOGUE } from '../stage/memories';
+import type { EndState } from './types';
+import type { GreatLamp } from '../stage/types';
 
 const GL = PL.greatLamp;
 

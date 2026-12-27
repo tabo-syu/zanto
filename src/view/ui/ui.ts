@@ -1,16 +1,19 @@
 // HUD, menus and lettering on a second low-resolution canvas. All text is thresholded to hard pixels.
-import { clamp, lerp, sat, smooth, easeOut, damp } from '../../math/core';
+import { clamp, lerp, sat, smooth, easeOut, damp } from '../../math/numbers';
 import { G, PC } from '../../rules/game';
 import { V } from '../scene/view';
 import { In } from '../input';
-import { MEMS, memPose, memCell, memKind } from '../scene/memories';
+import { MEMS } from '../../stage/memories';
+import { memPose, memCell, memKind } from '../scene/memories';
 import { ITEM, ZNAMES } from '../../rules/objects/objects';
 import { iconOf } from '../art/icons';
 import { Stage, PUP } from '../art/characters';
 import type { Presses } from '../input';
-import type { Scene } from '../scene/memories';
+import type { Scene } from '../../stage/memories';
 import type { Player } from '../../rules/game';
-import type { Flag, Growth, Item, ItemKind, Outlets, Prompt, Stats, Vec2, ZoneNotice } from '../../rules/types';
+import type { Flag, Item, ItemKind } from '../../stage/types';
+import type { Growth, Outlets, Prompt, Stats, ZoneNotice } from '../../rules/types';
+import type { Vec2 } from '../../math/vector';
 import type { Foe } from '../../rules/foes';
 
 /** 画面の状態 */
@@ -1041,7 +1044,7 @@ const navMem = (p: Presses) => {
 };
 
 UI.nav = (p) => {
-  // keyboard / pad navigation, fed by main.ts
+  // keyboard / pad navigation, fed by src/app/main.ts
   if (UI.mode === 'found') {
     if (p.use || p.atk || p.dash || p.heal || p.shoot || p.back) UI.back();
     return;
@@ -1113,7 +1116,7 @@ const settingItems = (): MenuItem[] => [
       UI.setQ?.();
     },
   },
-  // 切り替えは main.ts の fitScreen が、指を離した時に行う
+  // 切り替えは src/app/screen.ts の fitScreen が、指を離した時に行う
   ...(In.dev === 'touch' && document.fullscreenEnabled
     ? [
         {

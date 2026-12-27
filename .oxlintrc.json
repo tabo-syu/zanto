@@ -43,6 +43,70 @@
       "excludeFiles": ["src/view/art/**", "src/view/audio/**", "src/view/webgl/mesh.ts", "src/stage/level*.ts"],
       "rules": { "complexity": ["error", 50] }
     },
+    // 上の層だけが、下の層を読み込む。上から app、view、rules、stage、math の順
+    {
+      "files": ["src/math/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/stage",
+                  "**/stage/**",
+                  "**/rules",
+                  "**/rules/**",
+                  "**/view",
+                  "**/view/**",
+                  "**/app",
+                  "**/app/**"
+                ],
+                "message": "上の層を読み込まない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/stage/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/rules", "**/rules/**", "**/view", "**/view/**", "**/app", "**/app/**"],
+                "message": "上の層を読み込まない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/rules/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "group": ["**/view", "**/view/**", "**/app", "**/app/**"], "message": "上の層を読み込まない" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/view/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["**/app", "**/app/**"], "message": "上の層を読み込まない" }] }
+        ]
+      }
+    },
     {
       // 描画と画面の表示は、ルールの状態 G を読むだけ。描くための値は、view.ts の own() か V / UI に置く
       "files": ["src/view/scene/**", "src/view/ui/**"],
