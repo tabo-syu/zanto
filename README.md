@@ -34,7 +34,9 @@ npm install
 
 npm run build   # index.html を作る
 npm run serve   # http://localhost:8123 で開く
-npm test        # 動作確認（3分ほど）
+npm test        # 動作確認（4分ほど）
+npm run lint    # 書式と、使われていない変数などの検査
+npm run format  # 書式を整える
 ```
 
 `npm test` は、次の4つを順に動かします。1つだけ動かすこともできます。
