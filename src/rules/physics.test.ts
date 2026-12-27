@@ -1,0 +1,50 @@
+import { describe, expect, test } from 'vitest';
+import { play, SOUTH, startGame, tick, WEST } from './testing';
+import { groundAt } from './physics';
+
+describe('大きなきのこ', () => {
+  /** 縁から direction の方へ歩いて落ち、着地するまで進める */
+  const stepOff = (at: [number, number, number], direction: number, items = {}) => {
+    const player = startGame({ at, facing: direction, items });
+    play(4);
+    const lossShownAtEdge = player.look?.loss;
+    let bounced = false;
+    for (let ticks = 0; ticks < 260 && !(bounced && !player.air); ticks++) {
+      tick(player.air || bounced ? {} : { mag: 1, ang: direction });
+      bounced ||= !!player.air && player.vz > 6;
+    }
+    return { player, bounced, lossShownAtEdge };
+  };
+
+  test.each([
+    { name: '船着き場の端', at: [16.5, 90.7, -6] as const },
+    { name: '広場の下の足場', at: [87.6, 83.6, -4] as const },
+    { name: '通路の下の足場', at: [38.3, 79.6, -4] as const },
+  ])('$name から落ちると、きのこで跳ねて傷を受けない', ({ at }) => {
+    const { player, bounced, lossShownAtEdge } = stepOff([...at], SOUTH);
+    expect(lossShownAtEdge).toBe(0);
+    expect(bounced).toBe(true);
+    expect(player.hp).toBe(100);
+  });
+
+  test('きのこのない所へ落ちると、傷を受ける', () => {
+    const { player, bounced } = stepOff([19.6, 90.6, -6], 0);
+    expect(bounced).toBe(false);
+    expect(player.hp).toBeLessThan(100);
+  });
+});
+
+test('壁のくぼみには床があり、回避で入って立てる', () => {
+  const player = startGame({ at: [16.2, 46.8, 5.8], facing: WEST });
+  for (const [x, y, z] of [
+    [14.5, 46.5, 6],
+    [14.5, 47.5, 5.8],
+    [14.5, 54.5, 3.4],
+    [14.5, 55.5, 3.1],
+  ])
+    expect(groundAt(x, y, z)).toBeGreaterThan(2);
+  tick({ dash: 1, mag: 1, ang: WEST });
+  play(40);
+  expect(player.air).toBe(0);
+  expect(player.z).toBeGreaterThan(5);
+});

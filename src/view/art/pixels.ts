@@ -1,5 +1,5 @@
 // 色と、点を打って描く絵。canvas を使わないので、Node.js でも動く
-import { lerp, clamp } from '../../math/numbers';
+import { lerp } from '../../math/numbers';
 import { hash } from '../../math/random';
 
 // smooth value noise (tileable when period given)
@@ -44,10 +44,6 @@ export class Pix {
     this.ox = 0;
     this.oy = 0;
   }
-  clear() {
-    this.d.fill(0);
-    return this;
-  }
   set(x: number, y: number, c: number) {
     x = (x + this.ox) | 0;
     y = (y + this.oy) | 0;
@@ -59,14 +55,6 @@ export class Pix {
     return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : 0;
   }
   // tint an existing pixel, keeps alpha
-  mul(x: number, y: number, k: number) {
-    const c = this.get(x, y);
-    if (!c) return;
-    const r = clamp((c & 255) * k, 0, 255) | 0,
-      g = clamp(((c >> 8) & 255) * k, 0, 255) | 0,
-      b = clamp(((c >> 16) & 255) * k, 0, 255) | 0;
-    this.set(x, y, ((c & 0xff000000) | (b << 16) | (g << 8) | r) >>> 0);
-  }
   mix(x: number, y: number, hex: number, t: number) {
     const c = this.get(x, y);
     if (!c) return;
@@ -155,23 +143,6 @@ export class Pix {
       for (let i = 0; i + 1 < xs.length; i += 2)
         for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) this.set(x, y, c);
     }
-  }
-  // ascii sprite: rows of chars, palette {char: colour}; '.' and ' ' transparent
-  art(x: number, y: number, rows: string[], pal: Record<string, number>, flip = false) {
-    for (let j = 0; j < rows.length; j++) {
-      const r = rows[j];
-      for (let i = 0; i < r.length; i++) {
-        const c = pal[r[flip ? r.length - 1 - i : i]];
-        if (c) this.set(x + i, y + j, c);
-      }
-    }
-  }
-  blit(src: Pix, x: number, y: number, flip = false) {
-    for (let j = 0; j < src.h; j++)
-      for (let i = 0; i < src.w; i++) {
-        const c = src.d[j * src.w + (flip ? src.w - 1 - i : i)];
-        if (c) this.set(x + i, y + j, c);
-      }
   }
   // 1px outline around opaque pixels
   outline(c: number, diag = false) {

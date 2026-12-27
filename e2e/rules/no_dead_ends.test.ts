@@ -1,7 +1,7 @@
 // 歩く、縁から落ちる、回避で隙間を越える、はしごや台に乗る、のどれかで行ける所をすべて調べる。
 // 近道や扉が 1 つずつ開いていくどの時点でも、行ける所から広場の灯籠へ必ず戻れることを確かめる
 import { expect, test } from 'vitest';
-import { G } from '../../src/rules';
+import { G, deepWaterAt, applyFlags } from '../../src/rules';
 import { startGame } from '../../src/rules/testing';
 import type { NavNode, Obj } from '../../src/stage/types';
 import type { XYZ } from '../../src/math/vector';
@@ -13,7 +13,7 @@ const DODGE_GAP = 3.25;
 /** 開く順番。途中の扉や水門の印 */
 const OPENING_ORDER = ['s1', 'court', 's5', 's2', 'cw1', 'v_yard', 'drain', 'v_face', 's3', 'cell', 's4'];
 
-const canStand = (node: NavNode) => !node.block && G.deepWater(node.x + 0.5, node.y + 0.5, node.z + 0.01) === null;
+const canStand = (node: NavNode) => !node.block && deepWaterAt(node.x + 0.5, node.y + 0.5, node.z + 0.01) === null;
 const nodesNear = (x: number, y: number, z: number, radius: number) =>
   G.geo.nav
     .filter((node) => Math.abs(node.z - z) < 0.8 && Math.hypot(node.x + 0.5 - x, node.y + 0.5 - y) < radius)
@@ -110,7 +110,7 @@ test('どの順で進んでも、行ける所から広場の灯籠へ戻れる�
   let reached = new Set<number>();
   for (const flag of [null, ...OPENING_ORDER]) {
     if (flag) G.flags[flag] = 1;
-    G.applyFlags();
+    applyFlags();
     const exits = findExits();
     reached = reachableFrom(nodesNear(spawn.x, spawn.y, 0, 1), exits);
     const canReturn = reachableFrom(nodesNear(lamp.x, lamp.y, 0, 1.2), reverse(exits));

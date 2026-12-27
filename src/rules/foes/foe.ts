@@ -1,146 +1,82 @@
-// The husks. One class, one table of attacks; the lantern head is dark while unaware and burns magenta when hostile.
-import { clamp, lerp, sat, angDiff, smooth, easeOut } from '../math/numbers';
-import { rnd, G, PC } from './game';
-import { PLACES as PL } from '../stage/places';
-import type { Player } from './game';
+import { PLACES as PL } from '../../stage/places';
+import { G, rnd } from '../game_state';
+import { GRAV, groundAt, deepWaterAt, moveBody } from '../physics';
+import { angDiff, lerp, clamp, sat, smooth, easeOut } from '../../math/numbers';
+import { PC } from '../player/player_config';
+import { shakeScreen, burstParticles, addEffect, addRing, freezeTime, pushCamera } from '../effects';
+import { canSee, directionToPlayer, stepsToPlayer } from '../paths';
+import { gainSparks } from '../objects/items';
+import { saveGame } from '../save';
+import { breakPropsAround } from '../objects/breaking';
+import { FOE_STATS, FOE_KINDS, FOE_ATTACKS } from './foe_config';
+import type { XYZ, Vec3, Vec2 } from '../../math/vector';
+import type { Player } from '../player/player';
 import type { BirdPose } from './boss';
-import type { Attack, Body, Boss, FoeHit, FoeState, MoveResult, SoftSpot } from './types';
-import type { Flag, FoeDef, FoeType } from '../stage/types';
-import type { Vec2, Vec3, XYZ } from '../math/vector';
+import type { Body, FoeState, Attack, FoeHit, SoftSpot, MoveResult, Boss } from '../types';
+import type { FoeType, FoeDef, Flag } from '../../stage/types';
+import type { FoeStats } from './foe_config';
 
-/** 種類ごとの強さ */
-export interface FoeStats {
-  hp: number;
-  r: number;
-  h: number;
-  spd: number;
-  /** 気づく距離 */
-  see: number;
-  /** ひるむまでに受けられる衝撃 */
-  poise: number;
-  mass: number;
-  /** 倒した時の火の粉 */
-  gain: number;
-  fly?: number;
-}
-const T: Record<FoeType, FoeStats> = {
-  soldier: { hp: 62, r: 0.33, h: 1.55, spd: 3.5, see: 7.6, poise: 1, mass: 1, gain: 42 },
-  shield: { hp: 84, r: 0.42, h: 1.6, spd: 2.7, see: 7.2, poise: 2, mass: 1.5, gain: 70 },
-  archer: { hp: 36, r: 0.3, h: 1.8, spd: 3, see: 12, poise: 1, mass: 0.9, gain: 55 },
-  thrower: { hp: 42, r: 0.4, h: 1.4, spd: 3.2, see: 9.5, poise: 1, mass: 1, gain: 55 },
-  watch: { hp: 265, r: 0.4, h: 2, spd: 3.8, see: 9, poise: 4, mass: 2.2, gain: 520 },
-  moth: { hp: 9, r: 0.3, h: 0.5, spd: 4.6, see: 7, poise: 1, mass: 0.5, gain: 9, fly: 1 },
-  angler: { hp: 66, r: 0.5, h: 1, spd: 5.4, see: 8, poise: 2, mass: 1.2, gain: 90 },
-  golem: { hp: 430, r: 0.85, h: 3, spd: 2.05, see: 2.7, poise: 99, mass: 9, gain: 1000 },
-  boss: { hp: 1500, r: 1.15, h: 3.4, spd: 4, see: 99, poise: 999, mass: 14, gain: 4000 },
+// a body may have a second, softer part that sometimes comes down to where a sword reaches: the nearer of the two is what you hit
+export const partOf = (f: Foe, q: XYZ) => (f.soft && f.soft(q)) || f;
+
+// a husk's lantern flies off, bounces once, glows out and stays for a while
+const dropHead = (f: Foe, dir: number, v: number) => {
+  if (f.fly || ['golem', 'boss', 'angler'].includes(f.type)) return;
+  if (G.heads.length > 14) G.heads.shift();
+  G.heads.push({
+    x: f.x,
+    y: f.y,
+    z: f.z + f.h * 0.8,
+    vx: Math.cos(dir) * v * 0.55,
+    vy: Math.sin(dir) * v * 0.55,
+    vz: 4 + rnd(1.4),
+    t: 0,
+    a: rnd(6),
+    w: (rnd() - 0.5) * 16,
+    k: f.type,
+    still: 0,
+  });
 };
+export const stepHeads = (dt: number) => {
+  for (const h of G.heads) {
+    h.t += dt;
+    if (h.still) continue;
+    h.vz -= GRAV * 0.8 * dt;
+    const nx = h.x + h.vx * dt,
+      ny = h.y + h.vy * dt;
+    if (G.geo.solid3(nx, ny, h.z + 0.1, h.z + 0.3)) {
+      h.vx *= -0.4;
+      h.vy *= -0.4;
+    } else {
+      h.x = nx;
+      h.y = ny;
+    }
+    h.a += h.w * dt;
+    const g = groundAt(h.x, h.y, h.z + 0.3, 0.2);
+    h.z += h.vz * dt;
+    if (h.z < g) {
+      h.z = g;
+      if (h.vz < -2.4) {
+        h.vz *= -0.35;
+        h.vx *= 0.5;
+        h.vy *= 0.5;
+        h.w *= 0.4;
+        G.sfx('headfall', h.x, h.y, h.z);
+      } else {
+        h.vz = 0;
+        h.still = 1;
+        h.a = (Math.round(h.a / (Math.PI / 2)) * Math.PI) / 2;
+      }
+    }
+  }
+  G.heads = G.heads.filter((h) => h.t < 9 && h.z > PL.bottom - 4);
+};
+
 /** 近くで殴る敵。弓と壺を投げる敵、鳥は、攻撃をその場で作る */
-type Fighter = Exclude<FoeType, 'archer' | 'thrower' | 'boss'>;
+export type Fighter = Exclude<FoeType, 'archer' | 'thrower' | 'boss'>;
 /** 間合いを取って、順番に攻撃する敵 */
 type Melee = 'soldier' | 'shield' | 'watch';
-const A: Record<Fighter, Attack[]> = {
-  soldier: [
-    { k: 0, wind: 0.56, hit: 0.12, rec: 0.56, dmg: 28, reach: 1.72, half: 0.72, lunge: 1.35, push: 6, range: 2.85 },
-    { k: 1, wind: 0.46, hit: 0.12, rec: 0.5, dmg: 24, reach: 1.68, half: 1.1, lunge: 1.0, push: 5, range: 2.3 },
-  ],
-  shield: [
-    {
-      k: 0,
-      wind: 0.6,
-      hit: 0.15,
-      rec: 0.74,
-      dmg: 18,
-      reach: 1.35,
-      half: 0.85,
-      lunge: 1.9,
-      push: 10.5,
-      edge: 1,
-      range: 2.6,
-    },
-    { k: 1, wind: 0.6, hit: 0.12, rec: 0.6, dmg: 31, reach: 2.65, half: 0.3, lunge: 0.6, push: 5, range: 3.0 },
-  ],
-  watch: [
-    { k: 0, wind: 0.52, hit: 0.14, rec: 0.32, dmg: 33, reach: 2.6, half: 1.35, lunge: 1.4, push: 8, range: 3.2 },
-    { k: 1, wind: 0.45, hit: 0.14, rec: 0.56, dmg: 30, reach: 2.6, half: 1.35, lunge: 1.2, push: 8, range: 3 },
-    { k: 2, wind: 0.76, hit: 0.2, rec: 0.8, dmg: 42, reach: 2.4, half: 0.3, lunge: 4.6, push: 12, edge: 1, range: 6 },
-  ],
-  golem: [
-    { k: 0, wind: 0.95, hit: 0.16, rec: 0.95, dmg: 52, slam: 1.8, off: 2.0, lunge: 0.6, push: 9, range: 3.2 },
-    { k: 1, wind: 0.76, hit: 0.22, rec: 0.75, dmg: 40, reach: 2.8, half: 1.6, lunge: 0.8, push: 11, range: 2.8 },
-    { k: 2, wind: 0.66, hit: 0.12, rec: 0.65, dmg: 34, slam: 2.55, off: 0, lunge: 0, push: 11, range: 9 },
-  ],
-  angler: [{ k: 0, wind: 0.48, hit: 0.3, rec: 0.72, dmg: 32, leap: 1, push: 8, range: 4 }],
-  moth: [{ k: 0, wind: 0.47, hit: 0.42, rec: 0.6, dmg: 11, dive: 1, push: 3, range: 3.2 }],
-};
 const FOLLOW = 0.5; // how often the second blow comes although the first one landed (1 = as often as after a miss)
-// 種類ごとの、強さ以外の違い。書いていない項目は BASE の値になる（絵の違いは view.ts の LOOK）
-const PINK = [0xff6a9c, 0xe0256e, 0x4a3a5c, 0xffd3de],
-  STONE = [0x8c87a4, 0x6b6686, 0xffffff];
-/** 種類ごとの、強さ以外の違い */
-interface FoeKind {
-  husk: number;
-  seeZ: number;
-  keep: number;
-  turn: number;
-  hold: number;
-  rush: number;
-  second: number;
-  rest: (f: Foe) => number;
-  afterStun: () => number;
-  ph: number;
-  stride: number;
-  foot: string;
-  swing: string;
-  blood: number[];
-  shards: number[];
-  die: string;
-  beaten: string | null;
-}
-const BASE: FoeKind = {
-  husk: 0, // these take one with a lantern on his neck for one of their own
-  seeZ: 4.5, // 高さの違いがこれより大きい相手には気づかない
-  keep: 19, // 持ち場からこれより離れると帰る
-  turn: 6.5, // 構えている間に向きを変える速さ
-  hold: 2.3, // 順番を待つ間の間合い
-  rush: 1.68, // 走る相手を追う時の速さの倍率
-  second: 0, // 1 撃目に続けて 2 撃目を出しやすいか
-  rest: () => 0.4 + rnd(0.8), // 攻撃の後の休み
-  afterStun: () => 0.1 + rnd(0.35),
-  ph: 2.9, // 歩く足の速さ
-  stride: 1.1, // 足音の間隔
-  foot: 'fstep',
-  swing: 'eswing',
-  blood: PINK,
-  shards: [0xff6a9c, 0xffd3de, 0x4a3a5c, 0x8d7894],
-  die: 'kill',
-  beaten: null, // 倒した時に出す言葉
-};
-const DIFF: Record<FoeType, Partial<FoeKind>> = {
-  soldier: { husk: 1, second: 0.38 },
-  shield: { husk: 1, hold: 2.5, rush: 1.95, afterStun: () => 0.15 },
-  archer: { husk: 1, seeZ: 9, rest: (f) => (f.d.big ? 1.1 : 1.3 + rnd(0.8)) },
-  thrower: { husk: 1, seeZ: 9, rest: () => 1.2 + rnd(0.9) },
-  watch: { hold: 3.3, second: 0.72, rest: () => 0.35 + rnd(0.6), die: 'killBig', beaten: '夜番を倒した' },
-  moth: {},
-  angler: { rest: () => 0.5 + rnd(0.8) },
-  golem: {
-    keep: 14,
-    turn: 2.6,
-    rest: (f) => (f.armor ? 0.6 : 0.3) + rnd(0.45),
-    ph: 1.7,
-    stride: 1.5,
-    foot: 'stomp',
-    swing: 'golemSwing',
-    blood: STONE,
-    shards: [0x8c87a4, 0x6b6686, 0xff6a9c],
-    die: 'killBig',
-    beaten: '偽りの灯籠を砕いた',
-  },
-  boss: {},
-};
-const kindTable = {} as Record<FoeType, FoeKind>;
-for (const k of Object.keys(DIFF) as FoeType[]) kindTable[k] = { ...BASE, ...DIFF[k] };
-const KIND: Readonly<Record<FoeType, FoeKind>> = kindTable;
 let uid = 1;
 export class Foe implements Body {
   /** ステージに書かれた元の敵。記録では、これで見分ける */
@@ -250,13 +186,13 @@ export class Foe implements Body {
   declare T: number;
   /** 倒れてからの時間 */
   declare deadT: number;
-  // 鳥だけの動き。boss.ts が入れる
+  // 鳥だけの動き。同じフォルダの boss.ts が入れる
   declare bossStep?: (dt: number) => void;
   declare onHurt?: (o: FoeHit) => void;
   declare soft?: (q: XYZ) => SoftSpot | null;
   declare pose?: () => BirdPose;
   constructor(d: FoeDef) {
-    const t0 = T[d.type],
+    const t0 = FOE_STATS[d.type],
       lp = G.loop || 0,
       t = lp ? { ...t0, hp: Math.round(t0.hp * (1 + 0.55 * lp)), gain: Math.round(t0.gain * (1 + 0.5 * lp)) } : t0;
     this.hp = this.hpMax = t.hp;
@@ -297,7 +233,7 @@ export class Foe implements Body {
     }
   }
   get kind() {
-    return KIND[this.type];
+    return FOE_KINDS[this.type];
   }
   set(s: FoeState) {
     this.st = s;
@@ -331,8 +267,8 @@ export class Foe implements Body {
       this.lit = 1;
       this.set('roar');
       G.sfx('angler', this.x, this.y, this.z);
-      G.quake(2, 0.2);
-      G.burst(this.x, this.y, this.z + 0.2, 14, [0x283058, 0x6a80ac], { sp: 4, up: 3, life: 0.5 });
+      shakeScreen(2, 0.2);
+      burstParticles(this.x, this.y, this.z + 0.2, 14, [0x283058, 0x6a80ac], { sp: 4, up: 3, life: 0.5 });
     }
   }
   spot() {
@@ -353,12 +289,11 @@ export class Foe implements Body {
     /* nobody notices you from a floor that you do not see */ const near =
       d < 1.7 || (d < 3.4 && Math.hypot(p.vx, p.vy) > 4);
     if (!near && !this.alert && Math.abs(angDiff(this.dir, Math.atan2(dy, dx))) > 1.45) return false;
-    return G.see(this, p, this.fly ? 0 : 1.1);
+    return canSee(this, p, this.fly ? 0 : 1.1);
   }
   see0() {
-    return T[this.type].see;
+    return FOE_STATS[this.type].see;
   }
-  // ---------------------------------------------------------------- being hit
   // 斬られた音に、近くの者が気づく
   wakeNeighbours() {
     const R = 5;
@@ -383,7 +318,7 @@ export class Foe implements Body {
 
   // 斬られた所の火花と音
   hitFx(dir: number, o: FoeHit, q: Foe | SoftSpot, hx: number, hy: number, hz: number) {
-    G.addFx({
+    addEffect({
       k: 'star',
       x: hx,
       y: hy,
@@ -394,7 +329,7 @@ export class Foe implements Body {
       a: dir,
     });
     if (o.kind !== 'shot' && o.kind !== 'boom')
-      G.addFx({
+      addEffect({
         k: 'cut',
         x: q.x + Math.cos(dir) * 0.1,
         y: q.y + 0.1,
@@ -404,7 +339,7 @@ export class Foe implements Body {
         life: 0.12,
       });
     G.sfx(o.big ? 'hitH' : o.kind === 'shot' ? 'hitS' : 'hit', this.x, this.y, this.z);
-    G.burst(hx, hy, hz, o.big ? 16 : 9, this.kind.blood, {
+    burstParticles(hx, hy, hz, o.big ? 16 : 9, this.kind.blood, {
       sp: o.big ? 8 : 6,
       up: 3,
       life: 0.45,
@@ -434,10 +369,10 @@ export class Foe implements Body {
     this.stunL = 1.5;
     if (o.kind === 'heavy') {
       p.st = Math.min(p.stMax, p.st + PC.sta.guard);
-      G.ring(p.x, p.y, p.z + 0.5, 1.4, 0xdcfffb, 0.3, 3);
+      addRing(p.x, p.y, p.z + 0.5, 1.4, 0xdcfffb, 0.3, 3);
     }
     G.sfx('guardbreak', this.x, this.y, this.z);
-    G.burst(
+    burstParticles(
       this.x + Math.cos(this.dir) * 0.5,
       this.y + Math.sin(this.dir) * 0.5,
       this.z + 0.8,
@@ -445,7 +380,7 @@ export class Foe implements Body {
       [0x906e68, 0xba9884, 0xffffff],
       { sp: 6, up: 4, life: 0.6, size: 2 },
     );
-    G.addFx({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffffff, r: 13, life: 0.2 });
+    addEffect({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffffff, r: 13, life: 0.2 });
     this.push(dir, 7, 1);
   }
   // 盾で弾く。3 回続くと打ち返す
@@ -453,7 +388,7 @@ export class Foe implements Body {
     G.sfx('clang', this.x, this.y, this.z);
     const hx = this.x - Math.cos(dir) * 0.5,
       hy = this.y - Math.sin(dir) * 0.5;
-    G.burst(hx, hy, this.z + 0.8, 9, [0xffffff, 0xffc35e], {
+    burstParticles(hx, hy, this.z + 0.8, 9, [0xffffff, 0xffc35e], {
       sp: 6,
       up: 2,
       life: 0.25,
@@ -467,7 +402,7 @@ export class Foe implements Body {
     if (this.blk >= 3 && this.st !== 'wind' && this.token()) {
       this.blk = 0;
       this.windK = 0.8;
-      this.begin(A.shield[0]);
+      this.begin(FOE_ATTACKS.shield[0]);
     }
   }
   // 石の殻。はがれるまで、傷の大半を受けない。傷に掛ける倍率を返す
@@ -484,7 +419,7 @@ export class Foe implements Body {
     } else k = 0.32;
     if (this.armor) {
       G.sfx('clang', this.x, this.y, this.z);
-      G.burst(this.x - Math.cos(dir) * 0.8, this.y - Math.sin(dir) * 0.8, this.z + 1, 8, [0xb6b0c6, 0xffffff], {
+      burstParticles(this.x - Math.cos(dir) * 0.8, this.y - Math.sin(dir) * 0.8, this.z + 1, 8, [0xb6b0c6, 0xffffff], {
         sp: 5,
         up: 3,
         life: 0.3,
@@ -545,7 +480,7 @@ export class Foe implements Body {
     if (sneak) {
       dmg *= 2.6;
       G.sfx('sneak', this.x, this.y, this.z);
-      G.addFx({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffc35e, r: 15, life: 0.22 });
+      addEffect({ k: 'star', x: this.x, y: this.y, z: this.z + 1, c: 0xffc35e, r: 15, life: 0.22 });
       G.stats.sneak = (G.stats.sneak || 0) + 1;
     }
     if (this.st === 'broken' || this.st === 'stag') dmg *= 1.35;
@@ -590,10 +525,10 @@ export class Foe implements Body {
     this.set('stag');
     this.stunL = 2.6;
     G.sfx('crack', this.x, this.y, this.z);
-    G.quake(7, 0.5);
-    G.freeze(0.12);
+    shakeScreen(7, 0.5);
+    freezeTime(0.12);
     for (let i = 0; i < 3; i++)
-      G.burst(this.x, this.y, this.z + 1 + i * 0.6, 16, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+      burstParticles(this.x, this.y, this.z + 1 + i * 0.6, 16, [0x8c87a4, 0x6b6686, 0xff6a9c], {
         sp: 6,
         up: 5,
         life: 1,
@@ -610,7 +545,7 @@ export class Foe implements Body {
       this.vx = Math.cos(dir) * v;
       this.vy = Math.sin(dir) * v;
       this.kn = 0;
-      G.dropHead(this, dir, v);
+      dropHead(this, dir, v);
       if (
         !this.fly &&
         this.type !== 'boss' &&
@@ -626,10 +561,15 @@ export class Foe implements Body {
       if (k >= 0) G.slain[k] = 1;
     }
     G.stats.kills++;
-    const g = this.type === 'boss' ? T.boss.gain : this.gain;
-    G.gain(g, this.x, this.y, this.z + 0.8);
+    const g = this.type === 'boss' ? FOE_STATS.boss.gain : this.gain;
+    gainSparks(g, this.x, this.y, this.z + 0.8);
     G.sfx(this.kind.die, this.x, this.y, this.z);
-    G.burst(this.x, this.y, this.z + 0.9, this.fly ? 8 : 22, this.kind.shards, { sp: 5, up: 5, life: 0.9, size: 2 });
+    burstParticles(this.x, this.y, this.z + 0.9, this.fly ? 8 : 22, this.kind.shards, {
+      sp: 5,
+      up: 5,
+      life: 0.9,
+      size: 2,
+    });
     if (!this.fly)
       for (let i = 0; i < 7; i++)
         G.part(
@@ -645,14 +585,14 @@ export class Foe implements Body {
           { g: -0.08, em: 1, floor: 0, sway: 5 },
         );
     if (this.d.once) {
-      G.flag('dead_' + this.d.id);
+      G.flags['dead_' + this.d.id] = 1;
       if (this.type !== 'boss') {
         G.slow = 0.5;
-        G.freeze(0.14);
-        G.quake(6, 0.45);
+        freezeTime(0.14);
+        shakeScreen(6, 0.45);
       }
       if (this.kind.beaten) G.pop(this.kind.beaten, '+' + g, 'spark');
-      G.save();
+      saveGame();
     }
     if (o && o.plunge) G.stats.plunge = (G.stats.plunge || 0) + 1;
   }
@@ -663,17 +603,17 @@ export class Foe implements Body {
     this.wakeGolem();
     this.rise = 1;
     this.dir = a;
-    this.atk = A.golem[0];
+    this.atk = FOE_ATTACKS.golem[0];
     this.set('rec');
     this.chain = 1;
     const x = p.x,
       y = p.y;
-    G.quake(9, 0.5);
-    G.freeze(0.12);
+    shakeScreen(9, 0.5);
+    freezeTime(0.12);
     G.sfx('slam', x, y, this.z);
-    G.ring(x, y, this.z + 0.06, 3, 0xff6a9c, 0.34, 6);
-    G.burst(x, y, this.z + 0.1, 30, [0x8c87a4, 0x6b6686, 0xff6a9c], { sp: 8, up: 4, life: 0.7, size: 2 });
-    G.addFx({ k: 'eslash', src: this, dir: a, r: 3, half: 1.5, life: 0.2, sgn: 1 });
+    addRing(x, y, this.z + 0.06, 3, 0xff6a9c, 0.34, 6);
+    burstParticles(x, y, this.z + 0.1, 30, [0x8c87a4, 0x6b6686, 0xff6a9c], { sp: 8, up: 4, life: 0.7, size: 2 });
+    addEffect({ k: 'eslash', src: this, dir: a, r: 3, half: 1.5, life: 0.2, sgn: 1 });
     G.seen.mimic = (G.seen.mimic || 0) + 1;
     p.hurt(56, a, { push: 13, by: this, pierce: 1 });
   }
@@ -682,7 +622,7 @@ export class Foe implements Body {
     this.alert = 1;
     this.fake = 0;
     G.sfx('golemUp', this.x, this.y, this.z);
-    G.quake(3, 0.9);
+    shakeScreen(3, 0.9);
   }
   begin(a: Attack) {
     this.atk = a;
@@ -699,7 +639,7 @@ export class Foe implements Body {
     this.lp = null;
     G.sfx('ewind', this.x, this.y, this.z, this.type);
     if (!this.fly && melee)
-      G.burst(this.x - Math.cos(this.dir) * 0.4, this.y - Math.sin(this.dir) * 0.3, this.z, 3, 0x9a92b0, {
+      burstParticles(this.x - Math.cos(this.dir) * 0.4, this.y - Math.sin(this.dir) * 0.3, this.z, 3, 0x9a92b0, {
         sp: 1.4,
         up: 0.8,
         life: 0.3,
@@ -707,7 +647,6 @@ export class Foe implements Body {
         spread: 1,
       });
   }
-  // ---------------------------------------------------------------- movement helpers
   walk(ax: number, ay: number, sp: number, dt: number) {
     const k = 1 - Math.exp(-12 * dt);
     this.vx = lerp(this.vx, ax * sp, k);
@@ -720,7 +659,7 @@ export class Foe implements Body {
   toPlayer(sp: number, dt: number, d: number) {
     const p = G.player;
     let v = null;
-    if (d > 2.4 || Math.abs(p.z - this.z) > 0.8) v = G.flowDir(this);
+    if (d > 2.4 || Math.abs(p.z - this.z) > 0.8) v = directionToPlayer(this);
     if (!v && d < 9 && Math.abs(p.z - this.z) < 0.8) v = [(p.x - this.x) / d, (p.y - this.y) / d];
     if (v) {
       this.walk(v[0], v[1], sp, dt);
@@ -776,7 +715,7 @@ export class Foe implements Body {
   // 物陰で待ち伏せる
   inLurk(p: Player, d: number, a: number, dz: number, dt: number) {
     this.walk(0, 0, 0, dt);
-    if (!p.dead && !p.mask && d < 2.7 && Math.abs(dz) < 1.6 && G.see(this, p)) {
+    if (!p.dead && !p.mask && d < 2.7 && Math.abs(dz) < 1.6 && canSee(this, p)) {
       this.alert = 1;
       this.dir = a;
       G.sfx('ambush', this.x, this.y, this.z);
@@ -867,13 +806,13 @@ export class Foe implements Body {
       }
       G.tele.push({ k: 'disc', x: this.tx, y: this.ty, z: this.tz, r: 1.15, u: Math.min(1, this.t / this.T) });
     } else {
-      G.quake(4, 0.25);
+      shakeScreen(4, 0.25);
       G.sfx('stomp', this.x, this.y, this.z);
-      G.ring(this.x, this.y, this.z + 0.06, 1.6, 0xff6a9c, 0.3, 4);
-      G.burst(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { sp: 5, up: 2, life: 0.5 });
+      addRing(this.x, this.y, this.z + 0.06, 1.6, 0xff6a9c, 0.3, 4);
+      burstParticles(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { sp: 5, up: 2, life: 0.5 });
       if (Math.hypot(p.x - this.x, p.y - this.y) < 1.15 + p.r && Math.abs(p.z - this.z) < 1.1)
         p.hurt(26, Math.atan2(p.y - this.y, p.x - this.x), { push: 7, by: this });
-      this.atk = A.soldier[0];
+      this.atk = FOE_ATTACKS.soldier[0];
       this.set('rec');
       this.chain = 1;
     }
@@ -900,7 +839,7 @@ export class Foe implements Body {
       this.tok = 1;
       G.sfx('ambush', this.x, this.y, this.z);
       this.begin({
-        ...A.soldier[0],
+        ...FOE_ATTACKS.soldier[0],
         lunge: 2,
         range: 9,
       });
@@ -980,7 +919,7 @@ export class Foe implements Body {
       if (this.sd > this.kind.stride) {
         this.sd = 0;
         G.sfx(this.kind.foot, this.x, this.y, this.z);
-        if (this.type === 'golem') G.quake(clamp(3 - d * 0.3, 0, 2), 0.12);
+        if (this.type === 'golem') shakeScreen(clamp(3 - d * 0.3, 0, 2), 0.12);
       }
     }
   }
@@ -1033,7 +972,7 @@ export class Foe implements Body {
         this.stunL = 0.8;
       }
     }
-    if (this.z < PL.bottom || G.deepWater(this.x, this.y, this.z) !== null) {
+    if (this.z < PL.bottom || deepWaterAt(this.x, this.y, this.z) !== null) {
       if (this.z > PL.bottom) {
         G.sfx('splash', this.x, this.y, this.z);
       }
@@ -1064,7 +1003,7 @@ export class Foe implements Body {
       this.vy *= 0.9;
       if (!this.fly) {
         this.guard = 0;
-        G.move(this, dt);
+        moveBody(this, dt);
       }
       return;
     }
@@ -1082,7 +1021,7 @@ export class Foe implements Body {
       d = Math.hypot(dx, dy) || 0.01,
       a = Math.atan2(dy, dx),
       dz = p.z - this.z;
-    const TT = T[this.type];
+    const TT = FOE_STATS[this.type];
     if (this.reeling) {
       this.kn! -= dt;
       const k = Math.exp(-7 * dt);
@@ -1151,7 +1090,7 @@ export class Foe implements Body {
     this.loseSight(p, d, dz, dt);
     this.stepLantern(dt);
     this.guard = !(this.offE && this.reeling);
-    const m = G.move(this, dt);
+    const m = moveBody(this, dt);
     this.fallHarm(m);
   }
   chaseArcher(d: number, a: number, TT: FoeStats, los: boolean, seen: boolean, calm: boolean, dt: number) {
@@ -1172,11 +1111,11 @@ export class Foe implements Body {
     if (los && d < 3.4 && !big) {
       const gx = this.x - Math.cos(a) * 0.9,
         gy = this.y - Math.sin(a) * 0.9;
-      if (G.groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.4))
+      if (groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.4))
         this.walk(-Math.cos(a), -Math.sin(a), TT.spd, dt);
       else this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.spd * 0.8, dt);
       this.turn(a, 8, dt);
-    } else if (!los && !big && G.flowAt(this) < 26) this.toPlayer(TT.spd * 0.8, dt, d);
+    } else if (!los && !big && stepsToPlayer(this) < 26) this.toPlayer(TT.spd * 0.8, dt, d);
     else {
       this.walk(0, 0, 0, dt);
       this.turn(a, 7, dt);
@@ -1232,13 +1171,13 @@ export class Foe implements Body {
     if (los && d < 3.6) {
       const gx = this.x - Math.cos(a) * 0.9,
         gy = this.y - Math.sin(a) * 0.9;
-      if (G.groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.3))
+      if (groundAt(gx, gy, this.z) > this.z - 0.6 && !G.geo.solid3(gx, gy, this.z + 0.5, this.z + 1.3))
         this.walk(-Math.cos(a), -Math.sin(a), TT.spd, dt);
       else {
         this.walk(-Math.sin(a) * this.side, Math.cos(a) * this.side, TT.spd * 0.7, dt);
       }
       this.turn(a, 8, dt);
-    } else if (!los && G.flowAt(this) < 22) this.toPlayer(TT.spd * 0.7, dt, d);
+    } else if (!los && stepsToPlayer(this) < 22) this.toPlayer(TT.spd * 0.7, dt, d);
     else {
       this.walk(0, 0, 0, dt);
       this.turn(a, 7, dt);
@@ -1248,7 +1187,7 @@ export class Foe implements Body {
 
   chaseAngler(d: number, a: number, TT: FoeStats, same: boolean, los: boolean, dt: number) {
     if (same && los && d < 3.7 && d > 1 && this.cd <= 0 && this.token()) {
-      this.begin(A.angler[0]);
+      this.begin(FOE_ATTACKS.angler[0]);
       return;
     }
     if (same && los && d < 5) {
@@ -1267,11 +1206,11 @@ export class Foe implements Body {
     if (this.cd <= 0 && same) {
       const back = Math.abs(angDiff(this.dir, a)) > 1.9;
       if (d < 2.6 && back) {
-        this.begin(A.golem[2]);
+        this.begin(FOE_ATTACKS.golem[2]);
         return;
       }
       if (d < 3.1) {
-        this.begin(rnd() < 0.55 ? A.golem[0] : A.golem[1]);
+        this.begin(rnd() < 0.55 ? FOE_ATTACKS.golem[0] : FOE_ATTACKS.golem[1]);
         return;
       }
     }
@@ -1282,7 +1221,7 @@ export class Foe implements Body {
   // 今出せる攻撃を選ぶ。なければ null
   pickBlow(p: Player, d: number, same: boolean, los: boolean, ty: Melee) {
     const clo = -((p.vx - this.vx) * (p.x - this.x) + (p.vy - this.vy) * (p.y - this.y)) / d;
-    const list = A[ty];
+    const list = FOE_ATTACKS[ty];
     let pick = null;
     if (same && los && this.cd <= 0 && clo > 3 && d < 3.9 && d > 2.2) pick = ty === 'shield' ? list[1] : list[0];
     else if (same && los && this.cd <= 0) {
@@ -1300,7 +1239,7 @@ export class Foe implements Body {
   // 間合いを取って回るか、詰める
   circle(p: Player, d: number, a: number, TT: FoeStats, same: boolean, los: boolean, ty: Melee, dt: number) {
     const hold = this.kind.hold;
-    const flow = G.flowAt(this);
+    const flow = stepsToPlayer(this);
     if (!same && flow > 60) {
       this.walk(0, 0, 0, dt);
       this.turn(a, 6, dt);
@@ -1345,7 +1284,7 @@ export class Foe implements Body {
     ) {
       const bx = this.x - Math.cos(a) * 1.7,
         by = this.y - Math.sin(a) * 1.7;
-      if (G.groundAt(bx, by, this.z) > this.z - 0.6 && !G.geo.solid3(bx, by, this.z + 0.5, this.z + 1.4)) {
+      if (groundAt(bx, by, this.z) > this.z - 0.6 && !G.geo.solid3(bx, by, this.z + 0.5, this.z + 1.4)) {
         this.set('hop');
         this.hopA = a + (ty === 'watch' ? Math.PI * 0.72 * this.side : Math.PI);
         G.sfx('hop', this.x, this.y, this.z);
@@ -1364,7 +1303,7 @@ export class Foe implements Body {
 
   chase(p: Player, d: number, a: number, dz: number, dt: number, TT: FoeStats) {
     const same = Math.abs(dz) < 1.1,
-      los = d < Math.max(13, this.d.range || 0) && G.see(this, p, 1.1);
+      los = d < Math.max(13, this.d.range || 0) && canSee(this, p, 1.1);
     const seen =
         !G.view ||
         (Math.abs(this.x - G.view[0]) < G.view[2] + (this.d.big ? 13 : 1.6) &&
@@ -1453,7 +1392,7 @@ export class Foe implements Body {
         this.fz = this.z;
         this.vz = 4.4;
       } else if (!k.slam)
-        G.addFx({
+        addEffect({
           k: 'eslash',
           src: this,
           dir: this.dir,
@@ -1472,7 +1411,7 @@ export class Foe implements Body {
     if ((k.shoot || k.lob ? u > 0.74 : this.wt - this.t < 0.24) && !this.gl) {
       this.gl = 1;
       G.sfx(k.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
-      G.addFx({ k: 'glint', src: this, life: 0.16 });
+      addEffect({ k: 'glint', src: this, life: 0.16 });
     }
     this.telegraph(p, d, k, u);
     if (u >= 1) {
@@ -1487,13 +1426,13 @@ export class Foe implements Body {
       s = Math.sin(a),
       bx = this.x + c * 0.85,
       by = this.y + s * 0.85;
-    G.freeze(0.1);
-    G.quake(5.5, 0.3);
-    G.kick(a, 8);
+    freezeTime(0.1);
+    shakeScreen(5.5, 0.3);
+    pushCamera(a, 8);
     G.sfx('stomp', bx, by, this.z);
-    G.addFx({ k: 'star', x: bx, y: by, z: this.z + 0.85, c: 0xffffff, r: 17, life: 0.2 });
-    G.ring(p.x, p.y, p.z + 0.05, 2.3, 0xe3d3d8, 0.3, 4);
-    G.burst(p.x - c * 0.3, p.y - s * 0.3, p.z + 0.1, 16, [0x9a92b0, 0xd9cdd2, 0x6b6686], {
+    addEffect({ k: 'star', x: bx, y: by, z: this.z + 0.85, c: 0xffffff, r: 17, life: 0.2 });
+    addRing(p.x, p.y, p.z + 0.05, 2.3, 0xe3d3d8, 0.3, 4);
+    burstParticles(p.x - c * 0.3, p.y - s * 0.3, p.z + 0.1, 16, [0x9a92b0, 0xd9cdd2, 0x6b6686], {
       sp: 6.5,
       up: 2.2,
       life: 0.5,
@@ -1520,11 +1459,16 @@ export class Foe implements Body {
           this.hitDone = 1;
           const fx = this.x + Math.cos(this.dir) * k.off!,
             fy = this.y + Math.sin(this.dir) * k.off!;
-          G.quake(6, 0.35);
+          shakeScreen(6, 0.35);
           G.sfx('slam', fx, fy, this.z);
-          G.ring(fx, fy, this.z + 0.06, k.slam * 1.1, 0xff6a9c, 0.3, 5);
-          G.burst(fx, fy, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], { sp: 7, up: 4, life: 0.6, size: 2 });
-          G.breakAround(fx, fy, this.z, k.slam);
+          addRing(fx, fy, this.z + 0.06, k.slam * 1.1, 0xff6a9c, 0.3, 5);
+          burstParticles(fx, fy, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+            sp: 7,
+            up: 4,
+            life: 0.6,
+            size: 2,
+          });
+          breakPropsAround(fx, fy, this.z, k.slam);
           const q = Math.hypot(p.x - fx, p.y - fy);
           if (q < k.slam + p.r && Math.abs(dz) < 1.2)
             p.hurt(k.dmg, Math.atan2(p.y - this.y, p.x - this.x), { push: k.push, by: this, edge: 1 });
@@ -1568,7 +1512,7 @@ export class Foe implements Body {
     const ch = this.kind.second * (this.hitDone ? FOLLOW : 1);
     if (k.k === 0 && this.t > 0.1 && !this.chain && rnd() < ch * dt * 14 && d < 3.2) {
       this.chain = 1;
-      this.begin(A[this.type as Fighter][1]);
+      this.begin(FOE_ATTACKS[this.type as Fighter][1]);
       return;
     }
     if (this.t >= k.rec) {
@@ -1620,7 +1564,7 @@ export class Foe implements Body {
       tx = this.x + ((tx - this.x) / dd) * R;
       ty = this.y + ((ty - this.y) / dd) * R;
     }
-    const g = G.groundAt(tx, ty, p.z + 0.6, 0.3);
+    const g = groundAt(tx, ty, p.z + 0.6, 0.3);
     const tz = g > -30 ? g : p.z;
     const z0 = this.z + 1.5;
     G.shots.push({
@@ -1646,7 +1590,7 @@ export class Foe implements Body {
   // 主人公か巣のまわりを飛ぶ
   mothFly(p: Player, dx: number, dy: number, d: number, t: number, damp: number, dt: number) {
     let tx, ty, tz;
-    const see = !p.dead && d < 7 && Math.abs(p.z - this.z) < 5 && (this.alert || G.see(this, p, 0));
+    const see = !p.dead && d < 7 && Math.abs(p.z - this.z) < 5 && (this.alert || canSee(this, p, 0));
     if (see) {
       if (!this.alert) {
         this.alert = 1;
@@ -1658,7 +1602,7 @@ export class Foe implements Body {
       ty = p.y + Math.sin(t) * r;
       tz = p.z + 1.3 + Math.sin(t * 1.9) * 0.5;
       if (this.cd <= 0 && d < 3.2) {
-        this.begin(A.moth[0]);
+        this.begin(FOE_ATTACKS.moth[0]);
         return true;
       }
     } else {
@@ -1700,7 +1644,7 @@ export class Foe implements Body {
       this.vy *= damp;
       this.vz *= damp;
       this.dir = Math.atan2(dy, dx);
-      if (this.t > A.moth[0].wind) {
+      if (this.t > FOE_ATTACKS.moth[0].wind) {
         const m = Math.hypot(dx, dy, dz) || 1;
         this.vx = (dx / m) * 8.6;
         this.vy = (dy / m) * 8.6;
@@ -1729,86 +1673,5 @@ export class Foe implements Body {
     solid();
   }
 }
-
-export const makeFoe = (d: FoeDef) => {
-  const f = new Foe(d);
-  if (d.type === 'boss') G.initBoss(f);
-  return f;
-};
-G.dropItem = (kind, x, y, z, id) => {
-  if (G.items.some((i) => i.id === id)) return;
-  let q = [x, y];
-  for (let i = 0; i < 16; i++) {
-    const a = i * 2.4,
-      r = 0.6 + i * 0.05,
-      u = x + Math.cos(a) * r,
-      v = y + Math.sin(a) * r;
-    if (Math.abs(G.groundAt(u, v, z, 0.4) - z) < 0.3 && !G.geo.solid3(u, v, z + 0.2, z + 1)) {
-      q = [u, v];
-      break;
-    }
-  }
-  G.items.push({ kind, x: q[0], y: q[1], z: G.groundAt(q[0], q[1], z, 0.4), id, drop: 1 });
-};
-
-// 体が重ならないように離す
-const keepApart = (p: Player, F: Foe[], dt: number) => {
-  // keep bodies apart
-  for (let i = 0; i < F.length; i++) {
-    const a = F[i];
-    if (a.dead || a.hidden || a.fly || Math.abs(a.x - p.x) > 24 || Math.abs(a.y - p.y) > 24) continue;
-    const q = Math.hypot(p.x - a.x, p.y - a.y),
-      m = a.r + p.r;
-    if (q < m && q > 0.001 && Math.abs(p.z - a.z) < 1.2 && p.act !== 'dash' && !p.dead) {
-      const k = (m - q) * 0.5,
-        ux = (p.x - a.x) / q,
-        uy = (p.y - a.y) / q;
-      const big = a.mass > 5;
-      if (!G.lock) {
-        p.vx += ux * k * 20;
-        p.vy += uy * k * 20;
-      }
-      if (!big && !a.air) {
-        a.vx -= ux * k * 14;
-        a.vy -= uy * k * 14;
-      }
-    }
-    for (let j = i + 1; j < F.length; j++) {
-      const b = F[j];
-      if (b.dead || b.hidden || b.fly) continue;
-      const dx = b.x - a.x,
-        dy = b.y - a.y;
-      if (dx > 3 || dx < -3 || dy > 3 || dy < -3) continue;
-      const d = Math.hypot(dx, dy),
-        r = a.r + b.r + 0.1;
-      if (d < r && d > 0.001 && Math.abs(a.z - b.z) < 1) {
-        const k = (r - d) * 9 * dt;
-        if (a.mass < 5) {
-          a.vx -= (dx / d) * k * 8;
-          a.vy -= (dy / d) * k * 8;
-        }
-        if (b.mass < 5) {
-          b.vx += (dx / d) * k * 8;
-          b.vy += (dy / d) * k * 8;
-        }
-      }
-    }
-  }
-};
-
-G.stepFoes = (dt) => {
-  if (G.lock && G.seq && !G.bossOn) dt = 0; // while a lever shows what it has moved nobody creeps up on the one who pulled it
-  const p = G.player,
-    F = G.foes;
-  G.crowd = F.filter((f) => f.alert && !f.dead && !f.fly && Math.hypot(f.x - p.x, f.y - p.y) < 8).length;
-  for (const f of F) {
-    const far = Math.max(Math.abs(f.x - p.x), Math.abs(f.y - p.y));
-    if (far > 30 && !f.alert && f.type !== 'boss') continue;
-    f.step(dt);
-  }
-  keepApart(p, F, dt);
-  if (F.some((f) => f.dead && f.deadT > 1.2)) G.foes = F.filter((f) => !(f.dead && f.deadT > 1.2 && f.type !== 'boss'));
-};
 /** 鳥（ボス）か。ほかの敵にない体の値を持つ */
 export const isBoss = (f: Foe): f is Boss => f.type === 'boss';
-export { T as FT, A as FA };

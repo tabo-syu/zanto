@@ -393,7 +393,7 @@ export type ObjKind = Obj['t'];
 export type ObjOf<K extends ObjKind> = Extract<Obj, { t: K }>;
 /** 地形に区間を足すので、敵の通り道を変えることがある仕掛け */
 export type SpanObj = Extract<Obj, Spanned>;
-/** ステージに書く時の形。動きの値は G.init が足すので、まだない */
+/** ステージに書く時の形。動きの値は setUpGame が足すので、まだない */
 type Def<T> = T extends Obj ? Omit<T, 'k' | 'sp' | 'cells' | 'rail' | 'cd' | 'sw' | 'a' | 'lit'> : never;
 export type ObjDef = Def<Obj>;
 /** 名前で引く仕掛け */

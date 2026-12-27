@@ -138,7 +138,7 @@ Target: first playthrough 30–50 minutes for somebody who knows the genre.
 ## Numbers grow at the lantern, finds change rules
 "レベル上げで意味がない気がする" / "アイテムの取得がレベル上げと重複してる": growth and finds share nothing any more.
 - Lantern: 体力 +12, 持久力 +17, 剣の威力 +8 %. Nothing else in the stage raises these.
-- Finds (src/rules/objects/objects.ts ITEM, icons in src/view/art/icons.ts, listed under 一時停止 → 持ち物, partly worn by the hero). Each lies where its rule can be tried out at once:
+- Finds (src/rules/player/belongings.ts ITEM, icons in src/view/art/icons.ts, listed under 一時停止 → 持ち物, partly worn by the hero). Each lies where its rule can be tried out at once:
 
 | find | rule | place, and why there |
 |---|---|---|
@@ -257,7 +257,7 @@ once the bridge is down one cannot descend there any more, but a short cut is op
 - **Marks and lines that said something wrong**: the red cross at walls is gone; the line about striking while falling comes when there is somebody below; a drink asked for while a memory begins is not lost; the hatch in the shrine is climbed from every side;
   a place is named once, never over a verse and never in the middle of a fight; the lantern lights also when he stands at a wall.
 - **The well lift.** The cut through the ground begins below the pavement and no longer opens the hall, the houses or the shrine on the way; rooms he has not been in stay earth (`G.seen.r_*`). The shaft of light thins out where he stands behind it.
-  While a lever shows what it has moved, the foes stand still too (`G.stepFoes`, not in the fight with the bird). From the stair one sees the landing of the cistern before stepping on it.
+  While a lever shows what it has moved, the foes stand still too (`stepFoes`, not in the fight with the bird). From the stair one sees the landing of the cistern before stepping on it.
 - The great lamp is lit from every side.
 - Saves of v1.1 go on: whoever saved on ground that is gone falls softly, whoever saved where rock stands now wakes at the lantern (checked for all 257 places).
 - **First complete run of v1.2**: 28 min 36 s, 3 falls (v1: 34 min 25 s, 11), memories 13/14, finds 8/8, ways 9/9, lights 5/13. Order, read from the colours of the line on the last picture: town, bridge end, gorge west (well, golem), gorge east (works),

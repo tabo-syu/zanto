@@ -3,7 +3,7 @@ import { Pix, col, glow, half } from './pixels';
 import { clamp, lerp, sat, easeOut, smooth } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { RAMPS } from './props';
-import type { BirdPose } from '../../rules/boss';
+import type { BirdPose } from '../../rules/foes/boss';
 import type { FolkPose } from './folk';
 import type { Flag, FoeType, ItemKind } from '../../stage/types';
 import type { PlayerAct } from '../../rules/types';

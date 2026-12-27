@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { G, isBoss, makeFoe, makeLevel, RNG } from '../../src/rules';
+import { G, isBoss, makeFoe, makeLevel, RNG, updatePathsToPlayer, startBossFight, setUpGame } from '../../src/rules';
 import { startGame, WEST } from '../../src/rules/testing';
 import type { FoeType, ItemKind } from '../../src/stage/types';
 import type { Growth } from '../../src/rules/types';
@@ -66,7 +66,7 @@ const fightEncounter = (
   { skill, items, growth }: { skill: number; items: Partial<Record<ItemKind, number>>; growth: Record<Growth, number> },
 ) => {
   const player = startGame({ at, items });
-  G.updateFlow(1);
+  updatePathsToPlayer(1);
   Object.assign(player.lv, growth);
   player.hp = player.hpMax;
   player.st = player.stMax;
@@ -81,7 +81,7 @@ const fightEncounter = (
     G.foes.push(foe);
     if (isBoss(foe)) {
       G.bossOn = 1;
-      G.startBoss();
+      startBossFight();
     } else if (type === 'golem') foe.wakeGolem();
     else {
       foe.alert = 1;
@@ -102,7 +102,7 @@ const fightEncounter = (
 
 test('敵の種類ごとに、決着がつくまで戦える', () => {
   G.rng = new RNG(1);
-  G.init(makeLevel());
+  setUpGame(makeLevel());
   const wins: Record<string, boolean[]> = {};
   for (const [name, encounter] of Object.entries(encounters))
     wins[name] = [

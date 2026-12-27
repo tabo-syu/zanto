@@ -34,7 +34,7 @@ const measureFrames = (places: Vec3[]) => {
   };
   const painter = V.g;
   const render = painter.render.bind(painter);
-  const drawFrame = () => V.frame(1 / 60, 1);
+  const drawFrame = () => Z.drawFrame(1 / 60, 1);
   UI.newGame();
   V.noAuto = 1;
   G.god = 1;
@@ -45,8 +45,8 @@ const measureFrames = (places: Vec3[]) => {
     V.first = 0;
     painter.render = () => {};
     for (let frame = -WARM_UP; frame < FRAMES; frame++) {
-      V.prev();
-      timed(frame < 0 ? 'warmUp' : 'rules', () => G.step({ ...noInput, mag: 0.4, ang: frame * 0.1 }, DT));
+      Z.rememberPositions();
+      timed(frame < 0 ? 'warmUp' : 'rules', () => Z.stepGame({ ...noInput, mag: 0.4, ang: frame * 0.1 }, DT));
       timed(frame < 0 ? 'warmUp' : 'arrange', drawFrame);
     }
     painter.render = render;

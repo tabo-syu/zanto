@@ -31,9 +31,6 @@ export class Geo {
     this.EMPTY = [];
     this.air = new Map(); // idx → [{a,b,f}] : wall material seen from inside a room
   }
-  idx(x: number, y: number) {
-    return y * this.W + x;
-  }
   col(x: number, y: number) {
     return x < 0 || y < 0 || x >= this.W || y >= this.H ? this.EMPTY : this.cols[y * this.W + x];
   }

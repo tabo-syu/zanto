@@ -240,7 +240,7 @@ export const levelContent = (L: Level, k: Kit) => {
   foe('boss', 74.5, 41, 18, S, { id: 'boss', once: 1 });
 
   // ================================================================= items
-  // four things that can do something new, each with a price. Three vessels. The rest is what happened here (memories.ts), and sparks
+  // four things that can do something new, each with a price. Three vessels. The rest is what happened here (src/stage/memories.ts), and sparks
   item('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 }); // the lamplighter before you: he never used it
   item('flint', 38.5, 47.5, 2, { id: 'i_yard' }); // dry creepers cover a hole in the wall of the same yard
   item('mask', 96, 69.7, 4, { id: 'i_mask', after: 'rem_m11' }); // left behind where the people of the town put theirs on

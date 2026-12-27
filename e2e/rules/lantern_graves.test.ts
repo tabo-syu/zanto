@@ -1,13 +1,12 @@
 import { expect, test } from 'vitest';
-import { G, makeLevel } from '../../src/rules';
+import { G, makeLevel, setUpGame } from '../../src/rules';
 import { NORTH, SOUTH } from '../../src/rules/testing';
 import { expectSameHistory, said, tick } from './session';
 import { climb, interact, wait, walk, walkTo, walkUntil } from './walker';
 
 test('谷の縁から灯籠の墓地へ降り、長いはしごで町の家へ登って、中から扉を開けられる', () => {
-  G.init(makeLevel());
+  setUpGame(makeLevel());
   G.foes = [];
-  G.spawnFoes = () => {};
   G.god = 0;
   G.lampLit = 1;
   const { player } = G;

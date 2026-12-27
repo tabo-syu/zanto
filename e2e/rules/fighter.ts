@@ -1,6 +1,6 @@
 // 人の代わりに戦う。敵の構えを少し遅れて見て、当たる直前に回避し、隙に斬り、減ったら回復する
-import { angDiff, G, isBoss, PC, RNG } from '../../src/rules';
-import type { Foe } from '../../src/rules/foes';
+import { angDiff, G, isBoss, PC, RNG, groundAt, stepsToPlayer } from '../../src/rules';
+import type { Foe } from '../../src/rules/foes/foe';
 import type { Input } from '../../src/rules/types';
 import type { XY } from '../../src/math/vector';
 import { findPath } from './walker';
@@ -35,7 +35,7 @@ const isClear = (direction: number, length: number) => {
   return [0.35, 0.7, 1].every((part) => {
     const x = player.x + Math.cos(direction) * length * part;
     const y = player.y + Math.sin(direction) * length * part;
-    return G.groundAt(x, y, player.z) >= player.z - 0.7 && !G.geo.solid3(x, y, player.z + 0.5, player.z + 1.2);
+    return groundAt(x, y, player.z) >= player.z - 0.7 && !G.geo.solid3(x, y, player.z + 0.5, player.z + 1.2);
   });
 };
 /** direction へ動く。床がなければ turn だけ曲がる */
@@ -156,7 +156,8 @@ export class Fighter {
     const target = near.find(
       (foe) =>
         isBoss(foe) ||
-        ((Math.abs(foe.z - player.z) < 1.3 || foe.type === 'moth') && (distanceTo(foe) < 2.2 || G.flowAt(foe) < 40)),
+        ((Math.abs(foe.z - player.z) < 1.3 || foe.type === 'moth') &&
+          (distanceTo(foe) < 2.2 || stepsToPlayer(foe) < 40)),
     );
     return this.heal(near) ?? (target ? this.fight(target, near) : null);
   }

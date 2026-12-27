@@ -116,7 +116,7 @@ describe.concurrent('タッチの画面', () => {
     await game.step(30);
     await finger.press('#use', 60);
     await screen.recordWithPicture('休む');
-    await game.evaluate(() => Z.UI.leaveRest());
+    await game.evaluate(() => Z.leaveRest());
     await game.step(10);
     await finger.press('#pause', 20);
     await screen.recordWithPicture('一時停止');

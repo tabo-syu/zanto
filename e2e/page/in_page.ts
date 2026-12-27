@@ -34,6 +34,7 @@ export const advance = (frames: number, milliseconds = 1000 / 60) => {
     const callbacks = frameCallbacks;
     frameCallbacks = [];
     for (const callback of callbacks) callback(now);
+    checkReadOnly();
     if (recording) hashes.state = hashText(stateText(Z.G), hashes.state);
   }
 };
@@ -93,19 +94,27 @@ const stateByName = () => {
   }
   return values;
 };
-/** 描画と画面の表示は、ルールの状態 G を読むだけのはず。画像を残すコマで、描く前と後の G を比べる */
-const checkReadOnly = <Args extends unknown[]>(name: string, draw: (...args: Args) => void) =>
-  function (...args: Args) {
-    if (!painting) {
-      draw(...args);
-      return;
-    }
-    const before = stateByName();
-    draw(...args);
-    const after = stateByName();
-    const changed = Object.keys({ ...before, ...after }).filter((key) => before[key] !== after[key]);
-    if (changed.length) console.error(`${name} が G を書き換えた: ${changed.join('、')}`);
-  };
+/** 描画と画面の表示は、ルールの状態 G を読むだけのはず。画像を残すコマで、描き始める時と、コマの終わりの G を比べる */
+let stateBeforeDrawing: Record<string, number> | null = null;
+const watchDrawingStart = () => {
+  // 描画は、最初に経った時間を V.dt へ入れる。その時を描き始めとみなす
+  let deltaTime = Z.V.dt;
+  Object.defineProperty(Z.V, 'dt', {
+    get: () => deltaTime,
+    set: (value: number) => {
+      deltaTime = value;
+      if (painting) stateBeforeDrawing ??= stateByName();
+    },
+  });
+};
+const checkReadOnly = () => {
+  if (!stateBeforeDrawing) return;
+  const before = stateBeforeDrawing,
+    after = stateByName();
+  stateBeforeDrawing = null;
+  const changed = Object.keys({ ...before, ...after }).filter((name) => before[name] !== after[name]);
+  if (changed.length) console.error(`描画か画面の表示が G を書き換えた: ${changed.join('、')}`);
+};
 
 /** 起動が終わったあとに呼ぶ。ここから、1 コマごとに記録する */
 export const startRecording = () => {
@@ -130,8 +139,7 @@ export const startRecording = () => {
     if (rows > 0) hashes.draw = hashBytes(pixels.d.buffer, pixels.w * Math.min(pixels.h, rows) * 4, hashes.draw);
     uploadDyn(pixels, rows);
   };
-  Z.V.frame = checkReadOnly('V.frame', Z.V.frame);
-  Z.UI.draw = checkReadOnly('UI.draw', Z.UI.draw);
+  watchDrawingStart();
   recording = true;
 };
 

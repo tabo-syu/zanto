@@ -145,7 +145,7 @@ export class GamePage {
   async setFlags(names: string[]) {
     await this.evaluate((flags) => {
       for (const flag of flags) Z.G.flags[flag] = 1;
-      Z.G.applyFlags();
+      Z.applyFlags();
     }, names);
   }
   /** 立つ場所を変えて、カメラをすぐそこへ移す */

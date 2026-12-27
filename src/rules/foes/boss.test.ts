@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { DT, G, isBoss, PC } from '.';
-import { NORTH, placeFoe, play, startGame, tick } from './testing';
-import type { Boss, BossState } from './types';
-import type { Vec3 } from '../math/vector';
+import { DT, G, isBoss, PC } from '..';
+import { NORTH, placeFoe, play, startGame, tick } from '../testing';
+import type { Boss, BossState } from '../types';
+import type { Vec3 } from '../../math/vector';
 
 /** 塔の屋上に、決まった動きの途中のボスを置く */
 const placeBoss = (state: BossState, x: number, y: number, dir: number, more: Partial<Boss> = {}) => {

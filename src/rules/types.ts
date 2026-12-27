@@ -2,8 +2,8 @@
 // 新しい値や敵の攻撃を足すときは、まずここに書く。書き忘れた所は、型の検査が教える
 import type { RNG } from '../math/random';
 import type { Geo } from '../stage/geometry';
-import type { Player } from './game';
-import type { Foe } from './foes';
+import type { Player } from './player/player';
+import type { Foe } from './foes/foe';
 import type { Scene } from '../stage/memories';
 import type {
   BarrelStand,
@@ -24,9 +24,6 @@ import type {
   ObjById,
   Gear,
   Item,
-  SpanObj,
-  Ladder,
-  Lift,
 } from '../stage/types';
 import type { XYZ, Vec2, Vec4, Vec3 } from '../math/vector';
 
@@ -461,7 +458,7 @@ export interface ZoneNotice {
   s: string;
   k: string;
 }
-/** 場面を外へ伝える口。main.ts が、音・描画・画面の表示につなぐ */
+/** 場面を外へ伝える口。src/app/main.ts が、音・描画・画面の表示につなぐ */
 export interface Outlets {
   sfx: (n: string, x?: number, y?: number, z?: number, mat?: string | number) => void;
   vib: (ms: number) => void;
@@ -488,7 +485,7 @@ export interface Outlets {
 }
 
 // ------------------------------------------------------------------ 1 回の遊びの間だけ続く値
-/** 値の意味は game.ts の freshState に書いてある */
+/** 値の意味は game_state.ts の freshState に書いてある */
 export interface PlayState {
   time: number;
   realT: number;
@@ -584,12 +581,12 @@ export interface Flow {
 }
 
 // ------------------------------------------------------------------ 世界
-/** ルールの全部が読み書きする、ただ一つの世界。中身は sim、objs、foes、boss、ending が分けて作る */
+/** ルールの全部が読み書きする、ただ一つの世界 */
 export interface Game extends PlayState, Outlets {
   // 遊びをまたいで進み続ける
   frame: number;
   rng: RNG;
-  // G.init がステージから作る
+  // setUpGame がステージから作る
   L: Level;
   geo: Geo;
   water: Water;
@@ -608,95 +605,6 @@ export interface Game extends PlayState, Outlets {
   flow: Flow;
   /** 傷を受けない（調べる時だけ） */
   god?: Flag;
-
-  // ---- sim: 一歩、体の動き、弾
-  reset: () => void;
-  step: (I: Input, dt?: number) => void;
-  burst: (x: number, y: number, z: number, n: number, c: number | number[], o?: BurstOpt) => void;
-  addFx: (f: FxDef) => void;
-  ring: (x: number, y: number, z: number, r: number, c: number, life?: number, w?: number) => void;
-  quake: (m: number, t?: number) => void;
-  freeze: (t: number) => void;
-  kick: (a: number, px: number) => void;
-  addSolid: (s: Solid) => Solid;
-  rmSolid: (s: Solid) => void;
-  hitSolids: (e: Body) => Solid | null;
-  groundAt: (x: number, y: number, z: number, step?: number) => number;
-  move: (e: Body, dt: number) => MoveResult;
-  deepWater: (x: number, y: number, z: number) => number | null;
-  wade: (x: number, y: number, z: number) => number;
-  updateFlow: (dt: number) => void;
-  flowAt: (e: XYZ) => number;
-  flowDir: (e: XYZ) => Vec2 | null;
-  see: (a: XYZ, b: XYZ, h?: number) => boolean;
-  mushAt: (x: number, y: number, z: number) => Prop | null;
-  mushAhead: (p: XYZ, nx: number, ny: number) => Prop | null;
-  veiled: (p: XYZ, g: number) => boolean;
-  softAt: (x: number, y: number, z: number) => boolean;
-  fallLoss: (h: number, x: number, y: number, z: number) => number;
-  deflect: (s: Shot, p: Player, home?: number) => void;
-  explode: (x: number, y: number, z: number, r: number, dmg: number, o?: ExplodeOpt) => void;
-  flame: (p: Player) => void;
-  dropHead: (f: Foe, dir: number, v: number) => void;
-
-  // ---- objs: 仕掛け、持ち物、休む、死、記録
-  init: (L: Level, save?: Partial<Save> | null) => void;
-  applyFlags: () => void;
-  own: () => void;
-  memN: () => Vec2;
-  surface: (e: XYZ) => string;
-  inMud: (x: number, y: number, z: number) => boolean;
-  flag: (k: string, v?: number) => void;
-  navBlock: (o: SpanObj, v: number) => void;
-  ladderTop: (p: XYZ) => Ladder | null;
-  ladderPull: (p: XYZ, I: Input) => Vec2 | null;
-  ladderFoot: (p: XYZ, I: Input) => Ladder | null;
-  breakProp: (p: Prop) => void;
-  breakAround: (x: number, y: number, z: number, r: number) => void;
-  kindleAt: (x: number, y: number, z: number) => void;
-  breakWalls: (x: number, y: number, z: number, r: number) => void;
-  hitThings: (p: Facing, m: { reach: number; half: number }, big: Flag, set: HitSet) => void;
-  targets: () => Target[];
-  shotHit: (s: Shot) => boolean;
-  gain: (n: number, x: number, y: number, z: number) => void;
-  spawnFoes: (first?: number) => void;
-  wear: (on: number) => void;
-  /** 帰れない理由。帰れるなら null */
-  canHome: () => string | null;
-  goHome: () => void;
-  arrive: () => void;
-  rest: () => void;
-  onDeath: (why: DeathCause, by?: Foe | null) => void;
-  respawn: () => void;
-  save: () => Save;
-  load: (s: Partial<Save>) => void;
-  nextLoop: (s: Save) => Save;
-  stCount: (max: number) => Vec2;
-  cost: () => number;
-  levelUp: (k: Growth) => boolean;
-  reshape: (at?: Vec2) => void;
-  settle: () => void;
-  first: (k: string) => number;
-  zoneOf: (i: XYZ) => string;
-  play: (len: number, f: Seq['f'], end?: () => void, o?: SeqOpt) => void;
-  openShortcut: (k: Shortcut) => void;
-  moveLift: (o: Lift, to?: number) => void;
-  after: (t: number, f: () => void) => void;
-  stepObjs: (I: Input, dt: number) => void;
-
-  // ---- foes、boss
-  dropItem: (kind: ItemKind, x: number, y: number, z: number, id: string) => void;
-  stepFoes: (dt: number) => void;
-  initBoss: (f: Foe) => void;
-  startBoss: () => void;
-  stepWaves: (dt: number) => void;
-
-  // ---- ending
-  ending: () => void;
-  stepEnding: (dt: number) => void;
-  endPicture: () => void;
-  stepPan: (dt: number) => void;
-  idle: (dt: number) => void;
 }
 export interface ExplodeOpt {
   mine?: number;

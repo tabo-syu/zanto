@@ -1,19 +1,24 @@
-import { expect, test } from 'vitest';
-import { G, makeLevel } from '../../src/rules';
+import { expect, test, vi } from 'vitest';
+import type * as Foes from '../../src/rules/foes/foes';
+import { G, makeLevel, setUpGame } from '../../src/rules';
 import { EAST, NORTH, SOUTH, WEST } from '../../src/rules/testing';
 import { expectSameHistory, tick } from './session';
 import { climb, dodge, interact, ride, wait, walk, walkTo } from './walker';
 
-test('最初からボスまでの道を、すべて実際に歩ける', () => {
-  G.init(makeLevel());
-  G.god = 1;
-  G.foes = [];
-  // 途中の敵は出さない。ボスだけは出す
-  const { spawnFoes } = G;
-  G.spawnFoes = (first) => {
-    spawnFoes(first);
+// 途中の敵は出さない。ボスだけは出す
+vi.mock('../../src/rules/foes/foes', async (importOriginal) => {
+  const original = await importOriginal<typeof Foes>();
+  const spawnFoes = (first?: number) => {
+    original.spawnFoes(first);
     G.foes = G.foes.filter((foe) => foe.type === 'boss');
   };
+  return { ...original, spawnFoes };
+});
+
+test('最初からボスまでの道を、すべて実際に歩ける', () => {
+  setUpGame(makeLevel());
+  G.god = 1;
+  G.foes = [];
   const { player, flags } = G;
 
   // 広場の灯籠

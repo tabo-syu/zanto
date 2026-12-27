@@ -47,11 +47,11 @@ const lightLantern = (game: GamePage) =>
     G.lampLit = 1;
     G.flags.s1 = 1;
     G.flags.court = 1;
-    G.applyFlags();
+    Z.applyFlags();
   });
 const save = (game: GamePage) =>
   game.evaluate(() => {
-    Z.G.save();
+    Z.saveGame();
   });
 /** ページを開き直して、「つづきから」を選ぶ */
 const continueAfterReload = async (game: GamePage) => {
@@ -65,7 +65,7 @@ const findItems = (game: GamePage, kinds: ItemKind[]) =>
   game.evaluate((found) => {
     const { G } = Z;
     for (const kind of found) G.items.find((item) => item.kind === kind)!.got = 1;
-    G.own();
+    Z.updateBelongings();
   }, kinds);
 
 /** G の中身をすべて書き出す。遊びをまたいで進み続ける乱数・コマ数・敵の通し番号だけは除く */
@@ -110,16 +110,16 @@ const playRoughly = async (game: GamePage) => {
     G.player.sparks = 90;
     G.stop = 0.1;
     G.slow = 5;
-    G.quake(4, 3);
+    Z.shakeScreen(4, 3);
     G.sliceUp = 1;
     G.gush = 0.5;
     // 始め直すと取り消されるはずの予約
     for (const seconds of [0.5, 9])
-      G.after(seconds, () => {
+      Z.runAfter(seconds, () => {
         G.player.sparks += 999;
       });
     G.lipT = 500;
-    G.explode(72, 75, 0, 2, 5, { fire: 2 });
+    Z.explode(72, 75, 0, 2, 5, { fire: 2 });
   });
   await game.step(8);
 };
@@ -133,7 +133,7 @@ describe.concurrent('保存', () => {
     const firstTime = await everything(game);
     await game.step(200);
     await playRoughly(game);
-    await game.evaluate(() => Z.UI.go('pause'));
+    await game.evaluate(() => Z.openScreen('pause'));
     await game.evaluate(() => Z.UI.toTitle());
     await game.step(20);
     await resetRandom(game);
@@ -151,7 +151,7 @@ describe.concurrent('保存', () => {
     const game = await openGame();
     await game.startPlaying();
     await playRoughly(game);
-    const saved = await game.evaluate(() => JSON.stringify({ ...Z.G.save(), flags: { won: 1, s1: 1 } }));
+    const saved = await game.evaluate(() => JSON.stringify({ ...Z.saveGame(), flags: { won: 1, s1: 1 } }));
     const load = async () => {
       await game.evaluate(() => Z.UI.toTitle());
       await resetRandom(game);
