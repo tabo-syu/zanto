@@ -37,6 +37,13 @@ describe('縁から落ちる', () => {
     expect(player.health).toBeLessThan(100);
   });
 
+  test('下に地面のない縁では、着地する所を、偽の高さで伝えない', () => {
+    const player = startGame({ position: [21.5, 99.5, -12], facing: SOUTH });
+    expect(player.look?.z).toBeLessThan(-90);
+    play(14, { tilt: 1, angle: SOUTH });
+    expect(player.edge?.z).toBeLessThan(-90);
+  });
+
   test('縁に寄った時の音と振動は、落ちて無傷の所でも、けがをする所でも、死ぬ所でも同じ', () => {
     const signsAt = (position: [number, number, number], direction: number) => {
       const player = startGame({ position, facing: direction });

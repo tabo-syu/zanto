@@ -678,7 +678,7 @@ export class Player implements Body {
           landX = mushroom ? mushroom.x : this.x + normalX * 1.05,
           landY = mushroom ? mushroom.y : this.y + normalY * 1.05,
           ground = mushroom ? mushroom.z + 1.95 : groundAt(landX, landY, this.z - 0.5, 0.1),
-          wet = mushroom ? null : ground > -90 ? deepWaterAt(landX, landY, ground + 0.01) : 0,
+          wet = mushroom ? null : deepWaterAt(landX, landY, ground + 0.01),
           height = this.z - ground,
           loss = mushroom ? 0 : wet ? this.health : fallDamage(height, landX, landY, ground),
           dead = loss >= this.health,
@@ -752,7 +752,7 @@ export class Player implements Body {
           x = mushroom ? mushroom.x : this.x + cos * 1.05,
           y = mushroom ? mushroom.y : this.y + sin * 1.05,
           ground = mushroom ? mushroom.z + 1.95 : groundAt(x, y, this.z - 0.5, 0.1),
-          wet = mushroom ? null : ground > -90 ? deepWaterAt(x, y, ground + 0.01) : 0,
+          wet = mushroom ? null : deepWaterAt(x, y, ground + 0.01),
           height = this.z - ground,
           loss = mushroom ? 0 : wet ? this.health : fallDamage(height, x, y, ground);
         if (height > 0.7)
