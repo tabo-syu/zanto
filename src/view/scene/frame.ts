@@ -69,7 +69,7 @@ export const drawFrame = (dt: number, blend: number) => {
   const canHide = !player.dead && !game.slice,
     isWalled = canHide && isOccluded(player),
     // a wall that reaches to his chest needs no wide hole, and one would only cut through the flags beside him
-    wallRadius = !isWalled ? 0 : isOccluded(player, 2) ? 52 : 27,
+    wallRadius = !isWalled ? 0 : isOccluded(player, [1.6]) ? 52 : 27,
     thingRadius = canHide && (isBehindProp || view.isBehindWheel) ? 52 : view.isBehindBird ? 27 : 0,
     radius = Math.max(wallRadius, thingRadius);
   view.hole = damp(view.hole, radius, radius ? 9 : 6, dt);

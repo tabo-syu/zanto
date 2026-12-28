@@ -583,13 +583,14 @@ void main() {
   emission = max(emission, flash * (mod(floor(vTraits.y / 64.), 2.) > .5 ? 1. : .75));
 
   float onFloor = mod(floor(vTraits.y / 2.), 2.);
+  float nearerSteps = floor(vNearer / 8. + .5);
   oColor = vec4(color, emission);
   oSurface = vec4(
     onFloor > .5 ? 0. : .5,
     vSky,
     vShown,
-    // a puppet. Above a half: how much nearer it was drawn, for the light, which must not take it for its place
-    mod(floor(vTraits.y / 32.), 2.) > .5 ? (128. + min(48., floor(vNearer / 8. + .5))) / 255. : 0.
+    // a puppet: from 128 on. Added to it: how much nearer it was drawn, for the light, which must not take it for its place
+    (mod(floor(vTraits.y / 32.), 2.) > .5 ? 128. + min(96., nearerSteps) : min(76., nearerSteps)) / 255.
   );
 }
 `,
@@ -877,9 +878,9 @@ void main() {
 
   vec4 surfaceColor = texelFetch(uSurfaceColor, pixel, 0);
   vec4 surface = texelFetch(uSurface, pixel, 0);
-  bool isPuppet = surface.a > .3 && surface.a < .7;
+  bool isPuppet = surface.a > .3 && surface.a < .9;
   float depth = (1. - bufferDepth) * DEPTH_RANGE + MIN_DEPTH;
-  if (isPuppet) depth -= (floor(surface.a * 255. + .5) - 128.) * 8.;
+  if (surface.a < .9) depth -= (floor(surface.a * 255. + .5) - (isPuppet ? 128. : 0.)) * 8.;
   vec3 pixelPlace = vec3(x, (screenY + depth) * .5, (depth - screenY) * .5);
 
   float face = surface.r;

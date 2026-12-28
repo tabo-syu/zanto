@@ -63,12 +63,12 @@ export const addFigure = (sprite: Sprite) => {
   addUpTo(sprite.width);
 };
 
-// from: how far south the search begins, in tiles. What lies further off must be tall to hide someone
-export const isOccluded = (point: Point3, from = 0.5) => {
+// Does the ground hide one of these heights over the feet?
+export const isOccluded = (point: Point3, heights = [0.4, 1.1]) => {
   const fog = game.objectById.fog;
   for (const offset of [0, -0.22, 0.22])
-    for (const height of [0.4, 1.1])
-      for (let distance = from; distance < 15; distance += 0.5) {
+    for (const height of heights)
+      for (let distance = 0.5; distance < 15; distance += 0.5) {
         const x = point.x + offset,
           y = point.y + distance,
           z = point.z + height + distance;

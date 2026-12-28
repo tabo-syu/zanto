@@ -797,8 +797,8 @@ defineProp(
   },
   { anchorY: 58 },
 );
-let toriiBeams: PixelImage | null = null;
-const paintToriiBeams = () => {
+// The lower beam goes through the posts, the upper one lies on them: the posts stand before the one and behind the other
+const paintToriiBeam = (isUpper: boolean) => {
   const image = new PixelImage(48, 144),
     postX = 36,
     groundY = 126;
@@ -811,25 +811,35 @@ const paintToriiBeams = () => {
         for (let i = 0; i < colors.length; i++) image.set(x, y - i, solid(colors[i]));
       }
   };
-  const red = TORII_RED[2];
-  drawBeam(40, 0.24, 2, 0, [0x5c2040, red, red, red, red, 0xd0706a]);
-  for (let height = 45; height < 60; height++) image.rect(postX - 15, groundY - 20 - height, 6, 1, solid(TORII_RED[1]));
-  const side = 0x8c3452;
-  drawBeam(56, 0.24, 4, 3, [0x4c1c3a, side, side, side, side, 0x4c1c3a, STONE[1], STONE[1], STONE[2]]);
+  if (isUpper) {
+    const side = 0x8c3452;
+    drawBeam(56, 0.24, 4, 3, [0x4c1c3a, side, side, side, side, 0x4c1c3a, STONE[1], STONE[1], STONE[2]]);
+  } else {
+    const red = TORII_RED[2];
+    drawBeam(40, 0.24, 2, 0, [0x5c2040, red, red, red, red, 0xd0706a]);
+    for (let height = 45; height < 60; height++)
+      image.rect(postX - 15, groundY - 20 - height, 6, 1, solid(TORII_RED[1]));
+  }
   outline(image);
   return image;
 };
-for (let i = 0; i < 6; i++)
-  defineProp(
-    'torii_beam' + i,
-    8,
-    144,
-    (image) => {
-      const beams = (toriiBeams ??= paintToriiBeams());
-      image.each((x, y) => beams.get(x + i * 8, y));
-    },
-    { anchorX: 4, anchorY: 126 + Math.round(((i * 8 + 4 - 36) * 5) / 3) },
-  );
+for (const [name, isUpper] of [
+  ['torii_beam', false],
+  ['torii_top', true],
+] as const) {
+  let beam: PixelImage | null = null;
+  for (let i = 0; i < 6; i++)
+    defineProp(
+      name + i,
+      8,
+      144,
+      (image) => {
+        const whole = (beam ??= paintToriiBeam(isUpper));
+        image.each((x, y) => whole.get(x + i * 8, y));
+      },
+      { anchorX: 4, anchorY: 126 + Math.round(((i * 8 + 4 - 36) * 5) / 3) },
+    );
+}
 const paintGate = (height: number) => (image: PixelImage) => {
   const shades = [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e];
   for (const x of [8, 73]) {
@@ -1251,23 +1261,32 @@ for (let i = 0; i < WHEEL_SHAFT_FRAMES; i++)
     },
     { anchorX: 7, anchorY: 150 },
   );
-// what carries the shaft, and above it the trough
-defineProp(
-  'wheelstand',
-  64,
-  216,
-  (image) => {
-    drawCylinder(image, 27, 2, 9, 212, WOOD);
-    for (let i = -3; i <= 3; i++) {
-      image.line(27 + i, 84, 8 + i, 213, solid(WOOD[i < -1 ? 4 : i < 2 ? 2 : 1]), 1);
-      image.line(36 + i, 84, 55 + i, 213, solid(WOOD[i < -1 ? 3 : i < 2 ? 2 : 0]), 1);
-    }
-    drawSlab(image, 14, 150, 36, 7, WOOD);
-    drawSlab(image, 18, 86, 28, 8, WOOD);
-    outline(image);
-  },
-  { anchorX: 31, anchorY: 214 },
-);
+// what carries the shaft, and above it the trough. In three pieces, one below the other: a picture as tall as this would be taken away with its foot still
+// far below the edge of the screen
+let wheelStand: PixelImage | null = null;
+const paintWheelStand = () => {
+  const image = new PixelImage(64, 216);
+  drawCylinder(image, 27, 2, 9, 212, WOOD);
+  for (let i = -3; i <= 3; i++) {
+    image.line(27 + i, 84, 8 + i, 213, solid(WOOD[i < -1 ? 4 : i < 2 ? 2 : 1]), 1);
+    image.line(36 + i, 84, 55 + i, 213, solid(WOOD[i < -1 ? 3 : i < 2 ? 2 : 0]), 1);
+  }
+  drawSlab(image, 14, 150, 36, 7, WOOD);
+  drawSlab(image, 18, 86, 28, 8, WOOD);
+  outline(image);
+  return image;
+};
+for (let i = 0; i < 3; i++)
+  defineProp(
+    'wheelstand' + i,
+    64,
+    72,
+    (image) => {
+      const whole = (wheelStand ??= paintWheelStand());
+      image.each((x, y) => whole.get(x, y + i * 72));
+    },
+    { anchorX: 31 },
+  );
 const defineRail = (name: string, hasPost: number) =>
   defineProp(
     name,

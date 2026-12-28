@@ -270,7 +270,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addFoe('archer', 106.5, 73.4, 10.5, WEST, { range: 30, big: 1, id: 'sniper' });
   // sluice tower, scaffold, pump room
   // one comes up from below: boards, machine room, boards, ladder, ramp, ramp. The sniper and the man at the bridge have their backs to that way
-  addFoe('thrower', 103.4, 84.2, -4, WEST, {});
+  addFoe('thrower', 102.4, 84.6, -4, WEST, {});
   addFoe('soldier', 104.5, 74.6, -4, WEST, {});
   addFoe('thrower', 101.8, 73.2, -4, SOUTH, {});
   addFoe('shield', 111, 77, -4, WEST, {});
@@ -720,12 +720,13 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('torii_post', gateX, gateY, 0, { radius: 0.3, height: 4 });
   addProp('torii_post', gateX - 1.5, gateY - 2.5, 0, { radius: 0.3, height: 4 });
   for (let i = 0; i < 6; i++) {
-    const offsetX = i * 8 - 32; // in pixels, as in the picture
-    // a quarter further back and lower: the same place on the screen, but behind the posts
-    addProp('torii_beam' + i, gateX + offsetX / 16, gateY + Math.round((offsetX * 5) / 3) / 16 - 0.25, -0.25, {
-      ghost: 1,
-      noShadow: 1,
-    });
+    const offsetX = i * 8 - 32, // in pixels, as in the picture
+      beamX = gateX + offsetX / 16,
+      beamY = gateY + Math.round((offsetX * 5) / 3) / 16;
+    // The same place on the screen, but one a quarter further back and lower, the other nearer and higher: the lower beam goes through the posts, the upper one
+    // lies on them
+    addProp('torii_beam' + i, beamX, beamY - 0.25, -0.25, { ghost: 1, noShadow: 1 });
+    addProp('torii_top' + i, beamX, beamY + 0.25, 0.25, { ghost: 1, noShadow: 1 });
   }
   addProp('boat', 20.4, 72.4, 0, { radius: 0.8 });
   addProp('tablet', 24.6, 73, 0, { radius: 0.3 });
@@ -802,7 +803,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addFloorDecal('trough', 129, 81, 2);
   addFloorDecal('flume', 125, 90, 2);
   addWallDecal('spout', 124.83, 81, -3.2); // the shaft of the wheel goes into the rock
-  addProp('wheelstand', 125.45, 89.9, -12, { noShadow: 1, ghost: 1 });
+  for (let i = 0; i < 3; i++)
+    addProp('wheelstand' + i, 125.45, 89.9, 1.375 - i * 4.5, { down: 4.5, noShadow: 1, ghost: 1 });
   for (const [x, y, z, name] of [
     [111, 82, 8, 'crate'],
     [126.6, 83.4, 5, 'crate'],
