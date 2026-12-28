@@ -1,4 +1,4 @@
-// The stage. Coordinates are tiles: x east, y south (towards the viewer), z up. See DESIGN.md for the intent.
+// The stage. Coordinates are tiles: x east, y south (towards the viewer), z up. See docs/stage.md for the intent.
 import { Geometry } from './geometry';
 import { Random, hash } from '../math/random';
 import { levelContent } from './level_content';
