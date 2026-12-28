@@ -182,20 +182,20 @@ defineProp(
   },
   { anchorX: 18, anchorY: 27 },
 );
-// a bed of the family, seen from above: the pillow lies toward the room, the cover is drawn up to it
+// a bed of the family, seen from above: the pillow lies at the wall, the cover is drawn up to it
 const paintFuton = (cover: number[]) => (image: PixelImage) => {
   const { width, height } = image,
-    fold = height - 12;
-  image.rect(0, 1, width, height - 1, solid(0xb3a0a8));
-  image.rect(1, 1, width - 2, height - 2, solid(0xd9cdd2));
-  image.rect(3, fold + 3, width - 6, 6, solid(0xf6eee6));
-  image.row(3, fold + 8, width - 6, solid(0xb3a0a8));
-  image.rect(0, 0, width, fold, solid(cover[1]));
-  image.column(0, 0, fold, solid(cover[2]));
-  image.column(width - 1, 0, fold, solid(cover[0]));
-  image.rect(0, fold - 2, width, 2, solid(cover[2]));
-  image.row(0, fold, width, solid(cover[0]));
-  for (let y = 4, line = 0; y < fold - 4; y += 5, line++)
+    fold = 11;
+  image.rect(0, 0, width, height, solid(0xb3a0a8));
+  image.rect(1, 0, width - 2, height - 1, solid(0xd9cdd2));
+  image.rect(3, 2, width - 6, 6, solid(0xf6eee6));
+  image.row(3, 7, width - 6, solid(0xb3a0a8));
+  image.rect(0, fold, width, height - fold, solid(cover[1]));
+  image.column(0, fold, height - fold, solid(cover[2]));
+  image.column(width - 1, fold, height - fold, solid(cover[0]));
+  image.rect(0, fold, width, 2, solid(cover[2]));
+  image.row(0, height - 1, width, solid(cover[0]));
+  for (let y = fold + 4, line = 0; y < height - 4; y += 5, line++)
     for (let x = 3 + (line & 1) * 3; x < width - 3; x += 6) {
       image.set(x, y, solid(cover[3]));
       image.set(x - 1, y + 1, solid(cover[3]));

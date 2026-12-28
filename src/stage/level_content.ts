@@ -1497,7 +1497,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(39.5, 60.5, 0.6, 4, AMBER, 0.5);
   // three beds side by side along the wall, away from the fire, with the child in the middle
   addProp('futon_hers', 44.25, 61.7, 2);
-  addProp('futon_child', 45.35, 61.7, 2);
+  addProp('futon_child', 45.35, 61.14, 2);
   addProp('futon_his', 46.42, 61.7, 2);
   addWallDecal('hatpegs', 38.3, 59, 4.1);
   addProp('jar', 41.3, 59.5, 2, { radius: 0.25, height: 0.8 });

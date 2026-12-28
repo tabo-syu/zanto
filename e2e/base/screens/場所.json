@@ -2,14 +2,14 @@
  "開始地点": {
   "mode": "play",
   "state": "58ca1989",
-  "draw": "b5058628",
+  "draw": "1443c848",
   "ui": "5154cfdb",
   "event": "0b8aed8e"
  },
  "町の屋根": {
   "mode": "play",
   "state": "12776a1d",
-  "draw": "206e3b22",
+  "draw": "dfa34705",
   "ui": "110a171e",
   "event": "0eb35bb3"
  },
@@ -23,7 +23,7 @@
  "門番小屋の屋根": {
   "mode": "play",
   "state": "1ed6ff59",
-  "draw": "70324b60",
+  "draw": "3cc6633a",
   "ui": "032e1e79",
   "event": "33c41559"
  },
@@ -72,14 +72,14 @@
  "井戸の庭": {
   "mode": "play",
   "state": "bb11a584",
-  "draw": "6f7c510a",
+  "draw": "3a372edf",
   "ui": "75505836",
   "event": "419eb6c9"
  },
  "井戸の底": {
   "mode": "play",
   "state": "6dfdbf21",
-  "draw": "d8a7082f",
+  "draw": "701c8d1c",
   "ui": "b78ffa66",
   "event": "52c7bf3c"
  },
@@ -142,7 +142,7 @@
  "祠": {
   "mode": "play",
   "state": "be8a8cdd",
-  "draw": "5515d758",
+  "draw": "cca65de2",
   "ui": "106bd0d3",
   "event": "848b2ea2"
  }

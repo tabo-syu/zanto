@@ -2,21 +2,21 @@
  "題名の画面": {
   "mode": "title",
   "state": "6b428b79",
-  "draw": "37ca1a4c",
+  "draw": "f0ee7f57",
   "ui": "d5af7313",
   "event": "811c9dc5"
  },
  "遊び始め": {
   "mode": "play",
   "state": "63b7aa4a",
-  "draw": "4895f30e",
+  "draw": "d0b306bd",
   "ui": "bdc9b486",
   "event": "e102d692"
  },
  "指で動かす": {
   "mode": "play",
   "state": "e40ecc62",
-  "draw": "b6fad64b",
+  "draw": "b84d86bc",
   "ui": "923a48d8",
   "event": "cf14bfef"
  },

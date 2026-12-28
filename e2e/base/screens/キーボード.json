@@ -9,7 +9,7 @@
  "題名からの設定": {
   "mode": "settings",
   "state": "eb1cd62f",
-  "draw": "3f7439ca",
+  "draw": "1e00f56e",
   "ui": "bfca21c6",
   "event": "63a632e2"
  },
@@ -23,7 +23,7 @@
  "歩く・斬る・撃つ": {
   "mode": "play",
   "state": "f5b05cab",
-  "draw": "9d19af07",
+  "draw": "94a115e6",
   "ui": "52518b60",
   "event": "053af058"
  },
