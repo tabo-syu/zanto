@@ -2273,6 +2273,58 @@ for (let size = 1; size <= 4; size++)
     },
     { floor: 1 },
   );
+// 裂け目の底と手前の岩棚のこけ。高い所から落ちても無傷ですむ理由なので、足が沈むほど厚く、丸く盛り上がって見えるように描く
+const paintCushion = (image: PixelImage, centerX: number, centerY: number, radiusX: number, radiusY: number) => {
+  for (let y = Math.ceil(-radiusY); y <= radiusY; y++)
+    for (let x = Math.ceil(-radiusX); x <= radiusX; x++) {
+      const across = x / radiusX,
+        down = y / radiusY;
+      if (across * across + down * down > 1) continue;
+      const pixelX = Math.round(centerX + x),
+        pixelY = Math.round(centerY + y);
+      const light = 0.55 - down * 0.62 - across * 0.24 + (hash(pixelX, pixelY, 17) - 0.5) * 0.34;
+      image.set(pixelX, pixelY, solid(TEAL[light > 0.98 ? 3 : light > 0.5 ? 2 : light > 0.02 ? 1 : 0]));
+    }
+};
+for (let kind = 1; kind <= 3; kind++) {
+  defineProp(
+    'mossbed' + kind,
+    26,
+    26,
+    (image) => {
+      const random = new Random(kind * 23);
+      for (let y = 5; y < 23; y += 4)
+        for (let x = 5; x < 23; x += 7)
+          paintCushion(
+            image,
+            x + random.between(-1.5, 1.5) + ((y >> 2) & 1) * 3 - 1,
+            y + random.between(-1, 1),
+            random.between(4, 5.5),
+            random.between(3, 4),
+          );
+    },
+    { floor: 1 },
+  );
+  defineProp(
+    'cushion' + kind,
+    28,
+    15,
+    (image) => {
+      const random = new Random(kind * 41);
+      paintCushion(image, 14 + random.between(-3, 3), 8, random.between(7.5, 9), 6);
+      paintCushion(image, 6.5 + random.between(-1, 1), 10, random.between(4.8, 5.8), 4.2);
+      paintCushion(image, 20.5 + random.between(-1, 1), 9.5, random.between(5.2, 6.4), 4.6);
+      for (let i = 0; i < 7; i++) {
+        const x = random.integer(5, 22);
+        let top = 0;
+        while (top < 12 && !image.get(x, top)) top++;
+        image.set(x, top - 1, solid(TEAL[3]));
+        if (random.chance(0.3)) image.set(x, top - 2, solid(TEAL[4]));
+      }
+    },
+    { anchorY: 13 },
+  );
+}
 // mud pools of the canyon, painted to the same ellipses the rules use
 for (const [pool, radiusX, radiusY] of [
   [1, 3.6, 1.7],

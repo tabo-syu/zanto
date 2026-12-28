@@ -199,6 +199,7 @@ export interface Attack {
   leap?: number;
   slam?: number;
   offset?: number;
+  weapon?: StrikeWeapon;
 }
 /** 鳥の足。progress が 1 になるまで (fromX, fromY) から (toX, toY) へ踏み出す */
 export interface Foot extends Point3 {
@@ -278,6 +279,9 @@ export interface Head extends Point3 {
   foeType: FoeType;
   still: number;
 }
+/** 何で打ったか。攻撃が出た瞬間の見た目は、これで決まる（view/scene/blows.ts） */
+export type StrikeWeapon = 'sword' | 'spear' | 'shove' | 'greatsword' | 'stoneArm' | 'claw' | 'wing' | 'beak';
+export type ImpactWeapon = 'stoneFist' | 'birdBody' | 'body' | 'fire';
 interface EffectBase<Kind extends string> {
   kind: Kind;
   life: number;
@@ -287,9 +291,20 @@ export type EffectDefinition =
   | (EffectBase<'boom'> & Point3 & { radius: number })
   | (EffectBase<'dust'> & Point3 & { radius: number })
   | (EffectBase<'cut'> & Point3 & { angle: number; radius: number })
-  | (EffectBase<'eslash'> & { source: Foe; dir: number; radius: number; half: number; side: number })
+  /** 敵の斬撃。radius と half は、実際に当たる範囲と同じにする。half が 0 なら突き。from は、踏みこみながら突く攻撃の、始まりの場所 */
+  | (EffectBase<'eslash'> & {
+      source: Foe;
+      weapon: StrikeWeapon;
+      dir: number;
+      radius: number;
+      half: number;
+      side: number;
+      from?: Vec2;
+    })
   | (EffectBase<'ghost'> & Point3 & { dir: number })
   | (EffectBase<'glint'> & { source: Foe; offsetZ?: number })
+  /** 地面への衝撃。radius は、実際に当たる範囲と同じにする */
+  | (EffectBase<'impact'> & Point3 & { radius: number; weapon: ImpactWeapon })
   | (EffectBase<'orb'> & Point3 & { velocityX: number; velocityY: number; velocityZ: number })
   | (EffectBase<'ring'> & Point3 & { radius: number; color: number; width: number })
   | (EffectBase<'slash'> & {
@@ -304,13 +319,6 @@ export type EffectDefinition =
   | (EffectBase<'star'> & Point3 & { color: number; radius: number; angle?: number });
 export type Effect = EffectDefinition & { age: number };
 export type EffectOfKind<Kind extends Effect['kind']> = Extract<Effect, { kind: Kind }>;
-/** 敵の攻撃の、届く範囲の予告。progress: 溜まり具合 0..1 */
-export type Telegraph =
-  | (Point3 & { kind: 'cone'; dir: number; half: number; radius: number; progress: number })
-  | (Point3 & { kind: 'disc'; radius: number; progress: number })
-  | (Point3 & { kind: 'line'; dir: number; length: number; width: number; progress: number })
-  | (Point3 & { kind: 'laser'; dir: number; slope: number; opacity: number; hot: boolean; length?: number });
-
 /** 粒の動き */
 export interface ParticleOptions {
   gravity?: number;
@@ -540,7 +548,6 @@ export interface PlayState {
   waves: Wave[];
   heads: Head[];
   effects: Effect[];
-  telegraphs: Telegraph[];
   sequence: Sequence | null;
   lock: number;
   memory: RunningMemory | null;

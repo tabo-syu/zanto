@@ -59,7 +59,7 @@ export interface TextOptions {
   shadow?: string | null;
 }
 /** 教える操作 */
-export type Lesson = 'move' | 'attack' | 'dash' | 'heal' | 'shoot' | 'leap' | 'hop' | 'plunge';
+export type Lesson = 'move' | 'attack' | 'dash' | 'heal' | 'shoot' | 'leap' | 'hop';
 export interface UiState {
   mode: Mode;
   /** 選んでいる項目 */

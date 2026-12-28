@@ -54,7 +54,8 @@ export const explode = (
   options: ExplosionOptions = {},
 ) => {
   addEffect({ kind: 'boom', x, y, z: z + 0.3, radius, life: 0.34 });
-  addRing(x, y, z + 0.06, radius * 1.25, options.mine ? 0xffc35e : 0xff6a9c, 0.3, 4);
+  if (options.mine) addRing(x, y, z + 0.06, radius * 1.25, 0xffc35e, 0.3, 4);
+  else addEffect({ kind: 'impact', x, y, z, radius, weapon: 'fire', life: 0.5 });
   shakeScreen(4, 0.28);
   game.sfx('boom', x, y, z);
   burstParticles(x, y, z + 0.2, 26, options.mine ? [0xffc35e, 0xec8a32, 0xfff2bf] : [0xff6a9c, 0xe0256e, 0xffc35e], {

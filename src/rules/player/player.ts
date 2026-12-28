@@ -11,6 +11,7 @@ import {
   mushroomAhead,
   deepWaterAt,
   fallDamage,
+  isOnSoftGround,
   leastFallDamage,
   isHiddenByMist,
   gearAt,
@@ -695,15 +696,7 @@ export class Player implements Body {
           veil,
           wet: !!wet,
           mushroom: !!mushroom,
-          // there is ground at this height again behind a gap that a dash crosses
-          leap:
-            height > 0.7 &&
-            [2.45, 2.75].some(
-              (gap) => Math.abs(groundAt(this.x + normalX * gap, this.y + normalY * gap, this.z, 0.5) - this.z) < 0.55,
-            ) &&
-            !game.objects.some(
-              (object) => object.type === 'ladder' && Math.hypot(object.x + 0.5 - this.x, object.y - this.y) < 2.4,
-            ),
+          leap: height > 0.7 && this.isGapToLeap(normalX, normalY),
         };
         this.edgeTime += dt;
         const ladder = findLadderTop(this);
@@ -713,6 +706,7 @@ export class Player implements Body {
           this.startClimb(ladder, 1);
         } else if (this.edgeTime > need) {
           this.edgeTime = 0;
+          if (this.edge.leap) game.seen.gap = 1;
           this.velocityX = normalX * 3.7;
           this.velocityY = normalY * 3.7;
           if (mushroom) {
@@ -731,6 +725,18 @@ export class Player implements Body {
         }
       } else this.edgeTime = 0;
     } else if (!move.edge) this.edgeTime = 0;
+  }
+
+  /** この向きの隙間の先に、同じ高さの足場がまたあり、回避で飛び越せるか */
+  isGapToLeap(normalX: number, normalY: number) {
+    return (
+      [2.45, 2.75].some(
+        (gap) => Math.abs(groundAt(this.x + normalX * gap, this.y + normalY * gap, this.z, 0.5) - this.z) < 0.55,
+      ) &&
+      !game.objects.some(
+        (object) => object.type === 'ladder' && Math.hypot(object.x + 0.5 - this.x, object.y - this.y) < 2.4,
+      )
+    );
   }
 
   lookOverEdge() {
@@ -767,6 +773,7 @@ export class Player implements Body {
             veil: isHiddenByMist(this, ground),
             wet: !!wet,
             mushroom: !!mushroom,
+            leap: this.isGapToLeap(cos, sin),
           };
       }
     }
@@ -1255,11 +1262,16 @@ export class Player implements Body {
       game.sfx('plungeHit', this.x, this.y, this.z);
     } else {
       game.sfx(height > 3.2 ? 'landH' : 'land', this.x, this.y, this.z, surfaceUnder(this));
-      burstParticles(this.x, this.y, this.z, height > 2 ? 14 : 6, [0x9a92b0, 0xb6b0c6], {
-        speed: height > 2 ? 3.4 : 2,
-        upSpeed: 1.2,
-        life: 0.4,
-      });
+      // こけに受け止められた時は、土ぼこりの代わりに、こけが舞い上がる
+      const isOnMoss = waterDepth <= 0.02 && isOnSoftGround(this.x, this.y, this.z);
+      burstParticles(
+        this.x,
+        this.y,
+        this.z,
+        height > 2 ? (isOnMoss ? 26 : 14) : 6,
+        isOnMoss ? [0x2f877e, 0x62b697, 0xb6e6b9] : [0x9a92b0, 0xb6b0c6],
+        { speed: height > 2 ? 3.4 : 2, upSpeed: isOnMoss ? 3 : 1.2, life: isOnMoss ? 0.8 : 0.4 },
+      );
       if (height > 2) shakeScreen(Math.min(5, height * 0.8), 0.2);
       if (waterDepth > 0.02) {
         game.sfx('splash', this.x, this.y, this.z);

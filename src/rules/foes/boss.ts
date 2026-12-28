@@ -106,6 +106,22 @@ export const startBossFight = () => {
     foot.y = boss.y;
     foot.progress = 1;
   }
+  const startStalking = () => {
+    game.cameraTarget = null;
+    boss.set('stalk');
+    boss.alert = 1;
+    boss.cooldown = 0.5;
+    boss.wing = 0;
+  };
+  // 登場の場面を見るのは 1 回目だけ。2 回目からは、入ったらすぐに戦う
+  if (game.seen.birdFight) {
+    // 場面を流さない分、首が止まり木の所に残って伸びるので、すぐに体へ寄せる
+    boss.snap = 1;
+    game.show('boss');
+    startStalking();
+    return;
+  }
+  game.seen.birdFight = 1;
   game.cameraTarget = ARENA.intro;
   game.sfx('bossIntro', boss.x, boss.y, boss.z);
   playSequence(
@@ -119,13 +135,7 @@ export const startBossFight = () => {
         game.show('boss');
       }
     },
-    () => {
-      game.cameraTarget = null;
-      boss.set('stalk');
-      boss.alert = 1;
-      boss.cooldown = 0.5;
-      boss.wing = 0;
-    },
+    startStalking,
   );
 };
 
@@ -160,6 +170,8 @@ const arcHit = (boss: Boss, radius: number, half: number, damage: number, push: 
     return player.hurt(damage, angle, { push, edge, attacker: boss });
   return false;
 };
+/** 炎の息が届く距離と、向きの両側への広がり */
+const BREATH = { reach: 6.5, half: 0.34 };
 // how far a flame gets in this direction before the dead lamp stops it
 const flameReach = (x: number, y: number, angle: number) => {
   let length = 0;
@@ -350,16 +362,6 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.z + 3.9,
       ];
       boss.beak = progress;
-      game.telegraphs.push({
-        kind: 'line',
-        x: boss.x + Math.cos(boss.dir) * 0.9,
-        y: boss.y + Math.sin(boss.dir) * 0.9,
-        z: boss.z,
-        dir: boss.dir,
-        length: reach - 0.9,
-        width: 0.5,
-        progress,
-      });
     } else if (boss.stateTime < windup + active) {
       const progress = (boss.stateTime - windup) / active;
       boss.head = [
@@ -372,6 +374,16 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       if (!boss.struck) {
         boss.struck = 1;
         game.sfx('peck', boss.x, boss.y, boss.z);
+        addEffect({
+          kind: 'eslash',
+          source: boss,
+          dir: boss.dir,
+          weapon: 'beak',
+          radius: reach,
+          half: 0,
+          life: 0.26,
+          side: 1,
+        });
         shakeScreen(3, 0.2);
         burstParticles(
           boss.x + Math.cos(boss.dir) * reach,
@@ -419,16 +431,6 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       boss.targetBodyHeight = 2.5;
       boss.velocityX = -Math.cos(boss.dir) * 0.7;
       boss.velocityY = -Math.sin(boss.dir) * 0.7;
-      game.telegraphs.push({
-        kind: 'cone',
-        x: boss.x,
-        y: boss.y,
-        z: boss.z,
-        dir: boss.dir,
-        half: 0.85,
-        radius: 3.7,
-        progress,
-      });
     } else if (boss.stateTime < windup + active) {
       boss.leg = 1.6;
       boss.velocityX = Math.cos(boss.dir) * 4;
@@ -437,7 +439,16 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.struck = 1;
         game.sfx('golemSwing', boss.x, boss.y, boss.z);
         shakeScreen(4, 0.2);
-        addEffect({ kind: 'eslash', source: boss, dir: boss.dir, radius: 3.6, half: 0.9, life: 0.2, side: 1 });
+        addEffect({
+          kind: 'eslash',
+          source: boss,
+          dir: boss.dir,
+          weapon: 'claw',
+          radius: 3,
+          half: 0.9,
+          life: 0.34,
+          side: 1,
+        });
       }
       if (!boss.hitDone && arcHit(boss, 3.0, 0.9, 32, 13, 1)) boss.hitDone = 1;
     } else if (boss.stateTime < windup + active + recovery) {
@@ -461,10 +472,8 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       active = 0.24,
       recovery = 0.55;
     if (boss.stateTime < windup) {
-      const progress = boss.stateTime / windup;
       if (windup - boss.stateTime < 0.24) glint(boss);
       boss.targetBodyHeight = 1.7;
-      game.telegraphs.push({ kind: 'disc', x: boss.x, y: boss.y, z: boss.z, radius: 3.1, progress });
     } else if (boss.stateTime < windup + active) {
       boss.dir += ((dt * TAU) / active) * 0.9;
       boss.wing = 1;
@@ -472,7 +481,16 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.struck = 1;
         game.sfx('golemSwing', boss.x, boss.y, boss.z);
         shakeScreen(4, 0.3);
-        addEffect({ kind: 'eslash', source: boss, dir: boss.dir, radius: 3.2, half: 3.1, life: 0.28, side: 1 });
+        addEffect({
+          kind: 'eslash',
+          source: boss,
+          dir: boss.dir,
+          weapon: 'wing',
+          radius: 3.1,
+          half: Math.PI,
+          life: 0.45,
+          side: 1,
+        });
       }
       if (
         !boss.hitDone &&
@@ -520,16 +538,15 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.x = lerp(boss.x, clamp(player.x + player.velocityX * 0.1, ARENA.leapAim[0], ARENA.leapAim[1]), blend);
         boss.y = lerp(boss.y, clamp(player.y + player.velocityY * 0.1, ARENA.leapAim[2], ARENA.leapAim[3]), blend);
       }
-      game.telegraphs.push({ kind: 'disc', x: boss.x, y: boss.y, z: FLOOR_Z, radius: 2.3, progress });
     } else if (boss.stateTime < windup + rise + hang + drop) {
       const progress = (boss.stateTime - windup - rise - hang) / drop;
       boss.jumpHeight = 10 * (1 - easeIn(progress));
-      game.telegraphs.push({ kind: 'disc', x: boss.x, y: boss.y, z: FLOOR_Z, radius: 2.3, progress: 1 });
     } else {
       if (!boss.struck) {
         boss.struck = 1;
         boss.jumpHeight = 0;
         game.sfx('slam', boss.x, boss.y, FLOOR_Z);
+        addEffect({ kind: 'impact', x: boss.x, y: boss.y, z: FLOOR_Z, radius: 2.3, weapon: 'birdBody', life: 1 });
         shakeScreen(9, 0.5);
         game.vib(60);
         for (const foot of boss.feet) {
@@ -597,16 +614,6 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
           life: 0.4,
         });
       }
-      game.telegraphs.push({
-        kind: 'line',
-        x: boss.x,
-        y: boss.y,
-        z: boss.z,
-        dir: boss.dir,
-        length: 17,
-        width: 1.4,
-        progress,
-      });
     } else {
       const speed = 13.5 * speedScale;
       boss.velocityX = Math.cos(boss.dir) * speed;
@@ -630,21 +637,6 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       boss.wing = progress;
       if (progress < 0.75) boss.turn(angle, 6, dt);
       if (windup - boss.stateTime < 0.24) glint(boss);
-      for (let i = 0; i < count; i++) {
-        const direction = boss.dir + (i - (count - 1) / 2) * 0.2;
-        if (progress > 0.3)
-          game.telegraphs.push({
-            kind: 'laser',
-            x: boss.x,
-            y: boss.y,
-            z: boss.z + 1.1,
-            dir: direction,
-            slope: -0.03,
-            opacity: progress * 0.5,
-            hot: progress > 0.75,
-            length: 9,
-          });
-      }
     } else if (!boss.struck) {
       boss.struck = 1;
       game.sfx('feather', boss.x, boss.y, boss.z);
@@ -684,26 +676,6 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       boss.beak = progress;
       boss.belly = 1 + progress;
       boss.head = [boss.x + Math.cos(boss.dir) * 1.2, boss.y + Math.sin(boss.dir) * 1.2, boss.z + 3.6];
-      game.telegraphs.push({
-        kind: 'cone',
-        x: boss.x,
-        y: boss.y,
-        z: boss.z,
-        dir: boss.dir,
-        half: 0.3,
-        radius: 6.6,
-        progress,
-      });
-      game.telegraphs.push({
-        kind: 'cone',
-        x: boss.x,
-        y: boss.y,
-        z: boss.z,
-        dir: boss.dir + 0.9 * boss.side,
-        half: 1.2,
-        radius: 6.6,
-        progress: 0,
-      });
     } else if (boss.stateTime < windup + active) {
       boss.beak = 1;
       boss.belly = 1.6;
@@ -728,8 +700,26 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
           { gravity: 0, glow: 1, drag: 1.1, kind: 'fire' },
         );
       }
+      // 口から出た炎は宙にあるので、焼かれる床にも炎を走らせて、当たる範囲を見せる
+      for (let i = 0; i < 6; i++) {
+        const direction = boss.dir + (random() * 2 - 1) * BREATH.half,
+          reach = Math.min(BREATH.reach, 2.1 + flameReach(mouthX, mouthY, direction)),
+          distance = lerp(1, reach, Math.sqrt(random()));
+        game.addParticle(
+          boss.x + Math.cos(direction) * distance,
+          boss.y + Math.sin(direction) * distance,
+          FLOOR_Z + 0.1,
+          Math.cos(direction) * 1.5,
+          Math.sin(direction) * 1.5,
+          0.8,
+          0.2 + random() * 0.12,
+          1 + ((random() * 2) | 0),
+          0xffd890,
+          { gravity: 0, glow: 1, kind: 'fire' },
+        );
+      }
       boss.breathTime = (boss.breathTime || 0) - dt;
-      if (boss.breathTime <= 0 && arcHit(boss, 6.5, 0.34, 15, 5)) boss.breathTime = 0.5;
+      if (boss.breathTime <= 0 && arcHit(boss, BREATH.reach, BREATH.half, 15, 5)) boss.breathTime = 0.5;
       if (game.frame % 13 === 0) {
         const distance = 2.6 + random() * 3.6;
         if (distance < 1.7 + flameReach(mouthX, mouthY, boss.dir))
