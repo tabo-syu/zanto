@@ -8,14 +8,14 @@
  },
  "全体の絵": {
   "mode": "play",
-  "state": "77606242",
-  "draw": "c8b9d49f",
+  "state": "657c4efd",
+  "draw": "67b271fb",
   "ui": "7ee805c1",
   "event": "65402929"
  },
  "歩いた道と結果": {
   "mode": "play",
-  "state": "35b8e6c9",
+  "state": "27ec9b8e",
   "draw": "811c9dc5",
   "ui": "b4c6b9c2",
   "event": "811c9dc5"

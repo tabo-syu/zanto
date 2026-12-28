@@ -1081,7 +1081,8 @@ out vec4 oColor;
 
 void main() {
   int body = int(vTile.x);
-  vec2 pixel = floor(vPlace * 16.);
+  // a sample right on the lower side of a tile still belongs to that tile, or the foam of its upper side shows there
+  vec2 pixel = floor(vPlace * 16. - vec2(0., .001));
   int edges = int(vTile.y);
   ivec2 inTile = ivec2(pixel) & 15;
   float z = vTile.z;
