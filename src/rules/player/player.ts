@@ -698,21 +698,9 @@ export class Player implements Body {
           wet: !!wet,
           mushroom: !!mushroom,
           progress: clamp01(this.edgeTime / need),
-          leap:
-            height > 0.7 &&
-            [2.45, 2.75].some(
-              (gap) => Math.abs(groundAt(this.x + normalX * gap, this.y + normalY * gap, this.z, 0.5) - this.z) < 0.55,
-            ) &&
-            !game.objects.some(
-              (object) => object.type === 'ladder' && Math.hypot(object.x + 0.5 - this.x, object.y - this.y) < 2.4,
-            ),
+          leap: height > 0.7 && this.isGapToLeap(normalX, normalY),
         };
-        /* leap: there is ground at this height again behind a gap that a dash crosses */ if (
-          loss &&
-          !veil &&
-          this.edgeTime < 0.1 &&
-          this.edgeTime + dt >= 0.1
-        ) {
+        if (loss && !veil && this.edgeTime < 0.1 && this.edgeTime + dt >= 0.1) {
           burstParticles(
             this.x + normalX * 0.45,
             this.y + normalY * 0.45,
@@ -757,6 +745,18 @@ export class Player implements Body {
     } else if (!move.edge) this.edgeTime = 0;
   }
 
+  /** この向きの隙間の先に、同じ高さの足場がまたあり、回避で飛び越せるか */
+  isGapToLeap(normalX: number, normalY: number) {
+    return (
+      [2.45, 2.75].some(
+        (gap) => Math.abs(groundAt(this.x + normalX * gap, this.y + normalY * gap, this.z, 0.5) - this.z) < 0.55,
+      ) &&
+      !game.objects.some(
+        (object) => object.type === 'ladder' && Math.hypot(object.x + 0.5 - this.x, object.y - this.y) < 2.4,
+      )
+    );
+  }
+
   lookOverEdge() {
     // standing at an edge and looking over it: where you would land shows before you lean
     if (this.edge || this.air || game.objectById.s4.moving || game.objectById.well.moving) this.look = null;
@@ -793,6 +793,7 @@ export class Player implements Body {
             wet: !!wet,
             mushroom: !!mushroom,
             progress: 0,
+            leap: this.isGapToLeap(cos, sin),
           };
       }
     }

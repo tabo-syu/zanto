@@ -164,9 +164,15 @@ test('回避で飛び越せる隙間に歩いて落ちたことを、おぼえ�
     expect(player.air).toBe(1);
     return game.seen.gap;
   };
-  expect(walkOff([47.5, 60.5, 5], EAST)).toBe(1);
+  expect(walkOff([66.5, 47.5, 12], EAST)).toBe(1);
   // 向こう側に足場のない所
   expect(walkOff([88, 82.5, -4], SOUTH)).toBeUndefined();
+});
+
+test('縁に立って隙間の方を向くだけで、回避で飛び越せる隙間だとわかる', () => {
+  const player = startGame({ position: [66.85, 47.5, 12], facing: EAST });
+  play(10);
+  expect(player.look?.leap).toBe(true);
 });
 
 test('厚いこけの上に落ちると、どんな高さからでも無傷ですむ', () => {

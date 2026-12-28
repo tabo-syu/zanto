@@ -82,11 +82,12 @@ const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number
   const source = effect.source,
     faded = clamp01((progress - 0.35) / 0.65);
   if (effect.half === 0) {
-    const length = effect.radius * easeOut(clamp01(progress * 4));
+    const [startX, startY] = effect.from ?? [source.x, source.y],
+      length = Math.hypot(source.x - startX, source.y - startY) + effect.radius * easeOut(clamp01(progress * 4));
     drawStruckGround(
       EFFECT_SHAPES.line,
-      source.x,
-      source.y,
+      startX,
+      startY,
       source.z,
       length,
       230 * (1 - faded),

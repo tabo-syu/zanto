@@ -78,7 +78,10 @@ export const drawLesson = (dt: number) => {
     return (lessons[lesson + 'KeptUntil'] || 0) > ui.time;
   }; // a moment that passes keeps its line for 4 s
   // 狭い隙間を飛び越せることは、そこに一度落ちた後、次に縁に立った時に教える
-  const leap = keepsFor('leap', game.seen.gap && !player.air && player.edge ? player.edge.leap : null),
+  const leap = keepsFor(
+      'leap',
+      !!game.seen.gap && !player.air && [player.edge, player.look].some((edge) => edge && edge.leap),
+    ),
     hop =
       !leap &&
       keepsFor(

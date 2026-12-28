@@ -289,8 +289,8 @@ export type EffectDefinition =
   | (EffectBase<'boom'> & Point3 & { radius: number })
   | (EffectBase<'dust'> & Point3 & { radius: number })
   | (EffectBase<'cut'> & Point3 & { angle: number; radius: number })
-  /** 敵の斬撃。radius と half は、実際に当たる範囲と同じにする。half が 0 なら突き */
-  | (EffectBase<'eslash'> & { source: Foe; dir: number; radius: number; half: number; side: number })
+  /** 敵の斬撃。radius と half は、実際に当たる範囲と同じにする。half が 0 なら突き。from は、踏みこみながら突く攻撃の、始まりの場所 */
+  | (EffectBase<'eslash'> & { source: Foe; dir: number; radius: number; half: number; side: number; from?: Vec2 })
   | (EffectBase<'ghost'> & Point3 & { dir: number })
   | (EffectBase<'glint'> & { source: Foe; offsetZ?: number })
   /** 地面への衝撃。radius は、実際に当たる範囲と同じにする */

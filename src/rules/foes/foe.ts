@@ -1470,6 +1470,7 @@ export class Foe implements Body {
           half: isStab(blow) ? 0 : blow.half! + SWING_MARGIN,
           life: 0.32,
           side: blow.index === 1 ? -1 : 1,
+          from: [this.x, this.y],
         });
     }
   }
