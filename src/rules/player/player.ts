@@ -1,5 +1,5 @@
 // 主人公。入力を受け取って、動きと攻撃を進める
-import { angleDifference, approach, TAU, lerpAngle, clamp, clamp01, lerp } from '../../math/numbers';
+import { angleDifference, approach, TAU, lerpAngle, clamp, lerp } from '../../math/numbers';
 import { PLACES } from '../../stage/places';
 import { pullToLadder, findLadderTop, findLadderFoot } from '../objects/ladders';
 import {
@@ -678,7 +678,7 @@ export class Player implements Body {
           landX = mushroom ? mushroom.x : this.x + normalX * 1.05,
           landY = mushroom ? mushroom.y : this.y + normalY * 1.05,
           ground = mushroom ? mushroom.z + 1.95 : groundAt(landX, landY, this.z - 0.5, 0.1),
-          wet = mushroom ? null : ground > -90 ? deepWaterAt(landX, landY, ground + 0.01) : 0,
+          wet = mushroom ? null : deepWaterAt(landX, landY, ground + 0.01),
           height = this.z - ground,
           loss = mushroom ? 0 : wet ? this.health : fallDamage(height, landX, landY, ground),
           dead = loss >= this.health,
@@ -691,12 +691,11 @@ export class Player implements Body {
           y: landY,
           z: wet ?? ground,
           drop: height,
-          loss,
           dead,
           veil,
           wet: !!wet,
           mushroom: !!mushroom,
-          progress: clamp01(this.edgeTime / need),
+          // there is ground at this height again behind a gap that a dash crosses
           leap:
             height > 0.7 &&
             [2.45, 2.75].some(
@@ -706,27 +705,6 @@ export class Player implements Body {
               (object) => object.type === 'ladder' && Math.hypot(object.x + 0.5 - this.x, object.y - this.y) < 2.4,
             ),
         };
-        /* leap: there is ground at this height again behind a gap that a dash crosses */ if (
-          loss &&
-          !veil &&
-          this.edgeTime < 0.1 &&
-          this.edgeTime + dt >= 0.1
-        ) {
-          burstParticles(
-            this.x + normalX * 0.45,
-            this.y + normalY * 0.45,
-            this.z + 0.05,
-            dead ? 7 : 4,
-            [0x8c87a4, 0x6b6686, 0xb6b0c6],
-            {
-              speed: 0.9,
-              upSpeed: 0.5,
-              life: 0.9,
-            },
-          );
-          game.sfx('tick', this.x, this.y, this.z);
-          if (dead) game.vib(10);
-        }
         this.edgeTime += dt;
         const ladder = findLadderTop(this);
         if (ladder) {
@@ -774,7 +752,7 @@ export class Player implements Body {
           x = mushroom ? mushroom.x : this.x + cos * 1.05,
           y = mushroom ? mushroom.y : this.y + sin * 1.05,
           ground = mushroom ? mushroom.z + 1.95 : groundAt(x, y, this.z - 0.5, 0.1),
-          wet = mushroom ? null : ground > -90 ? deepWaterAt(x, y, ground + 0.01) : 0,
+          wet = mushroom ? null : deepWaterAt(x, y, ground + 0.01),
           height = this.z - ground,
           loss = mushroom ? 0 : wet ? this.health : fallDamage(height, x, y, ground);
         if (height > 0.7)
@@ -785,12 +763,10 @@ export class Player implements Body {
             y,
             z: wet ?? ground,
             drop: height,
-            loss,
             dead: loss >= this.health,
             veil: isHiddenByMist(this, ground),
             wet: !!wet,
             mushroom: !!mushroom,
-            progress: 0,
           };
       }
     }

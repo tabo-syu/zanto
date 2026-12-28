@@ -31,7 +31,7 @@
   "mode": "play",
   "state": "40cb0084",
   "draw": "0e3c2850",
-  "ui": "099e2129",
+  "ui": "110a171e",
   "event": "5e274f1a"
  },
  "水車小屋": {
@@ -79,15 +79,15 @@
  "貯水槽": {
   "mode": "play",
   "state": "905cc787",
-  "draw": "4fc8433e",
-  "ui": "9899e904",
+  "draw": "bdce69d6",
+  "ui": "f3e3853e",
   "event": "4ace48f5"
  },
  "水を抜いた貯水槽": {
   "mode": "play",
   "state": "b25b59fc",
-  "draw": "45bb55c8",
-  "ui": "a929d7f2",
+  "draw": "128cea04",
+  "ui": "e401dbc6",
   "event": "f97bc117"
  },
  "大階段": {
