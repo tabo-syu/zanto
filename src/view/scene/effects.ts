@@ -2,15 +2,17 @@
 import { easeOut, clamp01, lerp, TAU, angleDifference, smoothstep } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { game } from '../../rules/game_state';
+import { groundAt } from '../../rules/physics';
 import { PLACES } from '../../stage/places';
 import { addLight, AMBER, MAGENTA } from './lights';
-import { drawGlow, rgb, drawDot, drawDottedLine, drawSprite, drawArea } from './brushes';
+import { drawGlow, rgb, drawDot, drawSprite } from './brushes';
 import { view, lookOf, between } from './view_state';
+import { drawDustPuff, drawFoeSlash, drawImpact, FLOOR_DUST } from './blows';
 import { addParticle, drawParticles } from './particles';
 import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Gfx } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
-import type { EffectOfKind, Telegraph, Pot, Arrow, Bolt } from '../../rules/types';
+import type { EffectOfKind, Pot, Arrow, Bolt } from '../../rules/types';
 import type { Vec3 } from '../../math/vector';
 
 const drawSlash = (gfx: Gfx, effect: EffectOfKind<'slash'>, progress: number) => {
@@ -74,55 +76,6 @@ const drawSlash = (gfx: Gfx, effect: EffectOfKind<'slash'>, progress: number) =>
       3.6,
       effect.amber ? AMBER : [0.5, 0.95, 1],
       0.8 * (1 - progress * 2),
-    );
-};
-
-const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) => {
-  const source = effect.source,
-    halfAngle = Math.min(3.1, effect.half + 0.25),
-    startAngle = effect.dir - effect.side * halfAngle,
-    endAngle = effect.dir + effect.side * halfAngle,
-    head = lerp(startAngle, endAngle, easeOut(clamp01(progress * 1.8)));
-  if (effect.half < 0.4) {
-    const length = effect.radius * 16 * (0.8 + 0.3 * progress);
-    gfx.addEffect(
-      EFFECT_SHAPES.line,
-      source.x,
-      source.y,
-      source.z + 0.55,
-      length + 4,
-      length + 4,
-      255,
-      120,
-      160,
-      210 * (1 - progress),
-      effect.dir,
-      length,
-      3 * (1 - progress * 0.6),
-      1,
-      1,
-      6,
-      0.5,
-    );
-  } else
-    gfx.addEffect(
-      EFFECT_SHAPES.slash,
-      source.x,
-      source.y,
-      source.z + 0.55,
-      effect.radius * 16 + 2,
-      effect.radius * 16 + 2,
-      255,
-      40,
-      110,
-      250,
-      head,
-      effect.side * Math.min(2.6, Math.abs(head - startAngle) + 0.1),
-      Math.max(0, progress * 1.3 - 0.3),
-      0.66,
-      1,
-      6,
-      0.25,
     );
 };
 
@@ -324,6 +277,9 @@ const drawEffects = (gfx: Gfx, player: Player) => {
       case 'eslash':
         drawFoeSlash(gfx, effect, progress);
         break;
+      case 'impact':
+        drawImpact(gfx, effect, progress);
+        break;
       case 'ring':
         drawRing(gfx, effect, progress);
         break;
@@ -352,53 +308,14 @@ const drawEffects = (gfx: Gfx, player: Player) => {
   }
 };
 
-const drawLaser = (laser: Extract<Telegraph, { kind: 'laser' }>) => {
-  let reach = 0;
-  const maxLength = laser.length || 24,
-    magnitude = Math.hypot(1, laser.slope),
-    directionX = Math.cos(laser.dir) / magnitude,
-    directionY = Math.sin(laser.dir) / magnitude,
-    directionZ = laser.slope / magnitude;
-  while (
-    reach < maxLength &&
-    !game.geometry.isSolid(
-      laser.x + directionX * reach,
-      laser.y + directionY * reach,
-      laser.z + directionZ * reach - 0.03,
-      laser.z + directionZ * reach + 0.03,
-    )
-  )
-    reach += 0.25;
-  if (laser.length)
-    drawDottedLine(
-      laser.x + directionX,
-      laser.y + directionY,
-      laser.z + directionZ,
-      directionX,
-      directionY,
-      directionZ,
-      Math.min(reach, laser.length),
-      laser.hot ? 0xffffff : 0xff4a7e,
-      250 * Math.min(1, laser.opacity * 2),
-      2,
-      4,
-    );
-  else
-    drawDottedLine(
-      laser.x + directionX * 0.7,
-      laser.y + directionY * 0.7,
-      laser.z + directionZ * 0.7,
-      directionX,
-      directionY,
-      directionZ,
-      reach - 0.7,
-      laser.hot ? 0xffffff : 0xff3a74,
-      240 * laser.opacity,
-      1,
-      laser.hot ? 1.5 : 2.5,
-    );
-};
-
+// 床を走る衝撃波の、外から内への帯。位置、太さ、色、濃さ
+const WAVE_BANDS: [number, number, Vec3, number][] = [
+  [5, 4, [40, 30, 72], 130],
+  [2, 6, FLOOR_DUST, 200],
+  [0, 3, [255, 240, 232], 245],
+];
+/** この角度ずつ回して並べると、数が増えても、かたよらずに散らばる */
+const GOLDEN_ANGLE = 2.39996;
 const drawWaves = (gfx: Gfx) => {
   for (const wave of game.waves || []) {
     const radius = wave.radius * 16,
@@ -417,44 +334,44 @@ const drawWaves = (gfx: Gfx) => {
           gapWidth,
           Math.abs(angleDifference(lampAngle, Math.atan2(lampY + cornerY, lampX + cornerX))),
         );
-    /* broken in the shadow of the dead lamp: there it does not hurt */ gfx.addEffect(
-      EFFECT_SHAPES.ring,
-      wave.x,
-      wave.y,
-      wave.z + 0.1,
-      radius + 3,
-      radius + 3,
-      255,
-      96,
-      140,
-      240,
-      radius,
-      7,
-      -gapWidth,
-      lampAngle,
-      1,
-      3,
-      0.45,
-    );
-    gfx.addEffect(
-      EFFECT_SHAPES.ring,
-      wave.x,
-      wave.y,
-      wave.z + 0.3,
-      radius + 1,
-      radius + 1,
-      255,
-      220,
-      190,
-      230,
-      radius - 1,
-      2,
-      -gapWidth,
-      lampAngle,
-      1,
-      4,
-      0.5,
-    );
+    // 消えた大灯の陰では、波がとぎれて、当たらない
+    for (const [inside, width, color, opacity] of WAVE_BANDS)
+      gfx.addEffect(
+        EFFECT_SHAPES.ring,
+        wave.x,
+        wave.y,
+        wave.z + 0.1,
+        radius + 3,
+        radius + 3,
+        ...color,
+        opacity,
+        radius - inside,
+        // 負の値は、ふちを荒らす印
+        -width,
+        -gapWidth,
+        lampAngle,
+        1,
+        3,
+        0.1,
+      );
+    // 1 つずつの向きは変えずに、波が広がるほど数を増やす
+    const count = Math.round(wave.radius * 4.5);
+    for (let i = 0; i < count; i++) {
+      const angle = (i * GOLDEN_ANGLE) % TAU;
+      if (Math.abs(angleDifference(lampAngle, angle)) < gapWidth) continue;
+      const distance = wave.radius - 0.35 - 0.3 * hash(i, 6);
+      drawDustPuff(
+        gfx,
+        wave.x + Math.cos(angle) * distance,
+        wave.y + Math.sin(angle) * distance,
+        wave.z,
+        7 + 5 * hash(i, 8),
+        FLOOR_DUST,
+        0.25 + 0.5 * (wave.radius / wave.maxRadius),
+        0.35,
+        i,
+      );
+    }
   }
 };
 
@@ -481,17 +398,9 @@ const drawPot = (pot: Pot, x: number, y: number, z: number) => {
   addLight(x, y, z, 2.6, pot.mine ? AMBER : MAGENTA, 0.6);
   if (game.frame % 2 === 0)
     addParticle(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, pot.mine ? 0xffc35e : 0xff6a9c, { gravity: 0, glow: 1, floor: 0 });
-  if (!pot.reflected)
-    drawArea(
-      EFFECT_SHAPES.disc,
-      pot.targetX,
-      pot.targetY,
-      pot.targetZ,
-      1.45,
-      230,
-      23,
-      clamp01(pot.age / pot.flightTime),
-    );
+  const ground = groundAt(x, y, z, 0.2);
+  if (ground > -30)
+    view.gfx.addEffect(EFFECT_SHAPES.glow, x, y, ground + 0.03, 8, 4.6, 10, 4, 24, 150, 0, 0, 0, 0, 1, 1.2, 0);
 };
 
 const drawArrow = (shot: Arrow | Bolt, x: number, y: number, z: number) => {
@@ -616,52 +525,11 @@ const drawOrb = () => {
   }
 };
 
-// 効果、攻撃の印、飛ぶ物、火、粒
+// 効果、飛ぶ物、火、粒
 export const drawAttacksAndEffects = (blend: number) => {
   const gfx = view.gfx,
     player = game.player;
   drawEffects(gfx, player);
-  // 敵の攻撃が来る所の印
-  for (const telegraph of game.telegraphs) {
-    if (telegraph.kind === 'laser') drawLaser(telegraph);
-    else if (telegraph.kind === 'disc')
-      drawArea(
-        EFFECT_SHAPES.disc,
-        telegraph.x,
-        telegraph.y,
-        telegraph.z,
-        telegraph.radius,
-        230,
-        telegraph.radius * 16,
-        telegraph.progress,
-      );
-    else if (telegraph.kind === 'cone')
-      drawArea(
-        EFFECT_SHAPES.cone,
-        telegraph.x,
-        telegraph.y,
-        telegraph.z,
-        telegraph.radius,
-        220,
-        telegraph.dir,
-        telegraph.half,
-        telegraph.radius * 16,
-        telegraph.progress,
-      );
-    else if (telegraph.kind === 'line')
-      drawArea(
-        EFFECT_SHAPES.line,
-        telegraph.x,
-        telegraph.y,
-        telegraph.z,
-        telegraph.length,
-        220,
-        telegraph.dir,
-        telegraph.length * 16,
-        telegraph.width * 16,
-        telegraph.progress,
-      );
-  }
   drawWaves(gfx);
   for (const shot of game.shots) {
     const [x, y, z] = between(shot, blend);

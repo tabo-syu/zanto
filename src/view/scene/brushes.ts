@@ -57,68 +57,36 @@ export const drawDot = (
     additive,
   );
 };
-/** 向き（directionX, directionY, directionZ）へ伸びる点線。length はタイルの数 */
-export const drawDottedLine = (
-  x: number,
-  y: number,
-  z: number,
-  directionX: number,
-  directionY: number,
-  directionZ: number,
-  length: number,
-  color: number,
-  opacity: number,
-  size = 1,
-  dotSpacing = 2,
-) => {
-  const count = (length * 16) / dotSpacing;
-  for (let i = 0; i < count; i++) {
-    const distance = (i * dotSpacing) / 16;
-    drawDot(
-      x + directionX * distance,
-      y + directionY * distance,
-      z + directionZ * distance,
-      size,
-      color,
-      opacity,
-      0.6,
-      5,
-    );
-  }
+/** 攻撃が届いた所の床の高さ。段差が大きい所、壁の中、床のない所なら null */
+export const struckGroundAt = (x: number, y: number, z: number) => {
+  const geometry = game.geometry;
+  let ground = groundAt(x, y, z + 0.35, 0.8);
+  if (Math.abs(ground - z) > 1.15) return null;
+  const span = geometry.lastSpan;
+  if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
+  return geometry.isSolid(x, y, ground + 0.45, ground + 1) ? null : ground;
 };
-
-/** 攻撃が来る所の床の印。shape は disc（円）、cone（扇）、line（帯）のどれか。タイルごとに置くので、段差に沿い、床の終わりで切れる */
-export const drawArea = (
-  shape: number,
+/** 攻撃が通った床に、風や衝撃波を描く。タイルごとに置くので、段差に沿い、床の終わりで切れる */
+export const drawStruckGround = (
+  shape: typeof EFFECT_SHAPES.sweep | typeof EFFECT_SHAPES.shock | typeof EFFECT_SHAPES.thrust,
   x: number,
   y: number,
   z: number,
   radius: number,
+  color: Vec3,
   opacity: number,
   param1: number,
   param2: number,
-  param3 = 0,
-  param4 = 0,
+  param3: number,
+  param4: number,
 ) => {
-  const geometry = game.geometry;
   for (let j = Math.floor(y - radius); j <= Math.floor(y + radius); j++)
     for (let i = Math.floor(x - radius); i <= Math.floor(x + radius); i++) {
       const centerX = i + 0.5,
-        centerY = j + 0.5,
-        offsetX = centerX - x,
-        offsetY = centerY - y;
-      if (offsetX * offsetX + offsetY * offsetY > (radius + 0.72) * (radius + 0.72)) continue;
-      if (shape === EFFECT_SHAPES.line) {
-        const cos = Math.cos(param1),
-          sin = Math.sin(param1),
-          forward = offsetX * cos + offsetY * sin;
-        if (forward < -0.72 || Math.abs(offsetY * cos - offsetX * sin) > param3 / 16 + 0.72) continue;
-      }
-      let ground = groundAt(centerX, centerY, z + 0.35, 0.8);
-      if (Math.abs(ground - z) > 1.15) continue;
-      const span = geometry.lastSpan;
-      if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
-      if (geometry.isSolid(centerX, centerY, ground + 0.45, ground + 1)) continue;
+        centerY = j + 0.5;
+      if (Math.hypot(centerX - x, centerY - y) > radius + 0.72) continue;
+      const ground = struckGroundAt(centerX, centerY, z);
+      if (ground === null) continue;
       view.gfx.addEffect(
         shape + AREA_TILE,
         centerX,
@@ -126,9 +94,7 @@ export const drawArea = (
         ground + 0.03,
         8,
         8,
-        255,
-        50,
-        110,
+        ...color,
         opacity,
         param1,
         param2,

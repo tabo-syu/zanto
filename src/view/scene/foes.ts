@@ -45,7 +45,7 @@ const FOE_LOOKS: Record<FoeType, FoeLook> = {
   watch: foeLook([88, 88, 44, 65], { bar: [1, 30] }),
   moth: foeLook([30, 28, 15, 15], { lanternHeight: 0, light: 1.8, glow: 9 }),
   angler: foeLook([80, 64, 40, 45]),
-  golem: foeLook([104, 100, 52, 79], { light: 5, glow: 22 }),
+  golem: foeLook([112, 144, 56, 104], { light: 5, glow: 22 }),
   boss: foeLook([236, 210, 118, 168]),
 };
 
@@ -80,17 +80,19 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number, presence: n
   drawGlow(x + Math.cos(boss.dir) * 0.3, y + 0.4, z + boss.bodyHeight - 0.3, 26, 0xec8a32, 60 * belly * presence);
   const beakPoint = boss.neck[8];
   if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8 * presence);
+  // 跳んでいる間は、体が画面の外に出るので、真下に落ちる影で居場所がわかるようにする
+  const airborne = clamp01(boss.jumpHeight / 3);
   view.gfx.addEffect(
     EFFECT_SHAPES.glow,
     x,
     y,
     PLACES.greatLamp.z + 0.03,
-    34,
-    20,
+    34 + 26 * airborne,
+    20 + 17 * airborne,
     10,
     4,
     24,
-    (boss.jumpHeight > 1 ? 150 : 170) * presence,
+    (170 + 85 * airborne) * presence,
     0,
     0,
     0,
@@ -206,7 +208,8 @@ export const drawFoe = (foe: Foe, blend: number) => {
       ? game.region ||
         x * 16 < view.left - 124 ||
         x * 16 > view.left + view.viewWidth + 124 ||
-        (y - z) * 16 < view.top - 50 ||
+        // 高く跳んでいる間も、床の影は写るので、上の端だけは床の高さで比べる
+        (y - PLACES.greatLamp.z) * 16 < view.top - 50 ||
         (y - z) * 16 > view.top + view.viewHeight + 172
       : !isInView(x, y - z, 90) || !isShown(x, y, z)
   )

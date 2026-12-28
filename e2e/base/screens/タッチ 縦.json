@@ -1,57 +1,57 @@
 {
  "題名の画面": {
   "mode": "title",
-  "state": "fd62ea1d",
-  "draw": "eb53ccf6",
+  "state": "287f93a8",
+  "draw": "a0cc924e",
   "ui": "1a24fe26",
   "event": "811c9dc5"
  },
  "遊び始め": {
   "mode": "play",
-  "state": "2fb9b6a6",
-  "draw": "896bd693",
+  "state": "e1104497",
+  "draw": "784fe487",
   "ui": "7c253520",
   "event": "e102d692"
  },
  "指で動かす": {
   "mode": "play",
-  "state": "0d5a59ec",
-  "draw": "eb4514d7",
+  "state": "eb87b015",
+  "draw": "470218da",
   "ui": "21438a8e",
   "event": "95747352"
  },
  "休む": {
   "mode": "rest",
-  "state": "3c59f0d8",
-  "draw": "24c55f53",
+  "state": "cec0051e",
+  "draw": "b2bf3bc5",
   "ui": "92cf0c63",
   "event": "ddaf4e25"
  },
  "一時停止": {
   "mode": "pause",
-  "state": "7cace18a",
-  "draw": "3b028dbb",
+  "state": "9e5a6f76",
+  "draw": "b7c93b95",
   "ui": "fbfd4345",
   "event": "d112c7e0"
  },
  "持ち物": {
   "mode": "bag",
-  "state": "ba2ca449",
-  "draw": "3190f454",
+  "state": "34c2b67e",
+  "draw": "eb174225",
   "ui": "d5f62e90",
   "event": "a29b1258"
  },
  "操作の説明": {
   "mode": "controls",
-  "state": "380af829",
-  "draw": "bbb5898b",
+  "state": "f641f136",
+  "draw": "29d15b90",
   "ui": "087404d0",
   "event": "a29b1258"
  },
  "設定": {
   "mode": "settings",
-  "state": "e5cc90a5",
-  "draw": "e7ced331",
+  "state": "2e240c6d",
+  "draw": "8c2f0d91",
   "ui": "442ea483",
   "event": "a29b1258"
  }

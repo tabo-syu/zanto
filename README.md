@@ -74,6 +74,8 @@ npm run format  # 書式を整える
 | `e2e/` | 通しで動かすテストと、その基準 |
 | `tools/` | ビルド、開発用サーバー、oxlintの検査 |
 | `docs/DESIGN.md` | 設計メモ |
+| `docs/learning-by-dying.md` | 死んで覚える作りの考え方。罠、敵、助け、言葉を変える前に読む |
+| `CLAUDE.md` | Claude がこのリポジトリで作業する時の決まり |
 
 ## フォント
 
