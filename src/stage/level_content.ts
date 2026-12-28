@@ -731,7 +731,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('bellbeam_hanging', 41.4, 40.05, 11.1, { ghost: 1 });
   addProp('bellpost_snapped', 45.7, 40, 7, { ghost: 1 });
   addProp('bellbeam_fallen', 45.7, 40.35, 7.3, { ghost: 1 });
-  addProp('bellroof_tiles', 47.6, 41.9, 7, { ghost: 1 });
+  addFloorDecal('bellroof_fallen', 47.3, 40.3, 7);
+  addProp('bellroof_tiles', 51.6, 43.9, 7, { ghost: 1 });
   level.solids.push(
     { x: 41.4, y: 40, z: 7, radius: 0.32, height: 4 },
     { x: 45.7, y: 40, z: 7, radius: 0.32, height: 3 },
@@ -897,13 +898,15 @@ export const levelContent = (level: Level, kit: Kit) => {
     [103.4, 78.8, -4, 'barrel'],
   ] as const)
     addProp(name, x, y, z, { breakable: 1 });
-  // the machine room made the oil: the wheel drives the pestles that crush the seed (drawWorks), men with a hammer pressed the meal
+  // the machine room made the oil: the wheel drives the pestles that crush the seed (drawWorks). What was made stood on the shelves
   const [millX, millY, millZ] = PLACES.works.mill;
   addProp('mill', millX, millY, millZ);
   for (let x = millX - 2; x <= millX + 2; x++)
     level.solids.push({ x, y: millY - 0.1, z: millZ, radius: 0.55, height: 3 });
-  addProp('oilpress', 104.8, 72.9, -4, { radius: 0.7, height: 1.8 });
-  for (const x of [103.4, 106.2]) level.solids.push({ x, y: 72.8, z: -4, radius: 0.6, height: 1.8 });
+  for (const x of [103.6, 105.8]) {
+    addProp('shelf', x, 72.7, -4, { flip: x > 105 ? 1 : 0 });
+    for (const side of [-0.5, 0.5]) level.solids.push({ x: x + side, y: 72.5, z: -4, radius: 0.5, height: 2.4 });
+  }
   for (const [x, y, name] of [
     [137.2, 79, 'tree3'],
     [138, 88, 'tree3'],
@@ -1031,13 +1034,11 @@ export const levelContent = (level: Level, kit: Kit) => {
   ] as const)
     addProp(name, x, y, z, { breakable: 1 });
   addWallDecal('winbig', 74, 40, 16);
-  // behind bars, the last of the oil was kept: one drop is left
-  addProp('shelf', 81.2, 51.5, 0, { radius: 0.5, height: 2.4 });
+  // behind bars, the last of the oil was kept: one drop is left. The shelf stands along the wall
+  addProp('shelf_side', 80.75, 54.3, 0, { noShadow: 1 });
+  for (const y of [52, 52.7, 53.4, 54]) level.solids.push({ x: 80.7, y, z: 0, radius: 0.45, height: 2.4 });
   addProp('jar_fallen', 82.9, 57.4, 0);
   addProp('jar_fallen', 81, 58.5, 0, { flip: 1 });
-  // the machine strikes the bell: its rod goes through the floor beside the post
-  addProp('strikerod', 69.4, 50.4, 6, { radius: 0.3, height: 5 });
-  addProp('striker', 71.5, 50.3, 12, { noShadow: 1 });
   // cloth in the wind: indigo in the town, red on the tower
   level.flagPoles = [
     [37.7, 73.2, 0, 0],

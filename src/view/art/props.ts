@@ -56,12 +56,6 @@ const defineProp = (
   PROPS[name] = { width, height, paint, placement };
 };
 const outline = (image: PixelImage) => image.outline(solid(0x181128));
-// the mark of the oil: a drop. It is on the curtains of the works and on every barrel that was filled there
-const drawOilDrop = (image: PixelImage, x: number, y: number, color: number) => {
-  image.column(x + 2, y, 7, color);
-  image.rect(x + 1, y + 2, 3, 5, color);
-  image.rect(x, y + 4, 5, 2, color);
-};
 
 // ---- stone lantern (the lamp). lit / unlit
 const paintLantern = (lit: boolean) => (image: PixelImage) => {
@@ -365,7 +359,6 @@ defineProp(
     image.disc(7, 4, 5.5, 3, solid(WOOD[3]));
     image.disc(7, 4, 4, 1.8, solid(WOOD[1]));
     image.row(2, 17, 10, solid(WOOD[0]));
-    drawOilDrop(image, 4, 8, solid(BONE[3]));
     outline(image);
   },
   { anchorY: 17 },
@@ -1971,37 +1964,6 @@ defineProp(
   78,
   50,
   (image) => {
-    // a corner of the little roof still sits on it
-    const eave = 23;
-    for (let y = 4; y < eave; y++) {
-      const down = (y - 4) / (eave - 4),
-        left = Math.round(17 - 15 * down),
-        right = Math.round(46 + 5 * down + [0, -4, -2, -7, -3, 1][y % 6]);
-      for (let x = left; x < right; x++) {
-        const column = (x + 100 - Math.round(left * 0.6)) % 7;
-        image.set(x, y, solid(ROOF_RED[y % 5 === 4 ? 1 : column === 0 ? 1 : column === 1 ? 4 : column < 4 ? 3 : 2]));
-      }
-    }
-    image.rect(15, 1, 30, 4, solid(ROOF_RED[1]));
-    image.row(15, 1, 30, solid(ROOF_RED[4]));
-    image.row(15, 2, 30, solid(ROOF_RED[3]));
-    image.row(2, eave, 50, solid(ROOF_RED[0]));
-    // what sat down here was too heavy for it: three claws went through the tiles to the boards
-    for (let i = 0; i < 3; i++)
-      for (let y = 6 + Math.abs(i - 1) * 2; y < 21 - Math.abs(i - 1) * 3; y++) {
-        const x = Math.round(20 + i * 8 - y * 0.35 + Math.sin(y * 0.3));
-        image.rect(x, y, 3, 1, solid(y % 4 === 1 ? WOOD[2] : 0x1b1226));
-        image.set(x + 3, y, solid(ROOF_RED[4]));
-      }
-    for (const [x, length] of [
-      [6, 3],
-      [16, 3],
-      [26, 3],
-      [36, 3],
-      [46, 3],
-    ])
-      image.rect(x, eave + 1, 3, length, solid(WOOD[3])); // rafters
-    image.line(46, 12, 58, 15, solid(WOOD[3]), 2); // and one that carries nothing any more
     drawTimber(image, 4, 27, 56, 32);
     image.rect(4, 27, 3, BEAM_THICKNESS, solid(WOOD[4]));
     for (const x of [16, 25]) drawIronStrap(image, x, 27, BEAM_THICKNESS + 2);
@@ -2026,6 +1988,47 @@ defineProp(
     outline(image);
   },
   { anchorX: 44, anchorY: 41 },
+);
+// its roof slid off when the beam broke, and lies beside it. What had sat down on it was too heavy: three claws went through the tiles
+defineProp(
+  'bellroof_fallen',
+  84,
+  58,
+  (image) => {
+    const LENGTH = 66,
+      SLOPE = 32,
+      turnX = Math.cos(0.24),
+      turnY = Math.sin(0.24);
+    const ragged = [0, 3, 1, 6, 4, 9, 7, 2];
+    for (const [x, y] of [
+      [12, 30],
+      [27, 33],
+      [42, 37],
+      [57, 41],
+    ])
+      image.rect(x, y, 3, 14, solid(WOOD[3])); // rafters, bare where the tiles have slid off
+    for (let y = 0; y < image.height; y++)
+      for (let x = 0; x < image.width; x++) {
+        const along = Math.round((x - 12) * turnX + (y - 3) * turnY),
+          down = Math.round((y - 3) * turnX - (x - 12) * turnY);
+        if (along < 0 || down < 0) continue;
+        const end = LENGTH - ragged[Math.floor(down / 4) % 8],
+          eave = SLOPE - (ragged[Math.floor(along / 7) % 8] >> 1);
+        if (along >= end || down >= eave + 3) continue;
+        const column = along % 7,
+          claw = [0, 1, 2].some(
+            (i) =>
+              down > 6 + Math.abs(i - 1) * 3 && down < 27 - i * 3 && Math.abs(along - 22 - i * 9 + down * 0.4) < 1.6,
+          );
+        let color = ROOF_RED[down % 6 === 5 || column === 0 ? 1 : column === 1 ? 4 : column < 4 ? 3 : 2];
+        if (down >= eave) color = WOOD[1];
+        else if (down < 4) color = ROOF_RED[down === 0 ? 4 : down < 3 ? 3 : 0];
+        else if (claw) color = 0x1b1226;
+        image.set(x, y, solid(color));
+      }
+    outline(image);
+  },
+  { floor: 1 },
 );
 // tiles of its roof on the pavement, and of the roof that was over the great lamp until the great cold
 const paintTiles = (seed: number, count: number) => (image: PixelImage) => {
@@ -2646,7 +2649,10 @@ defineProp(
           solid(i === 0 ? indigo[3] : i === width - 1 ? indigo[0] : i % 4 === 3 ? indigo[1] : indigo[2]),
         );
       }
-    drawOilDrop(image, 13, 4, solid(BONE[4]));
+    // the sign of the oil shop: a drop
+    image.column(15, 4, 7, solid(BONE[4]));
+    image.rect(14, 6, 3, 5, solid(BONE[4]));
+    image.rect(13, 8, 5, 2, solid(BONE[4]));
     for (const x of [5, 26]) {
       image.column(x, 6, 5, solid(BONE[3]));
       image.row(x - 1, 8, 3, solid(BONE[3]));
@@ -3699,89 +3705,57 @@ defineProp(
   },
   { anchorY: 39 },
 );
-// the press: a hollowed trunk. The meal lay in the middle under a block, wedges were driven in beside it, and the oil ran out in front
-defineProp(
-  'oilpress',
-  72,
-  44,
-  (image) => {
-    // the trunk
-    image.rect(3, 15, 64, 20, solid(WOOD[2]));
-    image.row(3, 15, 64, solid(WOOD[4]));
-    image.row(3, 16, 64, solid(WOOD[3]));
-    for (let y = 19; y < 34; y += 4) image.line(6 + (y % 7), y, 60 - (y % 5) * 3, y, solid(WOOD[1]));
-    image.rect(3, 32, 64, 3, solid(WOOD[1]));
-    image.disc(66, 25, 3.4, 10, solid(WOOD[3]));
-    image.disc(66, 25, 2, 6.6, solid(WOOD[4]));
-    image.ring(66, 25, 4, 1, solid(WOOD[2]), 1);
-    // what is hollowed out of it
-    image.rect(15, 11, 41, 8, solid(WOOD[0]));
-    image.rect(29, 7, 13, 12, solid(WOOD[3]));
-    image.row(29, 7, 13, solid(WOOD[4]));
-    image.column(41, 7, 12, solid(WOOD[1]));
-    for (const [x, top] of [
-      [18, 3],
-      [24, 8],
-      [44, 1],
-      [50, 6],
-    ]) {
-      image.polygon([x, top, x + 5, top, x + 4, 19, x + 1, 19], solid(WOOD[3]));
-      image.row(x, top, 5, solid(WOOD[4]));
-      image.column(x + 4, top + 1, 14 - top, solid(WOOD[1]));
-    }
-    // the hole the oil came out of, and what it has left on the wood
-    image.disc(35, 27, 2.6, 2.6, solid(WOOD[0]));
-    image.rect(33, 29, 5, 7, solid(0x5e2c22));
-    image.column(35, 28, 10, solid(AMBER[0]));
-    for (const x of [8, 54]) {
-      image.rect(x, 35, 9, 6, solid(WOOD[1]));
-      image.row(x, 35, 9, solid(WOOD[0]));
-      image.column(x, 35, 6, solid(WOOD[2]));
-    }
-    // the hammer leans against it
-    image.line(12, 41, 5, 12, solid(WOOD[4]), 2);
-    image.rect(1, 5, 11, 8, solid(WOOD[1]));
-    image.row(1, 5, 11, solid(WOOD[3]));
-    image.column(1, 5, 8, solid(METAL[3]));
-    image.column(11, 5, 8, solid(METAL[1]));
-    // the tub in front
-    image.disc(35, 40, 7, 2.6, solid(WOOD[3]));
-    image.disc(35, 40, 5, 1.5, solid(0x3a2030));
-    outline(image);
-  },
-  { anchorY: 40 },
-);
-// the store in the tower: a shelf for many jars, and nothing on it but one that has fallen over
+// a shelf for the oil jars, against a wall behind it
 defineProp(
   'shelf',
   34,
   42,
   (image) => {
     image.rect(3, 3, 28, 36, solid(0x1b1530));
+    for (const [x, y, shade, light] of [
+      [6, 5, 0x855872, 0xb37a86],
+      [14, 5, 0x4c6a74, 0x76a8a8],
+      [21, 18, 0x855872, 0xb37a86],
+      [7, 30, 0x855872, 0xb37a86],
+    ]) {
+      image.row(x + 1, y, 5, solid(light));
+      image.row(x + 2, y + 1, 3, solid(shade));
+      image.row(x + 1, y + 2, 5, solid(shade));
+      image.rect(x, y + 3, 7, 4, solid(shade));
+      image.row(x + 1, y + 7, 5, solid(shade));
+      image.rect(x + 1, y + 3, 2, 2, solid(light));
+    }
     for (const x of [1, 30]) {
       image.rect(x, 1, 3, 40, solid(WOOD[2]));
       image.column(x, 1, 40, solid(WOOD[4]));
     }
-    for (const y of [1, 14, 27, 38]) {
+    for (const y of [1, 13, 26, 38]) {
       image.rect(2, y, 30, 2, solid(WOOD[3]));
       image.row(2, y, 30, solid(WOOD[4]));
       image.row(4, y + 2, 26, solid(WOOD[0]));
     }
-    // rings in the dust where the jars stood
-    for (const [x, y] of [
-      [6, 13],
-      [14, 13],
-      [22, 13],
-      [7, 26],
-      [21, 26],
-    ])
-      image.row(x, y, 6, solid(STONE[1]));
-    image.disc(16, 34, 4, 3.2, solid(0x855872));
-    image.disc(15, 33, 2.4, 1.6, solid(0xb37a86));
-    image.rect(20, 32, 2, 4, solid(0x5a3d5a));
     outline(image);
   },
   { anchorY: 38 },
+);
+// the same shelf along a wall at its side: one sees its end and its top
+defineProp(
+  'shelf_side',
+  16,
+  80,
+  (image) => {
+    image.rect(1, 1, 14, 42, solid(WOOD[2]));
+    image.rect(1, 1, 14, 1, solid(WOOD[4]));
+    image.column(14, 1, 42, solid(WOOD[3]));
+    for (const y of [14, 28]) image.row(1, y, 14, solid(WOOD[1]));
+    image.rect(1, 43, 14, 35, solid(WOOD[1]));
+    image.rect(1, 43, 14, 2, solid(WOOD[4]));
+    for (const x of [5, 10]) image.column(x, 45, 33, solid(WOOD[0]));
+    for (const y of [55, 66]) image.row(1, y, 14, solid(WOOD[2]));
+    image.row(1, 77, 14, solid(WOOD[0]));
+    outline(image);
+  },
+  { anchorY: 78 },
 );
 defineProp(
   'jar_fallen',
@@ -3859,52 +3833,6 @@ defineProp(
     outline(image);
   },
   { floor: 1 },
-);
-// ---- the bell of the tower is struck by the machine below it: a rod comes up from the gears and draws back the beam
-defineProp(
-  'strikerod',
-  20,
-  90,
-  (image) => {
-    drawCylinder(image, 8, 1, 4, 80, METAL);
-    for (let y = 12; y < 70; y += 22) {
-      image.rect(6, y, 8, 5, solid(METAL[1]));
-      image.row(6, y, 8, solid(METAL[4]));
-    }
-    drawSlab(image, 1, 80, 18, 8, METAL);
-    image.disc(10, 74, 8, 5, solid(METAL[2]));
-    image.disc(10, 74, 5, 2.8, solid(METAL[1]));
-    for (let x = 2; x < 19; x += 4) image.rect(x, 77, 2, 3, solid(METAL[3]));
-    outline(image);
-  },
-  { anchorY: 85 },
-);
-defineProp(
-  'striker',
-  56,
-  62,
-  (image) => {
-    for (const x of [20, 42])
-      for (let y = 0; y < 26; y += 5) {
-        image.frame(x, y, 4, 4, solid(METAL[2]));
-        image.column(x, y, 4, solid(METAL[4]));
-        image.column(x + 1, y + 3, 3, solid(METAL[3]));
-      }
-    image.rect(12, 25, 40, 9, solid(WOOD[2]));
-    image.row(12, 25, 40, solid(WOOD[4]));
-    image.row(12, 26, 40, solid(WOOD[3]));
-    image.row(12, 33, 40, solid(WOOD[0]));
-    for (let x = 16; x < 46; x += 9) image.row(x, 29, 6, solid(WOOD[1]));
-    for (const x of [20, 42]) image.rect(x, 25, 3, 9, solid(METAL[1]));
-    image.rect(51, 24, 3, 11, solid(METAL[2]));
-    image.column(53, 24, 11, solid(METAL[4]));
-    // the rod from below
-    image.line(12, 30, 4, 58, solid(METAL[2]), 3);
-    image.line(11, 30, 3, 58, solid(METAL[4]));
-    image.disc(12, 30, 2.4, 2.4, solid(METAL[3]));
-    outline(image);
-  },
-  { anchorY: 60 },
 );
 // ---- the house of the lamplighter: two pegs for two hats, and one hat
 defineProp(
