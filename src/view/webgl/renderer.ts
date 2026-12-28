@@ -75,6 +75,8 @@ export interface Frame {
   split: Vec4;
   splitStrength: Vec2;
   hole: Vec4;
+  /** 地形に開ける穴の半径 */
+  groundHole: number;
   holeZ: number;
   playerZ: number;
   playerY: number;
@@ -833,7 +835,10 @@ export class Gfx {
     };
     let program = programs.level;
     gl.useProgram(program.program);
-    this.setUniforms(program, sceneUniforms);
+    this.setUniforms(program, {
+      ...sceneUniforms,
+      uHole: [frame.hole[0], frame.hole[1], frame.groundHole, frame.hole[3]],
+    });
     {
       const grass = MATERIALS.grass;
       gl.uniform4f(program.uniforms.uGrassArea, grass.atlasX, grass.atlasY, grass.atlasX + 128, grass.atlasY + 128);
@@ -1115,6 +1120,46 @@ export class Gfx {
           pieceTop = pieceBottom;
         }
       }
+  }
+  // a floor that has been tilted up: its foot at the right end, its tip at the left one
+  addLeaningFloor(
+    topTile: string,
+    footX: number,
+    footZ: number,
+    tipX: number,
+    tipZ: number,
+    length: number,
+    minY: number,
+    maxY: number,
+  ) {
+    const cell = MATERIALS[topTile];
+    for (let part = 0; part < length; part++) {
+      const end = Math.min(length, part + 1),
+        rightX = footX + ((tipX - footX) * part) / length,
+        rightZ = footZ + ((tipZ - footZ) * part) / length,
+        leftX = footX + ((tipX - footX) * end) / length,
+        leftZ = footZ + ((tipZ - footZ) * end) / length;
+      for (let y = minY; y < maxY; y++)
+        addTopQuad(
+          this.movingQuads,
+          leftX,
+          y,
+          rightX,
+          y + 1,
+          [leftZ, rightZ, rightZ, leftZ],
+          cell.atlasX + ((Math.floor(footX) - part - 1) & 7) * 16 + (part + 1 - end) * 16,
+          cell.atlasY + (y & 7) * 16,
+          (end - part) * 16,
+          16,
+          Math.floor((leftX + rightX) / 2),
+          y,
+          2,
+          [1, 1, 1, 1],
+          -60,
+          0,
+          0,
+        );
+    }
   }
   addQuad(
     name: string,

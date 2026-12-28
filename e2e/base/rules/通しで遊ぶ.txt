@@ -1,143 +1,143 @@
-11de2873 73.12,74.5,0 run 体力100 持久力100 火の粉42 plaza 倒した1 倒れた0 乱数f610afb9 soldier:idle@68.69,77.08:62 shield:idle@75.5,77.5:84
-77a24d75 47.47,66.92,2 run 体力100 持久力51.4 火の粉88 town 倒した2 倒れた0 乱数20c84cbc soldier:idle@45,74.4:62 soldier:rec@44.54,66.25:62 soldier:camp@49,69.3:62 soldier:idle@48,64:62 soldier:idle@55,64.5:62 angler:bait@51,71.2:66 moth:idle@49.29,72.83:9
-6cc3a431 36.93,66.39,2 dash 体力67 持久力-9.5 火の粉172 town 倒した4 倒れた0 乱数a8eb2a82 thrower:chase@39.66,63.58:42 shield:hit@32.12,64.99:84 moth:idle@35.33,68.11:9 moth:idle@34.95,67.42:9 moth:idle@33.12,67.11:9 angler:bait@37.1,72.4:66 moth:idle@39.88,72.9:9 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
-7ac35f34 28.41,68.28,2 atk 体力80 持久力-10 火の粉172 town 倒した4 倒れた0 乱数7f647f0d shield:broken@30.03,67.93:23.5 moth:idle@36.37,68.16:9 moth:idle@35.34,67.82:9 moth:idle@30.91,67.48:9 shield:idle@27.5,72.7:84
-0e553864 18.88,51.46,4.18 run 体力80 持久力24.87 火の粉332 town 倒した7 倒れた0 乱数b919fd45
-59ab7355 30.12,41.53,7 shoot 体力80 持久力100 火の粉387 town 倒した8 倒れた0 乱数0233028c archer:wind@36,40.3:36
-3c2b30ff 51.55,43.19,7 idle 体力49 持久力-4.6 火の粉387 town 倒した8 倒れた0 乱数cf3e96cd shield:rec@53.36,44.71:64 soldier:lurk@46,47.2:62
-c5577cc9 59.53,56.5,5 run 体力62 持久力100 火の粉457 plaza 倒した9 倒れた0 乱数0d78223d soldier:chase@54,51.2:62 soldier:idle@60.4,60.6:62 moth:idle@58.4,60.45:9 moth:idle@61.13,62.93:9 soldier:idle@65,58:62 boss:perch@64.1,55:1500
-e81f2178 74.37,67.83,0 idle 体力112 持久力100 火の粉79 plaza 倒した10 倒れた0 乱数a272c4c0 golem:sit@70.5,63.8:430
-ba79bd9f 58.8,76.49,8 run 体力112 持久力100 火の粉121 aqua 倒した11 倒れた0 乱数f1fa2d13 archer:idle@57.4,82.8:36 angler:bait@54.2,78.6:66 moth:idle@52.79,79.16:9
-2acc8927 76.8,78.43,8 atk 体力112 持久力-20 火の粉233 aqua 倒した13 倒れた0 乱数658f08b9 soldier:stun@78.66,78.49:18.8
-9a4c9e1c 87.74,83.98,-4 run 体力72 持久力100 火の粉395 plaza 倒した14 倒れた0 乱数fde5ba9d angler:bait@86.6,90.3:66 soldier:idle@82,85.5:62
-1fafcfa0 88.65,88.46,-12 run 体力84 持久力-16.13 火の粉527 canyon 倒した16 倒れた0 乱数ecbcbb95
-a2b2235a 100.6,91.54,-12 hurt 体力17 持久力96.93 火の粉527 canyon 倒した16 倒れた0 乱数26802edf thrower:chase@103.46,85.04:42
-348edbbf 60.5,63.06,0 run 体力112 持久力100 火の粉0 plaza 倒した16 倒れた1 乱数4f03ba58 soldier:idle@60.4,60.6:62 soldier:idle@55,64.5:62 moth:idle@58.6,61.32:9 moth:idle@61.04,62.57:9 moth:idle@60.4,66.77:9 moth:idle@62.95,66.66:9 angler:lurk@61.4,67.2:66 soldier:idle@65,58:62
-fc0cff78 64.69,78.1,8 atk 体力79 持久力32.67 火の粉42 aqua 倒した17 倒れた1 乱数f021bead soldier:stun@65.97,76.54:40.4
-e5e72edb 64.35,77.52,8 charge 体力92 持久力22.57 火の粉84 aqua 倒した18 倒れた1 乱数c90fecc1 shield:chase@66.26,77.58:84
-f06350a1 81.14,77.49,8 hurt 体力59 持久力86.4 火の粉154 aqua 倒した19 倒れた1 乱数38a24b2d soldier:rec@82.09,77.5:40.4
-c066c1b2 86.36,88.46,-12 run 体力59 持久力100 火の粉196 canyon 倒した20 倒れた1 乱数c78b3cc7 angler:bait@86.6,90.3:66 soldier:chase@83.86,85.5:62
-470a6a05 89.99,89.37,-12 heal 体力33 持久力96 火の粉328 canyon 倒した22 倒れた1 乱数7121d67c
-346e3351 103.96,78.07,-4 atk 体力50 持久力82 火の粉383 works 倒した23 倒れた1 乱数39a95d85 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 soldier:stun@103.85,77.05:40.4 thrower:chase@101.8,73.2:42 shield:idle@111,77:84 thrower:idle@104.5,84.5:42
-c97e8b66 120.7,81.54,-4 atk 体力17 持久力34.13 火の粉592 works 倒した27 倒れた1 乱数70766748 soldier:notice@115.6,85.6:62 soldier:idle@125,82.6:62 soldier:idle@115,82:62
-7f7b9dde 111.15,85.06,2 atk 体力17 持久力-20 火の粉704 works 倒した29 倒れた1 乱数64451064 thrower:rec@104.5,84.5:42 soldier:idle@115,82:62
-46140593 126.6,84.52,5 atk 体力17 持久力15.67 火の粉801 works 倒した31 倒れた1 乱数11ab5466
-53b004be 98.28,77.43,8 die 体力0 持久力70.95 火の粉0 aqua 倒した33 倒れた2 乱数b5710531
-4e8b9ed9 57.82,64.49,5 run 体力112 持久力100 火の粉42 town 倒した34 倒れた2 乱数92a2787e soldier:idle@55,64.5:62 moth:idle@58.62,61.63:9 moth:idle@59.29,62.88:9 moth:idle@60.38,66.87:9 moth:idle@61.51,66.34:9 angler:lurk@61.4,67.2:66
-ce4f76b4 72.82,77.31,8 heavy 体力112 持久力16.3 火の粉84 aqua 倒した35 倒れた2 乱数97f1d16a shield:broken@74.53,76.78:40.26
-36f8e745 78.92,77.43,8 atk 体力97 持久力36 火の粉154 aqua 倒した36 倒れた2 乱数54d7869f soldier:stun@79.67,78.61:18.8
-f80e8ab5 87.72,87.71,-9.41 fall 体力57 持久力100 火の粉196 canyon 倒した37 倒れた2 乱数d737708d angler:bait@86.6,90.3:66 soldier:chase@82,85.5:62
-25bbf6fa 98.5,90.34,-8.25 climb 体力67 持久力100 火の粉238 canyon 倒した38 倒れた2 乱数6136af15 thrower:idle@103.4,84.2:42
-f60eecd0 102.28,80.55,-4 dash 体力67 持久力13.87 火の粉293 works 倒した39 倒れた2 乱数aa9e716d soldier:idle@97.6,77.13:62 soldier:hit@104.31,77.64:18.8 thrower:chase@101.8,73.2:42 thrower:idle@104.5,84.5:42
-5d34ca58 109.01,75.7,-4 heavy 体力67 持久力-8.77 火の粉390 works 倒した41 倒れた2 乱数6b45dbdd archer:idle@106.5,73.4:36 shield:stun@110.45,77.12:19.2
-64134ea5 123.36,85.62,-4 run 体力67 持久力-0.53 火の粉502 works 倒した43 倒れた2 乱数b88b3d94 soldier:chase@120.19,85.49:18.8 soldier:idle@125,82.6:62
-f6e88977 113.97,86.18,2 run 体力40 持久力-3.53 火の粉544 works 倒した44 倒れた2 乱数38437b0c shield:wind@112.08,84.37:40.8 soldier:idle@115,82:62
-69ee2ffc 65.41,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した44 倒れた3 乱数b8a2265d moth:idle@59.49,62.49:9 moth:idle@62.42,66.86:9 moth:idle@61.23,67.43:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430
-2e2ef311 63.65,78.7,8 run 体力112 持久力72 火の粉42 aqua 倒した45 倒れた3 乱数4bdc5242 soldier:hit@67.45,76.94:62 archer:idle@57.4,82.8:36
-ac86bfc7 85.21,76.5,8 run 体力72 持久力100 火の粉196 aqua 倒した48 倒れた3 乱数c4ce7be6
-39ccd0f5 85.03,93.34,-12 run 体力72 持久力40.4 火の粉196 canyon 倒した48 倒れた3 乱数23fa3347 angler:wind@86.6,90.3:66 soldier:chase@85.43,87.03:62
-200f93d1 88.4,96.68,-12 atk 体力96 持久力63.2 火の粉328 canyon 倒した50 倒れた3 乱数7a9f6036
-10880acc 103.41,85.79,-4 atk 体力96 持久力82 火の粉328 works 倒した50 倒れた3 乱数2b6fa8ab thrower:stun@103.4,83.66:20.4 thrower:idle@104.5,84.5:42
-fe1ad779 106.19,77.49,-4 atk 体力96 持久力23.8 火の粉425 works 倒した52 倒れた3 乱数f3759fb6 archer:idle@106.5,73.4:36 thrower:chase@101.8,73.2:42 shield:idle@111,77:84 thrower:idle@104.5,84.5:42
-10b4e8fe 109.4,75.98,-4 hurt 体力59 持久力29.53 火の粉480 works 倒した53 倒れた3 乱数0aab4e4c archer:idle@106.5,73.4:36 shield:rec@110.51,76.67:84
-5b19e197 106.28,78.02,-4 run 体力59 持久力-9.93 火の粉480 works 倒した53 倒れた3 乱数726b8531 archer:idle@106.5,73.4:36 shield:chase@103.29,78.14:40.8 thrower:idle@104.5,84.5:42
-ebc989e8 121.82,85.18,-4 atk 体力59 持久力13.4 火の粉592 works 倒した55 倒れた3 乱数f33dcb6e soldier:stun@120.21,84.79:18.8 soldier:idle@125,82.6:62 soldier:idle@115,82:62
-7aa265b0 115.15,86.35,2 atk 体力72 持久力-12.87 火の粉634 works 倒した56 倒れた3 乱数cd460247 shield:chase@113.36,85.57:40.8 soldier:idle@115,82:62
-275af955 68.21,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した56 倒れた4 乱数67abe7da moth:idle@62.11,66.35:9 moth:idle@63.06,66.37:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430
-7c89e026 65.89,76.5,8 run 体力112 持久力100 火の粉42 aqua 倒した57 倒れた4 乱数4dd78085 soldier:wind@68.48,77.17:62
-74305473 72.86,77.54,8 run 体力75 持久力22 火の粉154 aqua 倒した59 倒れた4 乱数162c34a1
-d2d4ca0a 91.52,79.85,-4 run 体力85 持久力100 火の粉196 plaza 倒した60 倒れた4 乱数c8bcf3b4 soldier:idle@97.6,77.13:62
-c62b3fa2 98.49,88.27,-12 run 体力85 持久力100 火の粉238 canyon 倒した61 倒れた4 乱数504758b3 thrower:idle@103.4,84.2:42 thrower:idle@104.5,84.5:42
-611188a9 104.48,77.82,-4 atk 体力85 持久力82 火の粉293 works 倒した62 倒れた4 乱数83f91b14 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 soldier:wind@104.5,75.74:62 thrower:wind@101.8,73.2:42 shield:idle@111,77:84 thrower:idle@104.5,84.5:42
-95da4814 111.01,74.85,-4 atk 体力85 持久力-18.8 火の粉390 works 倒した64 倒れた4 乱数f5f25df7 archer:idle@106.5,73.4:36 shield:stun@109.42,75.95:49.44
-03a4859a 117.38,73.5,-4 run 体力85 持久力100 火の粉460 works 倒した65 倒れた4 乱数af4930de angler:bait@118.4,71.5:66
-2277d58a 120.86,78.62,-4 dash 体力85 持久力58.47 火の粉802 works 倒した66 倒れた4 乱数dd2a0a55 soldier:hit@120.31,76.58:18.8 soldier:idle@125,82.6:62 soldier:idle@115,82:62 angler:bait@118.4,71.5:66
-c39415e8 116.8,82.69,2 run 体力85 持久力17 火の粉844 works 倒した67 倒れた4 乱数e6490d8e shield:chase@115.6,85.49:27.84 soldier:idle@115,82:62
-87f6bc8d 118.96,84.5,2.98 run 体力48 持久力100 火の粉969 works 倒した69 倒れた4 乱数bbcd372f soldier:notice@125,82.6:62 soldier:idle@115,82:62
-4df62a97 60.5,62.34,2.75 climb 体力112 持久力100 火の粉0 plaza 倒した69 倒れた5 乱数60474ae5 soldier:idle@60.4,60.6:62 soldier:idle@55,64.5:62 moth:idle@59.16,62.33:9 moth:idle@60.99,63.14:9 moth:idle@61.43,64.96:9 moth:idle@62.65,68.32:9 angler:lurk@61.4,67.2:66 soldier:idle@65,58:62
-898ec05d 69.32,77.86,8 run 体力112 持久力68.87 火の粉84 aqua 倒した71 倒れた5 乱数12319c1f shield:notice@75.5,77.5:84
-a7c57f11 84.54,77.5,8 run 体力112 持久力100 火の粉196 aqua 倒した73 倒れた5 乱数88087e61
-2e4c691f 88.28,88.62,-12 run 体力72 持久力72 火の粉196 canyon 倒した73 倒れた5 乱数06252316 angler:bait@86.6,90.3:66 soldier:rec@85.02,86.6:62
-13c31360 103.47,88.11,-4 run 体力72 持久力100 火の粉238 works 倒した74 倒れた5 乱数55df5e56 thrower:chase@103.4,84.2:42 thrower:idle@104.5,84.5:42
-d0e94bfd 101.06,78,-4 run 体力72 持久力25.4 火の粉335 works 倒した76 倒れた5 乱数fa7e4fe7 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 thrower:chase@101.8,73.2:42 thrower:idle@104.5,84.5:42
-4b565d4e 107.28,73.07,-4 charge 体力72 持久力23.07 火の粉390 works 倒した77 倒れた5 乱数08543345 archer:idle@106.5,73.4:36 shield:chase@107.84,74.96:19.2
-8e412b53 122.21,82.39,-4 heal 体力39 持久力51.2 火の粉502 works 倒した79 倒れた5 乱数8c8288e3 soldier:chase@120.61,84.64:62 soldier:idle@125,82.6:62 soldier:idle@115,82:62
-7ce9f17b 115.44,87.5,2 run 体力52 持久力20.67 火の粉544 works 倒した80 倒れた5 乱数c92e70a2 shield:rec@113.63,85.46:40.8 soldier:idle@115,82:62
-dd0acdf9 69.14,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した80 倒れた6 乱数b0007726 moth:idle@61.3,65.94:9 moth:idle@61.85,67.3:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430
-f1d7f355 64.77,76.5,8 run 体力112 持久力100 火の粉42 aqua 倒した81 倒れた6 乱数1aa92280 soldier:chase@68.63,77.12:62
-5964957d 81.51,77.5,8 atk 体力84 持久力48.8 火の粉154 aqua 倒した83 倒れた6 乱数6c649c5d soldier:wind@83.45,77.5:62
-48e414b7 87.74,83.98,-4 run 体力94 持久力100 火の粉196 plaza 倒した84 倒れた6 乱数b60d26b4 angler:bait@86.6,90.3:66 soldier:idle@82,85.5:62
-a4b337fb 87.35,91.5,-12 run 体力56 持久力89.13 火の粉328 canyon 倒した86 倒れた6 乱数3301cd92
-35164c63 103.46,86.56,-4 run 体力56 持久力54.2 火の粉383 works 倒した87 倒れた6 乱数3ac60007 thrower:idle@104.5,84.5:42
-8696a63f 110.08,78.59,-4 idle 体力56 持久力-5.13 火の粉480 works 倒した89 倒れた6 乱数d637f94d archer:idle@106.5,73.4:36 shield:rec@110.6,76.51:84 shield:idle@112,84.5:84 soldier:idle@115,82:62
-6c643072 120.21,78.97,-4 heal 体力36 持久力94.07 火の粉550 works 倒した90 倒れた6 乱数a1424ef1 soldier:chase@121.17,81.16:62 soldier:idle@125,82.6:62 soldier:idle@115,82:62 angler:bait@118.4,71.5:66
-2e76ef3b 113.04,86.76,2 hurt 体力49 持久力29.53 火の粉634 works 倒した92 倒れた6 乱数c783d3ce shield:rec@112.3,85.1:84 soldier:idle@115,82:62
-258c66f9 71.01,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した92 倒れた7 乱数f765ebe2 golem:sit@70.5,63.8:430
-13689c33 62.91,76.5,8 run 体力112 持久力100 火の粉42 aqua 倒した93 倒れた7 乱数f46f825b soldier:idle@68.87,77.06:62
-b4a9e8f3 82.56,76.54,8 dash 体力112 持久力56.47 火の粉154 aqua 倒した95 倒れた7 乱数d8184c6b soldier:wind@83.44,77.5:62
-7c92fd64 87.72,87.71,-9.28 fall 体力112 持久力100 火の粉196 canyon 倒した96 倒れた7 乱数60bcba2f angler:bait@86.6,90.3:66 soldier:chase@82,85.5:62
-3d581177 103.44,88.94,-4 run 体力79 持久力100 火の粉238 works 倒した97 倒れた7 乱数06c47196 thrower:wind@103.4,84.2:42 thrower:idle@104.5,84.5:42
-72c917b9 102.44,78.43,-4 run 体力79 持久力100 火の粉293 works 倒した98 倒れた7 乱数488cdf54 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 soldier:idle@104.5,74.6:62 thrower:rec@102.37,74.02:42 thrower:idle@104.5,84.5:42
-707b49ae 109.85,75.27,-4 idle 体力79 持久力-19.6 火の粉390 works 倒した100 倒れた7 乱数c3f3e281 archer:idle@106.5,73.4:36 shield:stun@111.52,76.68:19.2
-5e3af1ab 121.22,86.36,-4 run 体力79 持久力12.53 火の粉502 works 倒した102 倒れた7 乱数84a94203 soldier:chase@118.6,84.48:18.8 soldier:idle@125,82.6:62 soldier:idle@115,82:62
-debfe648 109.05,84.57,2 run 体力96 持久力100 火の粉614 works 倒した104 倒れた7 乱数ea8d1826 thrower:chase@104.5,84.5:42 soldier:idle@115,82:62
-7693bbdf 119.5,83.98,3.25 run 体力85 持久力7.33 火の粉711 works 倒した106 倒れた7 乱数feda5247 soldier:idle@115,82:62
-e9a4950f 98,77.21,8 atk 体力85 持久力36 火の粉801 aqua 倒した108 倒れた7 乱数feff3022
-3ae314dd 67.49,77.5,8 run 体力95 持久力100 火の粉801 aqua 倒した108 倒れた7 乱数0a6039f7
-894047af 73.5,65.95,0 run 体力95 持久力100 火の粉801 plaza 倒した108 倒れた7 乱数9554a369 golem:sit@70.5,63.8:430
-4199899c 44.01,74.5,0 run 体力84 持久力100 火の粉463 plaza 倒した109 倒れた7 乱数4a276918 soldier:idle@43.98,66.8:62 soldier:camp@49,69.3:62 angler:bait@43.1,78.8:66 angler:bait@51,71.2:66 angler:bait@37.1,72.4:66 moth:idle@41.64,73.74:9 moth:idle@50.27,73.4:9 moth:idle@51.41,76.85:9
-01322f98 46.5,75.18,-12 run 体力67 持久力100 火の粉463 canyon 倒した109 倒れた7 乱数4078e0cf soldier:camp@49,69.3:62 angler:bait@43.1,78.8:66 angler:bait@51,71.2:66 moth:idle@41.13,72.93:9 moth:idle@49.76,74.41:9 moth:idle@52.78,77.46:9
-1978b35c 40.21,73.52,-12 atk 体力94 持久力82 火の粉547 canyon 倒した111 倒れた7 乱数8651c0d9 soldier:idle@38,67.2:62 moth:idle@35.89,66.87:9 angler:bait@43.1,78.8:66 angler:bait@37.1,72.4:66 moth:idle@40.82,72.9:9
-f1026f0f 26.46,68.27,-1.5 idle 体力94 持久力100 火の粉574 cave 倒した114 倒れた7 乱数743396e7 shield:idle@31,64.5:84 shield:idle@27.5,72.7:84
-5c9db509 34.25,59.49,2 run 体力94 持久力100 火の粉616 town 倒した115 倒れた7 乱数95ff039e thrower:idle@39.5,64.74:42 shield:idle@31,64.5:84 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
-95e92e20 32.39,59.58,2 run 体力94 持久力7.8 火の粉686 town 倒した116 倒れた7 乱数aec255e5 soldier:rec@34.64,61.75:40.4 soldier:idle@28.6,52.8:62 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
-93c7ccb7 32.85,63.58,2 run 体力61 持久力54.27 火の粉770 town 倒した118 倒れた7 乱数7e34ce9d thrower:chase@39.73,64.03:42 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
-671f3ef2 60.46,66.5,0 run 体力61 持久力100 火の粉820 plaza 倒した119 倒れた7 乱数2ab3dcc7 soldier:idle@60.4,60.6:62 soldier:idle@55,64.5:62 moth:idle@57.49,61.99:9 moth:idle@58.87,62.18:9 moth:idle@61.11,66.28:9 moth:idle@63.01,68.16:9 angler:lurk@61.4,67.2:66
-5a13c260 45.4,66.84,2 atk 体力93 持久力37.4 火の粉336 town 倒した120 倒れた7 乱数4fcd63cd soldier:idle@45,74.4:62 soldier:idle@38,67.2:62 thrower:wind@39.5,64.74:42 soldier:stun@44.17,66.85:15.6 soldier:camp@49,69.3:62 soldier:idle@48,64:62 angler:bait@51,71.2:66
-8ad3a21b 29.78,68.49,2 run 体力60 持久力35 火の粉420 town 倒した122 倒れた7 乱数175fbfec shield:chase@32.58,67.37:14.4 moth:idle@37.14,68.07:9 moth:idle@34.13,67.31:9 moth:idle@32.31,66.3:9 shield:idle@27.5,72.7:84
-686ac0db 26.79,67.59,-1.5 run 体力60 持久力100 火の粉532 cave 倒した124 倒れた7 乱数114019f1 moth:idle@31.79,66.3:9 shield:idle@27.5,72.7:84
-ab4d1571 48.85,67.49,-12 run 体力60 持久力-16.8 火の粉643 cave 倒した129 倒れた7 乱数432370a2 soldier:idle@45,74.4:62 soldier:rec@51.7,66.7:62 angler:bait@51,71.2:66 moth:idle@49.33,74.1:9
-db907d6a 51.1,64.2,-12 heal 体力72 持久力78.47 火の粉712 cave 倒した133 倒れた7 乱数d5a9399c moth:chase@54.49,65.11:9 angler:chase@53.63,66.5:3.59 angler:bait@51,71.2:66
-956b1e95 84.12,64.33,-12 idle 体力72 持久力100 火の粉811 cave 倒した135 倒れた7 乱数5b7327fd archer:idle@82.6,58:36
-d75f3e20 78.53,67.5,0 run 体力136 持久力100 火の粉101 plaza 倒した135 倒れた7 乱数0a4231d5
-ad19e632 83.09,53.4,-9 hurt 体力103 持久力51 火の粉152 cist 倒した137 倒れた7 乱数1ccef558 soldier:rec@81.19,53.47:62 archer:chase@89.6,50:36 thrower:idle@77,58:42 archer:idle@82.6,58:36
-0e1932cd 66.67,40.43,-9 run 体力103 持久力-10 火の粉254 cist 倒した141 倒れた7 乱数dbb5e92a moth:chase@64.31,40.86:9 soldier:idle@69,44:62 soldier:camp@67.5,44:62
-ceacf574 69.68,46.46,-9 run 体力103 持久力22.87 火の粉263 cist 倒した142 倒れた7 乱数dc1b8f04 shield:wind@71.58,46.5:37.6 watch:idle@74.5,51.46:265 soldier:idle@69,44:62 shield:idle@68,50:84 soldier:camp@67.5,44:62 moth:idle@74,50.45:9 moth:idle@74.91,47.3:9 watch:idle@73,53:265
-13eb3544 87.72,43.17,-12.76 die 体力0 持久力100 火の粉0 cist 倒した144 倒れた8 乱数5cad0d42 archer:idle@89.59,49.96:36 soldier:return@89.12,44.75:38.8 archer:idle@95,40.5:36 soldier:idle@87,38.5:62 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 soldier:idle@83,41:62
-34f73237 82.54,55.24,-9.12 run 体力136 持久力100 火の粉0 cist 倒した144 倒れた8 乱数1845e6c5 soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 thrower:idle@77,58:42 archer:idle@82.6,58:36
-ecd28381 67.97,45.91,-9 atk 体力136 持久力82 火の粉102 cist 倒した148 倒れた8 乱数cad6a5d8 shield:chase@73.42,46.04:84 moth:wind@70.2,45.76:9 soldier:chase@65.57,41.19:62 watch:idle@74.5,49.73:265 soldier:idle@69,44:62 shield:idle@68,50:84 soldier:camp@67.5,44:62 moth:idle@72.92,49.87:9
-8ef32c87 65.59,54.44,-9 run 体力136 持久力-4.2 火の粉153 cist 倒した150 倒れた8 乱数d6de1d86 shield:chase@68.4,53.7:37.6 shield:idle@68,50:84 soldier:idle@72,57.6:62 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
-7ea39e14 66.5,46.94,-9 run 体力115 持久力100 火の粉223 cist 倒した151 倒れた8 乱数631f62aa soldier:idle@69,44:62 shield:idle@68,50:84 soldier:camp@67.5,44:62 moth:idle@73.5,50.63:9
-7b668295 89.49,48.08,-9 run 体力115 持久力60.33 火の粉680 cist 倒した155 倒れた8 乱数e49816c0 soldier:camp@84.3,43.7:62
-567e6abc 95.03,38.46,-9 idle 体力84 持久力100 火の粉735 cist 倒した156 倒れた8 乱数821943b5 soldier:idle@96,32.4:62
-4ae412ae 85.15,45.5,-9 run 体力84 持久力100 火の粉735 cist 倒した156 倒れた8 乱数1069bc88 soldier:idle@87,38.5:62 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 archer:idle@78.4,42.6:36 soldier:idle@83,41:62 angler:idle@84,49:66
-d0d2b97d 80.51,51.25,-15 heal 体力96 持久力100 火の粉825 cist 倒した157 倒れた8 乱数7c2c70a7 watch:idle@74.5,55.25:265 archer:idle@80.5,43.5:36 thrower:idle@77,58:42 moth:idle@73.99,50.43:9 moth:idle@75.43,48.72:9 watch:idle@73,53:265 archer:idle@82.6,58:36
-a4b845f3 91.99,34.5,-15 run 体力96 持久力74.27 火の粉909 cist 倒した159 倒れた8 乱数7881a435 soldier:idle@87,38.5:62
-6efa820c 97.64,28.54,-9.6 atk 体力54 持久力10.13 火の粉909 cist 倒した159 倒れた8 乱数393703b7 shield:wind@98.52,27.86:84
-a9df20ea 82.49,66.68,-2 idle 体力136 持久力100 火の粉0 cave 倒した159 倒れた9 乱数4457458d
-49666177 84.97,53.46,-9 run 体力103 持久力36.6 火の粉51 cist 倒した161 倒れた9 乱数f3ccbd3e soldier:wind@82.51,53.5:15.6 archer:wind@89.6,50:36 angler:idle@84,49:66 archer:idle@82.6,58:36
-213adec6 81.4,50.35,-15 atk 体力72 持久力79.4 火の粉111 cist 倒した164 倒れた9 乱数4756a2cb angler:hit@82.5,49.95:42.8 watch:idle@74.5,46.79:265 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 moth:idle@76.61,47.7:9 archer:idle@82.6,58:36
-70259dfa 92.07,34.49,-15 run 体力84 持久力79.33 火の粉243 cist 倒した166 倒れた9 乱数080c024d moth:idle@91.06,41.84:9 archer:idle@95,40.5:36 soldier:chase@96.12,32.65:62 soldier:idle@87,38.5:62
-b2deee03 98.58,27.48,-9.01 atk 体力63 持久力64 火の粉1194 cist 倒した167 倒れた9 乱数5aaeb202 shield:wind@99.68,27.71:84
-495397c8 91.27,28.9,-13.58 atk 体力64 持久力15.2 火の粉1264 cist 倒した168 倒れた9 乱数934a2775 thrower:idle@87.4,25.4:42
-175aaa0b 86.3,33.86,0 dash 体力64 持久力45.93 火の粉1319 cist 倒した169 倒れた9 乱数5981b2d0 soldier:hit@87.35,37.17:38.8 soldier:idle@83,41:62
-fa980dd6 73.29,55.68,0 dash 体力64 持久力99.89 火の粉1458 tower 倒した172 倒れた9 乱数dc880a97 watch:hit@74.92,56.5:241.8 shield:idle@68,50:84 thrower:idle@77,58:42 soldier:idle@72,57.6:62 moth:idle@74.13,50.14:9 watch:idle@73,53:265
-82d563cc 73.79,58.63,0 atk 体力18 持久力25.07 火の粉1458 tower 倒した172 倒れた9 乱数834424e9 golem:sit@70.5,63.8:430 watch:wind@75.39,60.02:172.2 thrower:idle@77,58:42 soldier:idle@72,57.6:62 watch:idle@73,53:265
-8e03cbf2 70.66,57.23,0 idle 体力18 持久力100 火の粉2098 tower 倒した173 倒れた9 乱数d57339b2 golem:sit@70.5,63.8:430 shield:idle@68,50:84 thrower:idle@77,58:42 soldier:idle@72,57.6:62 moth:idle@72.1,50.23:9 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
-e76c7ad5 67.4,57.5,0 run 体力148 持久力100 火の粉48 tower 倒した173 倒れた9 乱数cb104e7e soldier:idle@60.4,60.6:62 golem:sit@70.5,63.8:430 shield:idle@68,50:84 soldier:idle@72,57.6:62 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
-47267f32 66.43,46.12,5.44 atk 体力111 持久力1.67 火の粉48 tower 倒した173 倒れた9 乱数9f88646c shield:idle@73.5,46:84 moth:idle@69.67,45.89:9 moth:idle@71.55,41.85:9 soldier:idle@65,41:62 soldier:idle@69,44:62 shield:broken@66.97,45.08:0.3 soldier:camp@67.5,44:62
-47f704f0 67.5,48.56,6 run 体力98 持久力100 火の粉233 tower 倒した178 倒れた9 乱数9f9f4d35 shield:idle@73.5,46:84 moth:idle@68.2,45.97:9 moth:idle@70.31,41.9:9 moth:idle@73.31,45.9:9 soldier:idle@65,41:62 soldier:idle@69,44:62 watch:idle@73,53:265 boss:perch@64.1,55:1500
-5d8217f5 69.19,57.5,6 run 体力98 持久力100 火の粉335 tower 倒した180 倒れた9 乱数7b67faac golem:sit@70.5,63.8:430 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
-ed8c8add 77.5,45.29,12 run 体力98 持久力100 火の粉377 tower 倒した181 倒れた9 乱数5287bd10 shield:idle@73.5,46:84 soldier:idle@76,53:62 moth:idle@72.95,46.39:9 moth:idle@84.14,48:9 angler:idle@84,49:66 angler:idle@74.5,41:66 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36
-e89e0bd6 70.49,49.68,12 dash 体力70 持久力16.73 火の粉377 tower 倒した181 倒れた9 乱数b6298c97 shield:idle@73.5,46:84 soldier:idle@76,53:62 moth:idle@70.14,47:9 moth:idle@71.72,42.11:9 moth:idle@75.13,46.8:9 soldier:idle@69,44:62 watch:wind@74.64,48.95:178.6
-f2a62ddd 72.7,62.46,0 run 体力148 持久力100 火の粉0 plaza 倒した181 倒れた10 乱数86c40326 golem:sit@70.5,63.8:430 thrower:idle@77,58:42 soldier:idle@72,57.6:62
-6900ab57 64.3,47.16,4.92 run 体力111 持久力3 火の粉9 tower 倒した182 倒れた10 乱数47ba2aa7 moth:idle@69.89,45.91:9 moth:idle@69.86,44.04:9 soldier:idle@65,41:62 soldier:idle@69,44:62 shield:hit@67.01,46.67:9.6 soldier:camp@67.5,44:62 boss:perch@64.1,55:1500
-7dfb5d86 65.53,43.94,6 run 体力80 持久力100 火の粉185 tower 倒した186 倒れた10 乱数1f805ae4 moth:idle@67.96,45.84:9 moth:idle@72.09,44.15:9 moth:idle@73.04,46.18:9 soldier:idle@65,41:62 soldier:idle@69,44:62
-435ebdbb 79.06,59.16,6 atk 体力102 持久力48.8 火の粉282 tower 倒した188 倒れた10 乱数cbff690e soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 archer:idle@82.6,58:36
-a6587f46 83.97,40.3,12 run 体力102 持久力-10 火の粉282 tower 倒した188 倒れた10 乱数a816d396 moth:idle@82.8,46.15:9 moth:idle@88.89,43.33:9 soldier:idle@90,45:62 soldier:idle@87,38.5:62 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 soldier:chase@82.14,42:62
-f8a2fdc3 79.35,54.37,12 hurt 体力23 持久力100 火の粉324 tower 倒した189 倒れた10 乱数a9888d23 soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 moth:idle@74.92,47.84:9 angler:idle@84,49:66 watch:rec@76.96,53.34:265 archer:chase@82.47,58.06:36
-8d114a6a 76.71,54.31,12 atk 体力84 持久力-7.07 火の粉379 tower 倒した190 倒れた10 乱数219380ef soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 moth:idle@73.1,47.87:9 watch:chase@76.94,55.39:96.36
-687ca916 69.6,49.72,12 atk 体力84 持久力-2.93 火の粉1276 tower 倒した191 倒れた10 乱数414fb9f7 shield:idle@73.5,46:84 soldier:idle@76,53:62 moth:idle@68.82,47.22:9 moth:idle@70.43,42.64:9 moth:idle@74.83,47.96:9 soldier:idle@69,44:62 boss:perch@64.1,54.72:1500
-dabe7f7a 82.49,62.14,17.75 run 体力84 持久力100 火の粉1736 roof 倒した191 倒れた10 乱数4e0b9490
-727394ed 68.27,63.53,0 run 体力84 持久力100 火の粉1736 plaza 倒した191 倒れた10 乱数072f948a moth:idle@61.3,64.94:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430 soldier:idle@65,58:62
-d8c9a18f 全部で 85317 tick
+1a6c19d1 73.12,74.5,0 run 体力100 持久力100 火の粉42 plaza 倒した1 倒れた0 乱数f610afb9 soldier:idle@68.69,77.08:62 shield:idle@75.5,77.5:84
+144d5acf 47.47,66.92,2 run 体力100 持久力51.4 火の粉88 town 倒した2 倒れた0 乱数20c84cbc soldier:idle@45,74.4:62 soldier:rec@44.54,66.25:62 soldier:camp@49,69.3:62 soldier:idle@48,64:62 soldier:idle@55,64.5:62 angler:bait@51,71.2:66 moth:idle@49.29,72.83:9
+c933191f 36.93,66.39,2 dash 体力67 持久力-9.5 火の粉172 town 倒した4 倒れた0 乱数a8eb2a82 thrower:chase@39.66,63.58:42 shield:hit@32.12,64.99:84 moth:idle@35.33,68.11:9 moth:idle@34.95,67.42:9 moth:idle@33.12,67.11:9 angler:bait@37.1,72.4:66 moth:idle@39.88,72.9:9 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
+afced64e 28.41,68.28,2 atk 体力80 持久力-10 火の粉172 town 倒した4 倒れた0 乱数7f647f0d shield:broken@30.03,67.93:23.5 moth:idle@36.37,68.16:9 moth:idle@35.34,67.82:9 moth:idle@30.91,67.48:9 shield:idle@27.5,72.7:84
+5f07a14c 18.88,51.46,4.18 run 体力80 持久力24.87 火の粉332 town 倒した7 倒れた0 乱数b919fd45
+752467bf 30.12,41.53,7 shoot 体力80 持久力100 火の粉387 town 倒した8 倒れた0 乱数0233028c archer:wind@36,40.3:36
+09f511a7 51.55,43.19,7 idle 体力49 持久力-4.6 火の粉387 town 倒した8 倒れた0 乱数cf3e96cd shield:rec@53.36,44.71:64 soldier:lurk@46,47.2:62
+537b11ff 59.53,56.5,5 run 体力62 持久力100 火の粉457 plaza 倒した9 倒れた0 乱数0d78223d soldier:chase@54,51.2:62 soldier:idle@60.4,60.6:62 moth:idle@58.4,60.45:9 moth:idle@61.13,62.93:9 soldier:idle@65,58:62 boss:perch@64.1,55:1500
+9f80ec10 74.37,67.83,0 idle 体力112 持久力100 火の粉79 plaza 倒した10 倒れた0 乱数a272c4c0 golem:sit@70.5,63.8:430
+915312bf 58.8,76.49,8 run 体力112 持久力100 火の粉121 aqua 倒した11 倒れた0 乱数f1fa2d13 archer:idle@57.4,82.8:36 angler:bait@54.2,78.6:66 moth:idle@52.79,79.16:9
+9d0b3419 76.8,78.43,8 atk 体力112 持久力-20 火の粉233 aqua 倒した13 倒れた0 乱数658f08b9 soldier:stun@78.66,78.49:18.8
+7c05a7ba 87.74,83.98,-4 run 体力72 持久力100 火の粉395 plaza 倒した14 倒れた0 乱数fde5ba9d angler:bait@86.6,90.3:66 soldier:idle@82,85.5:62
+124f0214 88.65,88.46,-12 run 体力84 持久力-16.13 火の粉527 canyon 倒した16 倒れた0 乱数ecbcbb95
+5970a8c2 100.6,91.54,-12 hurt 体力17 持久力96.93 火の粉527 canyon 倒した16 倒れた0 乱数26802edf thrower:chase@103.46,85.04:42
+1336ff2d 60.5,63.06,0 run 体力112 持久力100 火の粉0 plaza 倒した16 倒れた1 乱数4f03ba58 soldier:idle@60.4,60.6:62 soldier:idle@55,64.5:62 moth:idle@58.6,61.32:9 moth:idle@61.04,62.57:9 moth:idle@60.4,66.77:9 moth:idle@62.95,66.66:9 angler:lurk@61.4,67.2:66 soldier:idle@65,58:62
+23595adc 64.69,78.1,8 atk 体力79 持久力32.67 火の粉42 aqua 倒した17 倒れた1 乱数f021bead soldier:stun@65.97,76.54:40.4
+130b05f5 64.35,77.52,8 charge 体力92 持久力22.57 火の粉84 aqua 倒した18 倒れた1 乱数c90fecc1 shield:chase@66.26,77.58:84
+414e4e05 81.14,77.49,8 hurt 体力59 持久力86.4 火の粉154 aqua 倒した19 倒れた1 乱数38a24b2d soldier:rec@82.09,77.5:40.4
+aacc732e 86.36,88.46,-12 run 体力59 持久力100 火の粉196 canyon 倒した20 倒れた1 乱数c78b3cc7 angler:bait@86.6,90.3:66 soldier:chase@83.86,85.5:62
+15157ab3 89.99,89.37,-12 heal 体力33 持久力96 火の粉328 canyon 倒した22 倒れた1 乱数7121d67c
+96157015 103.96,78.07,-4 atk 体力50 持久力82 火の粉383 works 倒した23 倒れた1 乱数39a95d85 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 soldier:stun@103.85,77.05:40.4 thrower:chase@101.8,73.2:42 shield:idle@111,77:84 thrower:idle@104.5,84.5:42
+6cdc0d72 120.7,81.54,-4 atk 体力17 持久力34.13 火の粉592 works 倒した27 倒れた1 乱数70766748 soldier:notice@115.6,85.6:62 soldier:idle@125,82.6:62 soldier:idle@115,82:62
+9d58c4c8 111.15,85.06,2 atk 体力17 持久力-20 火の粉704 works 倒した29 倒れた1 乱数64451064 thrower:rec@104.5,84.5:42 soldier:idle@115,82:62
+3b63dba1 126.6,84.52,5 atk 体力17 持久力15.67 火の粉801 works 倒した31 倒れた1 乱数11ab5466
+1b645498 98.28,77.43,8 die 体力0 持久力70.95 火の粉0 aqua 倒した33 倒れた2 乱数b5710531
+9c816557 57.82,64.49,5 run 体力112 持久力100 火の粉42 town 倒した34 倒れた2 乱数92a2787e soldier:idle@55,64.5:62 moth:idle@58.62,61.63:9 moth:idle@59.29,62.88:9 moth:idle@60.38,66.87:9 moth:idle@61.51,66.34:9 angler:lurk@61.4,67.2:66
+89fcf65c 72.82,77.31,8 heavy 体力112 持久力16.3 火の粉84 aqua 倒した35 倒れた2 乱数97f1d16a shield:broken@74.53,76.78:40.26
+40812841 78.92,77.43,8 atk 体力97 持久力36 火の粉154 aqua 倒した36 倒れた2 乱数54d7869f soldier:stun@79.67,78.61:18.8
+f897077f 87.72,87.71,-9.41 fall 体力57 持久力100 火の粉196 canyon 倒した37 倒れた2 乱数d737708d angler:bait@86.6,90.3:66 soldier:chase@82,85.5:62
+2fd7d334 98.5,90.34,-8.25 climb 体力67 持久力100 火の粉238 canyon 倒した38 倒れた2 乱数6136af15 thrower:idle@103.4,84.2:42
+046d9e8a 102.28,80.55,-4 dash 体力67 持久力13.87 火の粉293 works 倒した39 倒れた2 乱数aa9e716d soldier:idle@97.6,77.13:62 soldier:hit@104.31,77.64:18.8 thrower:chase@101.8,73.2:42 thrower:idle@104.5,84.5:42
+07728f1c 109.01,75.7,-4 heavy 体力67 持久力-8.77 火の粉390 works 倒した41 倒れた2 乱数6b45dbdd archer:idle@106.5,73.4:36 shield:stun@110.45,77.12:19.2
+86891aad 123.36,85.62,-4 run 体力67 持久力-0.53 火の粉502 works 倒した43 倒れた2 乱数b88b3d94 soldier:chase@120.19,85.49:18.8 soldier:idle@125,82.6:62
+0768a677 113.97,86.18,2 run 体力40 持久力-3.53 火の粉544 works 倒した44 倒れた2 乱数38437b0c shield:wind@112.08,84.37:40.8 soldier:idle@115,82:62
+5d56bf2e 65.41,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した44 倒れた3 乱数b8a2265d moth:idle@59.49,62.49:9 moth:idle@62.42,66.86:9 moth:idle@61.23,67.43:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430
+37a2ffcb 63.65,78.7,8 run 体力112 持久力72 火の粉42 aqua 倒した45 倒れた3 乱数4bdc5242 soldier:hit@67.45,76.94:62 archer:idle@57.4,82.8:36
+f8d6d2a3 85.21,76.5,8 run 体力72 持久力100 火の粉196 aqua 倒した48 倒れた3 乱数c4ce7be6
+33b9f395 85.03,93.34,-12 run 体力72 持久力40.4 火の粉196 canyon 倒した48 倒れた3 乱数23fa3347 angler:wind@86.6,90.3:66 soldier:chase@85.43,87.03:62
+fbcec15f 88.4,96.68,-12 atk 体力96 持久力63.2 火の粉328 canyon 倒した50 倒れた3 乱数7a9f6036
+35890d88 103.41,85.79,-4 atk 体力96 持久力82 火の粉328 works 倒した50 倒れた3 乱数2b6fa8ab thrower:stun@103.4,83.66:20.4 thrower:idle@104.5,84.5:42
+c508ffef 106.19,77.49,-4 atk 体力96 持久力23.8 火の粉425 works 倒した52 倒れた3 乱数f3759fb6 archer:idle@106.5,73.4:36 thrower:chase@101.8,73.2:42 shield:idle@111,77:84 thrower:idle@104.5,84.5:42
+4daab644 109.4,75.98,-4 hurt 体力59 持久力29.53 火の粉480 works 倒した53 倒れた3 乱数0aab4e4c archer:idle@106.5,73.4:36 shield:rec@110.51,76.67:84
+a1fd4f5f 106.28,78.02,-4 run 体力59 持久力-9.93 火の粉480 works 倒した53 倒れた3 乱数726b8531 archer:idle@106.5,73.4:36 shield:chase@103.29,78.14:40.8 thrower:idle@104.5,84.5:42
+7e1a6d72 121.82,85.18,-4 atk 体力59 持久力13.4 火の粉592 works 倒した55 倒れた3 乱数f33dcb6e soldier:stun@120.21,84.79:18.8 soldier:idle@125,82.6:62 soldier:idle@115,82:62
+6ec5084e 115.15,86.35,2 atk 体力72 持久力-12.87 火の粉634 works 倒した56 倒れた3 乱数cd460247 shield:chase@113.36,85.57:40.8 soldier:idle@115,82:62
+496ad7d5 68.21,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した56 倒れた4 乱数67abe7da moth:idle@62.11,66.35:9 moth:idle@63.06,66.37:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430
+dab1ab70 65.89,76.5,8 run 体力112 持久力100 火の粉42 aqua 倒した57 倒れた4 乱数4dd78085 soldier:wind@68.48,77.17:62
+dfacbf23 72.86,77.54,8 run 体力75 持久力22 火の粉154 aqua 倒した59 倒れた4 乱数162c34a1
+a3d8e76a 91.52,79.85,-4 run 体力85 持久力100 火の粉196 plaza 倒した60 倒れた4 乱数c8bcf3b4 soldier:idle@97.6,77.13:62
+55cdac46 98.49,88.27,-12 run 体力85 持久力100 火の粉238 canyon 倒した61 倒れた4 乱数504758b3 thrower:idle@103.4,84.2:42 thrower:idle@104.5,84.5:42
+b083b42f 104.48,77.82,-4 atk 体力85 持久力82 火の粉293 works 倒した62 倒れた4 乱数83f91b14 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 soldier:wind@104.5,75.74:62 thrower:wind@101.8,73.2:42 shield:idle@111,77:84 thrower:idle@104.5,84.5:42
+1c208dae 111.01,74.85,-4 atk 体力85 持久力-18.8 火の粉390 works 倒した64 倒れた4 乱数f5f25df7 archer:idle@106.5,73.4:36 shield:stun@109.42,75.95:49.44
+ed372cc2 117.38,73.5,-4 run 体力85 持久力100 火の粉460 works 倒した65 倒れた4 乱数af4930de angler:bait@118.4,71.5:66
+ad498364 120.86,78.62,-4 dash 体力85 持久力58.47 火の粉802 works 倒した66 倒れた4 乱数dd2a0a55 soldier:hit@120.31,76.58:18.8 soldier:idle@125,82.6:62 soldier:idle@115,82:62 angler:bait@118.4,71.5:66
+684af300 116.8,82.69,2 run 体力85 持久力17 火の粉844 works 倒した67 倒れた4 乱数e6490d8e shield:chase@115.6,85.49:27.84 soldier:idle@115,82:62
+a84e777b 118.96,84.5,2.98 run 体力48 持久力100 火の粉969 works 倒した69 倒れた4 乱数bbcd372f soldier:notice@125,82.6:62 soldier:idle@115,82:62
+13ee829b 60.5,62.34,2.75 climb 体力112 持久力100 火の粉0 plaza 倒した69 倒れた5 乱数60474ae5 soldier:idle@60.4,60.6:62 soldier:idle@55,64.5:62 moth:idle@59.16,62.33:9 moth:idle@60.99,63.14:9 moth:idle@61.43,64.96:9 moth:idle@62.65,68.32:9 angler:lurk@61.4,67.2:66 soldier:idle@65,58:62
+c17d8d5f 69.32,77.86,8 run 体力112 持久力68.87 火の粉84 aqua 倒した71 倒れた5 乱数12319c1f shield:notice@75.5,77.5:84
+db75017b 84.54,77.5,8 run 体力112 持久力100 火の粉196 aqua 倒した73 倒れた5 乱数88087e61
+8738ec2b 88.28,88.62,-12 run 体力72 持久力72 火の粉196 canyon 倒した73 倒れた5 乱数06252316 angler:bait@86.6,90.3:66 soldier:rec@85.02,86.6:62
+3344e22a 103.47,88.11,-4 run 体力72 持久力100 火の粉238 works 倒した74 倒れた5 乱数55df5e56 thrower:chase@103.4,84.2:42 thrower:idle@104.5,84.5:42
+ef5f7a75 101.06,78,-4 run 体力72 持久力25.4 火の粉335 works 倒した76 倒れた5 乱数fa7e4fe7 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 thrower:chase@101.8,73.2:42 thrower:idle@104.5,84.5:42
+9c14a7dc 107.28,73.07,-4 charge 体力72 持久力23.07 火の粉390 works 倒した77 倒れた5 乱数08543345 archer:idle@106.5,73.4:36 shield:chase@107.84,74.96:19.2
+6d4f493b 122.21,82.39,-4 heal 体力39 持久力51.2 火の粉502 works 倒した79 倒れた5 乱数8c8288e3 soldier:chase@120.61,84.64:62 soldier:idle@125,82.6:62 soldier:idle@115,82:62
+df764565 115.44,87.5,2 run 体力52 持久力20.67 火の粉544 works 倒した80 倒れた5 乱数c92e70a2 shield:rec@113.63,85.46:40.8 soldier:idle@115,82:62
+e820f26f 69.14,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した80 倒れた6 乱数b0007726 moth:idle@61.3,65.94:9 moth:idle@61.85,67.3:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430
+274126c7 64.77,76.5,8 run 体力112 持久力100 火の粉42 aqua 倒した81 倒れた6 乱数1aa92280 soldier:chase@68.63,77.12:62
+34aa5893 81.51,77.5,8 atk 体力84 持久力48.8 火の粉154 aqua 倒した83 倒れた6 乱数6c649c5d soldier:wind@83.45,77.5:62
+495118d5 87.74,83.98,-4 run 体力94 持久力100 火の粉196 plaza 倒した84 倒れた6 乱数b60d26b4 angler:bait@86.6,90.3:66 soldier:idle@82,85.5:62
+c160573f 87.35,91.5,-12 run 体力56 持久力89.13 火の粉328 canyon 倒した86 倒れた6 乱数3301cd92
+b5974855 103.46,86.56,-4 run 体力56 持久力54.2 火の粉383 works 倒した87 倒れた6 乱数3ac60007 thrower:idle@104.5,84.5:42
+552899cb 110.08,78.59,-4 idle 体力56 持久力-5.13 火の粉480 works 倒した89 倒れた6 乱数d637f94d archer:idle@106.5,73.4:36 shield:rec@110.6,76.51:84 shield:idle@112,84.5:84 soldier:idle@115,82:62
+a9d3904c 120.21,78.97,-4 heal 体力36 持久力94.07 火の粉550 works 倒した90 倒れた6 乱数a1424ef1 soldier:chase@121.17,81.16:62 soldier:idle@125,82.6:62 soldier:idle@115,82:62 angler:bait@118.4,71.5:66
+42625189 113.04,86.76,2 hurt 体力49 持久力29.53 火の粉634 works 倒した92 倒れた6 乱数c783d3ce shield:rec@112.3,85.1:84 soldier:idle@115,82:62
+e0dd17b1 71.01,67.5,0 run 体力112 持久力100 火の粉0 plaza 倒した92 倒れた7 乱数f765ebe2 golem:sit@70.5,63.8:430
+a94e58d5 62.91,76.5,8 run 体力112 持久力100 火の粉42 aqua 倒した93 倒れた7 乱数f46f825b soldier:idle@68.87,77.06:62
+06617ea9 82.56,76.54,8 dash 体力112 持久力56.47 火の粉154 aqua 倒した95 倒れた7 乱数d8184c6b soldier:wind@83.44,77.5:62
+b5cd0250 87.72,87.71,-9.28 fall 体力112 持久力100 火の粉196 canyon 倒した96 倒れた7 乱数60bcba2f angler:bait@86.6,90.3:66 soldier:chase@82,85.5:62
+e31c0f97 103.44,88.94,-4 run 体力79 持久力100 火の粉238 works 倒した97 倒れた7 乱数06c47196 thrower:wind@103.4,84.2:42 thrower:idle@104.5,84.5:42
+1e8b66a3 102.44,78.43,-4 run 体力79 持久力100 火の粉293 works 倒した98 倒れた7 乱数488cdf54 soldier:idle@97.6,77.13:62 archer:idle@106.5,73.4:36 soldier:idle@104.5,74.6:62 thrower:rec@102.37,74.02:42 thrower:idle@104.5,84.5:42
+8621fab6 109.85,75.27,-4 idle 体力79 持久力-19.6 火の粉390 works 倒した100 倒れた7 乱数c3f3e281 archer:idle@106.5,73.4:36 shield:stun@111.52,76.68:19.2
+699d5137 121.22,86.36,-4 run 体力79 持久力12.53 火の粉502 works 倒した102 倒れた7 乱数84a94203 soldier:chase@118.6,84.48:18.8 soldier:idle@125,82.6:62 soldier:idle@115,82:62
+0399f156 109.05,84.57,2 run 体力96 持久力100 火の粉614 works 倒した104 倒れた7 乱数ea8d1826 thrower:chase@104.5,84.5:42 soldier:idle@115,82:62
+1d34ff19 119.5,83.98,3.25 run 体力85 持久力7.33 火の粉711 works 倒した106 倒れた7 乱数feda5247 soldier:idle@115,82:62
+1bc62139 98,77.21,8 atk 体力85 持久力36 火の粉801 aqua 倒した108 倒れた7 乱数feff3022
+258383fe 67.49,77.5,8 run 体力95 持久力100 火の粉801 aqua 倒した108 倒れた7 乱数0a6039f7
+1d78e620 73.5,65.95,0 run 体力95 持久力100 火の粉801 plaza 倒した108 倒れた7 乱数9554a369 golem:sit@70.5,63.8:430
+fa5704e5 44.01,74.5,0 run 体力84 持久力100 火の粉463 plaza 倒した109 倒れた7 乱数4a276918 soldier:idle@43.98,66.8:62 soldier:camp@49,69.3:62 angler:bait@43.1,78.8:66 angler:bait@51,71.2:66 angler:bait@37.1,72.4:66 moth:idle@41.64,73.74:9 moth:idle@50.27,73.4:9 moth:idle@51.41,76.85:9
+c7061cf7 46.5,75.18,-12 run 体力67 持久力100 火の粉463 canyon 倒した109 倒れた7 乱数4078e0cf soldier:camp@49,69.3:62 angler:bait@43.1,78.8:66 angler:bait@51,71.2:66 moth:idle@41.13,72.93:9 moth:idle@49.76,74.41:9 moth:idle@52.78,77.46:9
+b42e67c5 40.21,73.52,-12 atk 体力94 持久力82 火の粉547 canyon 倒した111 倒れた7 乱数8651c0d9 soldier:idle@38,67.2:62 moth:idle@35.89,66.87:9 angler:bait@43.1,78.8:66 angler:bait@37.1,72.4:66 moth:idle@40.82,72.9:9
+e36f6604 26.46,68.27,-1.5 idle 体力94 持久力100 火の粉574 cave 倒した114 倒れた7 乱数743396e7 shield:idle@31,64.5:84 shield:idle@27.5,72.7:84
+d0bb1922 34.25,59.49,2 run 体力94 持久力100 火の粉616 town 倒した115 倒れた7 乱数95ff039e thrower:idle@39.5,64.74:42 shield:idle@31,64.5:84 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
+7204ee1b 32.39,59.58,2 run 体力94 持久力7.8 火の粉686 town 倒した116 倒れた7 乱数aec255e5 soldier:rec@34.64,61.75:40.4 soldier:idle@28.6,52.8:62 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
+b4565296 32.85,63.58,2 run 体力61 持久力54.27 火の粉770 town 倒した118 倒れた7 乱数7e34ce9d thrower:chase@39.73,64.03:42 archer:idle@36.6,60.6:36 archer:idle@36.6,62.4:36
+36d468d1 60.46,66.5,0 run 体力61 持久力100 火の粉820 plaza 倒した119 倒れた7 乱数2ab3dcc7 soldier:idle@60.4,60.6:62 soldier:idle@55,64.5:62 moth:idle@57.49,61.99:9 moth:idle@58.87,62.18:9 moth:idle@61.11,66.28:9 moth:idle@63.01,68.16:9 angler:lurk@61.4,67.2:66
+972ec299 45.4,66.84,2 atk 体力93 持久力37.4 火の粉336 town 倒した120 倒れた7 乱数4fcd63cd soldier:idle@45,74.4:62 soldier:idle@38,67.2:62 thrower:wind@39.5,64.74:42 soldier:stun@44.17,66.85:15.6 soldier:camp@49,69.3:62 soldier:idle@48,64:62 angler:bait@51,71.2:66
+6897d6a4 29.78,68.49,2 run 体力60 持久力35 火の粉420 town 倒した122 倒れた7 乱数175fbfec shield:chase@32.58,67.37:14.4 moth:idle@37.14,68.07:9 moth:idle@34.13,67.31:9 moth:idle@32.31,66.3:9 shield:idle@27.5,72.7:84
+359b8ff8 26.79,67.59,-1.5 run 体力60 持久力100 火の粉532 cave 倒した124 倒れた7 乱数114019f1 moth:idle@31.79,66.3:9 shield:idle@27.5,72.7:84
+fb1e34d8 48.85,67.49,-12 run 体力60 持久力-16.8 火の粉643 cave 倒した129 倒れた7 乱数432370a2 soldier:idle@45,74.4:62 soldier:rec@51.7,66.7:62 angler:bait@51,71.2:66 moth:idle@49.33,74.1:9
+3aef6b6b 51.1,64.2,-12 heal 体力72 持久力78.47 火の粉712 cave 倒した133 倒れた7 乱数d5a9399c moth:chase@54.49,65.11:9 angler:chase@53.63,66.5:3.59 angler:bait@51,71.2:66
+e3a46e86 84.12,64.33,-12 idle 体力72 持久力100 火の粉811 cave 倒した135 倒れた7 乱数5b7327fd archer:idle@82.6,58:36
+45d292cf 78.53,67.5,0 run 体力136 持久力100 火の粉101 plaza 倒した135 倒れた7 乱数0a4231d5
+748cd40b 83.09,53.4,-9 hurt 体力103 持久力51 火の粉152 cist 倒した137 倒れた7 乱数1ccef558 soldier:rec@81.19,53.47:62 archer:chase@89.6,50:36 thrower:idle@77,58:42 archer:idle@82.6,58:36
+76fd4da2 66.67,40.43,-9 run 体力103 持久力-10 火の粉254 cist 倒した141 倒れた7 乱数dbb5e92a moth:chase@64.31,40.86:9 soldier:idle@69,44:62 soldier:camp@67.5,44:62
+05444719 69.68,46.46,-9 run 体力103 持久力22.87 火の粉263 cist 倒した142 倒れた7 乱数dc1b8f04 shield:wind@71.58,46.5:37.6 watch:idle@74.5,51.46:265 soldier:idle@69,44:62 shield:idle@68,50:84 soldier:camp@67.5,44:62 moth:idle@74,50.45:9 moth:idle@74.91,47.3:9 watch:idle@73,53:265
+ab68f6a9 87.72,43.17,-12.76 die 体力0 持久力100 火の粉0 cist 倒した144 倒れた8 乱数5cad0d42 archer:idle@89.59,49.96:36 soldier:return@89.12,44.75:38.8 archer:idle@95,40.5:36 soldier:idle@87,38.5:62 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 soldier:idle@83,41:62
+4760a648 82.54,55.24,-9.12 run 体力136 持久力100 火の粉0 cist 倒した144 倒れた8 乱数1845e6c5 soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 thrower:idle@77,58:42 archer:idle@82.6,58:36
+2aeb5dbc 67.97,45.91,-9 atk 体力136 持久力82 火の粉102 cist 倒した148 倒れた8 乱数cad6a5d8 shield:chase@73.42,46.04:84 moth:wind@70.2,45.76:9 soldier:chase@65.57,41.19:62 watch:idle@74.5,49.73:265 soldier:idle@69,44:62 shield:idle@68,50:84 soldier:camp@67.5,44:62 moth:idle@72.92,49.87:9
+a1c4e364 65.59,54.44,-9 run 体力136 持久力-4.2 火の粉153 cist 倒した150 倒れた8 乱数d6de1d86 shield:chase@68.4,53.7:37.6 shield:idle@68,50:84 soldier:idle@72,57.6:62 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
+01164c43 66.5,46.94,-9 run 体力115 持久力100 火の粉223 cist 倒した151 倒れた8 乱数631f62aa soldier:idle@69,44:62 shield:idle@68,50:84 soldier:camp@67.5,44:62 moth:idle@73.5,50.63:9
+806e597c 89.49,48.08,-9 run 体力115 持久力60.33 火の粉680 cist 倒した155 倒れた8 乱数e49816c0 soldier:camp@84.3,43.7:62
+f0333d4b 95.03,38.46,-9 idle 体力84 持久力100 火の粉735 cist 倒した156 倒れた8 乱数821943b5 soldier:idle@96,32.4:62
+2cd7a181 85.15,45.5,-9 run 体力84 持久力100 火の粉735 cist 倒した156 倒れた8 乱数1069bc88 soldier:idle@87,38.5:62 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 archer:idle@78.4,42.6:36 soldier:idle@83,41:62 angler:idle@84,49:66
+b1805726 80.51,51.25,-15 heal 体力96 持久力100 火の粉825 cist 倒した157 倒れた8 乱数7c2c70a7 watch:idle@74.5,55.25:265 archer:idle@80.5,43.5:36 thrower:idle@77,58:42 moth:idle@73.99,50.43:9 moth:idle@75.43,48.72:9 watch:idle@73,53:265 archer:idle@82.6,58:36
+e1fc4044 91.99,34.5,-15 run 体力96 持久力74.27 火の粉909 cist 倒した159 倒れた8 乱数7881a435 soldier:idle@87,38.5:62
+85e07aa1 97.64,28.54,-9.6 atk 体力54 持久力10.13 火の粉909 cist 倒した159 倒れた8 乱数393703b7 shield:wind@98.52,27.86:84
+b4a796df 82.49,66.68,-2 idle 体力136 持久力100 火の粉0 cave 倒した159 倒れた9 乱数4457458d
+3bca34f6 84.97,53.46,-9 run 体力103 持久力36.6 火の粉51 cist 倒した161 倒れた9 乱数f3ccbd3e soldier:wind@82.51,53.5:15.6 archer:wind@89.6,50:36 angler:idle@84,49:66 archer:idle@82.6,58:36
+83a8b937 81.4,50.35,-15 atk 体力72 持久力79.4 火の粉111 cist 倒した164 倒れた9 乱数4756a2cb angler:hit@82.5,49.95:42.8 watch:idle@74.5,46.79:265 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 moth:idle@76.61,47.7:9 archer:idle@82.6,58:36
+1d247c7f 92.07,34.49,-15 run 体力84 持久力79.33 火の粉243 cist 倒した166 倒れた9 乱数080c024d moth:idle@91.06,41.84:9 archer:idle@95,40.5:36 soldier:chase@96.12,32.65:62 soldier:idle@87,38.5:62
+9a8b6062 98.58,27.48,-9.01 atk 体力63 持久力64 火の粉1194 cist 倒した167 倒れた9 乱数5aaeb202 shield:wind@99.68,27.71:84
+ea838eab 91.27,28.9,-13.58 atk 体力64 持久力15.2 火の粉1264 cist 倒した168 倒れた9 乱数934a2775 thrower:idle@87.4,25.4:42
+b47c0c38 86.3,33.86,0 dash 体力64 持久力45.93 火の粉1319 cist 倒した169 倒れた9 乱数5981b2d0 soldier:hit@87.35,37.17:38.8 soldier:idle@83,41:62
+e372ec89 73.29,55.68,0 dash 体力64 持久力99.89 火の粉1458 tower 倒した172 倒れた9 乱数dc880a97 watch:hit@74.92,56.5:241.8 shield:idle@68,50:84 thrower:idle@77,58:42 soldier:idle@72,57.6:62 moth:idle@74.13,50.14:9 watch:idle@73,53:265
+b89c56c1 73.79,58.63,0 atk 体力18 持久力25.07 火の粉1458 tower 倒した172 倒れた9 乱数834424e9 golem:sit@70.5,63.8:430 watch:wind@75.39,60.02:172.2 thrower:idle@77,58:42 soldier:idle@72,57.6:62 watch:idle@73,53:265
+31ccbe83 70.66,57.23,0 idle 体力18 持久力100 火の粉2098 tower 倒した173 倒れた9 乱数d57339b2 golem:sit@70.5,63.8:430 shield:idle@68,50:84 thrower:idle@77,58:42 soldier:idle@72,57.6:62 moth:idle@72.1,50.23:9 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
+26f63954 67.4,57.5,0 run 体力148 持久力100 火の粉48 tower 倒した173 倒れた9 乱数cb104e7e soldier:idle@60.4,60.6:62 golem:sit@70.5,63.8:430 shield:idle@68,50:84 soldier:idle@72,57.6:62 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
+81cd8edd 66.43,46.12,5.44 atk 体力111 持久力1.67 火の粉48 tower 倒した173 倒れた9 乱数9f88646c shield:idle@73.5,46:84 moth:idle@69.67,45.89:9 moth:idle@71.55,41.85:9 soldier:idle@65,41:62 soldier:idle@69,44:62 shield:broken@66.97,45.08:0.3 soldier:camp@67.5,44:62
+9b292101 67.5,48.56,6 run 体力98 持久力100 火の粉233 tower 倒した178 倒れた9 乱数9f9f4d35 shield:idle@73.5,46:84 moth:idle@68.2,45.97:9 moth:idle@70.31,41.9:9 moth:idle@73.31,45.9:9 soldier:idle@65,41:62 soldier:idle@69,44:62 watch:idle@73,53:265 boss:perch@64.1,55:1500
+c7681086 69.19,57.5,6 run 体力98 持久力100 火の粉335 tower 倒した180 倒れた9 乱数7b67faac golem:sit@70.5,63.8:430 watch:idle@73,53:265 soldier:idle@65,58:62 boss:perch@64.1,55:1500
+b2158312 77.5,45.29,12 run 体力98 持久力100 火の粉377 tower 倒した181 倒れた9 乱数5287bd10 shield:idle@73.5,46:84 soldier:idle@76,53:62 moth:idle@72.95,46.39:9 moth:idle@84.14,48:9 angler:idle@84,49:66 angler:idle@74.5,41:66 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36
+d6732cdd 70.49,49.68,12 dash 体力70 持久力16.73 火の粉377 tower 倒した181 倒れた9 乱数b6298c97 shield:idle@73.5,46:84 soldier:idle@76,53:62 moth:idle@70.14,47:9 moth:idle@71.72,42.11:9 moth:idle@75.13,46.8:9 soldier:idle@69,44:62 watch:wind@74.64,48.95:178.6
+cb3cffa4 72.7,62.46,0 run 体力148 持久力100 火の粉0 plaza 倒した181 倒れた10 乱数86c40326 golem:sit@70.5,63.8:430 thrower:idle@77,58:42 soldier:idle@72,57.6:62
+498ba15e 64.3,47.16,4.92 run 体力111 持久力3 火の粉9 tower 倒した182 倒れた10 乱数47ba2aa7 moth:idle@69.89,45.91:9 moth:idle@69.86,44.04:9 soldier:idle@65,41:62 soldier:idle@69,44:62 shield:hit@67.01,46.67:9.6 soldier:camp@67.5,44:62 boss:perch@64.1,55:1500
+aa87cb3b 65.53,43.94,6 run 体力80 持久力100 火の粉185 tower 倒した186 倒れた10 乱数1f805ae4 moth:idle@67.96,45.84:9 moth:idle@72.09,44.15:9 moth:idle@73.04,46.18:9 soldier:idle@65,41:62 soldier:idle@69,44:62
+5186adca 79.06,59.16,6 atk 体力102 持久力48.8 火の粉282 tower 倒した188 倒れた10 乱数cbff690e soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 archer:idle@82.6,58:36
+6011ef31 83.97,40.3,12 run 体力102 持久力-10 火の粉282 tower 倒した188 倒れた10 乱数a816d396 moth:idle@82.8,46.15:9 moth:idle@88.89,43.33:9 soldier:idle@90,45:62 soldier:idle@87,38.5:62 soldier:camp@84.3,43.7:62 archer:idle@80.5,43.5:36 soldier:chase@82.14,42:62
+b73f1d24 79.35,54.37,12 hurt 体力23 持久力100 火の粉324 tower 倒した189 倒れた10 乱数a9888d23 soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 moth:idle@74.92,47.84:9 angler:idle@84,49:66 watch:rec@76.96,53.34:265 archer:chase@82.47,58.06:36
+7da85d45 76.71,54.31,12 atk 体力84 持久力-7.07 火の粉379 tower 倒した190 倒れた10 乱数219380ef soldier:idle@76,53:62 soldier:camp@84.7,54.4:62 moth:idle@73.1,47.87:9 watch:chase@76.94,55.39:96.36
+b190049b 69.6,49.72,12 atk 体力84 持久力-2.93 火の粉1276 tower 倒した191 倒れた10 乱数414fb9f7 shield:idle@73.5,46:84 soldier:idle@76,53:62 moth:idle@68.82,47.22:9 moth:idle@70.43,42.64:9 moth:idle@74.83,47.96:9 soldier:idle@69,44:62 boss:perch@64.1,54.72:1500
+985d731f 82.49,62.14,17.75 run 体力84 持久力100 火の粉1736 roof 倒した191 倒れた10 乱数4e0b9490
+c2a2edcc 68.27,63.53,0 run 体力84 持久力100 火の粉1736 plaza 倒した191 倒れた10 乱数072f948a moth:idle@61.3,64.94:9 angler:lurk@61.4,67.2:66 golem:sit@70.5,63.8:430 soldier:idle@65,58:62
+cc452657 全部で 85317 tick
