@@ -134,10 +134,8 @@ export const startRecording = () => {
     for (const { buffer, count, stride } of [painter.sprites, painter.effects])
       hashes.draw = hashBytes(buffer, count * stride, hashes.draw);
     hashes.draw = hashBytes(painter.movingQuads.buffer, Math.min(painter.movingQuads.count, 2048) * 28, hashes.draw);
-    // 結末の絵は画面を写し取って作るので、写し取っている間も塗る
-    const { ending } = zanto.game,
-      isCapturing = !!ending && ending.time > 4.4 && !ending.pictureDone;
-    if (painting || isCapturing) render(frame);
+    // 結末の絵は、塗った画面を写し取って作る。写し取るのは 4.4 秒から（src/view/scene/ending_picture.ts）なので、そこからは塗る
+    if (painting || (zanto.game.ending?.time ?? 0) > 4.4) render(frame);
   };
   const uploadPuppets = painter.uploadPuppets.bind(painter);
   painter.uploadPuppets = (pixels, rows) => {

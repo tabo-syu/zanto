@@ -151,108 +151,86 @@ const drawStaminaRing = (player: Player, x: number, y: number, z: number) => {
       ); // the second dodge runs out as a ring that closes in front of the feet; with less than one left the bar of src/view/ui/play_display.ts takes over; out of breath: puffs
 };
 
-// 縁に立った時、下のどこへ落ちるか
-const updateEdgeMark = (player: Player) => {
-  const place = player.edge || player.look;
-  if (place && !player.dead && (place.drop > 0.7 || place.wet)) {
-    const edge = place,
-      opacity = player.edge ? 1 : 0.62;
-    const isHurt = edge.loss > 0,
-      isDeadly = edge.dead && !edge.veil;
-    const color: Vec3 = edge.veil
-      ? [152, 144, 190]
-      : isDeadly
-        ? [255, 50, 100]
-        : isHurt
-          ? [255, 190, 90]
-          : [140, 245, 240];
-    if (edge.mushroom && !edge.veil) {
-      const phase = game.time * (player.edge ? 7 : 3.2);
-      view.gfx.addEffect(
-        EFFECT_SHAPES.ring,
-        edge.x,
-        edge.y,
-        edge.z + 0.05,
-        20,
-        20,
-        236,
-        255,
-        252,
-        255 * (player.edge ? 1 : 0.86),
-        12.5 + Math.sin(phase) * 1.6,
-        2.6,
-        6,
-        game.time * 0.45,
-        1,
-        40,
-        0.9,
-      );
-      view.gfx.addEffect(
-        EFFECT_SHAPES.ring,
-        edge.x,
-        edge.y,
-        edge.z + 0.05,
-        8,
-        8,
-        236,
-        255,
-        252,
-        235,
-        4.4 - Math.sin(phase) * 0.8,
-        1.8,
-        0,
-        0,
-        1,
-        40,
-        0.9,
-      );
-    } /* on a shining cap a thin ring drowns */ else if (edge.z > -25 && !edge.veil) {
-      view.gfx.addEffect(
-        EFFECT_SHAPES.ring,
-        edge.x,
-        edge.y,
-        edge.z + 0.05,
-        16,
-        16,
-        ...color,
-        210 * opacity,
-        9 + Math.sin(game.time * (player.edge ? 8 : 3)),
-        1.6,
-        8,
-        game.time * 0.5,
-        1,
-        edge.mushroom ? 40 : 1.6,
-        0.5,
-      );
-      view.gfx.addEffect(
-        EFFECT_SHAPES.glow,
-        edge.x,
-        edge.y,
-        edge.z + 0.05,
-        12,
-        12,
-        ...color,
-        110 * opacity,
-        0,
-        0,
-        0,
-        0,
-        1,
-        edge.mushroom ? 39 : 1.5,
-        1,
-      );
-    }
-    view.edgeMark = {
-      x: player.x + edge.normalX * 0.75,
-      y: player.y + edge.normalY * 0.75,
-      z: player.z + 0.25,
-      progress: edge.progress,
-      color,
-      dead: isDeadly,
-      look: !player.edge,
-      loss: edge.veil ? 0 : edge.loss,
-    };
-  } else view.edgeMark = null;
+// 縁に立った時、下の着地する所に出る輪。無傷か、けがをするか、死ぬかは知らせない
+const LANDING_RING_COLOR: Vec3 = [236, 255, 252];
+const drawLandingRing = (player: Player) => {
+  const edge = player.edge || player.look;
+  if (!edge || player.dead || edge.veil || edge.z <= -25 || (edge.drop <= 0.7 && !edge.wet)) return;
+  const isLeaning = !!player.edge;
+  // on a shining cap a thin ring drowns
+  if (edge.mushroom) {
+    const phase = game.time * (isLeaning ? 7 : 3.2);
+    view.gfx.addEffect(
+      EFFECT_SHAPES.ring,
+      edge.x,
+      edge.y,
+      edge.z + 0.05,
+      20,
+      20,
+      ...LANDING_RING_COLOR,
+      255 * (isLeaning ? 1 : 0.86),
+      12.5 + Math.sin(phase) * 1.6,
+      2.6,
+      6,
+      game.time * 0.45,
+      1,
+      40,
+      0.9,
+    );
+    view.gfx.addEffect(
+      EFFECT_SHAPES.ring,
+      edge.x,
+      edge.y,
+      edge.z + 0.05,
+      8,
+      8,
+      ...LANDING_RING_COLOR,
+      235,
+      4.4 - Math.sin(phase) * 0.8,
+      1.8,
+      0,
+      0,
+      1,
+      40,
+      0.9,
+    );
+    return;
+  }
+  const opacity = isLeaning ? 1 : 0.62;
+  view.gfx.addEffect(
+    EFFECT_SHAPES.ring,
+    edge.x,
+    edge.y,
+    edge.z + 0.05,
+    16,
+    16,
+    ...LANDING_RING_COLOR,
+    210 * opacity,
+    9 + Math.sin(game.time * (isLeaning ? 8 : 3)),
+    1.6,
+    8,
+    game.time * 0.5,
+    1,
+    1.6,
+    0.5,
+  );
+  view.gfx.addEffect(
+    EFFECT_SHAPES.glow,
+    edge.x,
+    edge.y,
+    edge.z + 0.05,
+    12,
+    12,
+    ...LANDING_RING_COLOR,
+    110 * opacity,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1.5,
+    1,
+  );
 };
 
 // 手に持った灯
@@ -391,6 +369,6 @@ export const drawPlayer = (player: Player, x: number, y: number, z: number) => {
   }
   drawShadow(player, x, y, z);
   drawStaminaRing(player, x, y, z);
-  updateEdgeMark(player);
+  drawLandingRing(player);
   drawLantern(player, x, y, z, sky);
 };

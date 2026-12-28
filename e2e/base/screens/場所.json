@@ -1,142 +1,149 @@
 {
  "開始地点": {
   "mode": "play",
-  "state": "239b5d57",
-  "draw": "6062ccc0",
+  "state": "41839665",
+  "draw": "e61e72a6",
   "ui": "5154cfdb",
   "event": "0b8aed8e"
  },
  "町の屋根": {
   "mode": "play",
-  "state": "c7f0cf83",
-  "draw": "e3f2d509",
-  "ui": "8c10d1d2",
-  "event": "0c3b1849"
+  "state": "b6c4ece1",
+  "draw": "a247704e",
+  "ui": "110a171e",
+  "event": "0eb35bb3"
  },
  "町の奥": {
   "mode": "play",
-  "state": "c98b494d",
-  "draw": "d370dff4",
+  "state": "e2fa6129",
+  "draw": "d74af399",
   "ui": "c38f5aff",
   "event": "865a62b7"
  },
  "門番小屋の屋根": {
   "mode": "play",
-  "state": "27022ebd",
-  "draw": "6a2c9c2a",
+  "state": "03ea5781",
+  "draw": "079c46e3",
   "ui": "032e1e79",
   "event": "33c41559"
  },
  "水道橋": {
   "mode": "play",
-  "state": "40cb0084",
-  "draw": "0e3c2850",
-  "ui": "099e2129",
+  "state": "e9fd63e4",
+  "draw": "2dfb5477",
+  "ui": "110a171e",
   "event": "5e274f1a"
  },
  "水車小屋": {
   "mode": "play",
-  "state": "bacc88e5",
-  "draw": "e24e01b8",
+  "state": "2c8117ce",
+  "draw": "8df83fa9",
   "ui": "284fbab6",
   "event": "61a0f7fd"
  },
  "谷の足場": {
   "mode": "play",
-  "state": "0fb9566c",
-  "draw": "2af6a6fc",
+  "state": "1be2c36d",
+  "draw": "0d3fc1eb",
   "ui": "7921cc51",
   "event": "acb6cc18"
  },
  "谷底": {
   "mode": "play",
-  "state": "9e0fe19f",
-  "draw": "bf22ccb9",
+  "state": "05661861",
+  "draw": "e1e03c94",
   "ui": "0bad7f0c",
   "event": "6e739266"
  },
  "洞窟の入口": {
   "mode": "play",
-  "state": "8f645866",
-  "draw": "3728372a",
+  "state": "e980d237",
+  "draw": "90be1677",
   "ui": "6c0f05d2",
   "event": "893185cb"
  },
  "洞窟の部屋": {
   "mode": "play",
-  "state": "c6aba556",
-  "draw": "dd091c52",
+  "state": "b3ae0e5a",
+  "draw": "cc5ebf19",
   "ui": "ce6d797d",
   "event": "51fafaf4"
  },
- "噴水の庭": {
+ "井戸の庭": {
   "mode": "play",
-  "state": "cd065b75",
-  "draw": "26387db2",
-  "ui": "110a171e",
-  "event": "7178df70"
+  "state": "0a39c1d0",
+  "draw": "2a1d7a7c",
+  "ui": "75505836",
+  "event": "419eb6c9"
+ },
+ "井戸の底": {
+  "mode": "play",
+  "state": "23ff9215",
+  "draw": "507fc062",
+  "ui": "b78ffa66",
+  "event": "52c7bf3c"
  },
  "貯水槽": {
   "mode": "play",
-  "state": "905cc787",
-  "draw": "4fc8433e",
-  "ui": "9899e904",
-  "event": "4ace48f5"
+  "state": "3a739166",
+  "draw": "e74ec9a5",
+  "ui": "a24a362e",
+  "event": "1b64de4a"
  },
  "水を抜いた貯水槽": {
   "mode": "play",
-  "state": "b25b59fc",
-  "draw": "45bb55c8",
-  "ui": "a929d7f2",
-  "event": "f97bc117"
+  "state": "2a99107e",
+  "draw": "8c0aec46",
+  "ui": "e401dbc6",
+  "event": "b13e583c"
  },
  "大階段": {
   "mode": "play",
-  "state": "b0c87727",
-  "draw": "751f2785",
-  "ui": "de977ccf",
-  "event": "3d6a1d1e"
+  "state": "6d0dafb8",
+  "draw": "cd033729",
+  "ui": "e6f356d7",
+  "event": "011139c7"
  },
  "歯車の部屋": {
   "mode": "play",
-  "state": "d585da2f",
-  "draw": "e3fc81f8",
-  "ui": "f5d7c9f5",
-  "event": "b9cbb93c"
+  "state": "222addea",
+  "draw": "a815d7ed",
+  "ui": "bedfb78a",
+  "event": "320d93f9"
  },
  "鐘のある階": {
   "mode": "play",
-  "state": "de4fa9e1",
-  "draw": "39514edc",
-  "ui": "791d9134",
-  "event": "c5ebfc00"
+  "state": "b65d390d",
+  "draw": "044451c7",
+  "ui": "56eb17d0",
+  "event": "81c51fbb"
  },
  "塔の屋上": {
   "mode": "play",
-  "state": "81646f1c",
-  "draw": "159f52d7",
-  "ui": "70cf5ca7",
-  "event": "abe80bb8"
+  "state": "80d95349",
+  "draw": "c2e70ec7",
+  "ui": "e73772c1",
+  "event": "5ae1eec1"
  },
  "広場の下": {
   "mode": "play",
-  "state": "dbfbcfa9",
-  "draw": "3217f77c",
-  "ui": "00b873fa",
-  "event": "f2273baa"
+  "state": "c46c38e0",
+  "draw": "3fd6727b",
+  "ui": "820cf425",
+  "event": "90e2c509"
  },
  "灯籠の墓地": {
   "mode": "play",
-  "state": "f31c403f",
-  "draw": "70d9a855",
+  "state": "dcbe594f",
+  "draw": "310bdfd0",
   "ui": "77d49f9a",
-  "event": "68e1a431"
+  "event": "67de813b"
  },
  "祠": {
   "mode": "play",
-  "state": "1c8cd2df",
-  "draw": "f1c797f8",
+  "state": "749e49ed",
+  "draw": "cac51ad4",
   "ui": "106bd0d3",
-  "event": "8579680a"
+  "event": "848b2ea2"
  }
 }

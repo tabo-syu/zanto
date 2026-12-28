@@ -308,7 +308,27 @@ const drawPost = (post: Post, cells: CellMap) => {
   }
 };
 
-const drawLadder = (ladder: Ladder) => {
+// The rope of the well, from the pulley down. While the cleat at the bottom holds it, the bucket hangs under the beam and only its thin other end reaches the bottom
+const drawWellRope = (rope: Ladder, cells: CellMap) => {
+  const gfx = view.gfx,
+    pulleyZ = rope.topZ + 0.5,
+    progress = rope.rolled ? rope.progress : 1,
+    bucketZ = lerp(rope.topZ - 0.9, rope.bottomZ, progress);
+  if (rope.y - pulleyZ - 1 > (view.top + view.viewHeight) / 16 || rope.y - rope.bottomZ < view.top / 16 - 2) return;
+  for (let z = pulleyZ; z > bucketZ + 1; z--)
+    gfx.addQuad('wellrope', rope.x, rope.y + 0.12, z, 1, Math.min(1, z - bucketZ - 1), { face: 1, sky: 0.9 });
+  if (progress < 1)
+    for (let z = pulleyZ; z > rope.bottomZ + 1.2; z--)
+      gfx.addQuad('wellline', rope.x - 0.65, rope.y + 0.08, z, 1, 1, { face: 1, sky: 0.9 });
+  if (progress < 1) drawSprite(cells.bucket, rope.x + 0.5, rope.y + 0.2, bucketZ, { sky: 220 });
+  else drawSprite(cells.bucket_fallen, rope.x + 1.35, rope.y + 0.55, rope.bottomZ, { sky: 200 });
+};
+
+const drawLadder = (ladder: Ladder, cells: CellMap) => {
+  if (ladder.rope) {
+    drawWellRope(ladder, cells);
+    return;
+  }
   const gfx = view.gfx;
   const height = ladder.topZ - ladder.bottomZ,
     rungs = Math.max(ladder.rolled ? 2 : 0, Math.ceil(height * (ladder.rolled ? ladder.progress : 1)));
@@ -533,9 +553,9 @@ const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
 };
 
 const drawLever = (lever: Lever, cells: CellMap) => {
-  drawSprite(cells[lever.activated && (lever.swing || 0) > 0.5 ? 'lever_dn' : 'lever'], lever.x, lever.y, lever.z, {
-    sky: 200,
-  });
+  const name = lever.look ?? 'lever',
+    isPulled = lever.activated && (lever.swing || 0) > 0.5;
+  drawSprite(cells[isPulled ? name + '_dn' : name], lever.x, lever.y, lever.z, { sky: 200 });
   if (!lever.activated) {
     drawGlow(lever.x - 0.3, lever.y, lever.z + 0.9, 9, 0x27b0c0, 90 + Math.sin(game.time * 4) * 30);
     addLight(lever.x, lever.y + 0.3, lever.z + 0.9, 2.6, CYAN, 0.5);

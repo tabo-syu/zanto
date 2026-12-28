@@ -454,31 +454,18 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
             for (const wall of roomWalls)
               if (wall.bottom < (bottom + top) / 2 && wall.top > (bottom + top) / 2) tileName = wall.sideTile;
           const tile = MATERIALS[tileName ?? 'brick'] || MATERIALS.brick;
-          let edges = 0;
-          const middle = (bottom + top) / 2;
-          const hasFaceAt = (tileX: number) => {
+          const hasFaceAt = (tileX: number, z: number) => {
             for (const other of geometry.columnAt(tileX, y))
-              if (
-                !other.dynamic &&
-                !other.ghost &&
-                other.bottom <= middle &&
-                geometry.surfaceAt(other, 0.5, 1) >= middle
-              ) {
+              if (!other.dynamic && !other.ghost && other.bottom <= z && geometry.surfaceAt(other, 0.5, 1) >= z) {
                 let isCovered = false;
                 for (const cover of geometry.columnAt(tileX, y + 1))
-                  if (
-                    !cover.dynamic &&
-                    !cover.ghost &&
-                    cover.bottom <= middle &&
-                    geometry.surfaceAt(cover, 0.5, 0) >= middle
-                  )
+                  if (!cover.dynamic && !cover.ghost && cover.bottom <= z && geometry.surfaceAt(cover, 0.5, 0) >= z)
                     isCovered = true;
                 return !isCovered;
               }
             return false;
           };
-          if (!hasFaceAt(x - 1)) edges |= 8;
-          if (!hasFaceAt(x + 1)) edges |= 2;
+          const edgesAt = (z: number) => (hasFaceAt(x - 1, z) ? 0 : 8) | (hasFaceAt(x + 1, z) ? 0 : 2);
           const sky =
             0.25 +
             0.75 * skyAt(x, Math.min(height - 1, y + 1), top - 0.6 > bottom ? Math.max(bottom, top - 2) : bottom);
@@ -505,14 +492,22 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
               1,
               sky,
               span.bottom < -32 ? -60 : span.bottom,
-              edges,
+              edgesAt((bottom + top) / 2),
               wallTop,
               wallBottom,
             );
           } else {
+            // where the ground beside the wall ends, the wall gets a corner: only below that height
+            const cornerHeights = [x - 1, x + 1]
+              .flatMap((tileX) => geometry.columnAt(tileX, y + 1).map((cover) => geometry.surfaceAt(cover, 0.5, 0)))
+              .filter((z) => z > bottom + 0.1 && z < top - 0.1 && edgesAt(z - 0.05) !== edgesAt(z + 0.05));
             let pieceTop = top;
             while (pieceTop > bottom + 0.001) {
-              const pieceBottom = Math.max(bottom, Math.ceil(pieceTop / 8 - 1e-6) * 8 - 8);
+              const pieceBottom = Math.max(
+                bottom,
+                Math.ceil(pieceTop / 8 - 1e-6) * 8 - 8,
+                ...cornerHeights.filter((z) => z < pieceTop - 0.001),
+              );
               const textureOffset = Math.round((((-pieceTop * 16) % 128) + 128) % 128);
               addFaceQuad(
                 quads,
@@ -532,7 +527,7 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
                 1,
                 sky,
                 span.bottom < -32 ? -60 : span.bottom,
-                edges,
+                edgesAt((pieceTop + pieceBottom) / 2),
                 top,
                 bottom,
               );

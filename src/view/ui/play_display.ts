@@ -22,15 +22,6 @@ const drawHealth = (player: Player, x: number, y: number, maxHealth: number, bar
   if (filledWidth > 1) {
     fillRect(x + 11 + filledWidth, y, 1, 7, '#fff6da');
   }
-  const edge = player.edge;
-  if (edge && edge.loss > 0) {
-    const lossWidth = Math.min(filledWidth, Math.max(2, Math.round((barWidth * edge.loss) / maxHealth)));
-    if ((ui.time * 7) & 1) fillRect(x + 12 + filledWidth - lossWidth, y, lossWidth, 7, '#ff3a74');
-    else {
-      fillRect(x + 12 + filledWidth - lossWidth, y, lossWidth, 7, '#6a1f48');
-      fillRect(x + 12 + filledWidth - lossWidth, y + 3, lossWidth, 1, '#f39a45');
-    }
-  } // while you lean over an edge: what the drop would cost. Only then, or it looks as if you were losing life
   // little lantern
   fillRect(x + 1, y - 2, 8, 1, '#8c87a4');
   fillRect(x + 2, y - 3, 6, 1, '#6b6686');
@@ -143,34 +134,6 @@ const drawWayToLostSparks = () => {
   }
 };
 
-const drawEdgeArrow = () => {
-  const edge = view.edgeMark;
-  if (edge && (edge.progress > 0.04 || edge.look)) {
-    context.globalAlpha = edge.look ? 0.72 : 1;
-    const [screenX, screenY] = toScreen(edge.x, edge.y, edge.z);
-    const centerX = Math.round(screenX * ui.width),
-      centerY = Math.round(screenY * ui.height),
-      color = `rgb(${edge.color.join()})`;
-    if (!edge.look) {
-      fillRect(centerX - 6, centerY + 7, 13, 3, '#120d20');
-      fillRect(centerX - 5, centerY + 8, 11 * edge.progress, 1, color);
-      if (edge.loss > 0 && !edge.dead) drawText('-' + edge.loss, centerX + 9, centerY - 9, color);
-    }
-    if (edge.dead)
-      for (let i = -3; i < 4; i++) {
-        fillRect(centerX + i, centerY + 1 + i, 2, 1, color);
-        fillRect(centerX + i, centerY + 1 - i, 2, 1, color);
-      }
-    else {
-      fillRect(centerX - 1, centerY - 1, 3, 4, color);
-      fillRect(centerX - 3, centerY + 2, 7, 1, color);
-      fillRect(centerX - 2, centerY + 3, 5, 1, color);
-      fillRect(centerX, centerY + 4, 1, 1, color);
-    }
-    context.globalAlpha = 1;
-  }
-};
-
 const drawBossHealth = (dt: number) => {
   // boss
   const boss = game.boss;
@@ -228,6 +191,5 @@ export const drawPlayDisplay = (dt: number) => {
   drawFoeHealth();
   drawStaminaAtFeet(player, opacity, dt); // breath, where the eyes are
   drawWayToLostSparks();
-  drawEdgeArrow();
   drawBossHealth(dt);
 };
