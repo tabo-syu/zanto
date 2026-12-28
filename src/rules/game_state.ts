@@ -3,6 +3,9 @@ import { Random } from '../math/random';
 import { PLAYER_CONFIG } from './player/player_config';
 import type { PlayState, Game } from './types';
 
+/** ルールが進む 1 回ぶんの時間 */
+export const TICK_SECONDS = 1 / 60;
+
 // 1 回の遊びの間だけ続く値。新しく始める時も、続きから始める時も、二周目も、setUpGame がここから作り直す。
 // 遊びの間に変わる値を game に足すときは、必ずここに書く。地形と物から作る値（objects、items など）は setUpGame が作る
 const freshState = (): PlayState => ({

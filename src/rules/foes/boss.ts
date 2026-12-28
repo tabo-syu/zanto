@@ -1157,10 +1157,12 @@ const bossDown = (boss: Boss) => {
   game.sfx('bossDie', boss.x, boss.y, boss.z);
   game.show('bossWin');
   game.orb = { x: boss.x, y: boss.y, z: boss.z + 2 };
-  // the bird and the lamp, until the fire has crossed from one to the other
+  // the bird and the lamp, until the bird is gone and its fire well on the way. The hero may be out of sight, so he stands still
+  game.lock = 1;
   game.cameraTarget = { x: (boss.x + LAMP_X) / 2, y: (boss.y + LAMP_Y) / 2, z: FLOOR_Z + 2.5, zoom: 1.15 };
-  runAfter(4, () => {
+  runAfter(2.6, () => {
     game.cameraTarget = null;
+    game.lock = 0;
   });
   game.objectById.fog.span.ghost = 1;
   setPathBlocked(game.objectById.fog, 0);

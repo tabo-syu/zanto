@@ -1,5 +1,5 @@
 // 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は src/view/scene/ending_picture.ts にある
-import { game } from './game_state';
+import { game, TICK_SECONDS } from './game_state';
 import { shakeScreen, stepEffects } from './effects';
 import { lerp, lerpAngle, smoothstep, easeInOut, clamp01 } from '../math/numbers';
 import { PLACES } from '../stage/places';
@@ -33,7 +33,8 @@ const showDawn = (ending: EndingState, dt: number) => {
   if (ending.dawnTime === undefined) {
     ending.dawnTime = 0;
     spawnFoes();
-    game.foes = game.foes.filter((foe) => foe.type !== 'boss');
+    // whoever stood in the gorge has left it: the river comes back there
+    game.foes = game.foes.filter((foe) => foe.type !== 'boss' && foe.z > PLACES.fullRiver.height);
   }
   const before = ending.dawnTime,
     time = (ending.dawnTime += dt);
@@ -106,7 +107,9 @@ export const stepEnding = (dt: number) => {
     shakeScreen(5, 1.2);
     game.dawn = 1;
   }
+  const tick = Math.floor(game.time / TICK_SECONDS);
   game.time += dt;
+  game.frame += Math.floor(game.time / TICK_SECONDS) - tick; // stepGame, which counts them otherwise, stands still
   stepEffects(dt);
   showDawn(ending, dt);
   epilogue(ending, lamp, dt);
