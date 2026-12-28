@@ -122,7 +122,7 @@ describe('庭の井戸', () => {
     expect(ticks).toBeLessThan(400);
   });
 
-  test('底の留め具を外すまで、縄は巻き上げられたまま。外すと桶が底まで落ちて、どの縁からも縄をつかめる', () => {
+  test('底の留め具を外すまで、縄は巻き上げられたまま。外すと桶が底まで落ちて、縄が下りる', () => {
     const player = startGame({ position: [26.6, 62.2, -12], facing: NORTH });
     const rope = game.objectById.wellrope;
     play(60, () => ({ tilt: 1, angle: NORTH }));
@@ -130,9 +130,19 @@ describe('庭の井戸', () => {
     player.place(26.6, 62.2, -12, NORTH);
     play(200, (count) => ({ use: count === 5 }));
     expect([game.flags.s5, rope.rolled, rope.progress]).toEqual([1, 0, 1]);
-    leapFromEdges(CURB, FULL_HEALTH, (from) => {
-      expect(player.dead, from).toBeFalsy();
-    });
+  });
+
+  test.each([
+    ['北', 27, 60.5, SOUTH],
+    ['南', 27, 63.5, NORTH],
+    ['西', 25.5, 61.5, EAST],
+    ['西の奥', 25.5, 62.5, EAST],
+    ['東', 28.5, 61.5, WEST],
+    ['東の奥', 28.5, 62.5, WEST],
+  ])('縄が下りた後は、%sの縁から井戸へ歩くと、縄をつかむ', (_, x, y, direction) => {
+    const player = startGame({ position: [x, y, 2.4], facing: direction, flags: ['s1', 's5'] });
+    play(70, () => (player.action === 'climb' ? {} : { tilt: 1, angle: direction }));
+    expect([player.action, player.ladder?.id]).toEqual(['climb', 'wellrope']);
   });
 });
 
