@@ -5,7 +5,7 @@ import { game } from '../../rules/game_state';
 import { groundAt } from '../../rules/physics';
 import { PLACES } from '../../stage/places';
 import { addLight, AMBER, MAGENTA } from './lights';
-import { drawGlow, rgb, drawDot, drawSprite } from './brushes';
+import { drawGlow, rgb, drawDot, drawSprite, drawStruckGround } from './brushes';
 import { view, lookOf, between } from './view_state';
 import { addParticle, drawParticles } from './particles';
 import { EFFECT_SHAPES } from '../webgl/shaders';
@@ -78,69 +78,40 @@ const drawSlash = (gfx: Gfx, effect: EffectOfKind<'slash'>, progress: number) =>
     );
 };
 
-// 攻撃が通った地面。当たる範囲のとおりに塗り、少しの間だけ残す
-const drawSweep = (
-  gfx: Gfx,
-  x: number,
-  y: number,
-  z: number,
-  radius: number,
-  headAngle: number,
-  sweep: number,
-  faded: number,
-) => {
-  const size = radius * 16 + 1;
-  gfx.addEffect(
-    EFFECT_SHAPES.sweep,
-    x,
-    y,
-    z + 0.04,
-    size,
-    size,
-    255,
-    44,
-    112,
-    255,
-    headAngle,
-    sweep,
-    faded,
-    0,
-    1,
-    2,
-    0.1,
-  );
-};
-
 const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) => {
   const source = effect.source,
     faded = clamp01((progress - 0.35) / 0.65);
   if (effect.half === 0) {
-    const length = effect.radius * 16 * easeOut(clamp01(progress * 4));
-    gfx.addEffect(
+    const length = effect.radius * easeOut(clamp01(progress * 4));
+    drawStruckGround(
       EFFECT_SHAPES.line,
       source.x,
       source.y,
-      source.z + 0.05,
-      length + 8,
-      length + 8,
-      255,
-      90,
-      140,
+      source.z,
+      length,
       230 * (1 - faded),
       effect.dir,
-      length,
+      length * 16,
       7 * (1 - faded * 0.7),
       1,
-      1,
-      2,
-      0.3,
     );
     return;
   }
   const startAngle = effect.dir - effect.side * effect.half,
     sweep = effect.side * 2 * effect.half * easeOut(clamp01(progress * 2.4)),
     head = startAngle + sweep;
-  drawSweep(gfx, source.x, source.y, source.z, effect.radius, head, sweep, faded);
+  drawStruckGround(
+    EFFECT_SHAPES.sweep,
+    source.x,
+    source.y,
+    source.z,
+    effect.radius,
+    255,
+    head,
+    sweep,
+    faded,
+    effect.radius * 16,
+  );
   if (progress < 0.6)
     gfx.addEffect(
       EFFECT_SHAPES.slash,
@@ -163,8 +134,8 @@ const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number
     );
 };
 
-const drawImpact = (gfx: Gfx, effect: EffectOfKind<'impact'>, progress: number) =>
-  drawSweep(gfx, effect.x, effect.y, effect.z, effect.radius, 0, TAU, progress);
+const drawImpact = ({ x, y, z, radius }: EffectOfKind<'impact'>, progress: number) =>
+  drawStruckGround(EFFECT_SHAPES.sweep, x, y, z, radius, 255, 0, TAU, progress, radius * 16);
 
 const drawRing = (gfx: Gfx, effect: EffectOfKind<'ring'>, progress: number) => {
   const color = rgb(effect.color),
@@ -365,7 +336,7 @@ const drawEffects = (gfx: Gfx, player: Player) => {
         drawFoeSlash(gfx, effect, progress);
         break;
       case 'impact':
-        drawImpact(gfx, effect, progress);
+        drawImpact(effect, progress);
         break;
       case 'ring':
         drawRing(gfx, effect, progress);

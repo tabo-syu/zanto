@@ -45,7 +45,7 @@ const FOE_LOOKS: Record<FoeType, FoeLook> = {
   watch: foeLook([88, 88, 44, 65], { bar: [1, 30] }),
   moth: foeLook([30, 28, 15, 15], { lanternHeight: 0, light: 1.8, glow: 9 }),
   angler: foeLook([80, 64, 40, 45]),
-  golem: foeLook([112, 128, 56, 88], { light: 5, glow: 22 }),
+  golem: foeLook([112, 144, 56, 104], { light: 5, glow: 22 }),
   boss: foeLook([236, 210, 118, 168]),
 };
 

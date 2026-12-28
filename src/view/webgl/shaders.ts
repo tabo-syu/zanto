@@ -20,6 +20,8 @@ export const EFFECT_SHAPES = {
   star: 10,
   fog: 11,
 } as const;
+/** 床に描く形（sweep、line）を、タイル 1 枚ずつに分けて置く時に、形の番号に足す */
+export const AREA_TILE = 10;
 
 const COMMON = `#version 300 es
 precision highp float;
@@ -1235,6 +1237,11 @@ void main() {
 
   vShape = iShape;
   vPoint = local;
+  if (iShape.x > 13.5) {
+    // one tile of a marked area: zw is the middle of the whole
+    vPoint = local + (iPosition.xy - iShape.zw) * 16.;
+    vShape = vec4(iShape.x - ${AREA_TILE}., 1., 1.4, .12);
+  }
   vHalfSize = iHalfSize;
   vColor = iColor / 255.;
   vColor.a *= smoothstep(.05, .7, clip.y);
@@ -1307,9 +1314,9 @@ void main() {
       if (fract((angle / 6.2831853 + vParams.w) * vParams.z) > .5) discard;
     } else if (vParams.z < 0. && abs(angleDifference(atan(point.y, point.x), vParams.w)) < -vParams.z) discard;
   } else if (shape == SHAPE_SWEEP) {
-    // the ground a blow has gone over. vParams: head angle, sweep (signed, 2 pi: all round), how far it has faded 0..1
+    // the ground a blow has gone over. vParams: head angle, sweep (signed, 2 pi: all round), how far it has faded 0..1, radius
     float radius = length(point);
-    float sweepRadius = vHalfSize.x - 1.;
+    float sweepRadius = vParams.w;
     float behindHead = mod((vParams.x - atan(point.y, point.x)) * sign(vParams.y), 6.2831853);
     if (radius > sweepRadius || behindHead > abs(vParams.y)) discard;
     float outward = radius / sweepRadius;

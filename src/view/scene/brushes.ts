@@ -1,8 +1,9 @@
 // 描く物を描画へ渡す、共通の道具
 import { clamp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
+import { groundAt } from '../../rules/physics';
 import { view } from './view_state';
-import { EFFECT_SHAPES } from '../webgl/shaders';
+import { AREA_TILE, EFFECT_SHAPES } from '../webgl/shaders';
 import type { Cell } from '../art/tiles';
 import type { Sprite } from '../webgl/renderer';
 import type { Vec3 } from '../../math/vector';
@@ -55,6 +56,51 @@ export const drawDot = (
     bias,
     additive,
   );
+};
+/** 攻撃が当たった床を塗る。shape は sweep（扇と円）か line（帯）。タイルごとに置くので、段差に沿い、床の終わりで切れる */
+export const drawStruckGround = (
+  shape: typeof EFFECT_SHAPES.sweep | typeof EFFECT_SHAPES.line,
+  x: number,
+  y: number,
+  z: number,
+  radius: number,
+  opacity: number,
+  param1: number,
+  param2: number,
+  param3: number,
+  param4: number,
+) => {
+  const geometry = game.geometry;
+  for (let j = Math.floor(y - radius); j <= Math.floor(y + radius); j++)
+    for (let i = Math.floor(x - radius); i <= Math.floor(x + radius); i++) {
+      const centerX = i + 0.5,
+        centerY = j + 0.5;
+      if (Math.hypot(centerX - x, centerY - y) > radius + 0.72) continue;
+      let ground = groundAt(centerX, centerY, z + 0.35, 0.8);
+      if (Math.abs(ground - z) > 1.15) continue;
+      const span = geometry.lastSpan;
+      if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
+      if (geometry.isSolid(centerX, centerY, ground + 0.45, ground + 1)) continue;
+      view.gfx.addEffect(
+        shape + AREA_TILE,
+        centerX,
+        centerY,
+        ground + 0.03,
+        8,
+        8,
+        255,
+        44,
+        112,
+        opacity,
+        param1,
+        param2,
+        param3,
+        param4,
+        1,
+        x,
+        y,
+      );
+    }
 };
 /** その場所から見える空の広さ 0..255 */
 export const skyAt = (x: number, y: number, z: number) =>
