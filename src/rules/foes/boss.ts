@@ -372,6 +372,7 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       if (!boss.struck) {
         boss.struck = 1;
         game.sfx('peck', boss.x, boss.y, boss.z);
+        addEffect({ kind: 'eslash', source: boss, dir: boss.dir, radius: reach, half: 0, life: 0.32, side: 1 });
         shakeScreen(3, 0.2);
         burstParticles(
           boss.x + Math.cos(boss.dir) * reach,
