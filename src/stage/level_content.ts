@@ -385,7 +385,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     ['m4', 56.7, 50.2, 9],
     ['m5', 133.6, 80.4, -6],
     ['m6', 16.5, 85.2, -6],
-    ['m7', 95.5, 39.3, -9],
+    ['m7', 95.5, 38.3, -9],
     ['m8', 89.7, 79.3, -4],
     ['m9', 76.5, 80.2, -12],
     ['m10', 74.4, 55.2, 0, 'dead_watch1'],
@@ -929,8 +929,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   }
   addProp('skull', 61.4, 90.2, -12, { radius: 1.7, height: 2.6 });
   // it fell with its arm stretched out. What it carried here was fire
-  addProp('handbones', 56.4, 91, -12);
-  addProp('giantbowl', 51.9, 90.8, -12, { radius: 2.1, height: 2 });
+  addFloorDecal('handbones', 54.1, 89.4, -12);
+  addProp('giantbowl', 51.9, 91.25, -12);
+  for (const x of [50.4, 51.9, 53.4]) level.solids.push({ x, y: 90.3, z: -12, radius: 1.1, height: 2 });
   // whoever went down to look for fire lies beside a light that has gone out
   const addBones = (x: number, y: number, z: number) => {
     addProp('bones', x, y, z);

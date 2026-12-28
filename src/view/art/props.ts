@@ -3983,7 +3983,7 @@ defineProp(
     bone([53, 29, 45, 36, 36, 39], 4);
     outline(image);
   },
-  { anchorY: 26 },
+  { floor: 1 },
 );
 defineProp(
   'giantbowl',
@@ -4013,11 +4013,11 @@ defineProp(
     image.line(70, 11, 75, 18, solid(STONE[4]), 2);
     image.line(75, 18, 84, 24, solid(STONE[4]), 2);
     drawCrack(image, random, 24, 38, 16, solid(STONE[0]));
-    image.row(14, 50, 14, solid(TEAL[2]));
-    image.row(20, 52, 18, solid(TEAL[1]));
+    image.row(18, 48, 14, solid(TEAL[2]));
+    image.row(24, 50, 18, solid(TEAL[1]));
     outline(image);
   },
-  { anchorY: 48 },
+  { anchorY: 55 },
 );
 // in the mouth of the stone face: a table for what was brought to it
 defineProp(
