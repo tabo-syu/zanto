@@ -115,6 +115,8 @@ export const startBossFight = () => {
   };
   // 登場の場面を見るのは 1 回目だけ。2 回目からは、入ったらすぐに戦う
   if (game.seen.birdFight) {
+    // 場面を流さない分、首が止まり木の所に残って伸びるので、すぐに体へ寄せる
+    boss.snap = 1;
     game.show('boss');
     startStalking();
     return;

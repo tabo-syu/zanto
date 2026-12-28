@@ -33,6 +33,18 @@ test('登場の場面があるのは 1 回目の戦いだけで、2 回目から
   expect(secondsToFight()).toBe(0);
 });
 
+test('場面を流さずに戦いを始めても、首が止まり木の所に残らない', () => {
+  startGame({ position: [74.5, 55.5, 18] });
+  const definition = game.level.enemies.find((foe) => foe.type === 'boss');
+  const boss = definition && placeFoe(definition);
+  if (!boss || !isBoss(boss)) throw new Error('ステージにボスがいない');
+  game.seen.birdFight = 1;
+  startBossFight();
+  tick();
+  const head = boss.neck[boss.neck.length - 1];
+  expect(Math.hypot(head.x - boss.x, head.y - boss.y)).toBeLessThan(2.5);
+});
+
 describe('頭', () => {
   const swingAt = (boss: Boss, aim: number, ticks: number, swingAtTick: number) => {
     const before = boss.health;
