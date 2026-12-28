@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { TICK_SECONDS, FOE_ATTACKS, game } from '..';
-import { EAST, NORTH, placeChasingFoe, play, playWhile, startGame, tick, WEST } from '../testing';
+import { EAST, NORTH, placeChasingFoe, play, playWhile, SOUTH, startGame, tick, WEST } from '../testing';
+import { isBeyondRock } from './foes';
 
 describe('構え', () => {
   const attacks: { type: keyof typeof FOE_ATTACKS; attack: number; windupScale: number }[] = [
@@ -145,4 +146,15 @@ test('周回するたびに、敵の体力と、落とす火の粉が増える',
   const second = placeChasingFoe({ type: 'soldier', x: 74, y: 75, z: 0, dir: WEST });
   expect(second.health).toBe(Math.round(first.health * 1.55));
   expect(second.gain).toBe(Math.round(first.gain * 1.5));
+});
+
+test('墓場の入口の、上が空いた所では、谷の敵が動いて見える。墓場の中では、谷の敵は止まる', () => {
+  const player = startGame({ position: [46.5, 101, -20] });
+  const archer = { type: 'archer', x: 46.5, y: 94, z: -12, dir: SOUTH };
+  expect(isBeyondRock(archer)).toBe(false);
+  player.place(46.5, 90, -20, NORTH);
+  expect(isBeyondRock(archer)).toBe(true);
+  // 谷の縁からは、入口の灯籠は見え、野原の灯籠は見えない
+  player.place(46.5, 97.6, -12, SOUTH);
+  expect([101, 76].map((y) => isBeyondRock({ x: 46.5, y, z: -20 }))).toEqual([false, true]);
 });

@@ -11,7 +11,16 @@ import { breakPropsAround } from '../objects/breaking';
 import { burningLanternNear } from '../objects/old_lanterns';
 import { FOE_STATS, FOE_KINDS, FOE_ATTACKS } from './foe_config';
 import { buryLantern, GRUDGE_SECONDS, isBurying, leaveLantern, seekLantern, walkToLantern } from './burying';
-import { chaseSexton, hurlLantern, layToRest, meetSexton, stayInRoom, takeUpPack, unload } from './sexton';
+import {
+  chaseSexton,
+  hurlLantern,
+  isOutOfReach,
+  layToRest,
+  meetSexton,
+  stayInRoom,
+  takeUpPack,
+  unload,
+} from './sexton';
 import type { Point3, Vec3, Vec2 } from '../../math/vector';
 import type { Player } from '../player/player';
 import type { BirdPose } from './boss';
@@ -979,7 +988,7 @@ export class Foe implements Body {
     }
     this.walk(homeX / homeDistance, homeY / homeDistance, stats.speed * 0.8, dt);
     this.turn(Math.atan2(homeY, homeX), 6, dt);
-    if (!this.spot()) return;
+    if (!this.spot() || !this.canFollow()) return;
     if (this.alert) this.set('chase');
     else this.noticePlayer(); // 主人公に気づかないまま、土をかけに行っていた
   }
@@ -1010,10 +1019,16 @@ export class Foe implements Body {
     }
   }
 
+  // 墓守は部屋から出ないので、通路の奥の主人公は追えない
+  canFollow() {
+    return this.type !== 'sexton' || !isOutOfReach();
+  }
+
   // 長く見失うか、持ち場から離れすぎると帰る
   loseSight(player: Player, distance: number, heightGap: number, dt: number) {
     if (this.alert && !this.isAttacking && !isBurying(this) && this.state !== 'return') {
-      this.lostTime = this.spot() || (distance < 4 && Math.abs(heightGap) < 1.5) ? 0 : this.lostTime + dt;
+      this.lostTime =
+        this.canFollow() && (this.spot() || (distance < 4 && Math.abs(heightGap) < 1.5)) ? 0 : this.lostTime + dt;
       const homeDistance = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
       if (player.dead || this.lostTime > 5.5 || homeDistance > this.kind.keep) {
         if (this.type === 'golem' && homeDistance <= this.kind.keep && !player.dead) this.lostTime = 0;

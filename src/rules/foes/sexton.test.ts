@@ -110,6 +110,19 @@ test('墓守は部屋から出ず、灯を取り戻した後も、出口をふ�
   }
 });
 
+test('鋤の届かない通路の奥へは、灯籠を低く投げ、それでも追えなければ、持ち場へ帰って体力を戻す', () => {
+  const sexton = meetSexton();
+  game.player.place(75, 60.5, -30.5, NORTH);
+  playWhile(() => game.shots.length === 0, {}, 60 * 5);
+  playWhile(() => game.shots.length > 0);
+  expect(game.player.health).toBeLessThan(game.player.maxHealth);
+
+  game.god = 1;
+  sexton.health = 300;
+  playWhile(() => sexton.state !== 'idle', {}, 60 * 30);
+  expect([sexton.health, sexton.packed]).toEqual([sexton.maxHealth, 3]);
+});
+
 test('逃げて持ち場へ帰らせると、体力も、背負った灯籠も、はじめに戻る', () => {
   const sexton = meetSexton();
   sexton.health = FOE_STATS.sexton.health * 0.49;
@@ -211,6 +224,8 @@ test('墓守は、倒れずに灯を取り戻してその場に残り、墓の�
   expect(game.foes).not.toContain(sexton);
   const { sexton: resting } = game.objectById;
   expect([resting.x, resting.y]).toEqual([sexton.x, sexton.y]);
+  play(60);
+  expect(game.shownRoom).toBe('keep');
   playWhile(() => !!game.sequence, {}, 60 * 20);
   expect(game.oldLanterns.every(isBurning)).toBe(true);
   expect(game.shownRoom).toBeNull();

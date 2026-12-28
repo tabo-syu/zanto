@@ -31,7 +31,7 @@ export const lightMemoryLanterns = (dt: number) => {
   for (const lantern of view.memoryLanterns) {
     const prop = lantern.prop;
     if (
-      isBeyondRock(prop.z) ||
+      isBeyondRock(prop) ||
       !isInView(prop.x, prop.y - prop.z, isBurning(prop) ? 150 : 60) ||
       !isShown(prop.x, prop.y, prop.z)
     ) {

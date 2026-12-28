@@ -1,8 +1,8 @@
-718cd95e 46.63,81.05,-20 run 体力100 持久力94.13 火の粉78 grave 倒した1 倒れた0 乱数b861a800 soldier:idle@45,74.4:62 digger:idle@47.2,74.4:98 angler:bait@43.1,78.8:66 angler:bait@54.2,78.6:66 moth:idle@52.85,77.37:9
-5c698625 46.74,76.04,-20 atk 体力87 持久力-20 火の粉195 grave 倒した5 倒れた0 乱数22152870 soldier:idle@45,74.4:62 soldier:camp@49,69.3:62 digger:chase@47.08,74.88:26 angler:bait@54.2,78.6:66
-2380f570 29.67,73.35,-20 atk 体力87 持久力82 火の粉363 grave 倒した7 倒れた0 乱数17b23d3c shield:notice@27.48,72.69:84
-3d6901d3 31.33,75.78,-20 atk 体力66 持久力22.07 火の粉363 grave 倒した7 倒れた0 乱数d7c12ee5 shield:wind@31.39,73.89:44
-0498287c 26.87,70.77,-19.51 run 体力66 持久力27.07 火の粉363 grave 倒した7 倒れた0 乱数83a7c448 shield:idle@31,64.5:84 moth:idle@31.6,64.6:9 shield:chase@30.55,71.49:4
-e0f43d94 33.88,61.56,-20 shoot 体力85 持久力100 火の粉433 grave 倒した8 倒れた0 乱数b63f7de4 soldier:idle@38,67.2:62 thrower:idle@39.5,64.74:42 shield:idle@31,64.5:84 moth:idle@37.37,65.38:9 moth:idle@37.31,66.7:9 moth:idle@32.68,63.65:9 archer:wind@36.66,60.59:23 archer:wind@36.6,62.4:36
-c8da51f6 39.5,60.34,-11.88 climb 体力54 持久力100 火の粉543 grave 倒した10 倒れた0 乱数161f9830 soldier:idle@38,67.2:62 thrower:idle@39.5,64.74:42 soldier:roof@44.6,64.5:62 moth:idle@40.3,67.36:9 moth:idle@37.11,65.06:9
-a4913b10 全部で 4654 tick
+e5bc01a8 46.63,81.05,-20 run 体力100 持久力94.13 火の粉78 grave 倒した1 倒れた0 乱数b861a800 soldier:idle@45,74.4:62 digger:idle@47.2,74.4:98 angler:bait@43.1,78.8:66 angler:bait@54.2,78.6:66 moth:idle@52.85,77.37:9
+54465627 46.74,76.04,-20 atk 体力87 持久力-20 火の粉195 grave 倒した5 倒れた0 乱数22152870 soldier:idle@45,74.4:62 soldier:camp@49,69.3:62 digger:chase@47.08,74.88:26 angler:bait@54.2,78.6:66
+79b9e3d4 29.67,73.35,-20 atk 体力87 持久力82 火の粉363 grave 倒した7 倒れた0 乱数17b23d3c shield:notice@27.48,72.69:84
+f37e427b 31.33,75.78,-20 atk 体力66 持久力22.07 火の粉363 grave 倒した7 倒れた0 乱数d7c12ee5 shield:wind@31.39,73.89:44
+45870808 26.87,70.77,-19.51 run 体力66 持久力27.07 火の粉363 grave 倒した7 倒れた0 乱数83a7c448 shield:idle@31,64.5:84 moth:idle@31.6,64.6:9 shield:chase@30.55,71.49:4
+8adc9dfa 33.88,61.56,-20 shoot 体力85 持久力100 火の粉433 grave 倒した8 倒れた0 乱数b63f7de4 soldier:idle@38,67.2:62 thrower:idle@39.5,64.74:42 shield:idle@31,64.5:84 moth:idle@37.37,65.38:9 moth:idle@37.31,66.7:9 moth:idle@32.68,63.65:9 archer:wind@36.66,60.59:23 archer:wind@36.6,62.4:36
+f6bc632b 39.5,60.34,-11.88 climb 体力54 持久力100 火の粉543 grave 倒した10 倒れた0 乱数161f9830 soldier:idle@38,67.2:62 thrower:idle@39.5,64.74:42 soldier:roof@44.6,64.5:62 moth:idle@40.3,67.36:9 moth:idle@37.11,65.06:9
+027736df 全部で 4654 tick

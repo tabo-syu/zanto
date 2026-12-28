@@ -93,7 +93,7 @@ export const lightAllGraves = (end: () => void) => {
     (time) => {
       const index = finale.findIndex((wave) => time < wave.end),
         wave = finale[index];
-      game.shownRoom = index > 0 ? wave.room : null;
+      game.shownRoom = wave?.room ?? null;
       game.cameraTarget = index < 0 ? null : { ...wave.look, ...(index ? {} : { x: sexton.x, y: sexton.y - 1 }) };
       if (index < 0) return;
       const lanterns = waves[index],

@@ -92,9 +92,12 @@ export const meetSexton = (sexton: Foe, distance: number) => {
   );
 };
 
+/** 主人公が部屋の外の通路にいて、鋤が届かない。墓守は、灯籠を低く投げるしかない */
+export const isOutOfReach = () => game.player.y > PLACES.sexton.door + FOE_ATTACKS.sexton[0].range!;
+
 const pickSextonBlow = (sexton: Foe, distance: number) => {
   const [chop, sweep, , scoop, hurl] = FOE_ATTACKS.sexton;
-  if (distance > 5.4) return sexton.packed && random() < 0.03 ? hurl : null;
+  if (distance > 5.4 || isOutOfReach()) return sexton.packed && random() < 0.03 ? hurl : null;
   if (distance < 1.75) return random() < 0.55 ? scoop : chop;
   if (distance < 3.4) return random() < 0.5 ? sweep : chop;
   return distance < 4 ? chop : null;
@@ -166,7 +169,7 @@ export const crashStone = (shot: Pot) => {
 };
 export const hurlLantern = (sexton: Foe, blow: Attack) => {
   const player = game.player,
-    flightTime = 0.95,
+    flightTime = isOutOfReach() ? 0.55 : 0.95, // 通路の天井は低いので、高く投げると当たって割れる
     startZ = sexton.z + 3,
     targetX = player.x + player.velocityX * 0.35,
     targetY = player.y + player.velocityY * 0.35,

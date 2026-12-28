@@ -66,6 +66,7 @@ export const digOldGraves = (geometry: Geometry, level: Level) => {
   dig('root', [70, 62, 71, 64], DEEPEST, -27.5, 'slab', 'inwall');
   dig('root', [72, 61, 86, 69], DEEPEST, -26.5, 'slab', 'inwall');
   geometry.carve(81, 65, 83, 67, -26.6, -12, 'slab', 'brick');
+  geometry.addCells('root', 81, 65, 83, 67, -12.4, DEEPEST); // 井戸の底までの縦穴
   level.deadly.push({ minX: 81, minY: 65, maxX: 84, maxY: 68, z: DEEPEST, height: 12, damage: 999 });
 
   // 墓守の間。いちばん古い墓が、丸い部屋を囲む

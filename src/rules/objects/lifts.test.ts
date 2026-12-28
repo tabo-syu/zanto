@@ -69,4 +69,17 @@ describe('井戸', () => {
     ride();
     expect(player.z).toBeCloseTo(0, 1);
   });
+
+  test('墓場まで下りる間、外の谷に出たことにならない', () => {
+    const player = startGame({ position: [82.5, 66.5, 0], flags: ['s1', 's2', 's2lid', 'gravelift'] });
+    play(5);
+    ride();
+    tick({ use: 1 });
+    const zones = new Set<string | null>();
+    playWhile(() => {
+      zones.add(game.zone);
+      return player.z > -30.4;
+    });
+    expect([...zones]).toEqual(['cave', 'grave']);
+  });
 });
