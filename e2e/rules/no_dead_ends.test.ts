@@ -57,7 +57,7 @@ const leapTargets = (node: NavNode) => {
 
 /** 仕掛けを使って行き来できる所の組。[出る所, 着く所] */
 const objectLinks = (object: StageObject): [from: number[], to: number[]][] => {
-  if (object.type === 'ladder' && (!object.rolled || game.flags.s1)) {
+  if (object.type === 'ladder' && (!object.rolled || game.flags[object.rope ? 's5' : 's1'])) {
     const foot = nodesNear(object.x + 0.5, object.y + 0.5, object.bottomZ, 1);
     const top = nodesNear(object.x + 0.5, object.y - 0.5, object.topZ, 1);
     return [

@@ -163,8 +163,6 @@ export interface Fall extends Point2 {
   mouth?: number;
   gone?: number;
   void?: number;
-  flag?: string;
-  region?: string;
 }
 export interface FlagPole extends Point3 {
   kind: number;
@@ -194,8 +192,8 @@ export interface Level {
   brink: (x: number) => number;
   split: Area;
   soft: (Area & { z: number })[];
-  /** 折れた杭が立っている所。落ちると、体力を伸ばしていない限り助からない */
-  stakes: (Area & { z: number })[];
+  /** 落ちた時の被害に下限がある所（折れた杭の上、井戸の底）。height より高くから落ちると、少なくとも damage を受ける */
+  deadly: (Area & { z: number; height: number; damage: number })[];
   spawn: Point3 & { dir: number };
   lamp: Point3;
   postCount: number;
@@ -237,6 +235,8 @@ export interface Ladder extends ObjectBase<'ladder'>, Point2 {
   stop?: Solid[];
   hole?: number;
   slice?: number;
+  /** はしごではなく、桶をつるした縄 */
+  rope?: number;
   anim?: number;
   hit?: number;
 }
@@ -256,6 +256,8 @@ export interface Lever extends ObjectBase<'lever'>, Point3 {
   id: string;
   flag: string;
   actionLabel: string;
+  /** レバーの代わりに描く絵 */
+  look?: string;
   swing?: number;
 }
 export interface Lift extends ObjectBase<'lift'>, Spanned, Area {
@@ -414,7 +416,7 @@ export interface ObjectsById {
   s4: Lift;
   well: Lift;
   welllid: Lid;
-  pool: Lid;
+  wellrope: Ladder;
   valve: Valve;
   plank: Plank;
   fog: Fog;

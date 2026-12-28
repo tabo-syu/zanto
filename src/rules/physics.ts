@@ -163,14 +163,14 @@ export const deepWaterAt = (x: number, y: number, z: number): number | null => {
   );
   if (id === undefined) return null;
   const water = game.water;
-  if (!water.filled[id] || id === 3) return null;
+  if (!water.filled[id]) return null;
   const bed = game.geometry.ground(x, y, z, 0.5);
   return z < water.z[id] - 0.2 && water.z[id] - bed > 1.1 ? water.z[id] : null;
 };
 export const wadingDepth = (x: number, y: number, z: number) => {
   let id = game.level.wet.get(Math.floor(y) * game.geometry.width + Math.floor(x));
   if (id !== 2 && z < PLACES.river + 1 && z > PLACES.river - 0.2) id = game.level.shore(x, y) > 0.5 ? 0 : undefined;
-  if (id === undefined || !game.water.filled[id] || (id === 3 && z < 1.4)) return 0;
+  if (id === undefined || !game.water.filled[id]) return 0;
   const depth = game.water.z[id] - z;
   return depth > 0.02 && depth < 1.3 ? depth : 0;
 };
@@ -202,19 +202,20 @@ export const mushroomAhead = (point: Point3, directionX: number, directionY: num
 // the gorge lies under mist for whoever looks down from the west: no mark, no promise. After the first visit the marks tell the truth there too
 export const isHiddenByMist = (point: Point3, ground: number) =>
   !game.region && !game.seen.canyon && point.x < PLACES.pastBridge && point.z > -7.5 && ground < -10;
-const isInArea = (areas: (Area & { z: number })[], x: number, y: number, z: number) =>
-  areas.some(
+const areaAt = <Kind extends Area & { z: number }>(areas: Kind[], x: number, y: number, z: number) =>
+  areas.find(
     (area) => x >= area.minX && x < area.maxX && y >= area.minY && y < area.maxY && Math.abs(z - area.z) < 0.6,
   );
-export const isOnStakes = (x: number, y: number, z: number) => isInArea(game.level.stakes, x, y, z);
-/** 折れた杭の上に落ちた時の、いちばん小さい被害。体力を 1 度も伸ばしていないと助からない */
-const STAKE_DAMAGE = 100;
+/** 折れた杭の上や井戸の底に落ちた時の、いちばん小さい被害。ほかの所では 0 */
+export const leastFallDamage = (height: number, x: number, y: number, z: number) => {
+  const area = areaAt(game.level.deadly, x, y, z);
+  return area && height > area.height ? area.damage : 0;
+};
 export const fallDamage = (height: number, x: number, y: number, z: number) => {
-  if (isInArea(game.level.soft, x, y, z) || mushroomAt(x, y, z)) return 0;
+  if (areaAt(game.level.soft, x, y, z) || mushroomAt(x, y, z)) return 0;
   const free = 3.2 + (wadingDepth(x, y, z) > 0.1 ? 1.2 : 0);
   if (height <= free) return 0;
-  const damage = Math.round(14 * (height - free));
-  return isOnStakes(x, y, z) ? Math.max(STAKE_DAMAGE, damage) : damage;
+  return Math.max(leastFallDamage(height, x, y, z), Math.round(14 * (height - free)));
 };
 
 const SURFACE_SOUNDS: Record<string, string> = {

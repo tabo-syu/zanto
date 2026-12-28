@@ -1,21 +1,21 @@
 {
  "明かりが戻る": {
   "mode": "play",
-  "state": "feb65314",
-  "draw": "4d4b754e",
+  "state": "6ff810f1",
+  "draw": "fc67e7a7",
   "ui": "55d87640",
   "event": "2d9b8ca5"
  },
  "全体の絵": {
   "mode": "play",
-  "state": "cd53c42e",
-  "draw": "25e5feed",
+  "state": "87ee9602",
+  "draw": "b84a3f67",
   "ui": "ce8c543d",
   "event": "811c9dc5"
  },
  "歩いた道と結果": {
   "mode": "play",
-  "state": "5be59753",
+  "state": "58e40655",
   "draw": "811c9dc5",
   "ui": "235c54ea",
   "event": "811c9dc5"

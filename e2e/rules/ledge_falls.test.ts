@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { game } from '../../src/rules';
 import { wadingDepth } from '../../src/rules/physics';
-import { placeFoe, play, SOUTH, startGame, tick, WEST } from '../../src/rules/testing';
+import { EAST, NORTH, placeFoe, play, SOUTH, startGame, tick, WEST } from '../../src/rules/testing';
 import type { Box } from '../../src/math/vector';
 
 const DIRECTIONS = Array.from({ length: 16 }, (_, count) => (count * Math.PI) / 8);
@@ -37,8 +37,8 @@ const leapFromEdges = (box: Box, health: number, onEnd: (from: string) => void) 
         player.set('idle');
         player.place(x + 0.5, y + 0.5, z, direction);
         let hasLeft = false;
-        let ticksOnGround = 0;
-        for (let count = 0; count < 500 && ticksOnGround < 40; count++) {
+        let ticksOnGround = 0; // 助からない縁では、51 tick 押し続けないと落ちない
+        for (let count = 0; count < 500 && ticksOnGround < 70; count++) {
           hasLeft ||= player.z < z - 1;
           tick(hasLeft ? {} : { tilt: 1, angle: direction, dash: count === dodgeTick });
           ticksOnGround = player.air ? 0 : ticksOnGround + 1;
@@ -82,6 +82,60 @@ describe('船着き場', () => {
   });
 });
 
+describe('庭の井戸', () => {
+  const CURB: Box = [25, 28, 60, 63, 2, 3];
+
+  test('体力をいくら伸ばしても、落ちたら助からない', () => {
+    let falls = 0;
+    leapFromEdges(CURB, 999, (from) => {
+      const { player } = game;
+      if (player.z > -11 && !player.dead) return;
+      falls++;
+      expect(player.dead, from).toBeTruthy();
+    });
+    expect(falls).toBeGreaterThanOrEqual(8); // 斜めに押すと、縁に沿って滑る。回避では穴を飛び越える
+  });
+
+  test.each([EAST, SOUTH, WEST, NORTH])('盾の敵に %s の向きへ突き飛ばされると、井戸に落ちて死ぬ', (direction) => {
+    const player = startGame({ position: [27 - Math.cos(direction) * 2.6, 62 - Math.sin(direction) * 2.6, 2] });
+    play(1, () => ({}));
+    player.hurt(20, direction, { push: 10.5, edge: 1 });
+    play(150, () => ({}));
+    expect([player.z, player.deathCause]).toEqual([-12, 'fall']);
+    expect(game.seen.cave, 'まだ着いていないので、場所の名前は次に来た時に出す').toBeFalsy();
+  });
+
+  test.each([
+    [27, 58.8],
+    [26, 59],
+    [28, 58.8],
+  ])('追いかけてくる盾の敵は、井戸に引っかからずに (%s, %s) の主人公へ攻撃する', (x, y) => {
+    startGame({ position: [x, y, 2], facing: SOUTH });
+    const foe = placeFoe({ type: 'shield', x: 31, y: 64.5, z: 2, dir: WEST });
+    Object.assign(foe, { alert: 1, state: 'chase' });
+    game.god = 1;
+    let ticks = 0;
+    while (foe.state !== 'wind' && ticks < 400) {
+      tick();
+      ticks++;
+    }
+    expect(ticks).toBeLessThan(400);
+  });
+
+  test('底の留め具を外すまで、縄は巻き上げられたまま。外すと桶が底まで落ちて、どの縁からも縄をつかめる', () => {
+    const player = startGame({ position: [26.6, 62.2, -12], facing: NORTH });
+    const rope = game.objectById.wellrope;
+    play(60, () => ({ tilt: 1, angle: NORTH }));
+    expect([player.action, rope.rolled, rope.progress]).toEqual(['run', 1, 0]);
+    player.place(26.6, 62.2, -12, NORTH);
+    play(200, (count) => ({ use: count === 5 }));
+    expect([game.flags.s5, rope.rolled, rope.progress]).toEqual([1, 0, 1]);
+    leapFromEdges(CURB, FULL_HEALTH, (from) => {
+      expect(player.dead, from).toBeFalsy();
+    });
+  });
+});
+
 test('石橋の下の岩棚から、手前のきのこへ飛び降りると、傷を受けずに谷底へ着く', () => {
   const player = startGame({ position: [38.3, 78.6, -4], facing: SOUTH });
   play(300, () => (player.z < -5 ? {} : { tilt: 1, angle: SOUTH }));
@@ -117,4 +171,17 @@ test('土手の南の縁からは、滝つぼにも下の足場にも降りら�
   const player = startGame({ position: [97.5, 79.4, 4], facing: WEST });
   play(200, (count) => ({ tilt: 1, angle: SOUTH, dash: count % 40 === 4 }));
   expect(player.z).toBeGreaterThan(3.5);
+});
+
+test('水道橋の欄干の切れ目では、盾の敵に突き飛ばされると落ちる', () => {
+  const fallen: number[] = [];
+  for (let x = 60.5; x < 92; x++) {
+    const player = startGame({ position: [x, 78.4, 8] });
+    play(1, () => ({}));
+    player.hurt(20, SOUTH, { push: 10.5, edge: 1 });
+    play(60, () => ({}));
+    if (player.z < 7) fallen.push(x);
+  }
+  expect(fallen.length).toBeGreaterThan(0);
+  expect(fallen.length).toBeLessThan(16);
 });

@@ -11,7 +11,7 @@ import {
   mushroomAhead,
   deepWaterAt,
   fallDamage,
-  isOnStakes,
+  leastFallDamage,
   isHiddenByMist,
   gearAt,
   moveBody,
@@ -1232,7 +1232,7 @@ export class Player implements Body {
       let hit = 0;
       const radius = 1.7,
         plungeDamage = clamp(42 + 13 * height, 50, 120) * this.attackPower,
-        isRunThrough = isOnStakes(this.x, this.y, this.z); // the blow breaks no fall there
+        isRunThrough = leastFallDamage(height, this.x, this.y, this.z) > 0; // the blow breaks no fall there
       for (const foe of game.foes) {
         if (foe.dead || foe.hidden) continue;
         const distance = Math.hypot(foe.x - this.x, foe.y - this.y);

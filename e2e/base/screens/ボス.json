@@ -1,29 +1,29 @@
 {
  "霧を抜ける": {
   "mode": "play",
-  "state": "23dd10ca",
-  "draw": "8bca41fd",
+  "state": "9db08a47",
+  "draw": "55adc7e5",
   "ui": "17536245",
   "event": "95ffc5fb"
  },
  "ボスと戦う": {
   "mode": "play",
-  "state": "bc2ef0e8",
-  "draw": "a435059e",
+  "state": "203f5008",
+  "draw": "3f47c707",
   "ui": "80492bcb",
   "event": "385577da"
  },
  "ボスの後半": {
   "mode": "play",
-  "state": "93baacc1",
-  "draw": "c6883f18",
+  "state": "ccb2846f",
+  "draw": "c318b70f",
   "ui": "715cdc0d",
   "event": "dab80b0f"
  },
  "ボスを倒した": {
   "mode": "play",
-  "state": "6b874250",
-  "draw": "6171b073",
+  "state": "4d373a84",
+  "draw": "533a0cc4",
   "ui": "bb9206e8",
   "event": "bc5040de"
  }

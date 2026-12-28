@@ -106,7 +106,7 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
   ladder: {
     place: (object) => [object.x + 0.5, object.y - 0.4, object.topZ],
     label: (object, player) =>
-      object.rolled === 1 && Math.abs(player.z - object.topZ) < 0.5 ? '梯子を蹴り下ろす' : null,
+      object.rolled === 1 && !object.rope && Math.abs(player.z - object.topZ) < 0.5 ? '梯子を蹴り下ろす' : null,
     use(object, player) {
       if (object.rolled) useLadder(object, player);
     },
@@ -207,7 +207,8 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     restore: openWall,
   },
   lever: {
-    setUp: (object) => addSolid({ x: object.x, y: object.y, z: object.z, radius: 0.3, height: 1 }),
+    setUp: (object) =>
+      addSolid({ x: object.x, y: object.y, z: object.z, radius: object.look === 'cleat' ? 0.15 : 0.3, height: 1 }),
     label: (object) => (object.activated ? null : object.actionLabel),
     use: useLever,
     step(object, player, dt) {

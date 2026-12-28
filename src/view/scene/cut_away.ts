@@ -129,7 +129,7 @@ const overheadClip = () => {
 const stateKey = () => {
   let key = '';
   for (const object of game.objects) if ('span' in object) key += object.span.ghost ? 1 : 0;
-  return key + (game.flags.gateOpen ? 1 : 0) + (game.flags.s5open ? 1 : 0) + (game.flags.fallLook ? 1 : 0);
+  return key + (game.flags.gateOpen ? 1 : 0) + (game.flags.fallLook ? 1 : 0);
 };
 const clipOf = (region: Region) => {
   const key = stateKey();
@@ -169,8 +169,9 @@ const cutBySlice = (geometry: Geometry, slice: Slice, high: boolean) => {
     clip[i * 4 + 3] = 255;
   }
   for (const name of ['fallcave', 'cist', 'shaft', 'grave'])
-    if (!game.seen['r_' + name]) for (const i of geometry.regionByName[name].cells.keys()) clip[i * 4 + 1] = 0;
-  /* rooms he has not found yet stay earth */ if (high)
+    if (!game.seen['r_' + name])
+      for (const [i, cell] of geometry.regionByName[name].cells) if (quarters / 4 <= cell.ceiling) clip[i * 4 + 1] = 0;
+  /* rooms he has not found yet stay earth where the cut would open them */ if (high)
     for (const [minX, minY, maxX, maxY, top] of PLACES.closedHouses)
       for (let y = minY; y <= maxY; y++) {
         const index = (y * game.level.width + minX) * 4;

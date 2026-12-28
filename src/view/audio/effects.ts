@@ -1246,23 +1246,6 @@ export const createEffects = (mixer: Mixer, instruments: Instruments, effectVoic
       },
       [0.6, 1.4, 0.5],
     ],
-    gush: [
-      0.495,
-      0.4,
-      0.001,
-      (time) => {
-        quake(time, 0.5, 0.5);
-        noise('pink', time, 0.06, 0.9, 1.4, 'lowpass', 240, 260, 1, { peakHz: 1300, hold: 0.8 });
-        noise('white', time + 0.04, 0.08, 1.1, 1, 'bandpass', 1500, 620, 0.5, { hold: 0.7 });
-        noise('white', time + 0.1, 0.12, 0.9, 0.22, 'highpass', 3800, 3000, 0, { hold: 0.6 });
-        noise('pink', time + 0.3, 0.4, 1, 0.7, 'bandpass', 420, 210, 3, { hold: 0.5 });
-        for (let i = 0; i < 11; i++) {
-          const progress = i / 11;
-          bubble(time + 0.5 + 1.7 * progress, 760 - 380 * progress + randomBetween(-60, 60), 0.3);
-        }
-      },
-      [0.5, 1.8, 0.5],
-    ],
     drain: [
       0.577,
       0.45,
@@ -1773,7 +1756,7 @@ export const createEffects = (mixer: Mixer, instruments: Instruments, effectVoic
     11: 'bossDie ending',
     12: 'hitH killBig guardbreak wallbreak bell bellC gate bossScream',
     13: 'sneak hurt die bossIntro',
-    14: 'ladder plank golemUp lid drain gush kindle peck',
+    14: 'ladder plank golemUp lid drain kindle peck',
     15: 'kill shortcut leap',
     16: 'hit clang parry golemSwing angler bars liftStop',
     17: 'ambush crate level regain kindleS',

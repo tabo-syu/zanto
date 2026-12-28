@@ -3117,6 +3117,206 @@ defineProp(
   },
   { face: 1 },
 );
+// ---- the well of the town: two posts and a beam with a pulley under a little roof of boards, a bucket on a knotted rope
+defineProp(
+  'wellpost',
+  9,
+  52,
+  (image) => {
+    drawCylinder(image, 2, 1, 5, 48, WOOD);
+    for (const y of [14, 31]) image.column(4, y, 6, solid(WOOD[1]));
+    // it stands in a socket of stone
+    image.rect(1, 45, 7, 5, solid(STONE[2]));
+    image.row(1, 45, 7, solid(STONE[4]));
+    image.row(1, 49, 7, solid(STONE[1]));
+    outline(image);
+  },
+  { anchorX: 4, anchorY: 49 },
+);
+defineProp(
+  'wellbeam',
+  58,
+  26,
+  (image) => {
+    for (const [fromX, toX] of [
+      [5, 13],
+      [52, 44],
+    ])
+      for (let i = 0; i < 3; i++) image.line(fromX, 14 + i, toX, 5 + i, solid(WOOD[[4, 3, 1][i]]), 1);
+    image.rect(1, 2, 56, 5, solid(WOOD[2]));
+    image.row(1, 2, 56, solid(WOOD[4]));
+    image.row(1, 3, 56, solid(WOOD[3]));
+    image.row(1, 6, 56, solid(WOOD[0]));
+    for (let x = 6; x < 54; x += 9) image.row(x, 5, 4, solid(WOOD[1]));
+    // the pulley in its iron strap: the rope goes up on its right and down on its left. The rope has worn the wood bright
+    image.rect(21, 6, 4, 5, solid(METAL[2]));
+    image.column(21, 6, 5, solid(METAL[4]));
+    image.disc(22.5, 15.5, 5.4, 5.4, solid(WOOD[1]));
+    image.disc(22.5, 15.5, 4.2, 4.2, solid(WOOD[3]));
+    image.disc(21.8, 14.8, 2.6, 2.6, solid(WOOD[4]));
+    image.disc(22.5, 15.5, 1.2, 1.2, solid(METAL[1]));
+    outline(image);
+  },
+  { anchorX: 28, anchorY: 25 },
+);
+defineProp(
+  'wellroof',
+  76,
+  26,
+  (image) => {
+    // boards run down the slope side by side, with laths over the gaps between them; the ridge is a halved log
+    for (let y = 5; y < 23; y++) {
+      const spread = 3 - Math.floor((y - 5) / 6);
+      for (let x = spread; x < 76 - spread; x++) {
+        const inBoard = (x + 2) % 10,
+          board = Math.floor((x + 2) / 10),
+          length = 21 + ((board * 5) % 3) - 1;
+        if (y > length) continue;
+        const isLath = inBoard < 3,
+          grain = (x * 7 + Math.floor(y / 5) * 3) % 11 === 0;
+        const shade = isLath
+          ? [4, 3, 1][inBoard]
+          : y === length
+            ? 1
+            : inBoard === 9
+              ? 1
+              : grain
+                ? 1
+                : board % 3
+                  ? 2
+                  : 3;
+        image.set(x, y, solid(WOOD[shade]));
+      }
+    }
+    // moss where the boards stay wet longest
+    for (const [x, y, width] of [
+      [9, 21, 6],
+      [11, 20, 3],
+      [47, 15, 5],
+      [60, 21, 8],
+      [62, 20, 4],
+    ])
+      image.row(x, y, width, solid(TEAL[2]));
+    image.rect(2, 1, 72, 5, solid(WOOD[2]));
+    image.row(2, 1, 72, solid(WOOD[4]));
+    image.row(2, 2, 72, solid(WOOD[3]));
+    image.row(2, 5, 72, solid(WOOD[0]));
+    for (const x of [12, 37, 62]) image.rect(x, 0, 3, 7, solid(0x8a6a44));
+    outline(image);
+  },
+  { anchorX: 38, anchorY: 23 },
+);
+const drawBucket = (image: PixelImage, x: number, y: number) => {
+  drawCylinder(image, x, y, 10, 10, WOOD);
+  for (const column of [2, 5, 8]) image.column(x + column, y, 10, solid(WOOD[1]));
+  for (const row of [2, 7]) image.row(x, y + row, 10, solid(METAL[3]));
+  image.row(x, y, 10, solid(WOOD[4]));
+  image.rect(x + 1, y + 1, 8, 1, solid(WOOD[0]));
+};
+defineProp(
+  'bucket',
+  14,
+  20,
+  (image) => {
+    image.line(2, 9, 6, 3, solid(METAL[3]), 1);
+    image.line(11, 9, 7, 3, solid(METAL[3]), 1);
+    image.rect(6, 0, 2, 4, solid(0xb0905e));
+    drawBucket(image, 2, 8);
+    outline(image);
+  },
+  { anchorX: 7, anchorY: 18 },
+);
+defineProp(
+  'bucket_fallen',
+  24,
+  15,
+  (image) => {
+    // on its side, its mouth to the right, what is left of the rope beside it
+    for (let y = 0; y < 10; y++) {
+      const shade = y < 1 ? 2 : y < 3 ? 4 : y < 6 ? 3 : y < 8 ? 2 : 1;
+      image.row(8, 3 + y, 12, solid(WOOD[shade]));
+    }
+    for (const y of [5, 8, 11]) image.row(8, y, 12, solid(WOOD[1]));
+    for (const x of [10, 16]) image.column(x, 3, 10, solid(METAL[3]));
+    image.disc(20, 8, 2.2, 5, solid(WOOD[4]));
+    image.disc(20, 8, 1.3, 3.8, solid(WOOD[0]));
+    image.ring(4, 10, 3, 1.8, solid(0xb0905e), 1.2);
+    image.row(4, 13, 6, solid(0x8a6a44));
+    outline(image);
+  },
+  { anchorX: 10, anchorY: 13 },
+);
+defineProp(
+  'wellrope',
+  16,
+  16,
+  (image) => {
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 3; x++)
+        image.set(6 + x, y, solid((x + y) % 4 < 1 ? 0x5e4630 : x === 0 ? 0xd2b480 : x === 1 ? 0xb0905e : 0x8a6a44));
+    // knots to hold on to
+    for (const y of [3, 11]) {
+      image.rect(5, y, 5, 3, solid(0xb0905e));
+      image.row(5, y, 5, solid(0xe2c894));
+      image.row(5, y + 2, 5, solid(0x5e4630));
+    }
+  },
+  { face: 1 },
+);
+// the wall of the shaft goes down into the dark: no bottom to be seen
+defineProp(
+  'welldark',
+  32,
+  32,
+  (image) => {
+    const dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < 32; y++)
+      for (let x = 0; x < 32; x++)
+        if (y / 26 > (dither[(y & 3) * 4 + (x & 3)] + 0.5) / 16) image.set(x, y, solid(0x0b0a1c));
+  },
+  { face: 1 },
+);
+defineProp(
+  'wellline',
+  16,
+  16,
+  (image) => {
+    image.column(7, 0, 16, solid(0xb0905e));
+    image.column(8, 0, 16, solid(0x5e4630));
+  },
+  { face: 1 },
+);
+// the cleat at the bottom that holds the rope, and with it the bucket at the top
+for (const isLoose of [false, true])
+  defineProp(
+    isLoose ? 'cleat_dn' : 'cleat',
+    16,
+    24,
+    (image) => {
+      drawCylinder(image, 5, 6, 6, 16, WOOD);
+      image.row(5, 6, 6, solid(WOOD[4]));
+      for (const y of [9, 16]) {
+        image.rect(2, y, 12, 2, solid(METAL[3]));
+        image.row(2, y, 12, solid(METAL[4]));
+      }
+      if (isLoose) {
+        image.set(7, 13, glow(AMBER[3]));
+        image.rect(7, 12, 2, 2, glow(AMBER[1]));
+      } else {
+        // wound around both pegs in a figure of eight, and up out of sight
+        image.column(7, 0, 9, solid(0xb0905e));
+        image.column(8, 0, 9, solid(0x5e4630));
+        for (let i = 0; i < 3; i++) {
+          image.line(3 + i, 9, 11 - i, 17, solid(i === 1 ? 0xe2c894 : 0xb0905e), 1);
+          image.line(12 - i, 9, 4 + i, 17, solid(i === 1 ? 0x8a6a44 : 0xb0905e), 1);
+        }
+        image.rect(7, 12, 2, 2, glow(CYAN[2]));
+        image.row(6, 13, 4, glow(CYAN[1]));
+      }
+      outline(image);
+    },
+    { anchorY: 21 },
+  );
 defineProp(
   'gateL',
   40,

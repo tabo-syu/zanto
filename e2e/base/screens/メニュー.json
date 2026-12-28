@@ -1,78 +1,78 @@
 {
  "休む": {
   "mode": "rest",
-  "state": "8940e7dd",
-  "draw": "87de43e2",
+  "state": "5bd63949",
+  "draw": "57765ace",
   "ui": "b88ae394",
   "event": "c711a921"
  },
  "成長させる": {
   "mode": "rest",
-  "state": "34c19911",
-  "draw": "4dcf7bad",
+  "state": "0e40052b",
+  "draw": "f5b26c7b",
   "ui": "57919125",
   "event": "ec18d661"
  },
  "一時停止": {
   "mode": "pause",
-  "state": "a3849702",
-  "draw": "f8abaaf8",
+  "state": "ccd94d81",
+  "draw": "444810f9",
   "ui": "6395f7db",
   "event": "d112c7e0"
  },
  "持ち物": {
   "mode": "bag",
-  "state": "9ecba45e",
-  "draw": "f807b855",
+  "state": "ee7dc453",
+  "draw": "a5bd93e8",
   "ui": "39a2f3ca",
   "event": "63a632e2"
  },
  "持ち物の2つ目": {
   "mode": "bag",
-  "state": "673a24fb",
-  "draw": "a86ec1b7",
+  "state": "d7d5fa41",
+  "draw": "b79c8ba9",
   "ui": "589d0c55",
   "event": "ecf6f0a7"
  },
  "町の記憶": {
   "mode": "mem",
-  "state": "36fa1904",
-  "draw": "6ce20bb8",
+  "state": "237a7c47",
+  "draw": "7a029aa3",
   "ui": "4211a129",
   "event": "811c9dc5"
  },
  "操作の説明": {
   "mode": "controls",
-  "state": "34fee460",
-  "draw": "9500e774",
+  "state": "0b61942f",
+  "draw": "5d4dd0bb",
   "ui": "84432b80",
   "event": "ecf6f0a7"
  },
  "設定": {
   "mode": "settings",
-  "state": "4d14034b",
-  "draw": "3a02965c",
+  "state": "16a631a1",
+  "draw": "6542f3a1",
   "ui": "9e8e7b8b",
   "event": "068c0308"
  },
  "遊びに戻る": {
   "mode": "play",
-  "state": "37e24f40",
-  "draw": "30743a6f",
+  "state": "bb6e351e",
+  "draw": "969b16db",
   "ui": "274ff1f1",
   "event": "811c9dc5"
  },
  "見つけた物": {
   "mode": "found",
-  "state": "5b00612d",
-  "draw": "4be81591",
+  "state": "c043e6a8",
+  "draw": "68ac54c1",
   "ui": "9748b580",
   "event": "811c9dc5"
  },
  "せりふと知らせ": {
   "mode": "play",
-  "state": "77e0eb7a",
-  "draw": "4bc6e31f",
+  "state": "29924a72",
+  "draw": "ccc5c28b",
   "ui": "f86aafa2",
   "event": "385b6fba"
  }

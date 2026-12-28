@@ -215,54 +215,9 @@ export const drawAmbient = (dt: number) => {
 };
 
 export const drawFallingWater = () => {
-  const pool = PLACES.pool;
-  if (game.gush > 0.02) {
-    const flow = game.gush;
-    view.gfx.addEffect(
-      EFFECT_SHAPES.waterfall,
-      ...pool.sheet,
-      24,
-      17,
-      120,
-      205,
-      215,
-      235 * flow,
-      3,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0.1,
-    );
-    for (const offsetX of [-1, 0, 1])
-      view.gfx.addEffect(
-        EFFECT_SHAPES.puff,
-        pool.foam[0] + offsetX,
-        pool.foam[1],
-        pool.foam[2],
-        15,
-        9,
-        205,
-        238,
-        240,
-        235 * flow,
-        game.time * 0.8 + offsetX,
-        game.time * 0.3,
-        1,
-        0.36,
-        -1,
-        12,
-        0.12,
-      );
-  }
   for (const fall of game.level.falls) {
     const flow = fall.gone ? (game.fallFlow ?? 1) : 1;
-    const isVisible = (
-      game.region
-        ? game.region.name === (fall.region || 'fallcave') || (fall.gone && game.flags.fallLook)
-        : !fall.region
-    )
+    const isVisible = (game.region ? game.region.name === 'fallcave' || (fall.gone && game.flags.fallLook) : true)
       ? 1
       : 0;
     const look = lookOf(fall);
@@ -274,9 +229,8 @@ export const drawFallingWater = () => {
       look.visibility < 0.03
     )
       continue;
-    if (fall.flag && !game.water.filled[3]) continue;
     const fallY = fall.y,
-      topZ = game.region && !fall.region && game.region.name === 'fallcave' ? Math.min(fall.topZ, -6.05) : fall.topZ;
+      topZ = game.region?.name === 'fallcave' ? Math.min(fall.topZ, -6.05) : fall.topZ;
     /* from the cave behind it only what falls past its mouth */ if (
       topZ < fall.bottomZ + 0.5 ||
       !isInView(fall.x, fallY - (topZ + fall.bottomZ) / 2, 200)

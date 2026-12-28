@@ -109,25 +109,15 @@ export const PLACES = {
     motes: [82.5, 66.4, -11.5],
     behind: [80.1, 84.9, 54, 66.9], // ここに立つ人が光に隠れないよう、光を弱める
   },
-  pool: {
-    look: { x: 27.5, y: 64.5, z: 0, zoom: 1 },
-    gushSound: [27.5, 65, 0],
-    sound: [27.5, 63, 1],
-    open: [27.5, 61],
-    spray: [26.1, 65, -0.9],
-    splash: [25.6, 67, -1.45],
-    sheet: [27.5, 66.05, -0.45],
-    foam: [27.5, 66.5, -1.2],
-    beams: [
-      [27.5, 65.4, -0.2],
-      [27.2, 65.4, -0.2],
-    ],
-    spot: [27.5, 66.6, -1.46],
-    lights: [
-      [27.5, 65.6, 0.2],
-      [27.5, 61.5, 2.6],
-    ],
-    motes: [27.5, 65, -1.2],
+  townWell: {
+    look: { x: 27, y: 63.6, z: -11, zoom: 1.1 },
+    landing: [27, 62.3, -12],
+    behind: [24, 30, 60, 62.6],
+    beam: [27, 62.9, -5.5],
+    core: [26.9, 62.9, -5.5],
+    spot: [27, 62.2, -11.96],
+    light: [27, 62.4, -10.6],
+    motes: [27, 62.2, -11.6],
   },
   cistern: {
     look: { x: 80, y: 42, z: -11, zoom: 1.7 },
@@ -137,7 +127,7 @@ export const PLACES = {
   greatFall: { look: { x: 93.5, y: 82, z: -4.6, zoom: 1 }, open: [93.5, 82] },
   bridge: { end: [74.8, 80, 6.5], sound: [77, 2], dropped: [77.5, 8] }, // end は、跳ね橋の壊れた端: 北の端 y、南の端 y、下の端 z
   drawbridge: { minY: 76, maxY: 79 },
-  longLadder: { startZ: -16.2, endZ: 1.42 }, // この間は、地面の断面を見せる
+  longLadder: { aboveFoot: 3.8, endZ: 1.42 }, // 足元からこの高さを過ぎて、地上に出るまでは、地面の断面を見せる
   // 樽を転がす相手が、狙ってくる範囲
   rollers: { roller: [13, 22, 43.5, 63, 1.4, 7], roller2: [88, ALL, -ALL, 32, -14, -0.2] } as Record<string, Box>,
   lastMemory: { id: 'm11', position: [96, 69.7, 4.4] },
