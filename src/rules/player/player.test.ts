@@ -3,6 +3,7 @@ import { game, PLAYER_CONFIG } from '..';
 import { EAST, placeChasingFoe, placeFoe, play, playWhile, SOUTH, startGame, tick, WEST } from '../testing';
 import { groundAt } from '../physics';
 import type { Arrow } from '../types';
+import type { Vec3 } from '../../math/vector';
 
 describe('回復', () => {
   test('1 秒かけて、体力が 50 戻る', () => {
@@ -154,4 +155,26 @@ test('壁のくぼみには床があり、回避で入って立てる', () => {
   play(40);
   expect(player.air).toBe(0);
   expect(player.z).toBeGreaterThan(5);
+});
+
+test('回避で飛び越せる隙間に歩いて落ちたことを、おぼえておく', () => {
+  const walkOff = (position: Vec3, angle: number) => {
+    const player = startGame({ position, facing: angle });
+    playWhile(() => !player.air, { tilt: 1, angle }, 120);
+    expect(player.air).toBe(1);
+    return game.seen.gap;
+  };
+  expect(walkOff([47.5, 60.5, 5], EAST)).toBe(1);
+  // 向こう側に足場のない所
+  expect(walkOff([88, 82.5, -4], SOUTH)).toBeUndefined();
+});
+
+test('厚いこけの上に落ちると、どんな高さからでも無傷ですむ', () => {
+  const healthAfterFall = (x: number, y: number, z: number) => {
+    const player = startGame({ position: [x, y, z] });
+    playWhile(() => !!player.air);
+    return player.health;
+  };
+  expect(healthAfterFall(88, 82.4, 3)).toBe(100);
+  expect(healthAfterFall(89.5, 77.5, 4)).toBe(100);
 });

@@ -12,8 +12,7 @@ export const EFFECT_SHAPES = {
   glow: 1,
   slash: 2,
   ring: 3,
-  disc: 4,
-  cone: 5,
+  sweep: 4,
   line: 6,
   beam: 7,
   puff: 8,
@@ -21,8 +20,6 @@ export const EFFECT_SHAPES = {
   star: 10,
   fog: 11,
 } as const;
-/** 床の印（disc、cone、line）を、タイル 1 枚ずつに分けて置く時に、形の番号に足す */
-export const AREA_TILE = 10;
 
 const COMMON = `#version 300 es
 precision highp float;
@@ -1238,11 +1235,6 @@ void main() {
 
   vShape = iShape;
   vPoint = local;
-  if (iShape.x > 13.5) {
-    // one tile of a marked area: zw is the middle of the whole
-    vPoint = local + (iPosition.xy - iShape.zw) * 16.;
-    vShape = vec4(iShape.x - ${AREA_TILE}., 1., 1.4, .12);
-  }
   vHalfSize = iHalfSize;
   vColor = iColor / 255.;
   vColor.a *= smoothstep(.05, .7, clip.y);
@@ -1314,30 +1306,20 @@ void main() {
       float angle = atan(point.y, point.x);
       if (fract((angle / 6.2831853 + vParams.w) * vParams.z) > .5) discard;
     } else if (vParams.z < 0. && abs(angleDifference(atan(point.y, point.x), vParams.w)) < -vParams.z) discard;
-  } else if (shape == SHAPE_DISC) {
-    // telegraph. vParams: radius, fill 0..1
+  } else if (shape == SHAPE_SWEEP) {
+    // the ground a blow has gone over. vParams: head angle, sweep (signed, 2 pi: all round), how far it has faded 0..1
     float radius = length(point);
-    float discRadius = vParams.x;
-    if (radius > discRadius) discard;
-    float edge = step(discRadius - 1.3, radius);
-    float fill = step(radius, discRadius * vParams.y);
-    int hatch = int(point.x + point.y + 400. + uTime * 14.) & 7;
-    float strength = edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
-    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
-    color.a *= strength;
-  } else if (shape == SHAPE_CONE) {
-    // telegraph. vParams: angle, half width, radius, fill
-    float radius = length(point);
-    float coneRadius = vParams.z;
-    float offAxis = abs(angleDifference(atan(point.y, point.x), vParams.x));
-    if (radius > coneRadius || offAxis > vParams.y) discard;
-    float edge = max(step(coneRadius - 1.4, radius), step(vParams.y - 1.3 / max(radius, 1.), offAxis));
-    float fill = step(radius, coneRadius * vParams.w);
-    int hatch = int(point.x + point.y + 400. + uTime * 14.) & 7;
-    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
-    color.a *= edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
+    float sweepRadius = vHalfSize.x - 1.;
+    float behindHead = mod((vParams.x - atan(point.y, point.x)) * sign(vParams.y), 6.2831853);
+    if (radius > sweepRadius || behindHead > abs(vParams.y)) discard;
+    float outward = radius / sweepRadius;
+    float stroke = hash(vec2(floor(radius * .5), floor(sweepRadius) + 5.));
+    if (vParams.z > .25 + stroke * .7 + (dither - .5) * .1) discard;
+    float edge = step(sweepRadius - 1.6, radius);
+    color.rgb = mix(color.rgb, vec3(1.5, 1.3, 1.4), edge * (1. - vParams.z));
+    color.a *= (edge > .5 ? 1. : .2 + .55 * outward * outward) * (1. - vParams.z * .6);
   } else if (shape == SHAPE_LINE) {
-    // telegraph along a direction. vParams: angle, length, half width, fill
+    // vParams: angle, length, half width, fill
     float cosine = cos(vParams.x);
     float sine = sin(vParams.x);
     vec2 rotated = vec2(point.x * cosine + point.y * sine, -point.x * sine + point.y * cosine);

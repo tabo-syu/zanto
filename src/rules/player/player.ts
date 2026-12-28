@@ -11,6 +11,7 @@ import {
   mushroomAhead,
   deepWaterAt,
   fallDamage,
+  isOnSoftGround,
   isOnStakes,
   isHiddenByMist,
   gearAt,
@@ -735,6 +736,7 @@ export class Player implements Body {
           this.startClimb(ladder, 1);
         } else if (this.edgeTime > need) {
           this.edgeTime = 0;
+          if (this.edge.leap) game.seen.gap = 1;
           this.velocityX = normalX * 3.7;
           this.velocityY = normalY * 3.7;
           if (mushroom) {
@@ -1279,11 +1281,16 @@ export class Player implements Body {
       game.sfx('plungeHit', this.x, this.y, this.z);
     } else {
       game.sfx(height > 3.2 ? 'landH' : 'land', this.x, this.y, this.z, surfaceUnder(this));
-      burstParticles(this.x, this.y, this.z, height > 2 ? 14 : 6, [0x9a92b0, 0xb6b0c6], {
-        speed: height > 2 ? 3.4 : 2,
-        upSpeed: 1.2,
-        life: 0.4,
-      });
+      // こけに受け止められた時は、土ぼこりの代わりに、こけが舞い上がる
+      const isOnMoss = waterDepth <= 0.02 && isOnSoftGround(this.x, this.y, this.z);
+      burstParticles(
+        this.x,
+        this.y,
+        this.z,
+        height > 2 ? (isOnMoss ? 26 : 14) : 6,
+        isOnMoss ? [0x2f877e, 0x62b697, 0xb6e6b9] : [0x9a92b0, 0xb6b0c6],
+        { speed: height > 2 ? 3.4 : 2, upSpeed: isOnMoss ? 3 : 1.2, life: isOnMoss ? 0.8 : 0.4 },
+      );
       if (height > 2) shakeScreen(Math.min(5, height * 0.8), 0.2);
       if (waterDepth > 0.02) {
         game.sfx('splash', this.x, this.y, this.z);

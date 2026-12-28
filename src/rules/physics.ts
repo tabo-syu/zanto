@@ -207,10 +207,12 @@ const isInArea = (areas: (Area & { z: number })[], x: number, y: number, z: numb
     (area) => x >= area.minX && x < area.maxX && y >= area.minY && y < area.maxY && Math.abs(z - area.z) < 0.6,
   );
 export const isOnStakes = (x: number, y: number, z: number) => isInArea(game.level.stakes, x, y, z);
+/** 厚いこけか、滝つぼの深い水の上。どんな高さから落ちても無傷ですむ */
+export const isOnSoftGround = (x: number, y: number, z: number) => isInArea(game.level.soft, x, y, z);
 /** 折れた杭の上に落ちた時の、いちばん小さい被害。体力を 1 度も伸ばしていないと助からない */
 const STAKE_DAMAGE = 100;
 export const fallDamage = (height: number, x: number, y: number, z: number) => {
-  if (isInArea(game.level.soft, x, y, z) || mushroomAt(x, y, z)) return 0;
+  if (isOnSoftGround(x, y, z) || mushroomAt(x, y, z)) return 0;
   const free = 3.2 + (wadingDepth(x, y, z) > 0.1 ? 1.2 : 0);
   if (height <= free) return 0;
   const damage = Math.round(14 * (height - free));

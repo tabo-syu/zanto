@@ -10,7 +10,7 @@ export const ITEM: Record<ItemKind, [name: string, text: string]> = {
   // the lantern raises numbers (body, breath, blade). What lies in the stage lets you do one new thing, and each has its price
   ember: ['帰りの火種', '広場の灯籠へ 帰る\n火の粉は 減らない　三度まで'],
   mask: ['敵の灯籠', 'かぶると 敵に気づかれない\n体力が 減りつづける'],
-  flint: ['火打ち石', '溜めきって 斬ると 炎が走る\n灯や 枯れたつたに 火がつく'],
+  flint: ['火打ち石', '溜めきって 斬ると 炎が走る'],
   mirror: ['銅の鏡', '回避の 出だしの一瞬だけ\n矢や壺を はね返す'],
   drop: ['雫の器', '持てる雫が 1つ増える'],
   handle: ['水門の取っ手', '水門を 開けられる'],

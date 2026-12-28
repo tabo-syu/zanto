@@ -289,9 +289,12 @@ export type EffectDefinition =
   | (EffectBase<'boom'> & Point3 & { radius: number })
   | (EffectBase<'dust'> & Point3 & { radius: number })
   | (EffectBase<'cut'> & Point3 & { angle: number; radius: number })
+  /** 敵の斬撃。radius と half は、実際に当たる範囲と同じにする。half が 0 なら突き */
   | (EffectBase<'eslash'> & { source: Foe; dir: number; radius: number; half: number; side: number })
   | (EffectBase<'ghost'> & Point3 & { dir: number })
   | (EffectBase<'glint'> & { source: Foe; offsetZ?: number })
+  /** 地面への衝撃。radius は、実際に当たる範囲と同じにする */
+  | (EffectBase<'impact'> & Point3 & { radius: number })
   | (EffectBase<'orb'> & Point3 & { velocityX: number; velocityY: number; velocityZ: number })
   | (EffectBase<'ring'> & Point3 & { radius: number; color: number; width: number })
   | (EffectBase<'slash'> & {
@@ -306,13 +309,6 @@ export type EffectDefinition =
   | (EffectBase<'star'> & Point3 & { color: number; radius: number; angle?: number });
 export type Effect = EffectDefinition & { age: number };
 export type EffectOfKind<Kind extends Effect['kind']> = Extract<Effect, { kind: Kind }>;
-/** 敵の攻撃の、届く範囲の予告。progress: 溜まり具合 0..1 */
-export type Telegraph =
-  | (Point3 & { kind: 'cone'; dir: number; half: number; radius: number; progress: number })
-  | (Point3 & { kind: 'disc'; radius: number; progress: number })
-  | (Point3 & { kind: 'line'; dir: number; length: number; width: number; progress: number })
-  | (Point3 & { kind: 'laser'; dir: number; slope: number; opacity: number; hot: boolean; length?: number });
-
 /** 粒の動き */
 export interface ParticleOptions {
   gravity?: number;
@@ -542,7 +538,6 @@ export interface PlayState {
   waves: Wave[];
   heads: Head[];
   effects: Effect[];
-  telegraphs: Telegraph[];
   sequence: Sequence | null;
   lock: number;
   memory: RunningMemory | null;

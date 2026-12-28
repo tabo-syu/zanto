@@ -1,4 +1,5 @@
 // Everything that stands in the stage: mechanisms, enemies, items, lights, dressing.
+import { clamp } from '../math/numbers';
 import { hash, Random } from '../math/random';
 import { PLACES } from './places';
 import type { Geometry } from './geometry';
@@ -1102,6 +1103,24 @@ export const levelContent = (level: Level, kit: Kit) => {
           addProp(roll < 0.4 ? 'grass1' : 'grass3', x + 0.12, y + 0.35 + roll * 0.5, span.top);
         if (isOpen(x + 1, y) && roll > 0.25)
           addProp(roll > 0.6 ? 'grass1' : 'grass3', x + 0.9, y + 0.3 + roll * 0.6, span.top);
+      }
+  // 落ちても無傷ですむ所には、厚いこけを隙間なく敷く。盛り上がったこけは、置いてある物を隠さない所にだけ置く
+  const covered = level.props.filter((prop) => !/^(grass|fern)/.test(prop.name));
+  for (const { minX, minY, maxX, maxY, z } of level.soft)
+    for (let y = minY; y < maxY; y++)
+      for (let x = minX; x < maxX; x++) {
+        if (!geometry.columnAt(x, y).some((span) => span.topTile === 'grass' && Math.abs(span.top - z) < 0.1)) continue;
+        const roll = hash(x, y, 113);
+        addFloorDecal('mossbed' + (1 + ((roll * 3) | 0)), x - 0.3, y - 0.3, z);
+        const cushionX = clamp(x + 0.3 + roll * 0.4, minX + 0.65, maxX - 0.65), // 岩棚の端より外へは、はみ出させない
+          cushionY = y + 0.3 + hash(x, y, 115) * 0.6,
+          hides = covered.some(
+            (prop) => Math.abs(prop.x - cushionX) < 1.2 && cushionY > prop.y - 0.2 && cushionY < prop.y + 1,
+          );
+        if (!hides)
+          addProp('cushion' + (1 + ((hash(x, y, 114) * 3) | 0)), cushionX, cushionY, z, {
+            flip: hash(x, y, 116) < 0.5,
+          });
       }
   level.decals = level.decals.filter((decal) => !decal.skip);
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { TICK_SECONDS, FOE_ATTACKS, game } from '..';
-import { NORTH, placeChasingFoe, play, startGame, tick, WEST } from '../testing';
+import { EAST, NORTH, placeChasingFoe, play, playWhile, startGame, tick, WEST } from '../testing';
 
 describe('構え', () => {
   const attacks: { type: keyof typeof FOE_ATTACKS; attack: number; windupScale: number }[] = [
@@ -68,6 +68,39 @@ describe('構え', () => {
     }
     expect(lastStopped).toBeGreaterThan(0.15);
     expect(lastStopped).toBeLessThanOrEqual(0.21);
+  });
+});
+
+describe('攻撃が出た瞬間に描く範囲', () => {
+  /** 敵の攻撃を 1 回受け、当たったかどうかと、描かれた範囲を返す */
+  const strikeAt = (type: 'soldier' | 'shield' | 'watch' | 'golem', attack: number, forward: number, turn: number) => {
+    const player = startGame();
+    const foe = placeChasingFoe({ type, x: 74, y: 75, z: 0, dir: WEST });
+    foe.fake = 0;
+    foe.rise = 1;
+    foe.begin(FOE_ATTACKS[type][attack]);
+    let drawn: { radius: number; half?: number } | null = null;
+    playWhile(() => {
+      // 避けずに、敵から見て決まった所に立ち続ける
+      player.place(foe.x + Math.cos(foe.dir + turn) * forward, foe.y + Math.sin(foe.dir + turn) * forward, 0, EAST);
+      const effect = game.effects.find(({ kind }) => kind === 'eslash' || kind === 'impact');
+      if (effect && (effect.kind === 'eslash' || effect.kind === 'impact')) drawn ??= effect;
+      return foe.state === 'wind' || foe.state === 'hit';
+    });
+    return { isHit: player.health < 100, drawn: drawn as { radius: number; half?: number } | null };
+  };
+
+  test.each([
+    ['soldier', 0],
+    ['soldier', 1],
+    ['shield', 0],
+    ['watch', 0],
+    ['golem', 1],
+  ] as const)('%s の %i 番目の横払いは、描いた扇の中にいる時だけ当たる', (type, attack) => {
+    const { drawn } = strikeAt(type, attack, 1.2, 0);
+    const half = drawn!.half!;
+    expect(strikeAt(type, attack, 1.2, half - 0.2).isHit).toBe(true);
+    expect(strikeAt(type, attack, 1.2, half + 0.2).isHit).toBe(false);
   });
 });
 

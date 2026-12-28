@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { TICK_SECONDS, game, isBoss, PLAYER_CONFIG } from '..';
-import { NORTH, placeFoe, play, startGame, tick } from '../testing';
+import { startBossFight } from './boss';
+import { NORTH, placeFoe, play, playWhile, startGame, tick } from '../testing';
 import type { Boss, BossState } from '../types';
 import type { Vec3 } from '../../math/vector';
 
@@ -15,6 +16,22 @@ const placeBoss = (state: BossState, x: number, y: number, dir: number, more: Pa
   for (const foot of boss.feet) Object.assign(foot, { x, y, progress: 1 });
   return boss;
 };
+
+test('登場の場面があるのは 1 回目の戦いだけで、2 回目からはすぐに戦う', () => {
+  startGame({ position: [74.5, 55.5, 18] });
+  const secondsToFight = () => {
+    game.foes = [];
+    const definition = game.level.enemies.find((foe) => foe.type === 'boss');
+    const boss = definition && placeFoe(definition);
+    startBossFight();
+    const seconds = playWhile(() => boss?.state === 'intro');
+    expect(game.sequence).toBeNull();
+    expect(game.cameraTarget).toBeNull();
+    return seconds;
+  };
+  expect(secondsToFight()).toBeCloseTo(3.1, 1);
+  expect(secondsToFight()).toBe(0);
+});
 
 describe('頭', () => {
   const swingAt = (boss: Boss, aim: number, ticks: number, swingAtTick: number) => {

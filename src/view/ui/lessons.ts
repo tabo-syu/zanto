@@ -19,13 +19,12 @@ const HINTS: Record<Lesson, string[]> = {
   shoot: ['弾のボタンで光弾を撃つ', 'Lか右クリックで光弾を撃つ', 'RTで光弾を撃つ'],
   leap: ['回避で 狭い隙間を飛び越せる'],
   hop: ['崖に向かって歩き続けると 飛び降りる'],
-  plunge: ['飛び降りながら斬ると 威力が増す'],
 };
 // 教えることを 1 つ出す。出している時間を数え、長く出したものは引っこめる
 const drawHint = (lesson: Lesson, dt: number) => {
   if (lesson !== 'move') {
     const lessons = ui.lessons,
-      isShort = lesson === 'hop' || lesson === 'plunge' || lesson === 'leap';
+      isShort = lesson === 'hop' || lesson === 'leap';
     lessons[lesson + 'Seconds'] = (lessons[lesson + 'Seconds'] || 0) + dt;
     if (lessons[lesson + 'Seconds'] > (isShort ? 3 : 8)) {
       if (isShort || lessons[lesson + 'Repeated']) lessons[lesson] = 2;
@@ -71,7 +70,6 @@ export const drawLesson = (dt: number) => {
   if (stats.dash) lessons.dash = 2;
   if (stats.heals) lessons.heal = 2;
   if (stats.shots) lessons.shoot = 2;
-  if (stats.plunge) lessons.plunge = 2;
   if (stats.leap) lessons.leap = 2;
   if (player.action === 'fall' && player.fallStartZ - player.z > 0.6) lessons.hop = 2;
   const keepsFor = (lesson: Lesson, isOn: Flag | null | undefined) => {
@@ -79,33 +77,14 @@ export const drawLesson = (dt: number) => {
     if (isOn) lessons[lesson + 'KeptUntil'] = ui.time + 4;
     return (lessons[lesson + 'KeptUntil'] || 0) > ui.time;
   }; // a moment that passes keeps its line for 4 s
-  const leap = keepsFor('leap', player.edge && player.edge.leap),
+  // 狭い隙間を飛び越せることは、そこに一度落ちてから教える
+  const leap = keepsFor('leap', game.seen.gap ? player.edge && player.edge.leap : 0),
     hop =
       !leap &&
       keepsFor(
         'hop',
         [player.edge, player.look].some((edge) => edge && edge.drop > 0.7 && !edge.dead && !edge.wet),
-      ),
-    plunge = keepsFor(
-      'plunge',
-      !hop &&
-        lessons.hop === 2 &&
-        [player.edge, player.look].some(
-          (edge) =>
-            edge &&
-            edge.drop > 1.3 &&
-            !edge.dead &&
-            !edge.wet &&
-            game.foes.some(
-              (foe) =>
-                !foe.dead &&
-                !foe.hidden &&
-                foe.z < player.z - 1.2 &&
-                Math.abs(foe.z - edge.z) < 1 &&
-                Math.hypot(foe.x - edge.x, foe.y - edge.y) < 2.4,
-            ),
-        ),
-    );
+      );
   const isDue = (lesson: Lesson) => lessons[lesson] !== 2 && !((lessons[lesson + 'MutedUntil'] || 0) > ui.time); // a line that is ignored goes away, and comes back once much later
   let lesson: Lesson | null = null;
   if (lessons.move !== 2) lesson = 'move';
@@ -113,7 +92,6 @@ export const drawLesson = (dt: number) => {
     lesson = isDue('heal') && player.health < 55 && !player.dead && player.drops > 0 ? 'heal' : null;
   else if (leap) lesson = 'leap';
   else if (hop) lesson = 'hop';
-  else if (plunge) lesson = 'plunge';
   else if (isDue('heal') && player.health < 55 && !player.dead && player.drops > 0) lesson = 'heal';
   else if (isDue('attack') && player.x > 36) lesson = 'attack';
   else if (isDue('dash') && (player.x > 48 || isNear(6))) lesson = 'dash';

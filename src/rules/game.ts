@@ -38,7 +38,6 @@ export const stepGame = (input: Input, dt = TICK_SECONDS) => {
     dt *= 0.3;
   }
   game.time += dt;
-  game.telegraphs.length = 0;
   game.player.step(input, dt);
   updatePathsToPlayer(dt);
   stepFoes(dt);

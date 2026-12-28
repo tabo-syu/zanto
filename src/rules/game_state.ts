@@ -66,7 +66,6 @@ const freshState = (): PlayState => ({
   waves: [],
   heads: [],
   effects: [],
-  telegraphs: [],
   // 演出
   sequence: null,
   lock: 0,
