@@ -29,7 +29,7 @@ export default defineConfig({
         test: {
           name: 'performance',
           include: ['e2e/page/performance.test.ts'],
-          globalSetup: ['e2e/setup.ts', 'e2e/page/setup.ts'],
+          globalSetup: 'e2e/page/setup.ts',
           testTimeout: 300_000,
           sequence: { groupOrder: 2 },
         },

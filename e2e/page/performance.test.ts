@@ -1,6 +1,6 @@
 // パフォーマンスのテスト。実際のページで、起動と 1 コマの処理にかかる時間を測って表にする。
 // 数字は機械によって変わるので、上限は大きく遅くなった時だけ失敗するように、今の 5〜10 倍にしてある。
-// npm run test:performance -- -u で動かすと、今回の結果を docs/performance.md の履歴に足す。
+// npm run record:performance で動かすと、最後のコミットの結果を docs/performance.md の履歴に足す。
 // 小さな差が積み重なったことがわかるように、いつも同じ版（REFERENCE）と交互に動かして、その版との差も残す
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -75,15 +75,11 @@ const measureFrames = (places: Vec3[]) => {
   };
 };
 
-/** 配る物。前の版も測れるように、ファイルの中身で渡す */
+/** 測る物。前の版も測れるように、ファイルの中身で渡す */
 interface Version {
   html: Buffer;
   script: Buffer;
 }
-const currentVersion = (): Version => ({
-  html: fs.readFileSync(path.join(ROOT, 'index.html')),
-  script: fs.readFileSync(GAME_SCRIPT),
-});
 const committedVersion = (commit: string): Version => {
   const read = (file: string) =>
     execFileSync('git', ['show', `${commit}:${file}`], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
@@ -114,7 +110,7 @@ const kilobytes = ({ script }: Version) => ({ raw: script.length / 1024, gzip: g
 
 test('起動と 1 コマの処理が、遅くなりすぎていない', async () => {
   const browser = await launchBrowser();
-  const version = currentVersion();
+  const version = { html: fs.readFileSync(path.join(ROOT, 'index.html')), script: fs.readFileSync(GAME_SCRIPT) };
   const rounds: Times[] = [];
   for (let round = 0; round < 3; round++) rounds.push(await measure(browser, version));
   await browser.close();
@@ -138,11 +134,11 @@ test('起動と 1 コマの処理が、遅くなりすぎていない', async ()
   for (const [name, { 今回, 上限 }] of Object.entries(results)) expect(今回, name).toBeLessThan(上限);
 });
 
-if (inject('updateBaselines'))
-  test('今回の結果を、速さの履歴に足す', async () => {
-    const browser = await launchBrowser();
-    const current = currentVersion(),
+if (process.env.RECORD)
+  test('最後のコミットの結果を、速さの履歴に足す', { timeout: 1_200_000 }, async () => {
+    const current = committedVersion('HEAD'),
       reference = committedVersion(REFERENCE);
+    const browser = await launchBrowser();
     const rounds: { current: Times; reference: Times }[] = [];
     // 公平になるように、交互に動かし、どちらを先に動かすかも半分ずつにする（回数は偶数にする）
     for (let round = 0; round < 8; round++) {
