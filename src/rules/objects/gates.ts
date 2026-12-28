@@ -211,6 +211,7 @@ export const useValve = (valve: Valve, player: Player) => {
   }
   valve.activated = 1;
   game.sfx('valve', valve.x, valve.y, valve.z);
+  if (game.memory) game.memory.cameraStep = 2; // a memory that is told right here lets go of the camera
   game.cameraTarget = PLACES.cistern.look;
   const startZ = game.water.z[2];
   playSequence(

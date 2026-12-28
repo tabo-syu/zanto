@@ -386,7 +386,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     ['m4', 56.7, 50.2, 9],
     ['m5', 133.6, 80.4, -6],
     ['m6', 16.5, 85.2, -6],
-    ['m7', 125.6, 69.8, 6],
+    ['m7', 95.5, 38.3, -9],
     ['m8', 89.7, 79.3, -4],
     ['m9', 76.5, 80.2, -12],
     ['m10', 74.4, 55.2, 0, 'dead_watch1'],
@@ -396,6 +396,26 @@ export const levelContent = (level: Level, kit: Kit) => {
     ['m14', 74.5, 52.9, 12, 'dead_watch2'],
   ] as const)
     addItem('mem', x, y, z, { id, after });
+  // What is left where these things happened, after so many years: stone, iron, clay, thick wood, marks in the ground. Nothing that rots or that the wind can take
+  addFloorDecal('scorch', 30.1, 49.9, 5);
+  addProp('handlamp', 31.35, 50.8, 5);
+  addProp('drum', 57.2, 48.3, 9, { radius: 0.9, height: 2.6 });
+  addProp('jar', 132.6, 79.6, -6, { breakable: 1 });
+  addProp('barrel', 134.8, 79.2, -6, { breakable: 1 });
+  addProp('barrel', 134.2, 78.5, -6, { breakable: 1 });
+  addProp('post_fallen', 90.3, 78.6, -4);
+  addProp('jar_fallen', 88.6, 79.7, -4);
+  addFloorDecal('claws', 74.9, 78.6, -12);
+  for (const [x, y, z] of [
+    [75.5, 79.5, -12],
+    [77.3, 79.2, -12],
+    [77.5, 80.4, -12],
+    [95.9, 74.8, -6], // on the way she took to it, behind the water
+  ])
+    addProp('handlamp', x, y, z);
+  addFloorDecal('scorch', 76.3, 55.4, 0);
+  addFloorDecal('claws', 76.4, 52.8, 0);
+  addFloorDecal('sasumata', 68.4, 54.8, 0);
   addLight(76.5, 83.4, -14.4, 3.6, [0.28, 0.5, 0.95], 0.9);
   for (const [id, x, y, z, amount] of [
     ['i_fall', 94.6, 76, -6, 380],
@@ -421,9 +441,10 @@ export const levelContent = (level: Level, kit: Kit) => {
     addProp(isLit ? 'post_on' : 'post', x, y, z, { radius: 0.18, height: 2 });
     if (isLit) addLight(x + 0.4, y + 0.15, z + 1.9, 5.2, AMBER, 0.75, { flicker: 1 });
   };
-  const addAndon = (x: number, y: number, z: number) => {
-    addProp('andon', x, y, z, { radius: 0.25, height: 1 });
-    addLight(x, y + 0.1, z + 0.7, 4, AMBER, 0.7, { flicker: 1 });
+  // the daughter has lit the way for her father. Where the water stood until the sluice was opened, she could not
+  const addAndon = (x: number, y: number, z: number, isLit = 1) => {
+    addProp(isLit ? 'andon' : 'andon_off', x, y, z, { radius: 0.25, height: 1 });
+    if (isLit) addLight(x, y + 0.1, z + 0.7, 4, AMBER, 0.7, { flicker: 1 });
   };
   addPost(28.4, 73.3, 0);
   addPost(60.6, 76.2, 0);
@@ -474,10 +495,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   addAndon(83.7, 55.7, -9.35);
   addAndon(64.6, 52.4, -9);
   addAndon(94.4, 46.6, -9);
-  addAndon(91.8, 36.5, -15);
-  addAndon(89.35, 30.5, -15);
+  addAndon(91.8, 36.5, -15, 0);
+  addAndon(89.35, 30.5, -15, 0);
   addAndon(86.4, 40.35, 0);
-  addLight(90.8, 36.3, -13.6, 5, AMBER, 0.7, { flicker: 1 });
   addAndon(103.4, 24.6, -7.5);
   addAndon(86.5, 33.4, 0);
   addAndon(67.6, 40.7, 0);
@@ -533,15 +553,21 @@ export const levelContent = (level: Level, kit: Kit) => {
   addFloorDecal('mural', 74.5 - 7, 66.5 - 4.4, 0);
   addProp('tree1', 63.3, 70.2, 0, { radius: 0.45, height: 3 });
   addFloorDecal('petals1', 61.6, 69.4, 0);
-  addFloorDecal('petals2', 84.6, 70, 0);
-  addFloorDecal('petals1', 86, 68.6, 0);
   addProp('statue', 70.3, 63.4, 0, { radius: 0.7, height: 3 });
-  addProp('statue2', 78.6, 63.4, 0, { radius: 0.7, height: 2.2 });
+  addProp('statue', 78.6, 63.4, 0, { radius: 0.7, height: 3 });
+  addProp('pedestal', 81.3, 63.4, 0, { radius: 0.7, height: 0.6 });
   addProp('bush', 88, 64.6, 0, { radius: 0.5 });
-  addProp('jar', 79.8, 63.2, 0, { breakable: 1 });
-  addProp('jar2', 80.6, 63.7, 0, { breakable: 1 });
-  addProp('crate', 85.2, 72.6, 0, { breakable: 1 });
-  addProp('crate', 84.3, 73, 0, { breakable: 1 });
+  addProp('jar', 81.5, 74.6, 0, { breakable: 1 });
+  addProp('jar2', 81.4, 75.5, 0, { breakable: 1 });
+  // the slab took the oil up to the great lamp
+  for (const [x, y, z] of [
+    [63.4, 63.3, 0],
+    [62.9, 64.3, 0],
+    [63.9, 64.2, 0],
+    [64.2, 60.6, 18],
+    [64.9, 61.2, 18],
+  ])
+    addProp('barrel', x, y, z, { breakable: 1 });
   for (let x = 61; x < 86; x++)
     if (x !== 76) {
       addProp(x % 5 === 2 ? 'railpost' : 'rail', x, 80.8, 0, { rail: 1 });
@@ -577,11 +603,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addWallDecal('ladder_roll', 60, 62, 5);
   addWallDecal('niche', 79, 62, 4);
   // town houses
-  for (const [x, isLit] of [
-    [22.4, 0],
-    [30.4, 1],
-  ])
-    addWallDecal(isLit ? 'win_on' : 'win', x, 58, 4.4);
+  for (const x of [22.4, 30.4]) addWallDecal('win', x, 58, 4.4); // nobody is at home
   addWallDecal('door', 24.6, 58, 4.5);
   addWallDecal('vine1', 21.6, 58, 4.9);
   for (const [x, isLit] of [
@@ -591,7 +613,6 @@ export const levelContent = (level: Level, kit: Kit) => {
   ])
     addWallDecal(isLit ? 'win_on' : 'win', x, 65, 4.4);
   addLight(40.5, 65.6, 3.6, 3.6, AMBER, 0.5);
-  addLight(31, 58.6, 3.6, 3.6, AMBER, 0.5);
   addWallDecal('vine2', 36.2, 65, 4.9);
   // the roof keeps leaves and birds out of the water: it covers the whole mouth. The eaves are high enough to see the bucket under them
   addFloorDecal('wellframe', 25, 60, 2.4);
@@ -603,7 +624,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('wellroof', 27, 63.95, 6, { ghost: 1, noShadow: 1 });
   for (const [x, y, z, name] of [
     [33, 61, 2, 'crate'],
-    [33.2, 62, 2, 'barrel'],
+    [33.2, 62, 2, 'jar'],
     [22.8, 65.8, 2, 'jar'],
     [22.7, 66.9, 2, 'jar2'],
     [47.5, 65.6, 2, 'crate'],
@@ -617,10 +638,10 @@ export const levelContent = (level: Level, kit: Kit) => {
     [51.5, 57.3, 5, 'crate'],
     [59.6, 55, 5, 'jar'],
     [60.6, 55.4, 5, 'jar2'],
-    [23.4, 38, 7, 'crate'],
+    [23.6, 38, 7, 'jar2'],
     [22.6, 38.2, 7, 'jar'],
     [47, 37.6, 7, 'jar'],
-    [39.6, 38, 7, 'crate'],
+    [39.6, 38, 7, 'jar'],
     [40.6, 38.3, 7, 'jar2'],
     [17.6, 60, 2, 'jar'],
   ] as const)
@@ -635,8 +656,6 @@ export const levelContent = (level: Level, kit: Kit) => {
   addWallDecal('vine2', 49, 71, 2);
   addWallDecal('pipe', 41, 71, 1);
   addWallDecal('drip', 33, 71, 1.4);
-  addWallDecal('niche', 28, 71, -0.6);
-  addWallDecal('niche', 37.4, 71, 0);
   addWallDecal('drip', 45, 71, -4);
   addWallDecal('vine1', 53, 71, 1);
   addWallDecal('vine2', 43.4, 71, -5);
@@ -662,7 +681,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     [36.3, 73.15, 0],
     [21.6, 63.4, 4],
     [58.4, 70.5, 2.4],
-    [49.4, 45.4, 7],
   ])
     addProp('jizo', x, y, z, { radius: 0.25, height: 1.1 });
   addProp('string_on', 50.6, 65.1, 4.6, { noShadow: 1 });
@@ -714,7 +732,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('bellbeam_hanging', 41.4, 40.05, 11.1, { ghost: 1 });
   addProp('bellpost_snapped', 45.7, 40, 7, { ghost: 1 });
   addProp('bellbeam_fallen', 45.7, 40.35, 7.3, { ghost: 1 });
-  addProp('bellroof_tiles', 47.6, 41.9, 7, { ghost: 1 });
+  addFloorDecal('bellroof_fallen', 47.3, 40.3, 7);
+  addProp('bellroof_tiles', 51.6, 43.9, 7, { ghost: 1 });
   level.solids.push(
     { x: 41.4, y: 40, z: 7, radius: 0.32, height: 4 },
     { x: 45.7, y: 40, z: 7, radius: 0.32, height: 3 },
@@ -736,7 +755,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     addProp('torii_beam' + i, beamX, beamY - 0.25, -0.25, { ghost: 1, noShadow: 1 });
     addProp('torii_top' + i, beamX, beamY + 0.25, 0.25, { ghost: 1, noShadow: 1 });
   }
-  addProp('boat', 20.4, 72.4, 0, { radius: 0.8 });
+  addProp('boat_laid', 20.4, 72.4, 0, { radius: 0.8 });
   for (let x = 27; x < 60; x++)
     if (!(x >= 36 && x <= 38) && !(x >= 55 && x <= 57)) {
       addProp(x % 5 === 2 ? 'railpost' : 'rail', x, 75.8, 0, { rail: 1 });
@@ -753,7 +772,15 @@ export const levelContent = (level: Level, kit: Kit) => {
     addProp('moor', x, y, -6, { radius: 0.22 });
   addProp('coil', 18.9, 82.2, -6);
   addProp('crate', 19.3, 80.6, -6, { breakable: 1 });
-  addProp('barrel', 14.7, 80.7, -6, { breakable: 1 });
+  // what the last boat had no room for
+  for (const [x, y] of [
+    [14.7, 80.7],
+    [14.8, 82],
+    [18.6, 81.4],
+    [15.5, 85.6],
+    [15.6, 86.8],
+  ])
+    addProp('crate', x, y, -6, { breakable: 1 });
   addProp('jar', 15.5, 80.6, -6, { breakable: 1 });
   addProp('boat', 18.6, 90.6, -12, { radius: 0.8 });
   // the piles the pier once stood on, broken where it broke off. They show from above why one does not leap down here
@@ -798,7 +825,10 @@ export const levelContent = (level: Level, kit: Kit) => {
     [40, 42, 65],
   ])
     for (let x = minX; x <= maxX; x++) addWallDecal('tide', x, y, -9.9);
-  // aqueduct
+  // aqueduct: it brought water to the town. The frost broke it, and since then a bridge of wood closes the gap
+  for (let x = 50; x < 100; x++)
+    if (x < 87 || x > 91)
+      addFloorDecal(x === 50 || x === 86 || x === 92 ? 'channel_end' : 'channel', x, 77, 8, { flip: x === 86 ? 0 : 1 });
   for (const x of [64, 72]) addWallDecal('arch', x, 79, 7);
   addWallDecal('vine2', 60, 80, 7.8);
   addWallDecal('vine1', 75, 80, 7.8);
@@ -850,7 +880,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   for (let i = 0; i < 3; i++)
     addProp('wheelstand' + i, 125.45, 89.9, 1.375 - i * 4.5, { down: 4.5, noShadow: 1, ghost: 1 });
   for (const [x, y, z, name] of [
-    [111, 82, 8, 'crate'],
+    [111, 82, 8, 'barrel'],
     [126.6, 83.4, 5, 'crate'],
     [125.8, 83.6, 5, 'barrel'],
     [104, 86.3, 2, 'crate'],
@@ -859,23 +889,32 @@ export const levelContent = (level: Level, kit: Kit) => {
     [120.6, 88.5, -4, 'jar'],
     [111, 88.4, -4, 'barrel'],
     [98, 88.6, -4, 'crate'],
-    [118.6, 72.7, -4, 'crate'],
-    [117.8, 72.6, -4, 'barrel'],
-    [112, 73, -4, 'crate'],
+    [120.2, 72.8, -4, 'crate'],
+    [121.2, 72.9, -4, 'crate'],
+    [120.8, 73.8, -4, 'crate'],
+    [107.4, 73, -4, 'jar'],
+    [108.2, 72.7, -4, 'jar2'],
     [101, 78.6, -4, 'barrel'],
-    [106, 73, -4, 'crate'],
+    [101.1, 77.5, -4, 'barrel'],
+    [103.4, 78.8, -4, 'barrel'],
   ] as const)
     addProp(name, x, y, z, { breakable: 1 });
-  addProp('gear', 112.6, 72.05, -2.7, { noShadow: 1 });
-  addProp('gear', 116.4, 72.05, -3.3, { noShadow: 1 });
-  addProp('gear', 103.6, 72.05, -2.9, { noShadow: 1 });
+  // the machine room made the oil: the wheel drives the pestles that crush the seed (drawWorks). What was made stood on the shelves
+  const [millX, millY, millZ] = PLACES.works.mill;
+  addProp('mill', millX, millY, millZ);
+  for (let x = millX - 2; x <= millX + 2; x++)
+    level.solids.push({ x, y: millY - 0.1, z: millZ, radius: 0.55, height: 3 });
+  for (const x of [103.6, 105.8]) {
+    addProp('shelf', x, 72.7, -4, { flip: x > 105 ? 1 : 0 });
+    for (const side of [-0.5, 0.5]) level.solids.push({ x: x + side, y: 72.5, z: -4, radius: 0.5, height: 2.4 });
+  }
   for (const [x, y, name] of [
     [137.2, 79, 'tree3'],
-    [138, 88, 'tree1'],
+    [138, 88, 'tree3'],
     [137, 97, 'tree3'],
   ] as const)
     addProp(name, x, y, 4);
-  addProp('tree1', 133.6, 71.6, 8);
+  addProp('tree2', 133.6, 71.6, 8);
   addProp('tree3', 137.4, 71.2, 8);
   addProp('tree3', 134.8, 68.6, 10);
   for (const [x, y, name] of [
@@ -893,18 +932,26 @@ export const levelContent = (level: Level, kit: Kit) => {
     if (i % 2) addProp('rib_r', x + 1.4, 92.6, -12, {});
   }
   addProp('skull', 61.4, 90.2, -12, { radius: 1.7, height: 2.6 });
-  addProp('bones', 64.6, 91.6, -12);
-  addProp('bones', 88, 93, -12);
-  addProp('bones', 93, 70, -6);
+  // it fell with its arm stretched out. What it carried here was fire
+  addFloorDecal('handbones', 54.1, 89.4, -12);
+  addProp('giantbowl', 51.9, 91.25, -12);
+  for (const x of [50.4, 51.9, 53.4]) level.solids.push({ x, y: 90.3, z: -12, radius: 1.1, height: 2 });
+  // whoever went down to look for fire lies beside a light that has gone out
+  const addBones = (x: number, y: number, z: number) => {
+    addProp('bones', x, y, z);
+    addProp('andon_fallen', x + 1.1, y + 0.3, z);
+  };
+  addBones(64.6, 91.6, -12);
+  addBones(88, 93, -12);
+  addBones(93, 70, -6);
+  // columns on both sides of the road that leads down to the graves
   for (const [x, y, name] of [
-    [104, 95, 'pillar_m'],
-    [110, 92, 'pillar_s'],
-    [94.4, 90, 'pillar_s'],
-    [58, 91.6, 'pillar_m'],
-    [52, 85.4, 'pillar_s'],
-    [43, 94, 'pillar_m'],
-    [30, 94, 'pillar_s'],
-    [79.6, 96.2, 'pillar_s'],
+    [44.1, 78.4, 'pillar_m'],
+    [49, 78.4, 'pillar_s'],
+    [44.1, 83.4, 'pillar_s'],
+    [49, 83.4, 'pillar_m'],
+    [44.1, 96.6, 'pillar_m'],
+    [49, 96.6, 'pillar_s'],
   ] as const)
     addProp(name, x, y, -12, { radius: 0.5, height: 2 });
   for (const [x, y] of [
@@ -913,7 +960,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [84.6, 83.4],
     [66.6, 84.6],
     [54.4, 95],
-    [47.8, 83],
+    [50.6, 84],
     [40, 86.4],
     [33, 85],
     [85.4, 96],
@@ -937,8 +984,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addWallDecal('springmouth', 64.5, 81, -3.1);
   level.falls.push({ x: 66.5, y: 81.12, topZ: -4, bottomZ: -11.9, width: 3, mouth: 1, frozen: 1 });
   addWallDecal('pipe', 77, 81, -0.4);
-  addWallDecal('niche', 65, 81, -0.4);
-  addWallDecal('niche', 84, 81, -0.4);
+  addWallDecal('niche_dark', 65, 81, -0.4); // to the source below it. Nobody can bring it candles any more
   // caves
   for (const [x, y] of [
     [49.6, 63.4],
@@ -947,24 +993,20 @@ export const levelContent = (level: Level, kit: Kit) => {
     [57, 60.6],
   ])
     addProp('rubble2', x, y, -12);
-  addProp('bones', 62.4, 63.4, -12);
-  addProp('bones', 67.4, 70.6, -12);
+  addBones(62.4, 63.4, -12);
+  addBones(67.4, 70.6, -12);
   addProp('statue', 75.4, 61.6, -12, { radius: 0.6, height: 3 });
-  addProp('statue2', 66, 61.8, -12, { radius: 0.6, height: 2.2 });
+  addProp('statue', 66, 61.8, -12, { radius: 0.6, height: 3 });
   addProp('pillar_m', 72.8, 70.6, -12, { radius: 0.5, height: 2.6 });
   addProp('pillar_s', 68.2, 63.6, -12, { radius: 0.5, height: 1.8 });
-  for (const [x, y] of [
-    [80.8, 64],
-    [85.4, 70.2],
-  ])
-    addProp('barrel', x, y, -12, { breakable: 1 });
   addWallDecal('chainv', 0, 81, 0, { skip: 1 });
-  addProp('jar', 57.2, 60.3, -12, { breakable: 1 });
   // cistern
   addWallDecal('face_giant', 76, 36, -8);
   addLight(76.6, 38, -11.5, 6, [0.45, 0.85, 0.8], 0.85);
   addLight(83.4, 38, -11.5, 6, [0.45, 0.85, 0.8], 0.85);
-  addLight(80, 34.4, -13.6, 4, AMBER, 0.7, { flicker: 1 });
+  addProp('altar', 80, 31.8, -15, { radius: 0.6, height: 1.2 });
+  addAndon(78, 32.3, -15, 0);
+  addAndon(82, 32.3, -15, 0);
   addWallDecal('pipe', 70, 36, -5);
   addWallDecal('pipe', 87, 36, -5);
   addWallDecal('drip', 72, 36, -5);
@@ -982,10 +1024,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('statue', 71.4, 41, 0, { radius: 0.6, height: 3 });
   addProp('statue', 77.6, 41, 0, { radius: 0.6, height: 3 });
   for (const [x, y, z, name] of [
-    [83.4, 48.6, 0, 'jar'],
-    [82.6, 49.2, 0, 'jar2'],
     [68.6, 58.6, 0, 'crate'],
-    [81, 58.6, 0, 'crate'],
     [68.4, 42, 6, 'crate'],
     [78.6, 41, 6, 'barrel'],
     [79.6, 41.4, 6, 'crate'],
@@ -995,9 +1034,12 @@ export const levelContent = (level: Level, kit: Kit) => {
     [70, 47, 12, 'jar'],
   ] as const)
     addProp(name, x, y, z, { breakable: 1 });
-  addProp('gear', 76, 40.05, 9.2, { noShadow: 1 });
-  addProp('gear', 71.6, 40.05, 8.4, { noShadow: 1 });
   addWallDecal('winbig', 74, 40, 16);
+  // behind bars, the last of the oil was kept: one drop is left. The shelf stands along the wall
+  addProp('shelf_side', 80.75, 54.3, 0, { noShadow: 1 });
+  for (const y of [52, 52.7, 53.4, 54]) level.solids.push({ x: 80.7, y, z: 0, radius: 0.45, height: 2.4 });
+  addProp('jar_fallen', 82.9, 57.4, 0);
+  addProp('jar_fallen', 81, 58.5, 0, { flip: 1 });
   // cloth in the wind: indigo in the town, red on the tower
   level.flagPoles = [
     [37.7, 73.2, 0, 0],
@@ -1025,6 +1067,18 @@ export const levelContent = (level: Level, kit: Kit) => {
     [85.2, 55.4],
   ])
     addProp('pillar_m', x, y, 18, { radius: 0.5, height: 2.4 });
+  // they bore a roof over the great lamp. It came down in the great cold, and the wind got at the fire
+  addProp('lamproof_beam', 66.6, 37.2, 18);
+  addProp('lamproof_tiles', 65.4, 38.6, 18);
+  addProp('lamproof_tiles', 83.6, 37.4, 18, { flip: 1 });
+  addProp('lamproof_beam', 82.4, 55, 18, { flip: 1 });
+  addProp('bellroof_tiles', 65.4, 54.6, 18);
+  // where the bird sits
+  addFloorDecal('claws', 63.2, 49.6, 18);
+  addFloorDecal('claws', 70.4, 47.6, 18);
+  // Trees with blossoms were planted, in the town and on the plaza. What grows wild is green, and the nearer to the tower, the more of it died in the great cold
+  const wildTree = (x: number, y: number) =>
+    hash(x, y, 8) < 1.1 - Math.hypot(x - level.lamp.x, y - 45) / 45 ? 'tree2' : 'tree3';
   // scenery far north: groves
   for (let i = 0; i < 70; i++) {
     const x = random.between(6, 133),
@@ -1032,7 +1086,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     const column = geometry.columnAt(x | 0, y | 0),
       topSpan = column[column.length - 1];
     if (!topSpan || topSpan.topTile !== 'grass' || topSpan.top < 5.5) continue;
-    addProp(random.pick(['tree1', 'tree3', 'tree3', 'tree2', 'bush']), x, y, topSpan.top, { flip: hash(i, 5) < 0.5 });
+    addProp(random.chance(0.2) ? 'bush' : wildTree(x, y), x, y, topSpan.top, { flip: hash(i, 5) < 0.5 });
   }
   for (const [x, y] of [
     [92, 66],
@@ -1059,7 +1113,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     const column = geometry.columnAt(x | 0, y | 0),
       topSpan = column[column.length - 1];
     if (topSpan && topSpan.topTile === 'grass')
-      addProp(random.pick(['tree1', 'tree3', 'tree3']), x, y, topSpan.top, {
+      addProp(wildTree(x, y), x, y, topSpan.top, {
         radius: 0.4,
         height: 3,
         flip: ((x * 7) | 0) & 1,
@@ -1334,6 +1388,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addOldLantern(48.5, 98.2, -12);
   addOldLantern(43.8, 100.8, -20);
   addOldLantern(51.4, 100.3, -20);
+  addOldLantern(80.7, 64.2, -12); // set down where the shaft ends, and never carried on
   addAndon(48.9, 99.8, -20);
   for (const [x, y] of [
     [44.6, 86.5],
@@ -1384,14 +1439,15 @@ export const levelContent = (level: Level, kit: Kit) => {
     [56.4, 75.6, -20, 'jizo'],
     [47.6, 69.3, -20, 'tablet'],
     [40.9, 81.3, -20, 'corpse'],
-    [52.8, 80.3, -20, 'bones'],
-    [35.4, 76, -20, 'bones'],
+    [42.2, 81.5, -20, 'andon_fallen'],
     [55.6, 78.2, -20, 'mush1'],
     [57.3, 73.2, -20, 'mush1'],
     [34.6, 71.3, -20, 'mush1'],
     [48.9, 92.6, -20, 'mush1'],
   ] as const)
     addProp(name, x, y, z, name === 'jizo' || name === 'tablet' ? { radius: 0.25, height: 1 } : {});
+  addBones(52.8, 80.3, -20);
+  addBones(35.4, 76, -20);
   addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
   addFoe('soldier', 49.6, 91.6, -20, WEST, { lurk: 1 });
   for (const [x, y] of [
@@ -1439,6 +1495,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(44.4, 61.2, 2.7, 6.5, AMBER, 1.25, { flicker: 1 });
   addLight(39.5, 60.5, 0.6, 4, AMBER, 0.5);
   addProp('futon', 45.9, 59.7, 2);
+  addProp('futon_folded', 43.5, 59.6, 2); // his
+  addWallDecal('hatpegs', 38.3, 59, 4.1);
   addProp('jar', 41.3, 59.5, 2, { radius: 0.25, height: 0.8 });
   addProp('jar2', 42.1, 59.4, 2, { radius: 0.25, height: 0.8 });
   addProp('crate', 37.6, 63.4, 2, { radius: 0.4, height: 1 });

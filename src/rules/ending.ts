@@ -152,6 +152,5 @@ export const stepTowerPan = (dt: number) => {
 export const stepTitleScene = (dt: number) => {
   game.time += dt;
   for (const object of game.objects)
-    if (object.type === 'gear' || (object.type === 'wheel' && game.flags.drain))
-      object.angle = (object.angle || 0) + object.spinSpeed * dt;
+    if (object.type === 'gear' || (object.type === 'wheel' && game.flags.drain)) object.angle += object.spinSpeed * dt;
 };

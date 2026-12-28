@@ -548,6 +548,8 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
       }
     }
   // decals: positions in tiles; tops anchor top-left, faces anchor (x, plane y, top z)
+  // up to the next tile, but at least one pixel: never past the end of the picture, where another one begins in the atlas
+  const pixelsTo = (tiles: number) => Math.max(1, Math.round(tiles * 16));
   for (const decal of decals) {
     const cell = atlas.cells[decal.name];
     if (!cell) throw new Error('decal? ' + decal.name);
@@ -559,7 +561,7 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
       while (offsetX < cell.width) {
         const partX = decal.x + (offsetX - (cell.padding || 0)) / 16,
           tileX = Math.floor(partX + 1e-4),
-          partWidth = Math.min(cell.width - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
+          partWidth = Math.min(cell.width - offsetX, pixelsTo(tileX + 1 - partX));
         const tileY = Math.round(decal.y) - 1;
         const quads = chunkOf(tileX, tileY).decals,
           sky =
@@ -596,11 +598,11 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
       for (let offsetY = 0; offsetY < cell.height;) {
         const partY = decal.y + offsetY / 16,
           tileY = Math.floor(partY + 1e-4),
-          partHeight = Math.min(cell.height - offsetY, Math.round((tileY + 1 - partY) * 16)) || 16;
+          partHeight = Math.min(cell.height - offsetY, pixelsTo(tileY + 1 - partY));
         for (let offsetX = 0; offsetX < cell.width;) {
           const partX = decal.x + offsetX / 16,
             tileX = Math.floor(partX + 1e-4),
-            partWidth = Math.min(cell.width - offsetX, Math.round((tileX + 1 - partX) * 16)) || 16;
+            partWidth = Math.min(cell.width - offsetX, pixelsTo(tileX + 1 - partX));
           let support = null;
           for (const span of geometry.columnAt(tileX, tileY))
             if (!span.dynamic && Math.abs(geometry.surfaceAt(span, 0.5, 0.5) - decal.z) < 0.3) support = span;
@@ -622,9 +624,9 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
               partX + partWidth / 16,
               partY + partHeight / 16,
               heights,
-              cell.atlasX + offsetX,
+              decal.flip ? cell.atlasX + cell.width - offsetX : cell.atlasX + offsetX,
               cell.atlasY + offsetY,
-              partWidth,
+              decal.flip ? -partWidth : partWidth,
               partHeight,
               tileX,
               tileY,
