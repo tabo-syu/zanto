@@ -1155,7 +1155,6 @@ const bossDown = (boss: Boss) => {
   game.slow = 2.2;
   shakeScreen(12, 1.2);
   game.sfx('bossDie', boss.x, boss.y, boss.z);
-  game.show('bossWin');
   game.orb = { x: boss.x, y: boss.y, z: boss.z + 2 };
   // the bird and the lamp, until the bird is gone and its fire well on the way. The hero may be out of sight, so he stands still
   game.lock = 1;

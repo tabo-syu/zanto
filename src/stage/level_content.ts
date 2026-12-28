@@ -153,7 +153,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   );
   // lobby cell
   addObject({ type: 'gate', id: 'cell', minX: 80, maxX: 84, y: 50, bottomZ: 0, topZ: 5, kind: 'bars', flag: 'cell' });
-  addObject({ type: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', actionLabel: '格子を開ける' });
+  addObject({ type: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', actionLabel: 'レバーを引く' });
   addObject({ type: 'valve', id: 'valve', x: 95.5, y: 37.4, z: -9, flag: 'drain', needs: 'handle' });
   addObject({ type: 'ladder', id: 'lA', x: 113, y: 88, bottomZ: -4, topZ: 2 });
   addObject({ type: 'ladder', id: 'lB', x: 98, y: 90, bottomZ: -12, topZ: -4 });
@@ -731,8 +731,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     addProp('torii_top' + i, beamX, beamY + 0.25, 0.25, { ghost: 1, noShadow: 1 });
   }
   addProp('boat', 20.4, 72.4, 0, { radius: 0.8 });
-  addProp('tablet', 24.6, 73, 0, { radius: 0.3 });
-  level.texts.push({ x: 24.6, y: 73, z: 0, text: '広場の灯籠に火があれば\n倒れても そこへ帰れる' });
   for (let x = 27; x < 60; x++)
     if (!(x >= 36 && x <= 38) && !(x >= 55 && x <= 57)) {
       addProp(x % 5 === 2 ? 'railpost' : 'rail', x, 75.8, 0, { rail: 1 });
@@ -803,7 +801,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('jar', 97.6, 76.5, 8, { breakable: 1 });
   addProp('jar', 98.4, 78.3, 8, { breakable: 1 });
   addProp('tablet', 94.4, 76.4, 8, { radius: 0.25 });
-  level.texts.push({ x: 94.4, y: 76.4, z: 8, text: '向こう岸に 取り残された者は\n留め具を 光弾で撃て', know: 'catch' });
+  level.texts.push({ x: 94.4, y: 76.4, z: 8, text: '向こう岸に 取り残された者は\n留め具を 射よ', know: 'catch' });
   // shrine
   addWallDecal('win_on', 82.6, 79, 3.4);
   addAndon(83.4, 75.5, 0);
@@ -1389,7 +1387,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     [48.9, 92.6, -20, 'mush1'],
   ] as const)
     addProp(name, x, y, z, name === 'jizo' || name === 'tablet' ? { radius: 0.25, height: 1 } : {});
-  level.texts.push({ x: 47.6, y: 69.3, z: -20, text: '灯籠を守った人の墓' });
   addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
   addFoe('soldier', 49.6, 91.6, -20, WEST, { lurk: 1 });
   for (const [x, y] of [
@@ -1441,7 +1438,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('jar2', 42.1, 59.4, 2, { radius: 0.25, height: 0.8 });
   addProp('crate', 37.6, 63.4, 2, { radius: 0.4, height: 1 });
   addProp('desk', 37.8, 61.6, 2, { radius: 0.35, height: 0.5 });
-  level.texts.push({ x: 37.8, y: 61.6, z: 2, text: 'あの人が 帰るまで\n火を 絶やさないこと' });
+  level.texts.push({ x: 37.8, y: 61.6, z: 2, text: 'お父さんが 帰るまで\n火を 絶やさない' });
   addObject({ type: 'cat', x: 43.1, y: 61.7, z: 2 });
   addProp('smokevent', 44.5, 60.9, 5, { radius: 0.85, height: 1.8 }); // over the hearth
   level.smoke = [44.5, 60.2, 5.8];

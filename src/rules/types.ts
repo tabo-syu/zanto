@@ -456,7 +456,7 @@ export interface Save {
 /* oxlint-enable id-length */
 
 // ------------------------------------------------------------------ ルールから外への知らせ
-export type Notice = 'zone' | 'boss' | 'bossWin' | 'breath' | 'warp';
+export type Notice = 'zone' | 'boss' | 'breath' | 'warp';
 export interface ZoneNotice {
   name: string;
   zone: string;

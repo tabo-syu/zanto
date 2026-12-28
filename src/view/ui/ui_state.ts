@@ -97,7 +97,6 @@ export interface UiState {
   gains: { title: string; text: string; kind: ItemKind; time: number }[];
   zoneName: (ZoneNotice & { time: number }) | null;
   bossName: { time: number } | null;
-  bossWin: { time: number } | null;
   /** 持久力が足りない、の残り時間 */
   breathlessTime: number;
 
@@ -153,7 +152,6 @@ export const ui = {
   gains: [],
   zoneName: null,
   bossName: null,
-  bossWin: null,
   breathlessTime: 0,
   options: { volume: 0.8, music: 0.8, shake: 1, vibration: 1, brightness: 0, quality: -1, fullscreen: 0 },
   hasSave: false,

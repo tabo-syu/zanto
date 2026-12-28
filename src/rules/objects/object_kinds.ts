@@ -117,7 +117,7 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     restore: openWall,
     place: (object, player) => [clamp(player.x, object.minX + 0.3, object.maxX + 0.7), object.y + 0.5, object.bottomZ],
     label(object, player) {
-      if (object.activated) return null;
+      if (object.activated || object.kind === 'bars') return null; // through the bars one sees what is behind them
       return object.kind === 'door' && player.y < object.y + 0.5 ? 'かんぬきを外す' : '調べる';
     },
     use(object, player) {
@@ -126,7 +126,7 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
         return;
       }
       game.sfx('locked', player.x, player.y, player.z);
-      game.say(object.kind === 'great' ? '押しても びくともしない' : '格子の向こうに 何かある');
+      game.say('押しても びくともしない');
     },
   },
   lid: {
