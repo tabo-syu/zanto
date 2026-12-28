@@ -25,13 +25,15 @@ export const bundle = (entry: BuildOptions) =>
 
 /**
  * ゲーム全体。圧縮した物が dist/zanto.js の中身になる。
- * 圧縮すると、変数と関数の名前が短くなり、空白と改行がなくなる。項目の名前は、端末に残る記録にも使うので、そのまま残る
+ * 圧縮すると、変数と関数の名前が短くなり、空白と改行がなくなる。項目の名前は、端末に残る記録にも使うので、そのまま残る。
+ * 式の書き換え（minifySyntax）は使わない。大きさは 2% しか減らず、描く物を並べる処理が 2 割ほど遅くなる
  */
 export const bundleGame = ({ minify = true } = {}) =>
   bundle({
     entryPoints: ['src/index.ts'],
     globalName: 'zanto',
-    minify,
+    minifyIdentifiers: minify,
+    minifyWhitespace: minify,
     banner: { js: '// 自動で作ったファイル。直接書き換えず、src/ を直して npm run build で作り直す' },
   });
 
