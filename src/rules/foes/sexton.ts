@@ -3,6 +3,7 @@ import { game, random } from '../game_state';
 import { addEffect, addRing, burstParticles, freezeTime, shakeScreen } from '../effects';
 import { gainSparks } from '../objects/items';
 import { burningLanternNear, lightAllGraves } from '../objects/old_lanterns';
+import { canSee } from '../paths';
 import { addSolid, groundAt } from '../physics';
 import { PLACES } from '../../stage/places';
 import { saveGame } from '../save';
@@ -39,7 +40,12 @@ export const meetSexton = (sexton: Foe, distance: number) => {
   const player = game.player;
   if (player.dead || game.sequence) return;
   const isNear = distance < PLACES.sexton.sees && game.region?.name === 'keep',
-    seesFire = distance < FOE_STATS.sexton.sight && burningLanternNear(sexton, PLACES.sexton.sees);
+    // 岩の向こうや、追えない通路の奥の主人公には、火がともっていても気づかない
+    seesFire =
+      distance < FOE_STATS.sexton.sight &&
+      !isOutOfReach() &&
+      canSee(sexton, player, 1.1) &&
+      burningLanternNear(sexton, PLACES.sexton.sees);
   if (!isNear && !seesFire && !sexton.alert) return;
   const face = () => Math.atan2(player.y - sexton.y, player.x - sexton.x);
   if (game.seen.sexton) {

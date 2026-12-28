@@ -8,7 +8,7 @@ const NEAR_SOUNDS = new Set(['ratchet', 'fstep', 'stomp', 'roll', 'step']);
 /** 効果音を、主人公から見た向きと遠さに合わせて鳴らす */
 export const playSoundAt: typeof game.sfx = (name, x, y = 0, z = 0, variant) => {
   if (x === undefined) {
-    Audio.sfx(name, { volume: 1, pan: 0, muffle: 0 });
+    Audio.sfx(name, { volume: 1, pan: 0, muffle: 0, variant });
     return;
   }
   const player = game.player,

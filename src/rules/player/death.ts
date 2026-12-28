@@ -3,6 +3,7 @@ import { game } from '../game_state';
 import { freezeTime, burstParticles } from '../effects';
 import { saveGame } from '../save';
 import { spawnFoes } from '../foes/foes';
+import { returnLifts } from '../objects/lifts';
 import type { DeathCause } from '../types';
 import type { Foe } from '../foes/foe';
 
@@ -63,15 +64,7 @@ export const respawn = () => {
   if (!game.flags.bossDead) {
     game.objectById.fog.span.ghost = 0;
   }
-  for (const lift of [game.objectById.well, game.objectById.s4]) {
-    if (lift.id === 's4' && game.flags.s3 && !game.flags.s4) lift.z = lift.stops[1];
-    else if (lift.active)
-      lift.z = lift.stops.reduce((nearest, stop) => (Math.abs(nearest) < Math.abs(stop) ? nearest : stop));
-    lift.moving = 0;
-    lift.rising = 0;
-    lift.span.bottom = lift.z - 0.3;
-    lift.span.top = lift.z;
-  }
+  returnLifts();
   game.lock = 0;
   game.sequence = null;
   game.cameraTarget = null;

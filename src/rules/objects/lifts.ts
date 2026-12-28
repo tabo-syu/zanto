@@ -31,6 +31,19 @@ export const moveLift = (lift: Lift, targetZ = nextStop(lift)) => {
   game.sfx(lift.id === 'well' ? 'winch' : 'liftGo', lift.minX + 1.5, lift.minY + 1.5, lift.z);
 };
 
+/** 主人公が灯籠へ戻った時、昇降機も町の高さへ戻す。灯籠の近くに、深い穴を開けたままにしない */
+export const returnLifts = () => {
+  for (const lift of [game.objectById.well, game.objectById.s4]) {
+    if (lift.id === 's4' && game.flags.s3 && !game.flags.s4) lift.z = lift.stops[1];
+    else if (lift.active)
+      lift.z = lift.stops.reduce((nearest, stop) => (Math.abs(nearest) < Math.abs(stop) ? nearest : stop));
+    lift.moving = 0;
+    lift.rising = 0;
+    lift.span.bottom = lift.z - 0.3;
+    lift.span.top = lift.z;
+  }
+};
+
 const liftSags = (player: Player, lift: Lift) => {
   if (lift.id === 's4' && !game.flags.s3 && !game.flags.s4) {
     const isOn =

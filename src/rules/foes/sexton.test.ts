@@ -110,6 +110,15 @@ test('墓守は部屋から出ず、灯を取り戻した後も、出口をふ�
   }
 });
 
+test('灯籠に火がともっていても、岩の向こうの主人公には気づかない', () => {
+  startGame({ keepFoes: true });
+  const sexton = game.foes.find((foe) => foe.type === 'sexton')!;
+  lanternAt(69.6, 53).litAt = 0;
+  game.player.place(69.8, 58.3, -30.5, NORTH);
+  play(120);
+  expect([sexton.alert, game.seen.sexton]).toEqual([0, undefined]);
+});
+
 test('鋤の届かない通路の奥へは、灯籠を低く投げ、それでも追えなければ、持ち場へ帰って体力を戻す', () => {
   const sexton = meetSexton();
   game.player.place(75, 60.5, -30.5, NORTH);
