@@ -1,5 +1,5 @@
-ff755c61 46.57,79.25,-20 run 体力100 持久力100 火の粉60 grave 倒した3 倒れた0 乱数161ba5d4 soldier:idle@45,74.4:62 angler:bait@43.1,78.8:66 angler:bait@54.2,78.6:66
-304931bf 28.24,76.7,-20 hurt 体力79 持久力-3.37 火の粉69 grave 倒した4 倒れた0 乱数89f14979 angler:idle@25,83:66 shield:rec@28.61,75.1:44
-71150e1c 25.1,65.5,-20 run 体力79 持久力100 火の粉139 grave 倒した5 倒れた0 乱数89e35467 shield:idle@31,64.5:84 soldier:idle@23.5,60.2:62 moth:idle@31.2,66.61:9
-ac11430c 38.25,61.5,-20 run 体力48 持久力100 火の粉249 grave 倒した7 倒れた0 乱数dde0d4e0 soldier:idle@42.19,66.8:62 soldier:idle@38,67.2:62 thrower:idle@39.5,64.74:42 shield:idle@31,64.5:84 soldier:roof@44.6,64.5:62 moth:idle@34.85,67.43:9 moth:idle@35.37,66.77:9 moth:idle@33.04,66.86:9
-17bf8f58 全部で 2985 tick
+0cc0974d 46.57,79.25,-20 run 体力100 持久力100 火の粉60 grave 倒した3 倒れた0 乱数161ba5d4 soldier:idle@45,74.4:62 angler:bait@43.1,78.8:66 angler:bait@54.2,78.6:66
+5ce42f47 28.24,76.7,-20 hurt 体力79 持久力-3.37 火の粉69 grave 倒した4 倒れた0 乱数89f14979 angler:idle@25,83:66 shield:rec@28.61,75.1:44
+3b1a8ef0 25.1,65.5,-20 run 体力79 持久力100 火の粉139 grave 倒した5 倒れた0 乱数89e35467 shield:idle@31,64.5:84 soldier:idle@23.5,60.2:62 moth:idle@31.2,66.61:9
+bf69f442 38.25,61.5,-20 run 体力48 持久力100 火の粉249 grave 倒した7 倒れた0 乱数dde0d4e0 soldier:idle@42.19,66.8:62 soldier:idle@38,67.2:62 thrower:idle@39.5,64.74:42 shield:idle@31,64.5:84 soldier:roof@44.6,64.5:62 moth:idle@34.85,67.43:9 moth:idle@35.37,66.77:9 moth:idle@33.04,66.86:9
+311e55b3 全部で 2985 tick
