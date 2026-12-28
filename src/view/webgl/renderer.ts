@@ -35,6 +35,8 @@ export interface Sprite extends Point3 {
   sky?: number;
   scaleX?: number;
   scaleY?: number;
+  /** 前後の順だけを、この分（ドット）手前にする */
+  nearer?: number;
 }
 /** 場所ごとの光と霧 */
 export interface Env {
@@ -235,7 +237,7 @@ export class Gfx {
         [3, 2, gl.FLOAT, 20],
         [4, 4, gl.UNSIGNED_BYTE, 28],
         [5, 4, gl.UNSIGNED_BYTE, 32],
-        [6, 2, gl.FLOAT, 36],
+        [6, 3, gl.FLOAT, 36],
       ],
       MAX_SPRITES,
     );
@@ -601,7 +603,7 @@ export class Gfx {
     batch.uint8[byteIndex + 35] = sprite.sky ?? 255;
     batch.float32[floatIndex + 9] = sprite.scaleX ?? 1;
     batch.float32[floatIndex + 10] = sprite.scaleY ?? 1;
-    batch.float32[floatIndex + 11] = 0;
+    batch.float32[floatIndex + 11] = sprite.nearer ?? 0;
   }
   // shape: EFFECT_SHAPES の 1 つ、plane: 0 vertical, 1 floor, -1 camera
   addEffect(

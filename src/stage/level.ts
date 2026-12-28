@@ -276,6 +276,13 @@ export const makeLevel = () => {
     [17.3, 87.9, -6.4],
   ])
     level.props.push({ name: 'mast', x: x + 0.5, y: y + 0.9, z, down: 1 });
+  // the upper deck stands on the lower one: one walks around its posts
+  for (const [x, y] of [
+    [103.5, 87.9],
+    [116.5, 87.9],
+    [103.5, 83.9],
+  ])
+    level.solids.push({ x, y, z: -4, radius: 0.2, height: 5 });
   // pump room behind the cliff
   geometry.region('pump', { solid: 1 });
   geometry.room('pump', 100, 72, 121, 79, -4, -0.6, 'metal', 'metalf');

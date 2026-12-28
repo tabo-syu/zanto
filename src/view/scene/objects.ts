@@ -9,6 +9,7 @@ import { ICONS, ICON_COLORS } from '../art/icons';
 import { BRIDGE_POSES, bridgeTilt } from '../art/props';
 import { view, lookOf } from './view_state';
 import { skyAt, rgb, drawDot, drawSprite, drawGlow } from './brushes';
+import { isShown } from './cut_away';
 import { addLight, AMBER, CYAN, MAGENTA } from './lights';
 import { addParticle } from './particles';
 import { isInView } from './camera';
@@ -576,7 +577,7 @@ const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
     );
   } else {
     const swing = Math.sin(game.time * 5.5) * bell.swing * 5;
-    drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.35, {
+    drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.2, {
       sky: 120,
       flags: 0,
       alpha:
@@ -588,8 +589,7 @@ const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
           ? 96
           : 255,
     });
-    for (let i = 0; i < 2; i++)
-      drawSprite(cells.chainv, bell.x + swing / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
+    drawSprite(cells.bellhook, bell.x + swing / 32, bell.y + 0.05, bell.z + 4, { sky: 120, flags: 16 });
     view.gfx.addEffect(EFFECT_SHAPES.glow, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
   }
 };
@@ -735,6 +735,8 @@ export const drawObjects = (player: Player) => {
 // amber light running along the plaza floor from every opened way to the lamp
 export const drawGrooves = () => {
   if (!isInView(...PLACES.groovesMid, 160)) return;
+  // on the way down into the well the pavement goes first
+  if (view.region === 'slice' && !isShown(...PLACES.groovesMid, 0.02)) return;
   for (const shortcut of Object.keys(game.grooves) as Shortcut[]) {
     const progress = game.grooves[shortcut] ?? 0;
     if (progress <= 0) continue;

@@ -140,9 +140,10 @@ uniform float uHoleZ;
 bool isInHole(float depth, float z) {
   if (uHole.z < 1. || depth - z < uHole.w + 7. || z < uHoleZ + 12.) return false;
   vec2 offset = gl_FragCoord.xy - uHole.xy;
-  if (z < uHoleZ + 34. && abs(offset.x) > 15.) return false;
   float radius = length(offset * vec2(1., 1.12));
   float dither = bayer(ivec2(gl_FragCoord.xy));
+  // a wall that reaches only to his chest opens no wider than he is, and round like the rest
+  if (z < uHoleZ + 34. && length(offset * vec2(1., .72)) > 17. - 5. * dither) return false;
   if (radius >= uHole.z - 9. * dither) return false;
   return radius < uHole.z * .6 - 7. * dither || dither < .86;
 }
@@ -478,7 +479,8 @@ layout(location = 3) in vec2 iOffset;
 layout(location = 4) in vec4 iColor;
 // white flash, flags (see Sprite in renderer.ts), how far the wind moves it, how open the sky is
 layout(location = 5) in vec4 iTraits;
-layout(location = 6) in vec2 iScale;
+// how much the picture is stretched across and down, how many pixels nearer it counts than it is
+layout(location = 6) in vec3 iScale;
 uniform float uTime, uWind, uLowestZ;
 out vec2 vAtlasPoint;
 flat out vec4 vColor;
@@ -507,7 +509,7 @@ void main() {
   float flip = mod(floor(iTraits.y), 2.);
   float onFloor = mod(floor(iTraits.y / 2.), 2.);
   vec2 size = iAtlasRect.zw;
-  vec2 local = iOffset + aCorner * size * iScale;
+  vec2 local = iOffset + aCorner * size * iScale.xy;
 
   float sway = iTraits.z / 255.;
   if (sway > 0.) {
@@ -526,6 +528,7 @@ void main() {
   float screenY = floor((iPosition.y - iPosition.z) * 16. + .5) + local.y;
   float depth = (iPosition.y + iPosition.z) * 16. + (onFloor > .5 ? local.y + .9 : -local.y + 5.);
   if (mod(floor(iTraits.y / 4.), 2.) > .5) depth += 26.;
+  depth += iScale.z;
 
   vAtlasPoint = iAtlasRect.xy + vec2(flip > .5 ? 1. - aCorner.x : aCorner.x, aCorner.y) * size;
   vColor = iColor / 255.;
@@ -672,13 +675,11 @@ vec2 cloudCrest(float row, float x, float rise) {
     float seed = hash(vec2(puff, row * 7.31 + .5));
     float radius = width * (.30 + .44 * seed);
     float offset = (drifted - (puff + .5 + (hash(vec2(puff, row + .37)) - .5) * .7) * width) / radius;
-    if (abs(offset) < 1.) {
-      float height = sqrt(1. - offset * offset) * radius * (.16 + .50 * seed * seed);
-      if (height > top) {
-        top = height;
-        side = offset;
-      }
-    }
+    offset = clamp(offset, -1., 1.);
+    float height = sqrt(1. - offset * offset) * radius * (.16 + .50 * seed * seed);
+    // where two puffs meet, the light goes over from one to the other. A sudden change would be a straight line down the whole row
+    side = mix(side, offset, smoothstep(-7., 7., height - top));
+    top = max(top, height);
   }
 
   float smallWidth = 27.;
@@ -1460,11 +1461,12 @@ vec3 sampleAt(vec2 point) {
     else if (blend.x < -.001) nextRow = mix(nextRow, texelAt(texel + ivec2(-1, rowStep)), -blend.x);
     color = mix(color, nextRow, abs(blend.y));
   }
-  vec2 bloomPoint = (vec2(texel) + .5) / uFullSize;
+  // the picture may fill only a part of its texture. What lies beyond is from another time, and must not shine in at the edge
+  vec2 bloomPoint = vec2(texel) + .5;
   color += (
-    texture(uBloomHalf, bloomPoint).rgb * .55
-      + texture(uBloomQuarter, bloomPoint).rgb * .5
-      + texture(uBloomEighth, bloomPoint).rgb * .45
+    texture(uBloomHalf, min(bloomPoint, uViewSize - 1.) / uFullSize).rgb * .55
+      + texture(uBloomQuarter, min(bloomPoint, uViewSize - 2.) / uFullSize).rgb * .5
+      + texture(uBloomEighth, min(bloomPoint, uViewSize - 4.) / uFullSize).rgb * .45
   )
     * uBloomStrength;
   return color;

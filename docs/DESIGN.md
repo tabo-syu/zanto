@@ -274,3 +274,12 @@ once the bridge is down one cannot descend there any more, but a short cut is op
 - **The bridge falls as one piece** (`addLeaningFloor`, `bridge_side0..13`): slowly at first, then faster, and it jumps once where it lands. Railing, ropes and posts are the same ones before, during and after. It takes 0.8 s.
 - What spans the plaza is taken away while one walks beneath it: the walls it leans on have a face behind it (`isOverhead` in `mesh.ts`), or one looks through them.
 - The stump of a board before the cave of the great fall is gone: the ladder shows through the water, and one still leaps in from the deck.
+
+# v1.2.3 (28 Dec): how a bell hangs, what a deck stands on
+- **Bells.** Two stout posts on foundation stones, a beam across them, an iron strap round the beam, a hook through the loop of the bell. In the loft it hangs whole (`bellpost`, `bellbeam`, `bellhook`), and nobody has to be told what the ruin
+  on the upper terrace was: four posts and a small roof, the beam broken in the middle (`bellbeam_hanging`, `bellbeam_fallen`), the hook still in the loop of the fallen bell. Both bells are where they were and do what they did.
+- The decks of the works stand on posts (`mast`: in the level from the beginning, but never painted). One walks around the three that stand on the lower deck.
+- Whoever leans over the edge of a side wall in a room is no longer sliced by it (`addFigure`, `Sprite.nearer`: nearer in the order of depth only, not on the screen).
+- A wall that reaches to his chest opens a small round hole, no longer a square window with half a flag missing beside it.
+- A cut through the ground never lies exactly on the seam between two layers (`findSeams`): there the ground was missing for a moment on the way down the well.
+- The clouds round the roof have no straight seams, and light from outside the picture no longer glows in at its edge.

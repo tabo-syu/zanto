@@ -690,6 +690,26 @@ defineProp(
   },
   { anchorY: 17 },
 );
+// what a deck over the water stands on: hangs down from its underside, ground and water cover the rest
+defineProp(
+  'mast',
+  10,
+  168,
+  (image) => {
+    drawCylinder(image, 1, 0, 8, 168, WOOD);
+    const random = new Random(12);
+    for (let y = 6; y < 168; y += random.integer(9, 16))
+      image.column(random.integer(2, 7), y, random.integer(3, 7), solid(WOOD[1]));
+    for (const y of [10, 82]) {
+      image.rect(1, y, 8, 4, solid(0x7c6350));
+      image.row(1, y + 1, 8, solid(0x3c2c38));
+      image.row(1, y + 3, 8, solid(0xb79a78));
+    }
+    image.column(0, 0, 168, solid(0x181128));
+    image.column(9, 0, 168, solid(0x181128));
+  },
+  { anchorX: 5 },
+);
 defineProp(
   'coil',
   16,
@@ -1429,7 +1449,7 @@ defineProp(
 // the bell that fell from its frame: it lies on its side with the mouth towards you, cracked, moss on its back. Struck hard it still rings
 defineProp(
   'bellF',
-  74,
+  88,
   52,
   (image) => {
     const bronze = [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92],
@@ -1531,6 +1551,11 @@ defineProp(
     image.rect(68, 19, 3, 10, solid(bronze[2]));
     image.row(61, 18, 4, solid(bronze[3]));
     image.row(65, 15, 5, solid(bronze[4]));
+    // the iron hook is still in it, and what tore off the beam with it
+    image.ring(73, 24, 4, 2, solid(METAL[2]), 1);
+    image.column(70, 22, 4, solid(METAL[4]));
+    image.polygon([76, 21, 86, 25, 86, 29, 76, 25], solid(METAL[1]));
+    image.line(76, 21, 86, 25, solid(METAL[3]), 1);
     // moss on the back
     for (let i = 0; i < 46; i++) {
       const x = random.integer(26, 58),
@@ -1550,67 +1575,238 @@ defineProp(
   },
   { anchorX: 36, anchorY: 47 },
 );
-// what is left of its frame
+// How a bell hangs in this town: two stout posts on foundation stones, a beam across them, an iron strap round the beam and a hook through the
+// loop of the bell. The loft of the tower shows it whole (bellpost, bellbeam, bellhook), the upper terrace of the town shows it broken
+const BELL_BRONZE = [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92],
+  ROOF_RED = [0x2f1730, 0x55283e, 0x8a4255, 0xb65f66, 0xe39a86],
+  BEAM_THICKNESS = 13;
+const drawBellPost = (image: PixelImage, x: number, top: number, footY: number) => {
+  const shades = [1, 3, 4, 3, 3, 2, 2, 2, 1, 1, 0];
+  for (let i = 0; i < shades.length; i++) image.column(x + i, top, footY - top, solid(WOOD[shades[i]]));
+  for (let y = top + 5; y < footY - 8; y += 9) image.column(x + 3 + ((y * 7) % 5), y, 5, solid(WOOD[1])); // grain
+  drawSlab(image, x - 3, footY - 5, 17, 6, STONE);
+};
+const drawIronStrap = (image: PixelImage, x: number, y: number, height: number) => {
+  image.rect(x, y, 4, height, solid(METAL[1]));
+  image.column(x, y, height, solid(METAL[3]));
+  for (let rivetY = y + 2; rivetY < y + height; rivetY += 4) image.set(x + 2, rivetY, solid(METAL[4]));
+};
+// a squared timber from (fromX, fromY) to (toX, toY), the points are on its upper edge
+const drawTimber = (image: PixelImage, fromX: number, fromY: number, toX: number, toY: number) => {
+  const shades = [4, 3, 3, 2, 2, 2, 2, 2, 1, 2, 1, 1, 0];
+  for (let x = fromX; x <= toX; x++) {
+    const y = Math.round(fromY + ((toY - fromY) * (x - fromX)) / (toX - fromX));
+    for (let i = 0; i < BEAM_THICKNESS; i++)
+      image.set(x, y + i, solid(WOOD[i === 5 && (x * 5) % 23 < 9 ? 1 : i === 8 && (x * 3) % 31 < 12 ? 2 : shades[i]]));
+  }
+};
+// the end where it broke: long splinters, light inside
+const drawSplinters = (image: PixelImage, x: number, y: number, direction: 1 | -1) => {
+  const lengths = [3, 6, 5, 9, 7, 3, 5, 10, 6, 2, 4, 3];
+  for (let i = 0; i < lengths.length; i++)
+    for (let j = 0; j < lengths[i]; j++)
+      image.set(x + j * direction, y + i, solid(j > lengths[i] - 3 ? WOOD[4] : i % 3 === 1 ? 0xa8806c : WOOD[3]));
+};
 defineProp(
-  'bellframe',
-  92,
+  'bellpost',
+  19,
   84,
   (image) => {
-    const drawPost = (x: number, height: number, width = 6) => {
-      for (let i = 0; i < width; i++)
-        for (let y = 82 - height; y < 82; y++) image.set(x + i, y, solid(PINK[i < 1 ? 1 : i < 3 ? 2 : i < 5 ? 1 : 0]));
-      image.rect(x - 2, 77, width + 4, 6, solid(STONE[2]));
-      image.row(x - 2, 77, width + 4, solid(STONE[4]));
-      image.row(x - 2, 82, width + 4, solid(STONE[0]));
-    };
-    drawPost(8, 66);
-    drawPost(76, 44);
-    for (let i = 0; i < 6; i++) image.column(76 + i, 38, [3, 1, 4, 2, 5, 3][i], 0);
-    image.polygon([2, 14, 46, 21, 47, 28, 2, 20], solid(PINK[1]));
-    image.line(2, 14, 46, 21, solid(PINK[3]), 1);
-    image.line(3, 20, 46, 27, solid(PINK[0]), 1);
-    for (const [x, y] of [
-      [46, 21],
-      [47, 23],
-      [48, 22],
-      [49, 24],
-      [47, 26],
-      [48, 25],
-    ])
-      image.set(x, y, solid(WOOD[3])); // the beam, broken off in the middle
-    image.polygon([0, 8, 26, 10, 27, 15, 0, 13], solid(STONE[1]));
-    image.row(0, 8, 14, solid(STONE[3]));
-    image.line(0, 8, 26, 10, solid(STONE[3])); // a rest of the roof
-    image.rect(8, 40, 6, 3, solid(BONE[2]));
-    image.rect(8, 42, 6, 1, solid(BONE[0]));
-    image.column(40, 28, 12, solid(METAL[2]));
-    image.column(41, 28, 9, solid(METAL[1]));
-    for (let y = 29; y < 40; y += 3) image.set(40, y, solid(METAL[4])); // rope and a torn chain
-    image.polygon([50, 74, 84, 60, 86, 64, 53, 79], solid(PINK[1]));
-    image.line(50, 74, 84, 60, solid(PINK[3]), 1);
-    image.line(53, 79, 86, 64, solid(PINK[0]), 1);
+    drawBellPost(image, 4, 1, 81);
     outline(image);
   },
-  { anchorX: 46, anchorY: 80 },
+  { anchorX: 9, anchorY: 80 },
+);
+defineProp(
+  'bellbeam',
+  214,
+  40,
+  (image) => {
+    // braces from the posts to the beam
+    for (const [fromX, toX] of [
+      [21, 41],
+      [192, 172],
+    ])
+      for (let i = 0; i < 5; i++) image.line(fromX, 35 + i, toX, 15 + i, solid(WOOD[[4, 3, 2, 2, 0][i]]), 1);
+    drawTimber(image, 2, 3, 211, 3);
+    image.rect(2, 3, 3, BEAM_THICKNESS, solid(WOOD[4])); // end grain
+    image.rect(3, 6, 1, 7, solid(WOOD[2]));
+    for (const x of [13, 21, 189, 197]) drawIronStrap(image, x, 2, BEAM_THICKNESS + 2);
+    for (const x of [98, 112]) drawIronStrap(image, x, 1, BEAM_THICKNESS + 4);
+    image.rect(97, 15, 20, 4, solid(METAL[2]));
+    image.row(97, 15, 20, solid(METAL[4]));
+    image.row(97, 18, 20, solid(METAL[0]));
+    outline(image);
+  },
+  { anchorX: 107, anchorY: 36 },
+);
+defineProp(
+  'bellhook',
+  12,
+  13,
+  (image) => {
+    image.ring(5, 6, 4, 2, solid(METAL[2]), 1.2);
+    image.column(1, 4, 5, solid(METAL[4]));
+    image.column(2, 3, 2, solid(METAL[4]));
+    image.rect(4, 0, 3, 3, solid(METAL[3]));
+    outline(image);
+  },
+  { anchorX: 5, anchorY: 12 },
 );
 defineProp(
   'bell',
-  40,
-  50,
+  42,
+  52,
   (image) => {
-    drawCylinder(image, 5, 14, 30, 30, [0x2e2436, 0x5a4450, 0x86685e, 0xb8966c, 0xe8cf92]);
-    image.disc(20, 14, 15, 11, solid(0x86685e));
-    image.disc(17, 12, 10, 7, solid(0xb8966c));
-    image.row(3, 43, 34, solid(0xe8cf92));
-    image.rect(3, 44, 34, 4, solid(0x86685e));
-    image.row(3, 47, 34, solid(0x2e2436));
-    image.row(5, 28, 30, solid(0x5a4450));
-    image.row(5, 30, 30, solid(0xe8cf92));
-    image.rect(17, 0, 6, 4, solid(0x5a4450));
-    for (const x of [9, 16, 23, 30]) for (const y of [20, 24]) image.set(x, y, solid(0xe8cf92));
+    // the loop it hangs by
+    image.ring(20, 5, 5, 3, solid(BELL_BRONZE[2]), 1);
+    image.column(16, 3, 5, solid(BELL_BRONZE[4]));
+    image.column(24, 3, 6, solid(BELL_BRONZE[1]));
+    for (let y = 9; y < 50; y++) {
+      const down = (y - 9) / 40,
+        halfWidth =
+          down < 0.2
+            ? 14.5 * Math.sqrt(1 - ((0.2 - down) / 0.23) ** 2)
+            : 14.5 + (down - 0.2) * 3.4 + (down > 0.88 ? 1.4 : 0);
+      for (let x = Math.ceil(20.5 - halfWidth); x <= 20.5 + halfWidth; x++) {
+        const across = (x - 20.5) / halfWidth + (valueNoise(x * 0.2, y * 0.16, 5) - 0.5) * 0.14,
+          bend = Math.round((1 - ((x - 20.5) / halfWidth) ** 2) * 2.4), // the bands curve as on something round
+          bandY = y - bend;
+        let shade =
+          across < -0.82 ? 2 : across < -0.36 ? 4 : across < 0.02 ? 3 : across < 0.44 ? 2 : across < 0.8 ? 1 : 0;
+        if (bandY === 14 || bandY === 26 || bandY === 40) shade = Math.max(0, shade - 1);
+        else if (bandY === 15 || bandY === 27 || bandY === 41) shade = Math.min(4, shade + 1);
+        else if (bandY > 16 && bandY < 25 && bandY % 3 === 0 && (x + 1) % 4 === 0) shade = Math.min(4, shade + 1); // rows of studs
+        if (bandY === 45) shade = Math.max(0, shade - 2);
+        image.set(x, y, solid(BELL_BRONZE[shade]));
+      }
+    }
+    // where the beam strikes it
+    image.disc(20.5, 35, 4, 4, solid(BELL_BRONZE[3]));
+    image.ring(20, 35, 4, 1, solid(BELL_BRONZE[1]));
+    image.disc(20.5, 35, 1.4, 1.4, solid(BELL_BRONZE[4]));
+    // the dark of the mouth
+    image.disc(20.5, 49.4, 15, 1.4, solid(0x1d1630));
     outline(image);
   },
-  { anchorY: 48 },
+  { anchorX: 20, anchorY: 50 },
+);
+// ---- and how it broke: the near posts are gone but for their stones, the beam gave way in the middle where the bell hung
+defineProp(
+  'bellbase',
+  100,
+  88,
+  (image) => {
+    const random = new Random(23);
+    for (let y = 0; y < 88; y++)
+      for (let x = 0; x < 100; x++) {
+        const edge = Math.min(x, y, 99 - x, 87 - y);
+        if (edge > 6) continue;
+        const along = edge === x || edge === 99 - x ? y : x;
+        image.set(x, y, solid(STONE[edge === 0 || edge === 6 || along % 17 === 0 ? 1 : edge === 1 ? 4 : 3]));
+      }
+    for (let i = 0; i < 9; i++) {
+      const x = random.integer(0, 92),
+        y = random.chance(0.5) ? random.integer(0, 3) : random.integer(80, 84);
+      image.rect(x, y, random.integer(2, 6), random.integer(1, 3), solid(TEAL[random.integer(1, 2)]));
+    }
+    for (const x of [15, 84]) {
+      drawSlab(image, x - 8, 64, 17, 14, STONE);
+      image.rect(x - 5, 67, 11, 8, solid(WOOD[1]));
+      image.row(x - 5, 67, 11, solid(WOOD[0]));
+      for (const offset of [-4, -1, 2, 4]) image.column(x + offset, 69 + (Math.abs(offset) % 3), 4, solid(WOOD[3]));
+    }
+  },
+  { floor: 1 },
+);
+defineProp(
+  'bellpost_snapped',
+  22,
+  54,
+  (image) => {
+    drawBellPost(image, 5, 12, 51);
+    const heights = [2, 3, 5, 9, 11, 8, 6, 4, 5, 3, 1];
+    for (let i = 0; i < heights.length; i++)
+      for (let j = 0; j < heights[i]; j++)
+        image.set(5 + i, 11 - j, solid(j > heights[i] - 3 ? WOOD[4] : i > 5 ? WOOD[2] : WOOD[3]));
+    outline(image);
+  },
+  { anchorX: 10, anchorY: 50 },
+);
+defineProp(
+  'bellbeam_hanging',
+  78,
+  50,
+  (image) => {
+    // a corner of the little roof still sits on it
+    const eave = 23;
+    for (let y = 4; y < eave; y++) {
+      const down = (y - 4) / (eave - 4),
+        left = Math.round(17 - 15 * down),
+        right = Math.round(46 + 5 * down + [0, -4, -2, -7, -3, 1][y % 6]);
+      for (let x = left; x < right; x++) {
+        const column = (x + 100 - Math.round(left * 0.6)) % 7;
+        image.set(x, y, solid(ROOF_RED[y % 5 === 4 ? 1 : column === 0 ? 1 : column === 1 ? 4 : column < 4 ? 3 : 2]));
+      }
+    }
+    image.rect(15, 1, 30, 4, solid(ROOF_RED[1]));
+    image.row(15, 1, 30, solid(ROOF_RED[4]));
+    image.row(15, 2, 30, solid(ROOF_RED[3]));
+    image.row(2, eave, 50, solid(ROOF_RED[0]));
+    for (const [x, length] of [
+      [6, 3],
+      [16, 3],
+      [26, 3],
+      [36, 3],
+      [46, 3],
+    ])
+      image.rect(x, eave + 1, 3, length, solid(WOOD[3])); // rafters
+    image.line(46, 12, 58, 15, solid(WOOD[3]), 2); // and one that carries nothing any more
+    drawTimber(image, 4, 27, 56, 32);
+    image.rect(4, 27, 3, BEAM_THICKNESS, solid(WOOD[4]));
+    for (const x of [16, 25]) drawIronStrap(image, x, 27, BEAM_THICKNESS + 2);
+    drawSplinters(image, 57, 32, 1);
+    // half of the strap that carried the bell
+    drawIronStrap(image, 53, 31, BEAM_THICKNESS + 5);
+    image.line(56, 48, 60, 46, solid(METAL[3]), 1);
+    outline(image);
+  },
+  { anchorX: 23, anchorY: 48 },
+);
+defineProp(
+  'bellbeam_fallen',
+  62,
+  44,
+  (image) => {
+    drawTimber(image, 12, 27, 58, 3);
+    drawSplinters(image, 11, 27, -1);
+    image.rect(56, 4, 3, BEAM_THICKNESS, solid(WOOD[4]));
+    drawIronStrap(image, 43, 10, BEAM_THICKNESS + 2);
+    drawIronStrap(image, 16, 24, BEAM_THICKNESS + 2);
+    outline(image);
+  },
+  { anchorX: 44, anchorY: 41 },
+);
+// tiles of its roof on the pavement
+defineProp(
+  'bellroof_tiles',
+  40,
+  22,
+  (image) => {
+    const random = new Random(8);
+    for (let i = 0; i < 15; i++) {
+      const x = random.integer(1, 32),
+        y = random.integer(2, 15),
+        width = random.integer(4, 7);
+      image.rect(x, y, width, 3, solid(ROOF_RED[2]));
+      image.row(x, y, width, solid(ROOF_RED[random.integer(3, 4)]));
+      image.row(x, y + 3, width, solid(ROOF_RED[0]));
+      image.column(x + 2, y, 3, solid(ROOF_RED[1]));
+    }
+    image.line(6, 18, 30, 14, solid(WOOD[3]), 2);
+    outline(image);
+  },
+  { anchorX: 20, anchorY: 18 },
 );
 
 // ---- near things: only shapes at the lower edge of the picture, they pass faster than the ground

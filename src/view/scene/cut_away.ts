@@ -7,6 +7,7 @@ import type { Geometry } from '../../stage/geometry';
 import type { Player } from '../../rules/player/player';
 import type { Slice } from '../../rules/types';
 import type { Region } from '../../stage/types';
+import type { Sprite } from '../webgl/renderer';
 import type { Point3, Vec2 } from '../../math/vector';
 import type { Overhead } from './view_state';
 
@@ -28,11 +29,44 @@ export const isShown = (x: number, y: number, z: number) => {
   );
 };
 
-export const isOccluded = (point: Point3) => {
+// Whoever stands close to the side wall of a room leans over its edge, and the wall, cut off higher than he is tall, would slice off his shoulder.
+// The strip over the wall is drawn in front of it
+export const addFigure = (sprite: Sprite) => {
+  const tileX = Math.floor(sprite.x),
+    tileY = Math.floor(sprite.y),
+    scaleX = sprite.scaleX ?? 1,
+    baseX = Math.floor(sprite.x * 16 + 0.5) + sprite.offsetX;
+  let from = 0;
+  const addUpTo = (to: number, nearer: number) => {
+    to = clamp(Math.round(to), from, sprite.width);
+    if (to > from)
+      view.gfx.addSprite({
+        ...sprite,
+        atlasX: sprite.atlasX + from,
+        width: to - from,
+        offsetX: sprite.offsetX + from * scaleX,
+        nearer,
+      });
+    from = to;
+  };
+  if (view.isIndoors)
+    for (const side of [-1, 1]) {
+      const index = (tileY * game.level.width + tileX + side) * 4,
+        cutHeight = (view.currentClip[index] - 128) / 4;
+      // the second bit: a wall of this room, only its cut is drawn
+      if (!(view.currentClip[index + 1] & 2) || cutHeight <= sprite.z) continue;
+      addUpTo(((tileX + side) * 16 - baseX) / scaleX, 0);
+      addUpTo(((tileX + side + 1) * 16 - baseX) / scaleX, (cutHeight - sprite.z) * 32);
+    }
+  addUpTo(sprite.width, 0);
+};
+
+// from: how far south the search begins, in tiles. What lies further off must be tall to hide someone
+export const isOccluded = (point: Point3, from = 0.5) => {
   const fog = game.objectById.fog;
   for (const offset of [0, -0.22, 0.22])
     for (const height of [0.4, 1.1])
-      for (let distance = 0.5; distance < 15; distance += 0.5) {
+      for (let distance = from; distance < 15; distance += 0.5) {
         const x = point.x + offset,
           y = point.y + distance,
           z = point.z + height + distance;
@@ -107,12 +141,25 @@ const clipOf = (region: Region) => {
 const isRoom = (region: Region | Overhead | null): region is Region => !!region && region !== OVERHEAD;
 const storeyOf = (region: Region | Overhead | null): Vec2 =>
   isRoom(region) && region.floor ? [region.last! + 1 - region.floor, region.floor] : [0, 0];
+// The heights at which one layer of ground ends and the next begins, in quarters of a tile. Such a seam has no surface of its own: cut exactly there,
+// the ground would be missing for a moment and the walls far below would show
+const findSeams = (geometry: Geometry) => {
+  const seams = new Set<number>();
+  for (const column of geometry.columns)
+    for (const span of column)
+      for (const other of column)
+        if (other !== span && Math.abs(other.bottom - span.top) < 0.01) seams.add(span.top * 4);
+  return seams;
+};
 // はしごや昇降台で地下へ移る間は、高さで切る
 const cutBySlice = (geometry: Geometry, slice: Slice, high: boolean) => {
   const z = slice.z + 0.9,
     tileCount = game.level.width * game.level.height,
     clip = (view.sliceClip ||= new Uint8Array(tileCount * 4));
-  const encodedZ = clamp(Math.floor(z * 4 + 128), 0, 255);
+  view.seams ||= findSeams(geometry);
+  let quarters = Math.floor(z * 4);
+  while (view.seams.has(quarters)) quarters--;
+  const encodedZ = clamp(quarters + 128, 0, 255);
   for (let i = 0; i < tileCount; i++) {
     clip[i * 4] = encodedZ;
     clip[i * 4 + 1] = 249;
