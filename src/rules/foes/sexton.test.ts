@@ -79,7 +79,7 @@ test('通路から撃つか、灯籠に火を入れても、先に登場の場�
   for (const isShot of [true, false]) {
     startGame({ keepFoes: true });
     const sexton = game.foes.find((foe) => foe.type === 'sexton')!;
-    game.player.place(75, 59.5, -30.5, NORTH);
+    game.player.place(75, 59, -30.5, NORTH);
     play(60);
     expect(sexton.state).toBe('idle');
     if (isShot) sexton.hurt(20, NORTH, {});
@@ -110,6 +110,28 @@ test('墓守は部屋から出ず、灯を取り戻した後も、出口をふ�
   }
 });
 
+test('通路のどこに立っていても、墓守は手を止めない', () => {
+  for (const [x, y] of [
+    [74.3, 59.1],
+    [74.3, 59.3],
+    [76.6, 59.45],
+  ]) {
+    const sexton = meetSexton();
+    game.god = 1;
+    game.player.place(x, y, -30.5, NORTH);
+    play(60 * 3);
+    expect(playWhile(() => sexton.state !== 'wind', {}, 60 * 5)).toBeLessThan(4);
+  }
+});
+
+test('墓守と戦っている間は、読み込み直した時に戻る場所を変えない', () => {
+  meetSexton();
+  const before = game.safe;
+  game.god = 1;
+  play(120);
+  expect(game.safe).toBe(before);
+});
+
 test('灯籠に火がともっていても、岩の向こうの主人公には気づかない', () => {
   startGame({ keepFoes: true });
   const sexton = game.foes.find((foe) => foe.type === 'sexton')!;
@@ -126,9 +148,13 @@ test('鋤の届かない通路の奥へは、灯籠を低く投げ、それで�
   playWhile(() => game.shots.length > 0);
   expect(game.player.health).toBeLessThan(game.player.maxHealth);
 
+  // 撃たれ続けても、追えないことは忘れない
   game.god = 1;
   sexton.health = 300;
-  playWhile(() => sexton.state !== 'idle', {}, 60 * 30);
+  for (let i = 0; i < 20 && sexton.state !== 'idle'; i++) {
+    if (sexton.state === 'chase') sexton.hurt(1, NORTH, {});
+    play(60);
+  }
   expect([sexton.health, sexton.packed]).toEqual([sexton.maxHealth, 3]);
 });
 

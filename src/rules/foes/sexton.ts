@@ -98,8 +98,8 @@ export const meetSexton = (sexton: Foe, distance: number) => {
   );
 };
 
-/** 主人公が部屋の外の通路にいて、鋤が届かない。墓守は、灯籠を低く投げるしかない */
-export const isOutOfReach = () => game.player.y > PLACES.sexton.door + FOE_ATTACKS.sexton[0].range!;
+/** 主人公が部屋の外の通路にいて、出口に立つ墓守の鋤が届かない（0.3 は、通路の端に寄った分）。墓守は、灯籠を低く投げるしかない */
+export const isOutOfReach = () => game.player.y > PLACES.sexton.door + FOE_ATTACKS.sexton[0].range! - 0.3;
 
 const pickSextonBlow = (sexton: Foe, distance: number) => {
   const [chop, sweep, , scoop, hurl] = FOE_ATTACKS.sexton;

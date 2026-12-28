@@ -526,7 +526,7 @@ export class Foe implements Body {
       this.wakeNeighbours();
     }
     this.alert = 1;
-    this.lostTime = 0;
+    if (this.canFollow()) this.lostTime = 0;
     if (isBurying(this)) this.buryWounds += damage;
     if (this.type === 'digger') {
       this.grudge = GRUDGE_SECONDS;
