@@ -56,7 +56,7 @@ interface Particle extends Point3 {
   floor: number;
   sway: number;
   fade: number;
-  kind?: 'fire';
+  kind?: 'fire' | 'smoke';
 }
 /** 光。distance: 画面の中心からの遠さ */
 export type SortedLight = Light & { distance?: number };

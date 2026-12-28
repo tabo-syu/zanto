@@ -1347,7 +1347,7 @@ void main() {
     color.a *= vParams.w;
     if (fromCenter + roughness * .55 > vParams.z - .16) color.rgb *= .86;
   } else if (shape == SHAPE_WATERFALL) {
-    // vParams: scroll seed
+    // vParams: scroll seed, how many pixels at the top still lie in the dark of the hole it comes from
     float streaks = valueNoise(vec2(floor(point.x) * .31 + vParams.x, point.y * .035 - uTime * 2.2));
     float foam = valueNoise(vec2(floor(point.x) * .7 + vParams.x + 9., point.y * .08 - uTime * 3.6));
     float strength = .42 + .3 * step(.55, streaks);
@@ -1356,6 +1356,8 @@ void main() {
       strength = .9;
     }
     if (abs(point.x) > vHalfSize.x - 1.5 - 2. * streaks) strength *= .4;
+    float fromTop = point.y + vHalfSize.y;
+    if (fromTop < vParams.y) color.rgb *= .25 + .75 * floor(fromTop / vParams.y * 4. + dither) / 4.;
     color.a *= strength;
   } else if (shape == SHAPE_STAR) {
     // spark. vParams: sharpness

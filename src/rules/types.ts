@@ -323,7 +323,7 @@ export interface ParticleOptions {
   sway?: number;
   /** 0: 消えるまで薄くならない */
   fade?: number;
-  kind?: 'fire';
+  kind?: 'fire' | 'smoke';
 }
 /** 粒をまとめて散らす */
 export interface BurstOptions extends ParticleOptions {

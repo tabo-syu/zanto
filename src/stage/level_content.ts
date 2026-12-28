@@ -145,7 +145,11 @@ export const levelContent = (level: Level, kit: Kit) => {
       reveal: 1,
       z: 0,
     });
-  geometry.regionByName.fallcave.extra.push({ minX: 86, minY: 81, maxX: 102, maxY: 92, clip: -3.4, reveal: 1, z: -12 }); // out of the cave behind the water one sees where one can go
+  // out of the cave behind the water one sees where one can go
+  geometry.regionByName.fallcave.extra.push(
+    { minX: 86, minY: 81, maxX: 102, maxY: 92, clip: -3.4, reveal: 1, z: -12 },
+    { minX: 95, minY: 80, maxX: 102, maxY: 80, clip: -3.4, reveal: 1, z: -4 }, // the rock behind the deck
+  );
   // lobby cell
   addObject({ type: 'gate', id: 'cell', minX: 80, maxX: 84, y: 50, bottomZ: 0, topZ: 5, kind: 'bars', flag: 'cell' });
   addObject({ type: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', actionLabel: '格子を開ける' });
@@ -176,7 +180,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addObject({ type: 'bell', id: 'bell0', x: 43.4, y: 41.9, z: 7, fallen: 1 }); // the upper terrace: what a hard blow on a bell does can be learnt here
   addObject({ type: 'fog', id: 'fog', minX: 73, maxX: 75, y: 57, z: 18 });
   addObject({ type: 'greatlamp', id: 'greatlamp', x: 74.5, y: 47.3, z: 18 });
-  addObject({ type: 'wheel', x: 127.6, y: 86.5, z: -3.2, spinSpeed: 0.22 });
+  // stands clear of all that is around it: south of the deck (up to y 90), over the shelf in the east (z -6). Its radius is 6
+  addObject({ type: 'wheel', x: 127.6, y: 90.4, z: 0.7, spinSpeed: 0.22 });
   for (const [x, y] of [
     [15.8, 42],
     [17.6, 42.2],
@@ -700,11 +705,19 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('rubble2', 47.2, 40.6, 7);
   addProp('rubble1', 40.3, 42.8, 7);
   // causeway, start
-  addProp('torii', 32, 73.2, 0, { ghost: 1 });
-  level.solids.push(
-    { x: 30.2, y: 73.2, z: 0, radius: 0.3, height: 4 },
-    { x: 34, y: 73.2, z: 0, radius: 0.3, height: 4 },
-  );
+  // the first gate stands across the road: one walks through under its beams
+  const gateX = 32.5,
+    gateY = 75.6875;
+  addProp('torii_post', gateX, gateY, 0, { radius: 0.3, height: 4 });
+  addProp('torii_post', gateX - 1.5, gateY - 2.5, 0, { radius: 0.3, height: 4 });
+  for (let i = 0; i < 6; i++) {
+    const offsetX = i * 8 - 32; // in pixels, as in the picture
+    // a quarter further back and lower: the same place on the screen, but behind the posts
+    addProp('torii_beam' + i, gateX + offsetX / 16, gateY + Math.round((offsetX * 5) / 3) / 16 - 0.25, -0.25, {
+      ghost: 1,
+      noShadow: 1,
+    });
+  }
   addProp('boat', 20.4, 72.4, 0, { radius: 0.8 });
   addProp('tablet', 24.6, 73, 0, { radius: 0.3 });
   level.texts.push({ x: 24.6, y: 73, z: 0, text: '広場の灯籠に火があれば\n倒れても そこへ帰れる' });
@@ -768,11 +781,14 @@ export const levelContent = (level: Level, kit: Kit) => {
   addWallDecal('drip', 105, 81, 6);
   addWallDecal('winbig', 104.4, 81, 6.2);
   level.falls.push(
-    { x: 93.5, y: 81.12, topZ: 4, bottomZ: -11.7, width: 3.2, gone: 1 },
-    { x: 119, y: 81.1, topZ: 6, bottomZ: -12, width: 1.1 },
-    { x: 129.5, y: 81.12, topZ: 6, bottomZ: 2, width: 0.9 },
+    { x: 94.5, y: 81.12, topZ: 3, bottomZ: -11.7, width: 2.6, gone: 1, mouth: 1 },
+    { x: 119, y: 81.1, topZ: 6, bottomZ: -4, width: 1.1 }, // onto the deck
+    { x: 129.5, y: 81.12, topZ: 5.1, bottomZ: 2, width: 0.7, mouth: 1 },
     { x: 129.3, y: 88.04, topZ: 1.8, bottomZ: -12, width: 0.8 },
   );
+  // where the water comes out of the rock
+  addWallDecal('outlet', 93, 81, 3.8);
+  addWallDecal('spout', 128.875, 81, 5.7);
   addFloorDecal('trough', 129, 81, 2);
   for (const [x, y, z, name] of [
     [111, 82, 8, 'crate'],
@@ -1372,5 +1388,6 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('desk', 37.8, 61.6, 2, { radius: 0.35, height: 0.5 });
   level.texts.push({ x: 37.8, y: 61.6, z: 2, text: 'あの人が 帰るまで\n火を 絶やさないこと' });
   addObject({ type: 'cat', x: 43.1, y: 61.7, z: 2 });
-  level.smoke = [44.6, 60.6, 5.3];
+  addProp('smokevent', 44.5, 60.9, 5, { radius: 0.85, height: 1.8 }); // over the hearth
+  level.smoke = [44.5, 60.2, 5.8];
 };

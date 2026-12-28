@@ -259,8 +259,7 @@ export const makeLevel = () => {
   geometry.box(103, 81, 116, 87, 1.5, 2, 'planky', 'woodf');
   geometry.carve(107, 85, 109, 87, 1.5, 2); // deck A
   geometry.box(110, 81, 123, 89, -4.5, -4, 'planky', 'woodf');
-  geometry.box(97, 81, 104, 89, -4.5, -4, 'planky', 'woodf');
-  geometry.box(96, 82, 96, 82, -4.5, -4, 'planky', 'woodf'); // deck B east / west, and the stump of a board that went on into the fall
+  geometry.box(97, 81, 104, 89, -4.5, -4, 'planky', 'woodf'); // deck B east / west
   geometry.solid(101, 90, 106, 92, -8, 'rock', 'cliff');
   for (const [x, y, z] of [
     [103, 87, 1.5],

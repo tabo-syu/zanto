@@ -188,18 +188,18 @@ export const drawAmbient = (dt: number) => {
   drawMotes(player, zone, motes, dt);
   // somebody in there keeps a fire
   const smoke = game.level.smoke;
-  if (smoke && !game.region && game.frame % 11 === 0 && isInView(smoke[0], smoke[1] - smoke[2], 60))
+  if (smoke && !game.region && game.frame % 13 === 0 && isInView(smoke[0], smoke[1] - smoke[2], 60))
     addParticle(
-      smoke[0] + hash(game.frame, 5) * 0.3,
+      smoke[0] + hash(game.frame, 5) * 0.8 - 0.4,
       smoke[1],
       smoke[2],
-      0.2 + hash(game.frame, 6) * 0.2,
+      0.3 + hash(game.frame, 6) * 0.3,
       0,
-      1 + hash(game.frame, 7) * 0.4,
-      2.8,
-      2 + (hash(game.frame, 8) > 0.6 ? 1 : 0),
-      0x7d7498,
-      { gravity: -0.015, floor: 0, sway: 1.4 },
+      0.9 + hash(game.frame, 7) * 0.3,
+      3.4,
+      2 + hash(game.frame, 8) * 1.5,
+      0xa89cb8,
+      { gravity: -0.02, floor: 0, sway: 0.6, drag: 0.4, kind: 'smoke' },
     );
   for (const moth of view.moths) {
     const phase = game.time * 1.6 + moth.index * 2,
@@ -295,7 +295,7 @@ export const drawFallingWater = () => {
       205,
       220 * Math.min(1, flow * 1.6) * look.visibility,
       fall.x,
-      0,
+      fall.mouth && topZ === fall.topZ ? 8 : 0,
       0,
       0,
       0,

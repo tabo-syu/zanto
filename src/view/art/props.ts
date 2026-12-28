@@ -765,6 +765,53 @@ defineProp(
   },
   { anchorY: 80 },
 );
+// the gate over a road that runs east and west, seen from beside it: two posts and the beams from one to the other.
+// The far post stands 24 px to the left of and 40 px behind the near one. The beams are cut into strips 8 px wide, so that each strip lies at its own depth
+const TORII_RED = [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e];
+defineProp(
+  'torii_post',
+  16,
+  62,
+  (image) => {
+    drawCylinder(image, 4, 1, 8, 54, TORII_RED);
+    drawSlab(image, 1, 54, 14, 7, STONE);
+    outline(image);
+  },
+  { anchorY: 58 },
+);
+let toriiBeams: PixelImage | null = null;
+const paintToriiBeams = () => {
+  const image = new PixelImage(48, 144),
+    postX = 36,
+    groundY = 126;
+  // from: height of the underside, colours from below upwards, the last one is the upper side
+  const drawBeam = (from: number, overhang: number, halfWidth: number, rise: number, colors: number[]) => {
+    for (let along = 1 + overhang; along >= -overhang; along -= 0.004)
+      for (let across = -halfWidth; across <= halfWidth; across += 0.5) {
+        const x = postX - 24 * along - 0.857 * across,
+          y = groundY - 40 * along + 0.514 * across - from - rise * Math.abs(2 * along - 1) ** 3;
+        for (let i = 0; i < colors.length; i++) image.set(x, y - i, solid(colors[i]));
+      }
+  };
+  const red = TORII_RED[2];
+  drawBeam(40, 0.24, 2, 0, [0x5c2040, red, red, red, red, 0xd0706a]);
+  for (let height = 45; height < 60; height++) image.rect(postX - 15, groundY - 20 - height, 6, 1, solid(TORII_RED[1]));
+  const side = 0x8c3452;
+  drawBeam(56, 0.24, 4, 3, [0x4c1c3a, side, side, side, side, 0x4c1c3a, STONE[1], STONE[1], STONE[2]]);
+  outline(image);
+  return image;
+};
+for (let i = 0; i < 6; i++)
+  defineProp(
+    'torii_beam' + i,
+    8,
+    144,
+    (image) => {
+      const beams = (toriiBeams ??= paintToriiBeams());
+      image.each((x, y) => beams.get(x + i * 8, y));
+    },
+    { anchorX: 4, anchorY: 126 + Math.round(((i * 8 + 4 - 36) * 5) / 3) },
+  );
 const paintGate = (height: number) => (image: PixelImage) => {
   const shades = [0x3c1838, 0x6c2648, 0xa03c58, 0xc75c62, 0xe89a7e];
   for (const x of [8, 73]) {
@@ -1159,44 +1206,66 @@ const defineRail = (name: string, hasPost: number) =>
   );
 defineRail('rail', 0);
 defineRail('railpost', 1);
-// the footbridge while it still stands: hinge on the right, tip up on the left, two ropes to its posts
-defineProp(
-  'footbridge',
-  100,
-  132,
-  (image) => {
-    const hingeX = 52,
-      tipX = 26,
-      rise = 74;
-    for (let i = 0; i < 8; i++) {
-      const y = rise + 8 + i * 6,
-        color = [WOOD[2], WOOD[3], WOOD[2], WOOD[1]][i & 3];
-      image.polygon([hingeX, y, hingeX, y + 5, tipX, y + 5 - rise, tipX, y - rise], solid(color));
-      image.line(hingeX, y, tipX, y - rise, solid(WOOD[3]), 1);
-      image.line(hingeX, y + 5, tipX, y + 5 - rise, solid(WOOD[0]), 1);
-    }
-    image.polygon([tipX - 1, 8, tipX + 1, 8, tipX + 1, 54, tipX - 1, 54], solid(WOOD[4]));
-    image.line(hingeX - 6, rise + 0, hingeX - 6, rise + 46, solid(METAL[1]), 1);
-    image.line(tipX + 5, 2, tipX + 5, 48, solid(METAL[1]), 1);
-    image.line(hingeX - 14, rise - 24, hingeX - 14, rise + 22, solid(METAL[1]), 1);
-    for (const y of [77, 119]) {
-      drawCylinder(image, 58, y - 26, 4, 32, WOOD);
-      image.row(57, y - 26, 6, solid(WOOD[4]));
-      image.rect(60, y - 20, 3, 2, solid(METAL[2]));
-      const ropeTop = y === 77 ? 9 : 52;
-      for (let step = 0; step <= 46; step++) {
-        const ratio = step / 46;
+// one side of the footbridge on its way from standing (pose 0) to lying (the last pose), seen from the south: the hinge on the right,
+// railing and edge of the deck turn with it, a rope runs from the tip to the post beside the hinge. The deck itself is drawn by addLeaningFloor
+export const BRIDGE_POSES = 14;
+/** 橋の板の傾き。0 が垂直、π/2 が水平 */
+export const bridgeTilt = (pose: number) => {
+  const standing = 0.34;
+  return standing + ((Math.PI / 2 - standing) * pose) / (BRIDGE_POSES - 1);
+};
+for (let pose = 0; pose < BRIDGE_POSES; pose++) {
+  const along = Math.sin(bridgeTilt(pose)),
+    upright = Math.cos(bridgeTilt(pose)),
+    hingeX = Math.ceil(85 * along) + 3,
+    hingeY = Math.max(44, Math.ceil(85 * upright + 12 * along) + 2);
+  defineProp(
+    'bridge_side' + pose,
+    hingeX + 13,
+    hingeY + 6,
+    (image) => {
+      // distance: from the hinge towards the tip, height: above the deck, both in pixels
+      const set = (distance: number, height: number, color: number) =>
         image.set(
-          tipX + (59 - tipX) * ratio,
-          ropeTop + (y - 24 - ropeTop) * ratio + Math.sin(ratio * Math.PI) * 6,
-          solid(step & 1 ? 0xd9b98a : 0x9c7a5c),
+          Math.round(hingeX - distance * along + height * upright),
+          Math.round(hingeY - distance * upright - height * along),
+          solid(color),
+        );
+      const drawAlong = (length: number, height: number, color: number) => {
+        for (let distance = 0; distance <= length; distance += 0.5) set(distance, height, color);
+      };
+      // lying it is a box, which has its own edge
+      if (pose < BRIDGE_POSES - 1)
+        for (let height = 0; height >= -3; height -= 0.5)
+          drawAlong(85, height, WOOD[height > -1 ? 3 : height > -3 ? 1 : 0]);
+      for (const height of [8, 3]) {
+        drawAlong(80, height, WOOD[3]);
+        drawAlong(80, height - 1, WOOD[1]);
+      }
+      for (let distance = 7; distance < 80; distance += 8)
+        for (let height = 0; height <= 11; height += 0.5) {
+          set(distance - 1, height, WOOD[height > 10 ? 4 : 2]);
+          set(distance, height, WOOD[4]);
+        }
+      drawCylinder(image, hingeX + 6, hingeY - 40, 4, 41, WOOD);
+      image.row(hingeX + 5, hingeY - 40, 6, solid(WOOD[4]));
+      image.rect(hingeX + 8, hingeY - 34, 3, 2, solid(METAL[2]));
+      const ropeX = hingeX - 79 * along + 10 * upright,
+        ropeY = hingeY - 79 * upright - 10 * along,
+        steps = Math.ceil(Math.hypot(hingeX + 6 - ropeX, hingeY - 37 - ropeY));
+      for (let step = 0; step <= steps; step++) {
+        const ratio = step / steps;
+        image.set(
+          Math.round(ropeX + (hingeX + 6 - ropeX) * ratio),
+          Math.round(ropeY + (hingeY - 37 - ropeY) * ratio + Math.sin(ratio * Math.PI) * 6),
+          solid(step % 3 ? 0xd9b98a : 0x9c7a5c),
         );
       }
-    }
-    outline(image);
-  },
-  { anchorX: 52, anchorY: 131 },
-);
+      outline(image);
+    },
+    { anchorX: hingeX, anchorY: hingeY },
+  );
+}
 // water running down the wooden trough
 defineProp(
   'trough',
@@ -2052,6 +2121,44 @@ defineProp(
   },
   { face: 1 },
 );
+// a little roof on the ridge, open at the sides: the smoke of the hearth below goes out through it
+defineProp(
+  'smokevent',
+  40,
+  38,
+  (image) => {
+    const shades = [0x2f1730, 0x55283e, 0x8a4255, 0xb65f66, 0xe39a86];
+    image.rect(6, 22, 28, 14, solid(0x1a1020));
+    for (let y = 23; y < 34; y += 4) {
+      image.row(7, y, 26, solid(WOOD[3]));
+      image.row(7, y + 1, 26, solid(WOOD[1]));
+      image.row(9, y + 2, 22, solid(0x4a2430));
+    }
+    for (const x of [6, 18, 31]) {
+      image.rect(x, 21, 3, 15, solid(WOOD[2]));
+      image.column(x, 21, 15, solid(WOOD[4]));
+    }
+    image.rect(4, 34, 32, 3, solid(shades[1]));
+    image.row(4, 34, 32, solid(shades[3]));
+    // the slope towards the viewer in two rows of tiles, a strip of the one behind the ridge
+    for (let y = 1; y < 21; y++) {
+      const row = y < 5 ? 0 : y < 13 ? 1 : 2,
+        rowEnd = row === 0 ? 4 : row === 1 ? 12 : 20;
+      for (let x = 1; x < 39; x++) {
+        const inTile = (x + (row & 1) * 4) & 7;
+        const shade = y === rowEnd ? 0 : inTile === 0 || inTile > 5 ? 1 : inTile < 3 && row > 0 ? 3 : 2;
+        image.set(x, y, solid(shades[shade]));
+      }
+    }
+    image.rect(0, 5, 40, 5, solid(shades[3]));
+    image.row(0, 5, 40, solid(shades[4]));
+    image.row(0, 8, 40, solid(shades[2]));
+    image.row(0, 9, 40, solid(shades[0]));
+    for (let x = 0; x < 40; x += 8) image.column(x, 6, 3, solid(shades[1]));
+    outline(image);
+  },
+  { anchorY: 36 },
+);
 // ---- small signs of the place
 defineProp(
   'noren',
@@ -2489,6 +2596,52 @@ defineProp(
     const random = new Random(12);
     for (let i = 0; i < 12; i++)
       image.column(random.integer(1, 18), 0, random.integer(10, 54), solid(random.pick([0x37325a, 0x403b60])));
+  },
+  { face: 1 },
+);
+// holes in the rock that water comes out of
+defineProp(
+  'outlet',
+  48,
+  30,
+  (image) => {
+    image.rect(4, 5, 40, 21, solid(0x120d22));
+    for (const [x, width] of [
+      [4, 6],
+      [38, 6],
+    ])
+      image.rect(x, 5, width, 21, solid(0x1c1632));
+    // lintel, two jambs and a sill of dressed stone
+    for (let x = 0; x < 48; x += 12) drawSlab(image, x, 0, 12, 6, STONE);
+    image.row(4, 6, 40, solid(STONE[0]));
+    for (let y = 6; y < 26; y += 10) {
+      drawSlab(image, 0, y, 5, 10, STONE);
+      drawSlab(image, 43, y, 5, 10, STONE);
+    }
+    for (let x = 0; x < 48; x += 16) drawSlab(image, x, 25, 16, 4, STONE);
+    image.row(0, 29, 48, solid(STONE[0]));
+    for (let x = 1; x < 47; x++) {
+      const length = Math.floor(hash(x, 21) * 5) - 1;
+      if (length > 0) image.column(x, 0, length, solid(length > 2 ? TEAL[2] : TEAL[1]));
+    }
+  },
+  { face: 1 },
+);
+defineProp(
+  'spout',
+  20,
+  18,
+  (image) => {
+    image.disc(9.5, 8.5, 9.5, 8.5, solid(STONE[0]));
+    image.disc(9.5, 8.2, 8.6, 7.8, solid(STONE[2]));
+    image.disc(9.5, 7.6, 8, 6.8, solid(STONE[3]));
+    image.disc(9.5, 8.5, 6.6, 6, solid(STONE[1]));
+    image.disc(9.5, 9, 6.2, 5.6, solid(0x120d22));
+    image.row(4, 1, 11, solid(STONE[4]));
+    for (let x = 3; x < 17; x++) {
+      const length = Math.floor(hash(x, 8) * 5) - 1;
+      if (length > 0) image.column(x, 0, length, solid(length > 2 ? TEAL[2] : TEAL[1]));
+    }
   },
   { face: 1 },
 );
