@@ -1,22 +1,22 @@
 {
  "スティックで歩く": {
   "mode": "play",
-  "state": "ef17954f",
-  "draw": "a6bd19f2",
-  "ui": "121a03a7",
+  "state": "0d384b63",
+  "draw": "d804f2e0",
+  "ui": "54f745b1",
   "event": "b851dd3f"
  },
  "パッドの操作の説明": {
   "mode": "controls",
-  "state": "34f8dbd5",
-  "draw": "b4ce550c",
+  "state": "4dac62ae",
+  "draw": "d5da27fb",
   "ui": "754707a6",
   "event": "de0984cb"
  },
  "パッドで戻る": {
   "mode": "play",
-  "state": "9c6ae8c7",
-  "draw": "52f30666",
+  "state": "3f63bde5",
+  "draw": "17260836",
   "ui": "e0d50251",
   "event": "811c9dc5"
  }

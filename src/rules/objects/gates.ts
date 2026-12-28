@@ -194,7 +194,6 @@ export const useLever = (lever: Lever) => {
     game.flags.s4 = 1;
     game.objectById.s4.active = 1;
     game.sfx('chain', lever.x, lever.y, lever.z);
-    game.say('昇降機が動くようになった');
     saveGame();
   } else {
     openBars(lever);
@@ -207,7 +206,7 @@ export const useValve = (valve: Valve, player: Player) => {
   if (valve.activated) return;
   if (!player.has.handle) {
     game.sfx('locked', player.x, player.y, player.z);
-    game.say('取っ手がなくて 回せない\n橋番が 持っていったはずだ', 4.5);
+    game.say('取っ手がなくて 回せない');
     return;
   }
   valve.activated = 1;

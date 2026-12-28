@@ -540,11 +540,15 @@ const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
   );
   // the wheel is as wide as the trough: its far side stands behind the near one
   drawSprite(cells['wheel' + frame], x, y - 0.5, z, { sky: 200, red: 84, green: 80, blue: 92, flags: 16 });
-  drawSprite(cells['wheelwater' + (frame % WHEEL_WATER_FRAMES)], x, y - 0.25, z, { sky: 220, flags: 16 });
+  if (game.flags.drain)
+    drawSprite(cells['wheelwater' + (frame % WHEEL_WATER_FRAMES)], x, y - 0.25, z, { sky: 220, flags: 16 });
   drawSprite(cells['wheel' + frame], x, y, z, { sky: 220 });
   const step = Math.floor(game.time * 16) % TROUGH_FRAMES;
-  view.gfx.addQuad('troughwater' + step, 129, 81, 2.02, 1, 10);
-  view.gfx.addQuad('flumewater' + step, 125, 90, 2.02, 4, 1);
+  // no water before the sluice is open
+  if (game.flags.drain) {
+    view.gfx.addQuad('troughwater' + step, 129, 81, 2.02, 1, 10);
+    view.gfx.addQuad('flumewater' + step, 125, 90, 2.02, 4, 1);
+  }
   for (let tieY = 81.6; tieY < 89; tieY += 1.6) view.gfx.addQuad('troughtie', 129, tieY, 2.04, 1, 0.1875);
 };
 

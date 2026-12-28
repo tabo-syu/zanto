@@ -19,6 +19,7 @@ type Place = number | string | [] | Place[] | Box | CameraTarget | Vec4[] | Vec2
 export const PLACES = {
   // ---------------------------------------------------------------- 高さ
   river: -12, // 谷の川べり
+  fullRiver: { body: 4, height: -6.5 }, // 昔の川。結末で、水がこの高さまで戻る。body は水の番号
   bottom: -22, // これより下へ落ちたら戻れない
   graveRoof: -15.6, // 墓場の天井。この下に川の水はない
   aboveAll: 24, // 塔より高い。地面の断面を見せ終わる高さ
@@ -72,7 +73,10 @@ export const PLACES = {
     bird: { x: 73.9, y: 39.5 }, // 戦いの始まりに鳥が立つ所
     intro: { x: 74.5, y: 39.8, z: 19.6, zoom: 0.44 },
   },
-  towerPan: { x: 74.5, y: 58, startZ: 2, endZ: 20, zoom: 1.15 }, // 灯をともした後、塔を見上げる
+  towerPan: { x: 74.5, y: 58, startZ: 2, endZ: 27, zoom: 1.15 }, // 灯をともした後、塔を見上げる。終わりは、火の消えた大灯と、縁にとまる鳥
+  townAtDawn: { x: 42.5, y: 66, z: 2, zoom: 1 }, // 大灯をともした後、町の人が自分を思い出す所
+  sourceAtDawn: { x: 66.5, y: 84, z: -8, zoom: 1 }, // その後、川の源の氷がとける所
+  riverAtDawn: { x: 24, y: 86, z: -6, zoom: 1 }, // 最後に、川の水が船着き場へ戻る所
 
   // ---------------------------------------------------------------- 仕掛けの場面
   firstLadder: { look: { x: 67.4, y: 62.6, z: 0, zoom: 1.12 } },

@@ -1,11 +1,11 @@
 // ゲームを始める時の用意と、毎回の進行。画面も音も使わないので、テストからも動かせる
 import { stepBossFight } from './foes/boss';
 import { stepFoes, spawnFoes } from './foes/foes';
-import { resetState, game } from './game_state';
+import { resetState, game, TICK_SECONDS } from './game_state';
 import { stepObjects } from './objects/objects';
 import { Player } from './player/player';
 import { PLAYER_CONFIG } from './player/player_config';
-import { stepEffects } from './effects';
+import { settleCamera, stepEffects } from './effects';
 import { addSolid, groundAt } from './physics';
 import { updatePathsToPlayer } from './paths';
 import { stepShots, stepFlames, stepFires } from './projectiles';
@@ -14,24 +14,18 @@ import { kindOf } from './objects/object_kinds';
 import { setPathBlocked } from './objects/walls';
 import { freeLadder } from './objects/ladders';
 import { updateBelongings } from './player/belongings';
+import { PLACES } from '../stage/places';
 import type { Input, Save } from './types';
 import type { Geometry } from '../stage/geometry';
 import type { Level, StageObject, ObjectsById } from '../stage/types';
 import type { Point3, Vec3 } from '../math/vector';
-
-export const TICK_SECONDS = 1 / 60;
 
 export const stepGame = (input: Input, dt = TICK_SECONDS) => {
   game.view = input.view || null;
   if (input.use) game.useTime = 0.2;
   game.frame++;
   game.realTime += dt;
-  game.kickX = game.kickX * 0.6;
-  game.kickY = game.kickY * 0.6;
-  if (game.shakeTime > 0) {
-    game.shakeTime -= dt;
-    if (game.shakeTime <= 0) game.shake = 0;
-  }
+  settleCamera(dt);
   game.hurtFlash = Math.max(0, game.hurtFlash - dt * 3.2);
   if (game.stop > 0) {
     game.stop -= dt;
@@ -104,6 +98,7 @@ export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
   };
   fillWater(0, -11.78, [0.07, 0.54, 0.5]);
   fillWater(2, -9.75, [0.07, 0.26, 0.36]);
+  game.water.color.set([0.07, 0.54, 0.5], PLACES.fullRiver.body * 3); // only the ending fills this one
   for (const solid of level.solids) addSolid({ ...solid });
   game.props = level.props.map((prop) => ({ ...prop }));
   for (const prop of game.props)

@@ -3,6 +3,9 @@ import { Random } from '../math/random';
 import { PLAYER_CONFIG } from './player/player_config';
 import type { PlayState, Game } from './types';
 
+/** ルールが進む 1 回ぶんの時間 */
+export const TICK_SECONDS = 1 / 60;
+
 // 1 回の遊びの間だけ続く値。新しく始める時も、続きから始める時も、二周目も、setUpGame がここから作り直す。
 // 遊びの間に変わる値を game に足すときは、必ずここに書く。地形と物から作る値（objects、items など）は setUpGame が作る
 const freshState = (): PlayState => ({
@@ -73,11 +76,13 @@ const freshState = (): PlayState => ({
   cameraTarget: null,
   panTower: 0,
   panTime: 0,
+  thaw: 0,
   terrainVersion: 0, // 壁や床の形が変わった回数。描画はこの数が変わったら切り口を作り直す
   reveal: null, // 新しく開いた所。切り口はここから広がる
   view: null, // 画面に写っている範囲 [中心 x, 中心 y - z, 幅の半分, 高さの半分]。入力の input.view で受け取る
   orb: null,
   dawn: 0,
+  recalled: 0,
   ended: 0,
   ending: null,
 });
@@ -90,7 +95,7 @@ export const game = {
   vib: () => {}, // 振動
   say: () => {}, // せりふと説明
   pop: () => {}, // 手に入れた物
-  show: () => {}, // 画面の知らせ: 'zone' 'boss' 'bossWin' 'breath'（息切れ）'warp'（遠くへ移った）
+  show: () => {}, // 画面の知らせ: 'zone' 'boss' 'breath'（息切れ）'warp'（遠くへ移った）
   addParticle: () => {}, // 見えるだけの粒を 1 つ出す
   stepParticles: () => {}, // その粒を進める
   openRest: () => {}, // 休む画面を開く

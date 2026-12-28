@@ -49,6 +49,15 @@ export const pushCamera = (angle: number, distance: number) => {
   game.kickX = game.kickX + Math.cos(angle) * distance;
   game.kickY = game.kickY + Math.sin(angle) * distance;
 }; // the camera is pushed along a blow
+/** 揺れと、一撃で押された分を、元に戻していく */
+export const settleCamera = (dt: number) => {
+  game.kickX = game.kickX * 0.6;
+  game.kickY = game.kickY * 0.6;
+  if (game.shakeTime > 0) {
+    game.shakeTime -= dt;
+    if (game.shakeTime <= 0) game.shake = 0;
+  }
+};
 export const stepEffects = (dt: number) => {
   game.stepParticles(dt);
   let kept = 0;

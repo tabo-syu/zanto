@@ -35,17 +35,13 @@ export const recordDeath = (why: DeathCause, attacker?: Foe | null) => {
   player.sparks = 0;
   player.mask = 0;
   game.memory = null;
-  if (attacker) {
-    game.stats.killer = attacker.type;
-    if (attacker.type === 'golem') game.seen.golem = (game.seen.golem || 0) + 1;
-  }
+  if (attacker) game.stats.killer = attacker.type;
   saveGame();
 };
 export const respawn = () => {
   const player = game.player,
     level = game.level,
-    fell = game.dead && !['hit', 'mask'].includes(game.dead.cause),
-    seenKey = fell ? 'lostFell' : 'lost';
+    fell = game.dead && !['hit', 'mask'].includes(game.dead.cause);
   player.dead = 0;
   player.drown = 0;
   player.health = player.maxHealth;
@@ -78,12 +74,16 @@ export const respawn = () => {
   }
   game.lock = 0;
   game.sequence = null;
-  if (game.lost && !game.seen[seenKey]) {
-    game.seen[seenKey] = 1;
-    game.say(fell ? '火の粉は 落ちる前に立っていた所に残っている' : '火の粉は 倒れた場所に残っている', 4.5);
-  } else if (game.seen.golem >= 3 && !game.seen.golemTip) {
-    game.seen.golemTip = 1;
-    game.say('長押しの溜め攻撃なら\n石の体を 崩せる', 5);
+  // what dying means is told when it has happened for the first time. Before the lantern is lit nothing is explained
+  const lines: string[] = [];
+  if (game.lampLit && !game.seen.returned) {
+    game.seen.returned = 1;
+    lines.push('灯籠に火がある間は 倒れても ここへ帰れる');
   }
+  if (game.lampLit && game.lost && !fell && !game.seen.lost) {
+    game.seen.lost = 1;
+    lines.push('火の粉は 倒れた場所に残っている');
+  }
+  if (lines.length) game.say(lines.join('\n'), lines.length > 1 ? 6 : 4.5);
   saveGame();
 };

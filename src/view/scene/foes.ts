@@ -6,6 +6,7 @@ import { game } from '../../rules/game_state';
 import { groundAt } from '../../rules/physics';
 import { PLACES } from '../../stage/places';
 import { isBoss } from '../../rules/foes/foe';
+import { isTownsman } from '../../rules/foes/foes';
 import { view, lookOf, between } from './view_state';
 import { addLight, AMBER, MAGENTA } from './lights';
 import { drawGlow, drawDot, skyAt } from './brushes';
@@ -49,8 +50,9 @@ const FOE_LOOKS: Record<FoeType, FoeLook> = {
 };
 
 const RIM_COLOR = halfGlow(0x504a86);
-// 腹の火と、くちばしの火と、大きな影。大灯にぶつかった時は、あとどれだけひるんでいるかも
-const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
+// 腹の火と、くちばしの火と、大きな影。大灯にぶつかった時は、あとどれだけひるんでいるかも。presence: 鳥の姿の濃さ 0..1
+const drawBossLights = (boss: Boss, x: number, y: number, z: number, presence: number) => {
+  if (presence <= 0) return;
   if (boss.lampStun) {
     const recovered = 1 - clamp01(boss.stateTime / boss.stunLength);
     view.gfx.addEffect(
@@ -74,17 +76,10 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
     );
   }
   const belly = boss.belly;
-  addLight(
-    x + Math.cos(boss.dir) * 0.3,
-    y + 0.5,
-    z + 1.4,
-    5.5 + belly * 1.4,
-    AMBER,
-    0.75 * belly * (1 - clamp01(boss.deadTime / 2 || 0)),
-  );
-  drawGlow(x + Math.cos(boss.dir) * 0.3, y + 0.4, z + boss.bodyHeight - 0.3, 26, 0xec8a32, 60 * belly);
+  addLight(x + Math.cos(boss.dir) * 0.3, y + 0.5, z + 1.4, 5.5 + belly * 1.4, AMBER, 0.75 * belly * presence);
+  drawGlow(x + Math.cos(boss.dir) * 0.3, y + 0.4, z + boss.bodyHeight - 0.3, 26, 0xec8a32, 60 * belly * presence);
   const beakPoint = boss.neck[8];
-  if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8);
+  if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8 * presence);
   view.gfx.addEffect(
     EFFECT_SHAPES.glow,
     x,
@@ -95,7 +90,7 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
     10,
     4,
     24,
-    boss.jumpHeight > 1 ? 150 : 170,
+    (boss.jumpHeight > 1 ? 150 : 170) * presence,
     0,
     0,
     0,
@@ -106,9 +101,15 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
   );
 };
 
+// 大灯がともると、赤い灯が消え、元の橙の灯がともる
+const isRecalled = (foe: Foe) => game.recalled > 0.5 && isTownsman(foe);
+const lanternLight = (foe: Foe) =>
+  isRecalled(foe) ? 1.8 * (game.recalled - 0.5) : foe.lit * (1 - Math.min(1, 2 * game.recalled));
+
 // 額の灯。灯の高さを返す
 const drawFoeLantern = (foe: Foe, x: number, y: number, z: number) => {
   const look = FOE_LOOKS[foe.type],
+    light = lanternLight(foe),
     lanternZ = z + (foe.type === 'golem' ? 2.4 * (foe.rise || 0.4) + 0.3 : look.lanternHeight);
   if (foe.type === 'golem' && foe.fake) {
     addLight(x, y + 0.3, z + 1.9, 9.5, AMBER, 1.2 + Math.sin(game.time * 7) * 0.06);
@@ -121,10 +122,13 @@ const drawFoeLantern = (foe: Foe, x: number, y: number, z: number) => {
         drawDot(x + eyeX, y + 0.3, z + 1.62, 3, 0xffffff, 255, 0.6, 21);
       }
     }
-  } else if (foe.lit > 0.2) {
-    const strength = foe.lit > 1.5 ? 1.7 : foe.lit;
+  } else if (isRecalled(foe)) {
+    addLight(x, y + 0.15, lanternZ, look.light, AMBER, 0.62 * light);
+    drawGlow(x, y, lanternZ, look.glow, 0xec8a32, 54 * light);
+  } else if (light > 0.2) {
+    const strength = light > 1.5 ? 1.7 : light;
     addLight(x, y + 0.15, lanternZ, look.light, MAGENTA, strength * (foe.fly ? 0.4 : 0.62));
-    drawGlow(x, y, lanternZ, look.glow, foe.lit > 1.5 ? 0xffffff : 0xff2a6e, foe.lit > 1.5 ? 130 : 54);
+    drawGlow(x, y, lanternZ, look.glow, light > 1.5 ? 0xffffff : 0xff2a6e, light > 1.5 ? 130 : 54);
   }
   if (foe.type === 'angler' && !foe.alert)
     addLight(x + Math.cos(foe.dir) * 1.2, y + Math.sin(foe.dir) * 1.2, z + 1, 2, AMBER, 0.4);
@@ -170,7 +174,8 @@ const poseFoe = (foe: Foe): FoePose => {
     dir: foe.dir,
     walkPhase: foe.stridePhase,
     moving: foe.moveAmount,
-    lit: foe.flash > 0.05 && foe.type !== 'golem' ? 2 : foe.lit,
+    lit: foe.flash > 0.05 && foe.type !== 'golem' ? 2 : lanternLight(foe),
+    recalled: isRecalled(foe),
     phase:
       foe.state === 'camp'
         ? 'wind'
@@ -252,7 +257,8 @@ export const drawFoe = (foe: Foe, blend: number) => {
     scaleY = 1 - 0.16 * squash * amount;
   }
   if (foe.dead) {
-    const fade = clamp01(foe.deadTime / (foe.type === 'boss' ? 2.4 : 0.5));
+    // the bird stands until it has given the fire back
+    const fade = clamp01(foe.type === 'boss' ? (foe.deadTime - 0.7) / 1.9 : foe.deadTime / 0.5);
     opacity = 255 * (1 - fade);
     scaleY = 1 - 0.45 * fade;
     scaleX = 1 + 0.22 * fade;
@@ -323,7 +329,7 @@ export const drawFoe = (foe: Foe, blend: number) => {
       );
   }
   if (isBoss(foe)) {
-    drawBossLights(foe, x, y, z);
+    drawBossLights(foe, x, y, z, opacity / 255);
     return;
   }
   if (foe.dead) return;

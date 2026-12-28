@@ -301,6 +301,8 @@ export interface FoePose {
   moving: number;
   /** 灯の明るさ。2: 白く光る */
   lit: number;
+  /** 自分が誰かを思い出した。灯は橙になる */
+  recalled?: Flag;
   phase: 'wind' | 'hit' | 'rec' | null;
   /** 今の動きがどこまで進んだか 0..1 */
   progress: number;
@@ -701,14 +703,16 @@ const drawLantern = (
   width: number,
   height: number,
   lit: number,
-  shape: { isBox?: Flag; isRound?: Flag } = {},
+  shape: { isBox?: Flag; isRound?: Flag; recalled?: Flag } = {},
 ) => {
   // centre-bottom anchored paper lantern. lit 0..1, 2 = white flash
   if (lit > 1.5) {
     width += 2;
     height += 1;
   }
+  // the light of someone who knows again who he is
   const isLit = lit > 0.02,
+    light = shape.recalled ? amber : magenta,
     halfWidth = width / 2;
   for (let j = 0; j < height; j++) {
     const ratio = (j + 0.5) / height,
@@ -728,15 +732,15 @@ const drawLantern = (
           lit > 1.5
             ? glow(0xffffff)
             : brightness > 0.5
-              ? glow(magenta[3])
+              ? glow(light[3])
               : brightness > 0.05
-                ? glow(magenta[2])
+                ? glow(light[2])
                 : brightness > -0.5
-                  ? glow(magenta[1])
-                  : halfGlow(magenta[0]);
+                  ? glow(light[1])
+                  : halfGlow(light[0]);
       } else color = side < -0.5 ? PAPER[3] : side < 0.2 ? PAPER[2] : side < 0.7 ? PAPER[1] : PAPER[0];
       if (j % 3 === 2 && !shape.isBox)
-        color = isLit ? halfGlow(lit > 0.6 ? 0xa81450 : magenta[0]) : PAPER[side < 0.2 ? 1 : 0];
+        color = isLit ? halfGlow(lit > 0.6 && !shape.recalled ? 0xa81450 : light[0]) : PAPER[side < 0.2 ? 1 : 0];
       image.set(x + i, y - height + j, color);
     }
   }
@@ -748,7 +752,7 @@ const drawLantern = (
   if (shape.isBox) {
     image.column(x - halfWidth, y - height, height, capColor);
     image.column(x + halfWidth - 1, y - height, height, capColor);
-    image.column(x, y - height, height, isLit ? halfGlow(magenta[0]) : capColor);
+    image.column(x, y - height, height, isLit ? halfGlow(light[0]) : capColor);
   }
 };
 const drawFace = (image: PuppetImage, x: number, y: number, facingX: number, facingY: number, width: number) => {
@@ -959,7 +963,7 @@ PUPPETS.soldier = (image, pose) => {
     const headX = Math.round(chestX * 1.3 + facingX * 3 * droop),
       headY = Math.round(-17 + bob + chestY + (facingY > -0.3 ? 2.6 : 1) * droop);
     image.rect(headX - 1, headY - 1, 3, 2, OUTLINE);
-    drawLantern(image, headX, headY - 1, 11, 12, pose.lit);
+    drawLantern(image, headX, headY - 1, 11, 12, pose.lit, { recalled: pose.recalled });
     drawFace(image, headX, headY - 6, facingX, facingY, 11);
   });
   rig.draw();
@@ -988,7 +992,7 @@ PUPPETS.shield = (image, pose) => {
   rig.add(5, () => {
     const headX = Math.round(chestX * 1.2 + facingX * 2.4 * droop),
       headY = Math.round(-18 + bob + chestY + 2 * droop);
-    drawLantern(image, headX, headY, 12, 12, pose.lit, { isBox: 1 });
+    drawLantern(image, headX, headY, 12, 12, pose.lit, { isBox: 1, recalled: pose.recalled });
     drawFace(image, headX, headY - 5, facingX, facingY, 11);
   });
   const opening =
@@ -1081,7 +1085,7 @@ PUPPETS.archer = (image, pose) => {
   rig.add(4, () => {
     const headX = Math.round(chestX * 1.2 + facingX * 3 * droop),
       headY = Math.round(-21 + bob + chestY + 2.6 * droop);
-    drawLantern(image, headX, headY, 9, 15, pose.lit);
+    drawLantern(image, headX, headY, 9, 15, pose.lit, { recalled: pose.recalled });
     drawFace(image, headX, headY - 7, facingX, facingY, 9);
   });
   const isAiming = phase === 'wind' || phase === 'hit';
@@ -1153,7 +1157,7 @@ PUPPETS.thrower = (image, pose) => {
   rig.add(4, () => {
     const headX = Math.round(chestX * 1.2 + facingX * 2.4 * droop),
       headY = Math.round(-14 + bob + chestY + 2 * droop);
-    drawLantern(image, headX, headY, 14, 13, pose.lit, { isRound: 1 });
+    drawLantern(image, headX, headY, 14, 13, pose.lit, { isRound: 1, recalled: pose.recalled });
     drawFace(image, headX, headY - 6, facingX, facingY, 12);
   });
   if (phase !== 'hit') {
@@ -1210,7 +1214,7 @@ PUPPETS.watch = (image, pose) => {
   rig.add(8, () => {
     const headX = Math.round(chestX * 1.2 + facingX * 2.4 * droop),
       headY = Math.round(-25 + bob + chestY + 2 * droop);
-    drawLantern(image, headX, headY, 11, 13, pose.lit);
+    drawLantern(image, headX, headY, 11, 13, pose.lit, { recalled: pose.recalled });
     image.polygon(
       [headX - 6, headY - 13, headX + 6, headY - 13, headX + 3, headY - 18, headX - 3, headY - 18],
       ROBE.watch[2],

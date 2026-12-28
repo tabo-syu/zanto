@@ -163,6 +163,10 @@ export interface Fall extends Point2 {
   mouth?: number;
   gone?: number;
   void?: number;
+  /** この印が付いてから流れる */
+  after?: string;
+  /** 1: 凍っている。結末で氷がとけて、流れはじめる */
+  frozen?: number;
 }
 export interface FlagPole extends Point3 {
   kind: number;
@@ -300,6 +304,8 @@ export interface Gear extends ObjectBase<'gear'>, Point3 {
 }
 export interface Wheel extends ObjectBase<'wheel'>, Point3 {
   spinSpeed: number;
+  /** かかる水の強さ。水門を開けるまでは 0 で、回らない */
+  flow?: number;
   angle: number;
 }
 export interface Plank extends ObjectBase<'plank'>, Spanned, Area {

@@ -3029,6 +3029,73 @@ defineProp(
   },
   { face: 1 },
 );
+// the source of the river: a mouth in the rock with a holy rope over it, and the water that froze as it fell
+defineProp(
+  'springmouth',
+  64,
+  40,
+  (image) => {
+    image.rect(6, 8, 52, 26, solid(0x120d22));
+    for (let x = 0; x < 64; x += 16) drawSlab(image, x, 0, 16, 9, STONE);
+    image.row(6, 9, 52, solid(STONE[0]));
+    for (let y = 9; y < 34; y += 9) {
+      drawSlab(image, 0, y, 7, 9, STONE);
+      drawSlab(image, 57, y, 7, 9, STONE);
+    }
+    for (let x = 0; x < 64; x += 16) drawSlab(image, x, 34, 16, 5, STONE);
+    for (let x = 3; x < 61; x++) {
+      const sag = Math.round(Math.sin(((x - 3) / 57) * Math.PI) * 5);
+      image.column(x, 5 + sag, 4, solid((x + sag) % 4 < 2 ? 0xd9b98a : 0x9c7a5c));
+      image.set(x, 9 + sag, solid(0x5b4136));
+    }
+    for (const x of [14, 29, 44]) {
+      const top = 10 + Math.round(Math.sin(((x - 3) / 57) * Math.PI) * 5);
+      for (const [step, shift] of [0, 2, 0].entries())
+        image.rect(x + shift, top + step * 3, 4, 3, solid(BONE[4 - (step & 1)]));
+    }
+  },
+  { face: 1 },
+);
+const ICE = [0x2f3f70, 0x5674a6, 0x86a9cc, 0xbcd8ea, 0xf0fbff];
+defineProp(
+  'icefall',
+  84,
+  136,
+  (image) => {
+    const drawIcicle = (x: number, top: number, width: number, length: number) => {
+      for (let y = 0; y < length; y++) {
+        // it swells where it froze over again and again, and ends in a point
+        const swell = Math.sin(y * 0.16 + x) * 0.8,
+          taper = Math.min(1, (length - y) / (width * 1.6)),
+          half = Math.max(0.5, (width / 2 + swell) * taper);
+        for (let across = Math.ceil(-half); across < half; across++) {
+          const ratio = (across + half) / (half * 2),
+            shade = ratio < 0.18 ? 2 : ratio < 0.4 ? 4 : ratio < 0.66 ? 3 : ratio < 0.86 ? 2 : 1;
+          image.set(Math.round(x + across), top + y, solid(ICE[shade]));
+        }
+      }
+    };
+    // the long ones reach the ground and grow into each other, the short ones hang in front
+    for (let i = 0; i < 9; i++) drawIcicle(16 + i * 6.5, 2 + ((i * 5) % 4), 9 + ((i * 7) % 4), 150);
+    for (let i = 0; i < 13; i++) drawIcicle(9 + i * 5.5, 0, 4 + ((i * 3) % 4), 22 + hash(i, 61) * 58);
+    for (let i = 0; i < 11; i++) {
+      const height = 9 + hash(i, 62) * 15;
+      const x = 6 + i * 7.2;
+      for (let y = 0; y < height; y++) {
+        const half = 1 + (y / height) * 5;
+        for (let across = Math.ceil(-half); across < half; across++)
+          image.set(
+            Math.round(x + across),
+            135 - Math.floor(height) + y,
+            solid(ICE[across < -half / 2 ? 4 : across < half / 3 ? 3 : 1]),
+          );
+      }
+    }
+    for (let i = 0; i < 26; i++) image.set(12 + hash(i, 63) * 60, 10 + hash(i, 64) * 110, solid(0xffffff));
+    image.outline(solid(ICE[0]));
+  },
+  { anchorY: 135 },
+);
 defineProp(
   'spout',
   20,

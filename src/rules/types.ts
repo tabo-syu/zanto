@@ -377,6 +377,9 @@ export type Prompt =
   | (Point3 & { label: string; text: LevelText; object?: undefined; blocked?: undefined });
 export interface EndingState {
   time: number;
+  /** 大灯の火が町と谷に届く場面が始まってからの時間 */
+  dawnTime?: number;
+  dawnShown?: number;
   epilogueDone?: number;
   flashed?: number;
   pictureDone?: number;
@@ -453,7 +456,7 @@ export interface Save {
 /* oxlint-enable id-length */
 
 // ------------------------------------------------------------------ ルールから外への知らせ
-export type Notice = 'zone' | 'boss' | 'bossWin' | 'breath' | 'warp';
+export type Notice = 'zone' | 'boss' | 'breath' | 'warp';
 export interface ZoneNotice {
   name: string;
   zone: string;
@@ -549,10 +552,14 @@ export interface PlayState {
   panTower: number;
   panTime: number;
   terrainVersion: number;
+  /** 川の源の氷がどれだけとけたか 0..1 */
+  thaw: number;
   reveal: Vec2 | null;
   view: Vec4 | null;
   orb: Point3 | null;
   dawn: number;
+  /** 町の人が、自分が誰かを思い出した割合 0..1。灯籠の色が橙に戻る */
+  recalled: number;
   ended: number;
   ending: EndingState | null;
 }

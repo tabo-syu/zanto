@@ -598,7 +598,7 @@ const drawOrb = () => {
     const orb = game.orb,
       destination = PLACES.greatLamp.orb;
     const time = (lookOf(orb).time = (lookOf(orb).time || 0) + view.dt);
-    const blend = smoothstep(1.4, 5, time),
+    const blend = smoothstep(2.2, 5.4, time),
       x = lerp(orb.x, destination[0], blend),
       y = lerp(orb.y, destination[1], blend),
       z = lerp(orb.z, destination[2], blend) + Math.sin(time * 2) * 0.2;
