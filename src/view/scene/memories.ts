@@ -372,6 +372,21 @@ export const drawMemories = (dt: number) => {
           0x9ab0e0,
           { gravity: 0, glow: 0, drag: 0.2, floor: 0 },
         );
+    // the great cold: it comes in from the river, over the whole picture
+    if (scene.snow && time < scene.snow)
+      for (let i = 0; i < 3; i++)
+        addParticle(
+          memory.place.x - 9 + hash(game.frame, i, 4) * 26,
+          memory.place.y - 7 + hash(game.frame, i, 5) * 15,
+          memory.place.z + 3.5 + hash(game.frame, i, 6) * 2,
+          -4.5 - hash(game.frame, i, 7) * 3,
+          0.3,
+          -2.6 - hash(game.frame, i, 8),
+          1.9,
+          hash(game.frame, i, 9) < 0.3 ? 2 : 1,
+          i ? 0xdcebf8 : 0x9fb8dc,
+          { gravity: 0, floor: 0, sway: 2 },
+        );
     if (time > memory.end - 1 && game.frame % 2 === 0)
       for (const actor of scene.actors) {
         if (

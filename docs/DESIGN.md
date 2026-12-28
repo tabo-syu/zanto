@@ -225,7 +225,7 @@ Three vessels (雫の器) and the sluice handle stay.
 
 MEMORIES (src/view/art/folk.ts the figures, src/stage/memories.ts the scenes, src/view/scene/memories.ts how they are drawn). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
 5-8 s, the evening darkens, two lines of text, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
-Order: egg, chick eats the flame, learns to glide, festival (fed with the great lamp's fire), oil, last boat (the source has frozen), sluice, lights put out, she feeds the bird, she stands before the watch,
+Order: egg, chick eats the flame, learns to glide, festival (fed with the great lamp's fire), oil, last boat (in the great cold that froze the source), sluice, lights put out, she feeds the bird, she stands before the watch,
 lanterns put on, names forgotten, the keeper leaves, the bird swallows the last fire to save it. With all fourteen the ending has one more scene.
 Creepers (`vine`) close a store in the yard and the mouth of the stone face. The niche below the plaza is reached from the plaza's edge over the mushroom on the stump.
 
@@ -286,7 +286,7 @@ Whatever stands in the stage has a reason in this story. A new prop, scene or li
 2. The town was built at the river. It put the giant's fire into a bowl on a tower, right above the source of the river: the great lamp (大灯). As long as it burns, the source does not freeze.
    The river turns the wheel, the wheel presses the oil, the oil feeds the great lamp and every light in the town.
 3. The keeper (火守り) looked after the great lamp with his wife and daughter. The daughter found an egg. The bird that came out of it eats fire, and it grew big on the fire of the great lamp.
-4. The great lamp grew weak, so the source froze and the river sank. The last boats left. The town shut the sluice to keep what water there was, so the wheel stood still. There was no more oil, and the lights were put out one by one.
+4. So the great lamp was weak when the great cold (大寒波) came. It could not keep the source from freezing, and the river sank. The cold went, but without the lamp's heat the ice deep in the rock stayed. The last boats left. The town shut the sluice to keep what water there was, so the wheel stood still. There was no more oil, and the lights were put out one by one.
 5. In the dark people put their lanterns over their heads so as not to lose each other. When a lantern went out, whoever wore it forgot who he was. Those are the husks. The daughter did not put hers on.
 6. The keeper went down into the gorge to look for fire; his daughter wound her red scarf round his neck. His light went out down there and he forgot who he was. The bird swallowed the last fire of the great lamp before the wind could put it out, and has guarded it on the tower since.
 7. The game begins: the keeper wakes. All he knows is that he lights lamps. He follows the lights his daughter has kept burning, up to the tower. The bird, beaten, gives the fire back.
@@ -294,7 +294,7 @@ Whatever stands in the stage has a reason in this story. A new prop, scene or li
 
 ## How it is told
 - **First flame in the plaza's lamp**: the look up the tower ends on the dark great lamp and the bird beside it, with 「大灯の火が 消えている／覚えているのは 灯をともす仕事だけ」 (`stepTowerPan`). That is his reason to go up.
-- **Memories** (`src/stage/memories.ts`): m4 the bird grows on the great lamp's fire, m6 the source freezes, m7 the sluice, m8 the lights. m11 the daughter only holds her lantern: it is the one that lies there afterwards. m12 the same people as in m11.
+- **Memories** (`src/stage/memories.ts`): m4 the bird grows on the great lamp's fire, m6 the great cold (it snows, `snow`) and the source freezes, m7 the sluice, m8 the lights. m11 the daughter only holds her lantern: it is the one that lies there afterwards. m12 the same people as in m11.
   m13 she gives him the red scarf that the hero has worn from the first minute.
 - **The source** (`frozen` in `level.falls`, `springmouth`, `icefall`): a fall of ice in the rock under the plaza, beside the giant's bones. Everybody who goes west in the gorge passes it.
 - **The wheel** stands still and its trough is dry until the hero opens the sluice (`after: 'drain'`).

@@ -58,6 +58,8 @@ export interface Scene {
   dark?: Track;
   /** 風が吹いている間の長さ */
   wind?: number;
+  /** 吹雪いている間の長さ */
+  snow?: number;
   /** 言葉が出るまでの時間 */
   textDelay?: number;
 }
@@ -208,7 +210,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm4',
-    text: '大灯の火を もらって 鳥は 育ち\n祭りの夜 娘を乗せて 歩いた',
+    text: '大灯の火を 食べて 鳥は 育ち\n祭りの夜 娘を乗せて 歩いた',
     length: 6.8,
     actors: [
       {
@@ -315,8 +317,9 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm6',
-    text: '大灯が弱ると 川の源は 凍り\n人は 最後の舟で 町を出た',
+    text: '弱った大灯は 大寒波に 勝てず\n川の源は 凍り 最後の舟が 出た',
     length: 8.4,
+    snow: 8,
     actors: [
       {
         kind: 'boat',
