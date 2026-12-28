@@ -80,11 +80,11 @@ interface Version {
   html: Buffer;
   script: Buffer;
 }
-const committedVersion = (commit: string): Version => {
-  const read = (file: string) =>
-    execFileSync('git', ['show', `${commit}:${file}`], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
-  return { html: read('index.html'), script: read('dist/zanto.js') };
-};
+const git = (...options: string[]) => execFileSync('git', options, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
+const committedVersion = (commit: string): Version => ({
+  html: git('show', `${commit}:index.html`),
+  script: git('show', `${commit}:dist/zanto.js`),
+});
 
 /** 新しいページで 1 回動かして、かかった時間（ミリ秒）を測る */
 const measure = async (browser: Browser, { html, script }: Version) => {
@@ -136,6 +136,9 @@ test('起動と 1 コマの処理が、遅くなりすぎていない', async ()
 
 if (process.env.RECORD)
   test('最後のコミットの結果を、速さの履歴に足す', { timeout: 1_200_000 }, async () => {
+    const uncommitted = git('status', '--porcelain', '--', 'src', 'dist', 'index.html', 'index.src.html').toString();
+    expect(uncommitted, '先に、測る変更をコミットしてください').toBe('');
+    const title = git('log', '-1', '--format=%s').toString().trim().replaceAll('|', '／');
     const current = committedVersion('HEAD'),
       reference = committedVersion(REFERENCE);
     const browser = await launchBrowser();
@@ -162,7 +165,7 @@ if (process.env.RECORD)
       referenceSize = kilobytes(reference);
     const row = [
       new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }),
-      execFileSync('git', ['log', '-1', '--format=%s'], { cwd: ROOT, encoding: 'utf8' }).trim().replaceAll('|', '／'),
+      title,
       time('boot', 0),
       time('rules', 3),
       time('arrange', 3),
