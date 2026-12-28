@@ -43,7 +43,7 @@ describe('道の灯籠', () => {
   test('広場の灯籠は、開いた近道の分だけ灯る', () => {
     startGame({ flags: ['s1', 's5'] });
     expect(['a_s1', 'a_s2', 'a_s5'].map((id) => !!game.objectById[id].activated)).toEqual([true, false, true]);
-    expect(game.flags.s5open).toBeTruthy();
+    expect(game.objectById.wellrope).toMatchObject({ rolled: 0, progress: 1 });
   });
 
   test('敵に追われている間は、火を灯せない', () => {

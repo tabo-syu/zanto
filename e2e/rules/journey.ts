@@ -131,7 +131,7 @@ export const journey: Leg[] = [
     },
   },
   {
-    name: '谷底の洞窟を通って、噴水の庭へ出る',
+    name: '谷底の洞窟を通って、井戸の庭へ出る',
     isDone: () => !!game.flags.s5,
     play: () => {
       // 谷の縁から、きのこの上へ落ちる
@@ -141,9 +141,12 @@ export const journey: Leg[] = [
       walkUntil(() => game.player.z < -11, SOUTH);
       land();
       goTo(46.5, 71.5, -12);
-      goTo(26.3, 67.7, -1.5);
-      interact('池の栓');
-      goTo(27.5, 58.6, 2);
+      goTo(26.6, 62.2, -12);
+      interact('縄の留め具');
+      goTo(27, 62.6, -12);
+      walk(NORTH, 20);
+      climb(NORTH, 2.4);
+      goTo(27, 59.2, 2);
       rest();
     },
   },
@@ -151,8 +154,9 @@ export const journey: Leg[] = [
     name: '洞窟を抜けて、井戸を開ける',
     isDone: () => !!game.flags.s2,
     play: () => {
-      goTo(27.5, 58.8, 2);
-      goTo(26.3, 67.7, -1.5);
+      goTo(27, 59.2, 2);
+      walk(SOUTH, 20);
+      climb(SOUTH, -12);
       // 灯籠に化けた石の敵は、起こさずに通り過ぎる
       goTo(66, 66.5, -12);
       goTo(84.3, 64.3, -12);

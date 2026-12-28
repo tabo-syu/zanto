@@ -546,7 +546,6 @@ export interface PlayState {
   memory: RunningMemory | null;
   slice: Slice | null;
   sliceUp: number;
-  gush: number;
   cameraTarget: CameraTarget | null;
   panTower: number;
   panTime: number;

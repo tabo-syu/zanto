@@ -1,5 +1,5 @@
 // レバーと水門で開く物、中から開ける扉、近道
-import { smoothstep, lerp } from '../../math/numbers';
+import { smoothstep, lerp, clamp01 } from '../../math/numbers';
 import { game, random } from '../game_state';
 import { shakeScreen, burstParticles } from '../effects';
 import { PLACES } from '../../stage/places';
@@ -105,71 +105,25 @@ const openGreatGate = () => {
   );
 };
 
-// 水盤の水が階段を流れ落ち、底が開く
-const drainPool = () => {
-  const lid = game.objectById.pool,
-    water = game.water,
-    startZ = water.z[3];
-  game.cameraTarget = PLACES.pool.look;
-  // the basin overhead runs dry down its own stairs; only then its floor slides away, and there is the town
+// 留め具を外すと、桶が縄を引いて井戸の底まで落ちてくる
+const lowerRope = () => {
+  const rope = game.objectById.wellrope;
+  game.cameraTarget = PLACES.townWell.look;
+  game.sfx('chain', rope.x, rope.y, -8);
   playSequence(
-    5,
+    2.6,
     (time) => {
-      water.z[3] = lerp(startZ, 1.5, smoothstep(0.5, 2, time));
-      if (time > 2) water.filled[3] = water.filled[1] = 0;
-      game.gush = smoothstep(0.42, 0.62, time) * (1 - smoothstep(1.7, 2.7, time));
-      if (time > 0.4 && !lid.wet) {
-        lid.wet = 1;
-        game.sfx('gush', ...PLACES.pool.gushSound);
-        shakeScreen(1.8, 0.6);
-      }
-      if (game.gush > 0.06) {
-        for (let i = 0; i < 3; i++)
-          if (random() < game.gush)
-            game.addParticle(
-              PLACES.pool.spray[0] + random() * 2.8,
-              PLACES.pool.spray[1] + random() * 1.1,
-              PLACES.pool.spray[2] + random() * 0.7,
-              (random() - 0.5) * 2.6,
-              2 + random() * 4,
-              1 + random() * 2.2,
-              0.5,
-              random() < 0.5 ? 2 : 1,
-              random() < 0.4 ? 0xf2ffff : 0x8fd0d6,
-              { gravity: 0.9, floor: 0 },
-            );
-        if (game.frame % 3 === 0)
-          burstParticles(
-            PLACES.pool.splash[0] + random() * 3.2,
-            PLACES.pool.splash[1] + random() * 2.4,
-            PLACES.pool.splash[2],
-            1,
-            0xb9dcc8,
-            {
-              speed: 1.8,
-              upSpeed: 1.2,
-              life: 0.45,
-            },
-          );
-      }
-      lid.progress = smoothstep(2.1, 4, time);
-      if (time > 2.1 && !lid.soundPlayed) {
-        lid.soundPlayed = 1;
-        game.sfx('lid', ...PLACES.pool.sound);
-      }
-      if (lid.progress > 0.25) {
-        lid.span.ghost = 1;
-        if (!game.flags.s5open) {
-          game.flags.s5open = 1;
-          markTerrainChanged(PLACES.pool.open);
-        }
+      rope.progress = clamp01((time - 0.35) / 0.95) ** 2;
+      if (rope.progress === 1 && !rope.hit) {
+        rope.hit = 1;
+        game.sfx('ladder', rope.x, rope.y, rope.bottomZ);
+        shakeScreen(3, 0.3);
+        burstParticles(...PLACES.townWell.landing, 16, [0x9a92b0, 0xba9884], { speed: 3, upSpeed: 2, life: 0.5 });
       }
     },
     () => {
       game.cameraTarget = null;
-      game.gush = 0;
-      lid.progress = 1;
-      lid.activated = 1;
+      rope.rolled = 0;
       openShortcut('s5');
     },
   );
@@ -235,7 +189,7 @@ export const useLever = (lever: Lever) => {
   } else if (lever.flag === 's2') {
     openWell(lever);
   } else if (lever.flag === 's5') {
-    drainPool();
+    lowerRope();
   } else if (lever.flag === 's4') {
     game.flags.s4 = 1;
     game.objectById.s4.active = 1;

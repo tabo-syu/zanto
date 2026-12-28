@@ -121,14 +121,12 @@ export const stepLift = (lift: Lift, player: Player, dt: number) => {
 // 井戸や長いはしごで、地面の断面を見せる高さ
 export const stepSlice = (player: Player, dt: number) => {
   // slab hoisted by the gate, slice after the well ride
-  // the long ladder: while you climb the rock is cut at your own height, and all that the shaft passes slides by
-  if (
-    player.action === 'climb' &&
-    player.ladder &&
-    player.ladder.slice &&
-    player.z > PLACES.longLadder.startZ &&
-    player.z < PLACES.longLadder.endZ
-  )
+  // the long ladder and the rope of the well: while you climb the rock is cut at your own height, and all that the shaft passes slides by. So it does for whoever falls down the well
+  const rope = game.objectById.wellrope,
+    isInWell =
+      player.x > rope.x - 0.5 && player.x < rope.x + 1.5 && player.y > rope.y && player.y < rope.y + rope.hole!,
+    way = player.action === 'climb' ? player.ladder : player.air && isInWell ? rope : null;
+  if (way?.slice && player.z > way.bottomZ + PLACES.longLadder.aboveFoot && player.z < PLACES.longLadder.endZ)
     game.slice = { z: player.z, onLadder: 1 };
   else if (game.slice && game.slice.onLadder) game.slice = null;
   if (game.sliceUp && game.slice) {

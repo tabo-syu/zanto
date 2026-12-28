@@ -134,52 +134,52 @@ export const drawSunbeams = () => {
       );
     }
   }
-  const well = PLACES.well;
-  if (game.region && game.region.name === 'cave' && game.objectById.welllid.progress > 0.2) {
-    const veiled = !game.slice && inBox(game.player, well.behind),
-      strength = game.objectById.welllid.progress * (game.slice ? 0.55 : 1),
+  // daylight falls down the two wells: through the open lid of the one, and always through the other, which has none
+  const shafts = [
+    [PLACES.well, game.objectById.welllid.progress],
+    [PLACES.townWell, 1],
+  ] as const;
+  for (const [shaft, openness] of shafts) {
+    if (game.region?.name !== 'cave' || openness <= 0.2) continue;
+    if (game.slice?.onLadder) continue; // on the rope one hangs in the middle of the light, and would be lost in it
+    if (!isInView(shaft.spot[0], shaft.spot[1] - shaft.spot[2], 200)) continue;
+    const veiled = !game.slice && inBox(game.player, shaft.behind),
+      strength = openness * (game.slice ? 0.55 : 1),
       beamStrength = strength * (view.beam = damp(view.beam, veiled ? 0.22 : 1, 5, view.dt));
-    /* whoever stands behind the shaft of light is still to be seen */ view.gfx.addEffect(
-      EFFECT_SHAPES.beam,
-      ...well.beam,
-      25,
-      100,
-      255,
-      190,
-      120,
-      235 * beamStrength,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-    );
-    view.gfx.addEffect(
-      EFFECT_SHAPES.beam,
-      ...well.core,
-      12,
-      100,
-      255,
-      224,
-      170,
-      200 * beamStrength,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-    );
-    view.gfx.addEffect(EFFECT_SHAPES.glow, ...well.spot, 34, 26, 255, 206, 140, 190 * strength, 0, 0, 0, 0, 1, 1.4, 1);
-    addLight(...well.light, 7.5, [1, 0.74, 0.46], 1.5 * strength);
+    /* whoever stands behind the shaft of light is still to be seen */ for (const [
+      beam,
+      width,
+      green,
+      blue,
+      opacity,
+    ] of [
+      [shaft.beam, 25, 190, 120, 235],
+      [shaft.core, 12, 224, 170, 200],
+    ] as const)
+      view.gfx.addEffect(
+        EFFECT_SHAPES.beam,
+        ...beam,
+        width,
+        100,
+        255,
+        green,
+        blue,
+        opacity * beamStrength,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+      );
+    view.gfx.addEffect(EFFECT_SHAPES.glow, ...shaft.spot, 34, 26, 255, 206, 140, 190 * strength, 0, 0, 0, 0, 1, 1.4, 1);
+    addLight(...shaft.light, 7.5, [1, 0.74, 0.46], 1.5 * strength);
     if (game.frame % 8 === 0)
       addParticle(
-        well.motes[0] + (hash(game.frame, 1) - 0.5) * 2.4,
-        well.motes[1],
-        well.motes[2] + hash(game.frame, 2) * 6,
+        shaft.motes[0] + (hash(game.frame, 1) - 0.5) * 2.4,
+        shaft.motes[1],
+        shaft.motes[2] + hash(game.frame, 2) * 6,
         0,
         0,
         0.15,
@@ -187,52 +187,6 @@ export const drawSunbeams = () => {
         1,
         0xffe0b0,
         { gravity: 0, glow: 1, floor: 0, sway: 0.8 },
-      );
-  }
-  const pool = PLACES.pool;
-  if (game.region && game.region.name === 'cave' && game.objectById.pool.progress > 0.1) {
-    const strength = Math.min(1, game.objectById.pool.progress * 1.3);
-    for (const [beam, width, opacity] of [
-      [pool.beams[0], 24, 235],
-      [pool.beams[1], 11, 200],
-    ] as const)
-      view.gfx.addEffect(
-        EFFECT_SHAPES.beam,
-        ...beam,
-        width,
-        62,
-        255,
-        196,
-        124,
-        opacity * strength,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-      );
-    view.gfx.addEffect(EFFECT_SHAPES.glow, ...pool.spot, 34, 22, 255, 206, 140, 180 * strength, 0, 0, 0, 0, 1, 1.4, 1);
-    addLight(...pool.lights[0], 8, [1, 0.74, 0.46], 1.5 * strength);
-    addLight(...pool.lights[1], 6, [1, 0.74, 0.46], 1.2 * strength);
-    if (game.frame % 8 === 0)
-      addParticle(
-        pool.motes[0] + (hash(game.frame, 1) - 0.5) * 2.4,
-        pool.motes[1],
-        pool.motes[2] + hash(game.frame, 2) * 4,
-        0,
-        0,
-        0.15,
-        2.4,
-        1,
-        0xffe0b0,
-        {
-          gravity: 0,
-          glow: 1,
-          floor: 0,
-          sway: 0.8,
-        },
       );
   }
 };
