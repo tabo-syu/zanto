@@ -92,8 +92,8 @@ test('起動と 1 コマの処理が、遅くなりすぎていない', async ()
     '描く物を 1 コマ分並べる（ミリ秒）': { 今回: median('arrange'), 上限: 8 },
     // GPU がない機械では、塗る時間が何倍にもなるので、上限を決めない
     '1 コマを塗り終わるまで（ミリ秒）': { 今回: median('paint'), 上限: Infinity },
-    'dist/zanto.js（KB）': { 今回: script.length / 1024, 上限: 1200 },
-    'dist/zanto.js を gzip した大きさ（KB）': { 今回: gzipSync(script).length / 1024, 上限: 350 },
+    'dist/zanto.js（KB）': { 今回: script.length / 1024, 上限: 700 },
+    'dist/zanto.js を gzip した大きさ（KB）': { 今回: gzipSync(script).length / 1024, 上限: 250 },
   };
   console.table(
     Object.fromEntries(

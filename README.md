@@ -28,14 +28,14 @@ Androidのスマホでは、横に持つと全画面になります。「設定�
 
 ## 開発
 
-ゲームのコードは TypeScript で、`src/` にあります。`npm run build` は、`src/` を1つの `dist/zanto.js` にまとめ、`index.src.html` から `index.html` を作ります。公開ページは `index.html` と `dist/zanto.js` をそのまま配信するので、コードを変えたら、この2つも作り直して一緒にコミットします。
+ゲームのコードは TypeScript で、`src/` にあります。`npm run build` は、`src/` を1つの `dist/zanto.js` にまとめて圧縮し、`index.src.html` から `index.html` を作ります。公開ページは `index.html` と `dist/zanto.js` をそのまま配信するので、コードを変えたら、この2つも作り直して一緒にコミットします。
 
 ```sh
 pip install fonttools brotli
 npm install
 
 npm run build   # dist/zanto.js と index.html を作る
-npm run serve   # http://localhost:8123 で開く。src/ の変更は、ページを読み込み直すと反映される
+npm run serve   # http://localhost:8123 で開く。src/ の変更は、ページを読み込み直すと反映される（圧縮しない）
 npm test        # すべてのテスト（4分ほど）
 npm run check   # 型の検査（tsc）
 npm run lint    # 書式（oxfmt）と、使われていない変数、短すぎる名前、any などの検査（oxlint）
@@ -67,7 +67,7 @@ npm run format  # 書式を整える
 | `src/rules/` | 主人公（`player/`）、敵とボス（`foes/`）、仕掛け（`objects/`）、体の動き、飛ぶ物、記録、結末 |
 | `src/stage/` | 地形、敵と物の配置、ステージの中の決まった場所、町の記憶の内容 |
 | `src/math/` | 数、角度、乱数、位置の計算。ほかの層を読み込まない |
-| `dist/zanto.js` | `src/` をまとめたもの（自動で作る） |
+| `dist/zanto.js` | `src/` をまとめて圧縮したもの（自動で作る） |
 | `src/**/*.test.ts` `src/rules/testing.ts` | 単体テスト。確かめるファイルの隣に置く |
 | `e2e/` | 通しで動かすテストと、その基準 |
 | `tools/` | ビルド、開発用サーバー、oxlintの検査 |
