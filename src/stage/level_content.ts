@@ -592,11 +592,14 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(40.5, 65.6, 3.6, 3.6, AMBER, 0.5);
   addLight(31, 58.6, 3.6, 3.6, AMBER, 0.5);
   addWallDecal('vine2', 36.2, 65, 4.9);
-  // the roof over the well keeps leaves out of the water. It stands on the far lip, so that one sees down into the shaft
-  for (const x of [25.5, 28.5]) addProp('wellpost', x, 60.5, 2.4, { radius: 0.25, height: 3 });
-  addProp('wellbeam', 27, 60.52, 3.95, { ghost: 1 });
+  // the roof keeps leaves and birds out of the water: it covers the whole mouth. The eaves are high enough to see the bucket under them
+  addFloorDecal('wellframe', 25, 60, 2.4);
+  for (const x of [25.25, 28.75])
+    for (const y of [60.4, 63.7]) addProp('wellpost', x, y, 2.4, { radius: 0.25, height: 3 });
+  for (let y = 60; y < 64; y++) addProp('wellrafter', 27, y + 0.4, 5.7, { ghost: 1 });
+  addProp('wellpulley', 27, 61.1, 2.8, { ghost: 1, noShadow: 1 });
   addWallDecal('welldark', 26, 61, 2.3);
-  addProp('wellroof', 27, 60.8, 5.1, { ghost: 1, noShadow: 1 });
+  addProp('wellroof', 27, 63.95, 6, { ghost: 1, noShadow: 1 });
   for (const [x, y, z, name] of [
     [33, 61, 2, 'crate'],
     [33.2, 62, 2, 'barrel'],

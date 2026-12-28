@@ -1,13 +1,14 @@
 // Hand-placed pixel props and wall/floor decals, painted once into the atlas at start-up.
 import { PixelImage, solid, glow, halfGlow, mixColors, valueNoise, solidColors } from './pixels';
 import { Random, hash } from '../../math/random';
-import { clamp } from '../../math/numbers';
+import { clamp, lerp } from '../../math/numbers';
 import { drawCrack } from './tiles';
 import type { Atlas, Placement } from './tiles';
 import type { Vec2 } from '../../math/vector';
 
 const STONE = [0x2a253e, 0x4a4564, 0x6b6686, 0x8c87a4, 0xb6b0c6],
   WOOD = [0x26182a, 0x4a323e, 0x6d4e52, 0x906e68, 0xba9884],
+  STRAW = [0x3a2a2c, 0x6a4c36, 0x96744a, 0xc29c62, 0xe6c88c],
   BONE = [0x3a3250, 0x6f6582, 0xa79bae, 0xd9cdd2, 0xf6eee6];
 const PINK = [0x53284f, 0x8f3f6b, 0xc66079, 0xef9a96, 0xffd3bb],
   TEAL = [0x113a47, 0x1b5b63, 0x2f877e, 0x62b697, 0xb6e6b9],
@@ -3184,94 +3185,138 @@ defineProp(
   },
   { face: 1 },
 );
-// ---- the well of the town: two posts and a beam with a pulley under a little roof of boards, a bucket on a knotted rope
+// ---- the well of the town: a frame of crossed timbers round its mouth, four posts, a roof over all of it, and a bucket on a knotted rope
+defineProp(
+  'wellframe',
+  64,
+  64,
+  (image) => {
+    // the light comes from the upper left; the two timbers that run from left to right lie on the other two
+    const drawTimber = (x: number, y: number, width: number, height: number) => {
+      const isLevel = width > height;
+      image.rect(x, y, width, height, solid(WOOD[4]));
+      if (isLevel) {
+        image.row(x, y, width, solid(0xd9b8a0));
+        for (let i = 3; i < width - 3; i += 7) image.row(x + i, y + 3 + (i % 2), 5, solid(WOOD[3]));
+        image.rect(x, y + height, width, 3, solid(WOOD[1]));
+        image.row(x, y + height + 3, width, solid(WOOD[0]));
+        for (const end of [x, x + width - 2]) image.rect(end, y, 2, height, solid(WOOD[end === x ? 4 : 1]));
+      } else {
+        image.column(x, y, height, solid(0xd9b8a0));
+        image.column(x + width - 1, y, height, solid(WOOD[2]));
+        for (let i = 4; i < height - 3; i += 7) image.column(x + 3 + (i % 2), y + i, 5, solid(WOOD[3]));
+        image.rect(x, y + height - 3, width, 3, solid(WOOD[1]));
+      }
+    };
+    for (const x of [10, 48]) {
+      drawTimber(x, 4, 6, 57);
+    }
+    for (const y of [9, 48]) drawTimber(4, y, 56, 6);
+    // a peg where they cross
+    for (const x of [12, 50]) for (const y of [11, 50]) image.rect(x, y, 2, 2, solid(WOOD[0]));
+  },
+  { floor: 1 },
+);
 defineProp(
   'wellpost',
   9,
-  52,
+  62,
   (image) => {
-    drawCylinder(image, 2, 1, 5, 48, WOOD);
-    for (const y of [14, 31]) image.column(4, y, 6, solid(WOOD[1]));
+    drawCylinder(image, 2, 1, 5, 58, WOOD);
+    for (const y of [14, 36]) image.column(4, y, 6, solid(WOOD[1]));
     // it stands in a socket of stone
-    image.rect(1, 45, 7, 5, solid(STONE[2]));
-    image.row(1, 45, 7, solid(STONE[4]));
-    image.row(1, 49, 7, solid(STONE[1]));
+    image.rect(1, 55, 7, 5, solid(STONE[2]));
+    image.row(1, 55, 7, solid(STONE[4]));
+    image.row(1, 59, 7, solid(STONE[1]));
     outline(image);
   },
-  { anchorX: 4, anchorY: 49 },
+  { anchorX: 4, anchorY: 59 },
 );
+// a board under the roof. The roof itself is one large picture and its shadow would fall in the wrong place: these throw it instead
+defineProp('wellrafter', 80, 14, (image) => image.rect(0, 0, 80, 14, solid(WOOD[1])), { anchorX: 40, anchorY: 13 });
 defineProp(
-  'wellbeam',
-  58,
-  26,
+  'wellpulley',
+  15,
+  20,
   (image) => {
-    for (const [fromX, toX] of [
-      [5, 13],
-      [52, 44],
-    ])
-      for (let i = 0; i < 3; i++) image.line(fromX, 14 + i, toX, 5 + i, solid(WOOD[[4, 3, 1][i]]), 1);
-    image.rect(1, 2, 56, 5, solid(WOOD[2]));
-    image.row(1, 2, 56, solid(WOOD[4]));
-    image.row(1, 3, 56, solid(WOOD[3]));
-    image.row(1, 6, 56, solid(WOOD[0]));
-    for (let x = 6; x < 54; x += 9) image.row(x, 5, 4, solid(WOOD[1]));
-    // the pulley in its iron strap: the rope goes up on its right and down on its left. The rope has worn the wood bright
-    image.rect(21, 6, 4, 5, solid(METAL[2]));
-    image.column(21, 6, 5, solid(METAL[4]));
-    image.disc(22.5, 15.5, 5.4, 5.4, solid(WOOD[1]));
-    image.disc(22.5, 15.5, 4.2, 4.2, solid(WOOD[3]));
-    image.disc(21.8, 14.8, 2.6, 2.6, solid(WOOD[4]));
-    image.disc(22.5, 15.5, 1.2, 1.2, solid(METAL[1]));
+    // in its iron strap: the rope goes up on its right and down on its left, and has worn the wood bright
+    image.rect(6, 0, 3, 9, solid(METAL[2]));
+    image.column(6, 0, 9, solid(METAL[4]));
+    image.disc(7.5, 12.5, 5.6, 5.6, solid(WOOD[1]));
+    image.disc(7.5, 12.5, 4.4, 4.4, solid(WOOD[3]));
+    image.disc(6.8, 11.8, 2.6, 2.6, solid(WOOD[4]));
+    image.disc(7.5, 12.5, 1.2, 1.2, solid(METAL[1]));
     outline(image);
   },
-  { anchorX: 28, anchorY: 25 },
+  { anchorX: 7, anchorY: 12 },
 );
 defineProp(
   'wellroof',
-  76,
-  26,
+  88,
+  74,
   (image) => {
-    // boards run down the slope side by side, with laths over the gaps between them; the ridge is a halved log
-    for (let y = 5; y < 23; y++) {
-      const spread = 3 - Math.floor((y - 5) / 6);
-      for (let x = spread; x < 76 - spread; x++) {
-        const inBoard = (x + 2) % 10,
-          board = Math.floor((x + 2) / 10),
-          length = 21 + ((board * 5) % 3) - 1;
-        if (y > length) continue;
-        const isLath = inBoard < 3,
-          grain = (x * 7 + Math.floor(y / 5) * 3) % 11 === 0;
-        const shade = isLath
-          ? [4, 3, 1][inBoard]
-          : y === length
-            ? 1
-            : inBoard === 9
-              ? 1
-              : grain
-                ? 1
-                : board % 3
-                  ? 2
-                  : 3;
-        image.set(x, y, solid(WOOD[shade]));
+    // straw, on four slopes that meet at a short ridge. The sun stands low on the left: each slope has a light of its own
+    const [left, right, top, eaves] = [2, 86, 4, 65],
+      [ridgeLeft, ridgeRight, ridgeY] = [29, 59, 14];
+    const setStraw = (x: number, y: number, light: number) =>
+      image.set(x, y, solid(STRAW[Math.round(clamp(light, 0, 4))]));
+    for (let y = top; y < eaves; y++)
+      for (let x = left; x < right; x++) {
+        // how far down the slope from the ridge (0) to the eaves (1), for each of the four
+        const toLeft = (ridgeLeft - x) / (ridgeLeft - left),
+          toRight = (x - ridgeRight) / (right - ridgeRight),
+          toFront = (y - ridgeY) / (eaves - ridgeY),
+          toBack = (ridgeY - y) / (ridgeY - top),
+          way = Math.max(toLeft, toRight, toFront, toBack),
+          isFront = way === toFront,
+          isSide = way === toLeft || way === toRight;
+        // the corners are trimmed round
+        const [insetX, insetY] = [Math.min(x - left, right - 1 - x), Math.min(y - top, eaves + 3 - y)];
+        if (insetX + insetY < 4) continue;
+        // bundles of straw, combed down the slope: their ends are not cut quite level
+        const across = isSide ? y : x,
+          along = isSide ? x : y,
+          bundle = hash(Math.floor(across / 3), isSide ? 7 : 3),
+          grain = hash(across, Math.floor((along + bundle * 9) / 9)) * 1.5 - 0.75;
+        // it was laid in three courses: each ends in a thick edge that shades the next
+        const course = (way * 3 + bundle * 0.07) % 1,
+          edge = way > 0.95 ? 0.3 : course > 0.9 ? 0.8 : course < 0.1 && way > 0.3 ? -1.3 : 0;
+        const light = isFront ? 2.7 : way === toLeft ? 3.4 : way === toRight ? 1.4 : 0.9;
+        setStraw(x, y, light + grain + edge);
       }
+    // the cut ends of the straw: a thick edge, dark on its lower side
+    for (let x = left + 1; x < right - 1; x++) {
+      const depth = 4 + Math.round(hash(Math.floor(x / 2), 11));
+      for (let i = 0; i < depth; i++) setStraw(x, eaves + i, i < 1 ? 3.6 : i < 3 ? 1.2 + hash(x, i) : 0);
     }
-    // moss where the boards stay wet longest
+    // the hips, and moss on the side that the sun never dries
+    for (const [fromX, toX, light] of [
+      [ridgeLeft, left, 3.8],
+      [ridgeRight, right - 1, 3],
+    ])
+      for (let i = 0; i < eaves - ridgeY - 1; i++) {
+        const x = Math.round(lerp(fromX, toX, i / (eaves - ridgeY)));
+        setStraw(x, ridgeY + i, light);
+      }
     for (const [x, y, width] of [
-      [9, 21, 6],
-      [11, 20, 3],
-      [47, 15, 5],
-      [60, 21, 8],
-      [62, 20, 4],
+      [66, 58, 8],
+      [69, 57, 5],
+      [44, 60, 6],
+      [73, 40, 4],
+      [20, 61, 5],
     ])
       image.row(x, y, width, solid(TEAL[2]));
-    image.rect(2, 1, 72, 5, solid(WOOD[2]));
-    image.row(2, 1, 72, solid(WOOD[4]));
-    image.row(2, 2, 72, solid(WOOD[3]));
-    image.row(2, 5, 72, solid(WOOD[0]));
-    for (const x of [12, 37, 62]) image.rect(x, 0, 3, 7, solid(0x8a6a44));
+    // a pole of bamboo along the ridge, bound with rope
+    image.rect(ridgeLeft - 5, ridgeY - 4, ridgeRight - ridgeLeft + 10, 5, solid(WOOD[2]));
+    image.row(ridgeLeft - 5, ridgeY - 4, ridgeRight - ridgeLeft + 10, solid(WOOD[4]));
+    image.row(ridgeLeft - 5, ridgeY, ridgeRight - ridgeLeft + 10, solid(WOOD[0]));
+    for (const x of [ridgeLeft, 43, ridgeRight - 3]) {
+      image.rect(x, ridgeY - 5, 3, 8, solid(STRAW[4]));
+      image.column(x + 2, ridgeY - 5, 8, solid(STRAW[1]));
+    }
     outline(image);
   },
-  { anchorX: 38, anchorY: 23 },
+  { anchorX: 44, anchorY: 69 },
 );
 const drawBucket = (image: PixelImage, x: number, y: number) => {
   drawCylinder(image, x, y, 10, 10, WOOD);

@@ -311,9 +311,9 @@ const drawPost = (post: Post, cells: CellMap) => {
 // The rope of the well, from the pulley down. While the cleat at the bottom holds it, the bucket hangs under the beam and only its thin other end reaches the bottom
 const drawWellRope = (rope: Ladder, cells: CellMap) => {
   const gfx = view.gfx,
-    pulleyZ = rope.topZ + 2.6,
+    pulleyZ = rope.topZ + 0.5,
     progress = rope.rolled ? rope.progress : 1,
-    bucketZ = lerp(rope.topZ + 0.3, rope.bottomZ, progress);
+    bucketZ = lerp(rope.topZ - 0.9, rope.bottomZ, progress);
   if (rope.y - pulleyZ - 1 > (view.top + view.viewHeight) / 16 || rope.y - rope.bottomZ < view.top / 16 - 2) return;
   for (let z = pulleyZ; z > bucketZ + 1; z--)
     gfx.addQuad('wellrope', rope.x, rope.y + 0.12, z, 1, Math.min(1, z - bucketZ - 1), { face: 1, sky: 0.9 });
