@@ -68,7 +68,7 @@ const fillRiver = (time: number) => {
   const { water } = game,
     { body, height } = PLACES.fullRiver;
   water.filled[body] = 1;
-  water.z[body] = lerp(PLACES.river - 0.2, height, smoothstep(0, 5, time));
+  water.z[body] = lerp(PLACES.river - 0.04, height, smoothstep(0, 5, time));
   game.fallFlow = smoothstep(0, 1.6, time);
   for (const prop of game.props)
     if (prop.name === 'boat' && prop.z < height) prop.z = Math.max(prop.z, water.z[body] - 0.15);
