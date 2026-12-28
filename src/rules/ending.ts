@@ -74,6 +74,8 @@ const fillRiver = (time: number) => {
     time < HOLE_FULL
       ? lerp(PLACES.graveRoof, PLACES.river, time / HOLE_FULL)
       : lerp(PLACES.river, height, smoothstep(HOLE_FULL, HOLE_FULL + 5, time));
+  // the stream and the pool under the fall are now below the water
+  if (water.z[body] > water.z[0]) water.filled[0] = 0;
   game.fallFlow = smoothstep(0, 1.6, time);
   for (const prop of game.props)
     if (prop.name === 'boat' && prop.z < height) prop.z = Math.max(prop.z, water.z[body] - 0.15);
@@ -150,6 +152,5 @@ export const stepTowerPan = (dt: number) => {
 export const stepTitleScene = (dt: number) => {
   game.time += dt;
   for (const object of game.objects)
-    if (object.type === 'gear' || (object.type === 'wheel' && game.flags.drain))
-      object.angle = (object.angle || 0) + object.spinSpeed * dt;
+    if (object.type === 'gear' || (object.type === 'wheel' && game.flags.drain)) object.angle += object.spinSpeed * dt;
 };

@@ -391,7 +391,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
     actors: [
       {
         kind: 'crank',
-        path: [[0, 0, -0.9]],
+        path: [[0, 0, -0.9]], // on the valve itself
         angle: [
           [0, 0],
           [2.8, 5.4],
@@ -431,7 +431,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
       },
       {
         kind: 'keeper',
-        path: [[0, 0.1, 1.1]],
+        path: [[0, 0.1, 0.7]],
         facing: [
           [0, -1.4],
           [3.6, 1.2],
