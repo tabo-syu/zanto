@@ -35,8 +35,8 @@ export interface Sprite extends Point3 {
   sky?: number;
   scaleX?: number;
   scaleY?: number;
-  /** 前後の順だけを、この分（ドット）手前にする */
-  nearer?: number;
+  /** この高さで切られた壁の上に重ねて描く。前後の順だけが変わり、光は元の場所のまま */
+  wallTop?: number;
 }
 /** 場所ごとの光と霧 */
 export interface Env {
@@ -603,7 +603,7 @@ export class Gfx {
     batch.uint8[byteIndex + 35] = sprite.sky ?? 255;
     batch.float32[floatIndex + 9] = sprite.scaleX ?? 1;
     batch.float32[floatIndex + 10] = sprite.scaleY ?? 1;
-    batch.float32[floatIndex + 11] = sprite.nearer ?? 0;
+    batch.float32[floatIndex + 11] = sprite.wallTop ?? -99;
   }
   // shape: EFFECT_SHAPES の 1 つ、plane: 0 vertical, 1 floor, -1 camera
   addEffect(

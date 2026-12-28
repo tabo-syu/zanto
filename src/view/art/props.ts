@@ -694,19 +694,17 @@ defineProp(
 defineProp(
   'mast',
   10,
-  168,
+  80,
   (image) => {
-    drawCylinder(image, 1, 0, 8, 168, WOOD);
+    drawCylinder(image, 1, 0, 8, 80, WOOD);
     const random = new Random(12);
-    for (let y = 6; y < 168; y += random.integer(9, 16))
-      image.column(random.integer(2, 7), y, random.integer(3, 7), solid(WOOD[1]));
-    for (const y of [10, 82]) {
-      image.rect(1, y, 8, 4, solid(0x7c6350));
-      image.row(1, y + 1, 8, solid(0x3c2c38));
-      image.row(1, y + 3, 8, solid(0xb79a78));
-    }
-    image.column(0, 0, 168, solid(0x181128));
-    image.column(9, 0, 168, solid(0x181128));
+    for (let y = 6; y < 74; y += random.integer(9, 16))
+      image.column(random.integer(2, 7), y, random.integer(3, 6), solid(WOOD[1]));
+    image.rect(1, 10, 8, 4, solid(0x7c6350));
+    image.row(1, 11, 8, solid(0x3c2c38));
+    image.row(1, 13, 8, solid(0xb79a78));
+    image.column(0, 0, 80, solid(0x181128));
+    image.column(9, 0, 80, solid(0x181128));
   },
   { anchorX: 5 },
 );
@@ -1156,39 +1154,120 @@ const paintThickGear = (radius: number, rotation: number) => (image: PixelImage)
 for (let i = 0; i < 8; i++)
   defineProp('gear' + i, 90, 90, paintThickGear(41, (i / 8) * 1.0472), { anchorX: 45, anchorY: 45 });
 defineProp('gear', 66, 66, paintGear(32, 0.2), { anchorX: 33, anchorY: 33 });
+// The wheel of the works. The water comes over its top and falls into the buckets just behind the crown (an overshot wheel). It turns by the weight of
+// the water in the buckets of the left side, which stand open towards the sky there, and pours it out again where they tip over, low on the left.
+// Angles are those of the picture: a quarter turn is straight down, the left side is at half a turn
+const WHEEL = { size: 168, center: 83.5, buckets: 16, rim: 80, sole: 62, lean: 0.26 },
+  BUCKET_ANGLE = (Math.PI * 2) / WHEEL.buckets;
+/** 水車の絵の枚数。輻 1 本分（羽根 2 つ分）を、この数で割って回す */
+export const WHEEL_FRAMES = 12;
+/** 羽根の中の水の絵の枚数。羽根 1 つ分で元に戻る */
+export const WHEEL_WATER_FRAMES = WHEEL_FRAMES / 2;
+/** 水車の軸の絵の枚数。軸は細いので、表面は水車の縁より遅く動く */
+export const WHEEL_SHAFT_FRAMES = 5;
 const paintWheel = (rotation: number) => (image: PixelImage) => {
-  const center = 97.5;
-  for (let i = 0; i < 16; i++) {
-    const angle = (i / 16) * 6.2832 + rotation,
+  const { center, rim, sole, lean } = WHEEL;
+  // the buckets: boards that lean from the sole towards the rim
+  for (let i = 0; i < WHEEL.buckets; i++)
+    for (let part = 0; part <= 1; part += 0.02) {
+      const angle = i * BUCKET_ANGLE + rotation + lean * part,
+        distance = sole + (rim - sole) * part;
+      for (let offset = -1.5; offset <= 1.5; offset += 0.5)
+        image.set(
+          center + Math.cos(angle) * distance - Math.sin(angle) * offset,
+          center + Math.sin(angle) * distance + Math.cos(angle) * offset,
+          solid(WOOD[offset > 0.6 ? 4 : offset > -0.6 ? 3 : 1]),
+        );
+    }
+  // eight spokes, in pairs over the hub
+  for (let i = 0; i < 8; i++) {
+    const angle = i * BUCKET_ANGLE * 2 + rotation,
       cos = Math.cos(angle),
       sin = Math.sin(angle);
-    for (let distance = 10; distance < 86; distance += 0.5)
-      for (let offset = -2; offset <= 2; offset += 0.5)
+    for (let distance = 8; distance < sole; distance += 0.5)
+      for (let offset = -3; offset <= 3; offset += 0.5)
         image.set(
           center + cos * distance - sin * offset,
           center + sin * distance + cos * offset,
-          solid(offset < -0.6 ? WOOD[3] : offset > 1 ? WOOD[1] : WOOD[2]),
-        );
-    for (let distance = 78; distance < 96; distance += 0.5)
-      for (let offset = -9; offset <= 1; offset += 0.5)
-        image.set(
-          center + cos * distance - sin * offset,
-          center + sin * distance + cos * offset,
-          solid(distance > 93 || offset < -7.4 || offset > 0 ? WOOD[1] : WOOD[2]),
+          solid(offset < -1.6 ? WOOD[4] : offset > 1.6 ? WOOD[1] : WOOD[2]),
         );
   }
-  image.ring(97, 97, 88, 5, solid(WOOD[2]));
-  image.ring(97, 97, 88, 1, solid(WOOD[4]));
-  image.ring(97, 97, 84, 1, solid(WOOD[0]));
-  image.ring(97, 97, 62, 4, solid(WOOD[2]));
-  image.ring(97, 97, 62, 1, solid(WOOD[3]));
-  image.ring(97, 97, 59, 1, solid(WOOD[0]));
-  image.disc(center, center, 14, 14, solid(METAL[1]));
-  image.ring(97, 97, 14, 2, solid(METAL[3]));
-  image.disc(center, center, 5, 5, solid(METAL[3]));
+  const ring = (radius: number, thickness: number, color: number) =>
+    image.ring(center, center, radius, thickness, solid(color));
+  ring(sole, 4, WOOD[2]);
+  ring(sole, 1, WOOD[4]);
+  ring(sole - 4, 1, WOOD[0]);
+  ring(rim + 1, 3, WOOD[2]);
+  ring(rim + 1, 1, WOOD[4]);
+  ring(rim - 2, 1, WOOD[0]);
+  image.disc(center, center, 11, 11, solid(METAL[1]));
+  ring(11, 2, METAL[3]);
+  image.disc(center, center, 6, 6, solid(WOOD[2]));
+  ring(6, 1, WOOD[0]);
+  outline(image);
 };
-for (let i = 0; i < 6; i++)
-  defineProp('wheel' + i, 196, 196, paintWheel((i / 6) * 0.3927), { anchorX: 98, anchorY: 98 });
+// what the buckets hold: water lies level, up to the lip of the board below it
+const paintWheelWater = (rotation: number) => (image: PixelImage) => {
+  const { center, rim, sole, lean } = WHEEL;
+  image.each((x, y) => {
+    const distance = Math.hypot(x - center, y - center);
+    if (distance < sole + 1 || distance > rim - 2) return undefined;
+    const angle = (Math.atan2(y - center, x - center) + Math.PI * 2) % (Math.PI * 2),
+      board =
+        Math.floor((angle - (lean * (distance - sole)) / (rim - sole) - rotation) / BUCKET_ANGLE) * BUCKET_ANGLE +
+        rotation;
+    // filled behind the crown, empty long before the lowest point
+    if (board + BUCKET_ANGLE / 2 > Math.PI * 1.5 - 0.1 || board < Math.PI * 0.6) return undefined;
+    const lip = center + Math.sin(board + lean) * rim,
+      depth = y - lip;
+    if (depth < 0) return undefined;
+    return solid(depth < 1.5 ? 0xdff6f4 : depth < 3 ? 0xa8ecea : depth < 7 ? 0x4fb3bb : 0x2a7f8e);
+  });
+};
+for (let i = 0; i < WHEEL_FRAMES; i++) {
+  const rotation = (i / WHEEL_WATER_FRAMES) * BUCKET_ANGLE,
+    placement = { anchorX: WHEEL.size / 2, anchorY: WHEEL.size / 2 };
+  defineProp('wheel' + i, WHEEL.size, WHEEL.size, paintWheel(rotation), placement);
+  if (i < WHEEL_WATER_FRAMES)
+    defineProp('wheelwater' + i, WHEEL.size, WHEEL.size, paintWheelWater(rotation), placement);
+}
+// the shaft that takes the turning into the rock, to the pumps. It lies flat, seen from above
+for (let i = 0; i < WHEEL_SHAFT_FRAMES; i++)
+  defineProp(
+    'wheelshaft' + i,
+    14,
+    150,
+    (image) => {
+      image.rect(0, 0, 14, 150, solid(WOOD[2]));
+      image.rect(2, 0, 3, 150, solid(WOOD[4]));
+      for (let x = i; x < 14; x += WHEEL_SHAFT_FRAMES) image.column(x, 0, 150, solid(WOOD[1]));
+      image.column(12, 0, 150, solid(WOOD[0]));
+      for (let y = 12; y < 150; y += 44) {
+        image.rect(1, y, 12, 4, solid(METAL[1]));
+        image.rect(2, y, 3, 4, solid(METAL[3]));
+      }
+      image.column(0, 0, 150, solid(0x181128));
+      image.column(13, 0, 150, solid(0x181128));
+    },
+    { anchorX: 7, anchorY: 150 },
+  );
+// what carries the shaft, and above it the trough
+defineProp(
+  'wheelstand',
+  64,
+  216,
+  (image) => {
+    drawCylinder(image, 27, 2, 9, 212, WOOD);
+    for (let i = -3; i <= 3; i++) {
+      image.line(27 + i, 84, 8 + i, 213, solid(WOOD[i < -1 ? 4 : i < 2 ? 2 : 1]), 1);
+      image.line(36 + i, 84, 55 + i, 213, solid(WOOD[i < -1 ? 3 : i < 2 ? 2 : 0]), 1);
+    }
+    drawSlab(image, 14, 150, 36, 7, WOOD);
+    drawSlab(image, 18, 86, 28, 8, WOOD);
+    outline(image);
+  },
+  { anchorX: 31, anchorY: 214 },
+);
 const defineRail = (name: string, hasPost: number) =>
   defineProp(
     name,
@@ -1296,31 +1375,78 @@ for (let pose = 0; pose < BRIDGE_POSES; pose++) {
     { anchorX: hingeX, anchorY: hingeY },
   );
 }
-// water running down the wooden trough
+// The wooden trough that feeds the wheel. It runs away from the rock, turns and ends over the top of the wheel. The boards are part of the ground,
+// the water in it moves (troughwater, flumewater)
+const WATER_COLORS = [0x2a7f8e, 0x4fb3bb, 0xa8ecea];
+/** 樋を流れる水の絵の枚数。1 枚ごとに 4 ドット流れる */
+export const TROUGH_FRAMES = 8;
+const isWaterStreak = (along: number, across: number) => {
+  const lane = hash(across, 5),
+    place = (((along + Math.floor(lane * 32)) % 32) + 32) % 32;
+  return place < 4 + lane * 7 ? (lane > 0.6 ? 2 : 1) : 0;
+};
 defineProp(
   'trough',
   16,
-  112,
+  160,
   (image) => {
-    image.rect(0, 0, 16, 112, solid(WOOD[2]));
-    image.rect(0, 0, 2, 112, solid(WOOD[4]));
-    image.column(2, 0, 112, solid(WOOD[0]));
-    image.rect(14, 0, 2, 112, solid(WOOD[3]));
-    image.column(13, 0, 112, solid(WOOD[0]));
-    image.rect(3, 0, 10, 112, solid(0x2a7f8e));
-    const random = new Random(5);
-    for (let i = 0; i < 46; i++) {
-      const x = random.integer(4, 11),
-        y = random.integer(0, 104);
-      image.column(x, y, random.integer(3, 9), solid(random.chance(0.4) ? 0xa8ecea : 0x4fb3bb));
-    }
-    for (let y = 10; y < 112; y += 26) {
-      image.rect(0, y, 16, 3, solid(WOOD[3]));
-      image.row(0, y + 2, 16, solid(WOOD[0]));
-    }
+    image.rect(0, 0, 16, 160, solid(WOOD[1]));
+    image.rect(0, 0, 2, 144, solid(WOOD[4]));
+    image.column(2, 0, 144, solid(WOOD[0]));
+    image.rect(14, 0, 2, 160, solid(WOOD[3]));
+    image.column(13, 0, 160, solid(WOOD[0]));
+    image.rect(0, 144, 3, 3, solid(WOOD[4]));
+    image.rect(0, 157, 16, 3, solid(WOOD[3]));
+    image.row(0, 156, 14, solid(WOOD[0]));
   },
   { floor: 1 },
 );
+defineProp(
+  'flume',
+  64,
+  16,
+  (image) => {
+    image.rect(0, 0, 64, 16, solid(WOOD[1]));
+    image.rect(0, 0, 64, 3, solid(WOOD[4]));
+    image.row(0, 3, 64, solid(WOOD[0]));
+    image.row(0, 12, 64, solid(WOOD[0]));
+    image.rect(0, 13, 64, 3, solid(WOOD[3]));
+  },
+  { floor: 1 },
+);
+// boards across the trough, over the water
+defineProp(
+  'troughtie',
+  16,
+  3,
+  (image) => {
+    image.rect(0, 0, 16, 2, solid(WOOD[3]));
+    image.row(0, 2, 16, solid(WOOD[0]));
+  },
+  { floor: 1 },
+);
+for (let i = 0; i < TROUGH_FRAMES; i++) {
+  defineProp(
+    'troughwater' + i,
+    16,
+    160,
+    (image) => {
+      for (let y = 0; y < 156; y++)
+        for (let x = y > 146 ? 0 : 3; x < 13; x++) image.set(x, y, solid(WATER_COLORS[isWaterStreak(y - i * 4, x)]));
+    },
+    { floor: 1 },
+  );
+  defineProp(
+    'flumewater' + i,
+    64,
+    16,
+    (image) => {
+      for (let y = 4; y < 12; y++)
+        for (let x = 0; x < 64; x++) image.set(x, y, solid(WATER_COLORS[isWaterStreak(-x - i * 4, y)]));
+    },
+    { floor: 1 },
+  );
+}
 defineProp(
   'railw',
   16,

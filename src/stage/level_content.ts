@@ -183,8 +183,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('bellbeam', 74.5, 50.35, 15.6, { ghost: 1, noShadow: 1 });
   addObject({ type: 'fog', id: 'fog', minX: 73, maxX: 75, y: 57, z: 18 });
   addObject({ type: 'greatlamp', id: 'greatlamp', x: 74.5, y: 47.3, z: 18 });
-  // stands clear of all that is around it: south of the deck (up to y 90), over the shelf in the east (z -6). Its radius is 6
-  addObject({ type: 'wheel', x: 127.6, y: 90.4, z: 0.7, spinSpeed: 0.22 });
+  // Under the end of the trough, with its top a hand's breadth below. South of the deck (up to y 90), its lowest point three tiles over the ground, clear of
+  // the shelf in the east (x 130, z -6). Its radius is 5. The water falls on the left of its top, so the left side goes down
+  addObject({ type: 'wheel', x: 125.45, y: 90.6, z: -3.8, spinSpeed: -0.6 });
   for (const [x, y] of [
     [15.8, 42],
     [17.6, 42.2],
@@ -792,12 +793,16 @@ export const levelContent = (level: Level, kit: Kit) => {
     { x: 94.5, y: 81.12, topZ: 3, bottomZ: -11.7, width: 2.6, gone: 1, mouth: 1 },
     { x: 119, y: 81.1, topZ: 6, bottomZ: -4, width: 1.1 }, // onto the deck
     { x: 129.5, y: 81.12, topZ: 5.1, bottomZ: 2, width: 0.7, mouth: 1 },
-    { x: 129.3, y: 88.04, topZ: 1.8, bottomZ: -12, width: 0.8 },
+    { x: 124.75, y: 90.75, topZ: 1.85, bottomZ: 0.7, width: 0.6 }, // from the trough into the buckets of the wheel
+    { x: 122.5, y: 90.75, topZ: -7.4, bottomZ: -12, width: 1 }, // where the buckets tip over
   );
   // where the water comes out of the rock
   addWallDecal('outlet', 93, 81, 3.8);
   addWallDecal('spout', 128.875, 81, 5.7);
   addFloorDecal('trough', 129, 81, 2);
+  addFloorDecal('flume', 125, 90, 2);
+  addWallDecal('spout', 124.83, 81, -3.2); // the shaft of the wheel goes into the rock
+  addProp('wheelstand', 125.45, 89.9, -12, { noShadow: 1, ghost: 1 });
   for (const [x, y, z, name] of [
     [111, 82, 8, 'crate'],
     [126.6, 83.4, 5, 'crate'],
@@ -1105,8 +1110,9 @@ export const levelContent = (level: Level, kit: Kit) => {
       void: 1,
     });
   }
-  for (let y = 88; y < 94; y++)
-    for (let x = 127; x < 130; x++)
+  // under the wheel
+  for (let y = 89; y < 95; y++)
+    for (let x = 121; x < 125; x++)
       if (geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1)) wet(x, y, 0);
   for (let y = 36; y < 55; y++) for (let x = 64; x < 97; x++) wet(x, y, 2);
   for (const x of [90, 91]) wet(x, 35, 2);

@@ -479,7 +479,7 @@ layout(location = 3) in vec2 iOffset;
 layout(location = 4) in vec4 iColor;
 // white flash, flags (see Sprite in renderer.ts), how far the wind moves it, how open the sky is
 layout(location = 5) in vec4 iTraits;
-// how much the picture is stretched across and down, how many pixels nearer it counts than it is
+// how much the picture is stretched across and down, the height of the wall whose cut it lies over (see wallTop in renderer.ts)
 layout(location = 6) in vec3 iScale;
 uniform float uTime, uWind, uLowestZ;
 out vec2 vAtlasPoint;
@@ -487,6 +487,7 @@ flat out vec4 vColor;
 flat out vec4 vTraits;
 flat out float vShown;
 out vec2 vDepthAndZ;
+out float vNearer;
 flat out float vSky;
 flat out float vLastRow;
 
@@ -528,7 +529,6 @@ void main() {
   float screenY = floor((iPosition.y - iPosition.z) * 16. + .5) + local.y;
   float depth = (iPosition.y + iPosition.z) * 16. + (onFloor > .5 ? local.y + .9 : -local.y + 5.);
   if (mod(floor(iTraits.y / 4.), 2.) > .5) depth += 26.;
-  depth += iScale.z;
 
   vAtlasPoint = iAtlasRect.xy + vec2(flip > .5 ? 1. - aCorner.x : aCorner.x, aCorner.y) * size;
   vColor = iColor / 255.;
@@ -537,7 +537,11 @@ void main() {
   vDepthAndZ = vec2(depth, iPosition.z * 16. - local.y);
   vSky = iTraits.w / 255.;
 
-  gl_Position = project(x, screenY, depth);
+  // just before the cut of the wall, and still in order among all that lies over it
+  float wallDepth = screenY + iScale.z * 32.;
+  vNearer = max(0., (wallDepth - depth) * .99 + 5.);
+
+  gl_Position = project(x, screenY, depth + vNearer);
 }
 `,
   spriteFragment: `${COMMON}${HOLE}
@@ -546,6 +550,7 @@ flat in vec4 vColor;
 flat in vec4 vTraits;
 flat in float vShown;
 in vec2 vDepthAndZ;
+in float vNearer;
 flat in float vSky;
 flat in float vLastRow;
 uniform vec2 uCamera, uViewSize;
@@ -583,7 +588,8 @@ void main() {
     onFloor > .5 ? 0. : .5,
     vSky,
     vShown,
-    mod(floor(vTraits.y / 32.), 2.) > .5 ? .5 : 0.
+    // a puppet. Above a half: how much nearer it was drawn, for the light, which must not take it for its place
+    mod(floor(vTraits.y / 32.), 2.) > .5 ? (128. + min(48., floor(vNearer / 8. + .5))) / 255. : 0.
   );
 }
 `,
@@ -869,10 +875,12 @@ void main() {
     return;
   }
 
-  float depth = (1. - bufferDepth) * DEPTH_RANGE + MIN_DEPTH;
-  vec3 pixelPlace = vec3(x, (screenY + depth) * .5, (depth - screenY) * .5);
   vec4 surfaceColor = texelFetch(uSurfaceColor, pixel, 0);
   vec4 surface = texelFetch(uSurface, pixel, 0);
+  bool isPuppet = surface.a > .3 && surface.a < .7;
+  float depth = (1. - bufferDepth) * DEPTH_RANGE + MIN_DEPTH;
+  if (isPuppet) depth -= (floor(surface.a * 255. + .5) - 128.) * 8.;
+  vec3 pixelPlace = vec3(x, (screenY + depth) * .5, (depth - screenY) * .5);
 
   float face = surface.r;
   float sky = surface.g;
@@ -921,7 +929,7 @@ void main() {
     light += uLightColors[i].rgb * amount;
   }
 
-  if (surface.a > .3 && surface.a < .7) {
+  if (isPuppet) {
     // puppets drawn live: the light around them colours them less
     float luminance = dot(light, vec3(.32, .42, .26));
     light = mix(light, vec3(luminance * 1.04), .5);

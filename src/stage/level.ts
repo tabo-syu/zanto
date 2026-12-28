@@ -79,7 +79,8 @@ export const makeLevel = () => {
   geometry.solid(130, 84, 131, 86, -1, 'rock', 'cliff');
   geometry.solid(130, 87, 132, 88, -3.5, 'rock', 'cliff');
   geometry.solid(128, 95, 129, 97, -9, 'rock', 'cliff');
-  geometry.box(129, 81, 129, 87, 1.4, 2, 'planky', 'woodf'); // the trough that feeds the wheel, and the only way behind it
+  geometry.box(129, 81, 129, 90, 1.4, 2, 'planky', 'woodf'); // the trough that feeds the wheel, and the only way behind it
+  geometry.box(125, 90, 128, 90, 1.4, 2, 'plankx', 'woodf'); // it turns and ends over the top of the wheel
   geometry.solid(136, 73, 139, 103, 4, 'grass', 'cliff');
   geometry.solid(135, 30, 139, 65, 9, 'grass', 'cliff');
   geometry.solid(131, 66, 139, 69, 10, 'grass', 'cliff');
@@ -261,21 +262,23 @@ export const makeLevel = () => {
   geometry.box(110, 81, 123, 89, -4.5, -4, 'planky', 'woodf');
   geometry.box(97, 81, 104, 89, -4.5, -4, 'planky', 'woodf'); // deck B east / west
   geometry.solid(101, 90, 106, 92, -8, 'rock', 'cliff');
-  for (const [x, y, z] of [
-    [103, 87, 1.5],
-    [116, 87, 1.5],
-    [103, 83, 1.5],
-    [110, 89, -4.5],
-    [123, 89, -4.5],
-    [97, 89, -4.5],
-    [104, 89, -4.5],
-    [127, 84, 4.6],
-    [14.6, 84.4, -6.4],
-    [17.3, 84.4, -6.4],
-    [14.6, 87.9, -6.4],
-    [17.3, 87.9, -6.4],
+  // the posts under the decks, from the boards down to what they stand on
+  for (const [x, y, topZ, bottomZ] of [
+    [103, 87, 1.5, -4],
+    [116, 87, 1.5, -4],
+    [103, 83, 1.5, -4],
+    [110, 89, -4.5, -12],
+    [123, 89, -4.5, -12],
+    [97, 89, -4.5, -12],
+    [104, 89, -4.5, -12],
+    [127, 84, 4.6, -12],
+    [14.6, 84.4, -6.4, -12],
+    [17.3, 84.4, -6.4, -12],
+    [14.6, 87.9, -6.4, -12],
+    [17.3, 87.9, -6.4, -12],
   ])
-    level.props.push({ name: 'mast', x: x + 0.5, y: y + 0.9, z, down: 1 });
+    for (let z = topZ; z > bottomZ; z -= 5)
+      level.props.push({ name: 'mast', x: x + 0.5, y: y + 0.9, z, down: Math.min(5, z - bottomZ) });
   // the upper deck stands on the lower one: one walks around its posts
   for (const [x, y] of [
     [103.5, 87.9],

@@ -95,6 +95,7 @@ export interface Solid extends Point3 {
 }
 export interface Prop extends Point3 {
   name: string;
+  /** 上の端で吊るした絵。この長さだけ描く */
   down?: number;
   radius?: number;
   height?: number;

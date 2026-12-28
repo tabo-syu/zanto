@@ -6,7 +6,14 @@ import { OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { PLACES } from '../../stage/places';
 import { ICONS, ICON_COLORS } from '../art/icons';
-import { BRIDGE_POSES, bridgeTilt } from '../art/props';
+import {
+  BRIDGE_POSES,
+  bridgeTilt,
+  TROUGH_FRAMES,
+  WHEEL_FRAMES,
+  WHEEL_SHAFT_FRAMES,
+  WHEEL_WATER_FRAMES,
+} from '../art/props';
 import { view, lookOf } from './view_state';
 import { skyAt, rgb, drawDot, drawSprite, drawGlow } from './brushes';
 import { isShown } from './cut_away';
@@ -492,12 +499,33 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
+// 水車と、水車を回す水
 const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
   view.isBehindWheel =
-    player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 6.4;
-  const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
-  if (isInView(wheel.x, wheel.y - wheel.z, 120))
-    drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });
+    player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 5.4;
+  if (!isInView(wheel.x, wheel.y - wheel.z - 3, 220)) return;
+  // the pictures cover the way from one spoke to the next
+  const turned = (((wheel.angle / (Math.PI / 4)) % 1) + 1) % 1,
+    frame = Math.floor(turned * WHEEL_FRAMES) % WHEEL_FRAMES,
+    { x, y, z } = wheel;
+  drawSprite(
+    cells['wheelshaft' + (Math.floor(turned * WHEEL_SHAFT_FRAMES) % WHEEL_SHAFT_FRAMES)],
+    x,
+    y - 0.5,
+    z + 0.4,
+    {
+      flags: 2,
+      sky: 200,
+    },
+  );
+  // the wheel is as wide as the trough: its far side stands behind the near one
+  drawSprite(cells['wheel' + frame], x, y - 0.5, z, { sky: 200, red: 84, green: 80, blue: 92, flags: 16 });
+  drawSprite(cells['wheelwater' + (frame % WHEEL_WATER_FRAMES)], x, y - 0.25, z, { sky: 220, flags: 16 });
+  drawSprite(cells['wheel' + frame], x, y, z, { sky: 220 });
+  const step = Math.floor(game.time * 16) % TROUGH_FRAMES;
+  view.gfx.addQuad('troughwater' + step, 129, 81, 2.02, 1, 10);
+  view.gfx.addQuad('flumewater' + step, 125, 90, 2.02, 4, 1);
+  for (let tieY = 81.6; tieY < 89; tieY += 1.6) view.gfx.addQuad('troughtie', 129, tieY, 2.04, 1, 0.1875);
 };
 
 const drawLever = (lever: Lever, cells: CellMap) => {

@@ -17,9 +17,11 @@ export const isShown = (x: number, y: number, z: number) => {
     tileX = Math.floor(x),
     tileY = Math.floor(y),
     clip =
-      Math.hypot(tileX + 0.5 - wave[0], tileY + 0.5 - wave[1]) < wave[2] - 2.5
-        ? view.currentClip
-        : view.previousClip || view.currentClip,
+      view.region === 'slice'
+        ? view.sliceClip!
+        : Math.hypot(tileX + 0.5 - wave[0], tileY + 0.5 - wave[1]) < wave[2] - 2.5
+          ? view.currentClip
+          : view.previousClip || view.currentClip,
     index = (tileY * game.level.width + tileX) * 4;
   return (
     !(index >= 0 && index < clip.length) ||
@@ -37,7 +39,7 @@ export const addFigure = (sprite: Sprite) => {
     scaleX = sprite.scaleX ?? 1,
     baseX = Math.floor(sprite.x * 16 + 0.5) + sprite.offsetX;
   let from = 0;
-  const addUpTo = (to: number, nearer: number) => {
+  const addUpTo = (to: number, wallTop?: number) => {
     to = clamp(Math.round(to), from, sprite.width);
     if (to > from)
       view.gfx.addSprite({
@@ -45,7 +47,7 @@ export const addFigure = (sprite: Sprite) => {
         atlasX: sprite.atlasX + from,
         width: to - from,
         offsetX: sprite.offsetX + from * scaleX,
-        nearer,
+        wallTop,
       });
     from = to;
   };
@@ -55,10 +57,10 @@ export const addFigure = (sprite: Sprite) => {
         cutHeight = (view.currentClip[index] - 128) / 4;
       // the second bit: a wall of this room, only its cut is drawn
       if (!(view.currentClip[index + 1] & 2) || cutHeight <= sprite.z) continue;
-      addUpTo(((tileX + side) * 16 - baseX) / scaleX, 0);
-      addUpTo(((tileX + side + 1) * 16 - baseX) / scaleX, (cutHeight - sprite.z) * 32);
+      addUpTo(((tileX + side) * 16 - baseX) / scaleX);
+      addUpTo(((tileX + side + 1) * 16 - baseX) / scaleX, cutHeight);
     }
-  addUpTo(sprite.width, 0);
+  addUpTo(sprite.width);
 };
 
 // from: how far south the search begins, in tiles. What lies further off must be tall to hide someone
