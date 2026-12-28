@@ -493,9 +493,7 @@ const drawGear = (gear: Gear, cells: CellMap) => {
 
 const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
   view.isBehindWheel =
-    player.y < wheel.y &&
-    player.z < wheel.z &&
-    Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 6.4;
+    player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 6.4;
   const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
   if (isInView(wheel.x, wheel.y - wheel.z, 120))
     drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });

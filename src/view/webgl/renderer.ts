@@ -75,6 +75,8 @@ export interface Frame {
   split: Vec4;
   splitStrength: Vec2;
   hole: Vec4;
+  /** 地形に開ける穴の半径 */
+  groundHole: number;
   holeZ: number;
   playerZ: number;
   playerY: number;
@@ -833,7 +835,10 @@ export class Gfx {
     };
     let program = programs.level;
     gl.useProgram(program.program);
-    this.setUniforms(program, sceneUniforms);
+    this.setUniforms(program, {
+      ...sceneUniforms,
+      uHole: [frame.hole[0], frame.hole[1], frame.groundHole, frame.hole[3]],
+    });
     {
       const grass = MATERIALS.grass;
       gl.uniform4f(program.uniforms.uGrassArea, grass.atlasX, grass.atlasY, grass.atlasX + 128, grass.atlasY + 128);

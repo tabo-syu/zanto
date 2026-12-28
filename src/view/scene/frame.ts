@@ -66,9 +66,13 @@ export const drawFrame = (dt: number, blend: number) => {
     playerY < boss.y + 0.2 &&
     playerY > boss.y - 4.4;
   /* the bird is taller than a man: where he stands behind it, it turns to a grating */
-  const isWalled = !player.dead && (isBehindProp || view.isBehindWheel || isOccluded(player)) && !game.slice,
-    isHidden = isWalled || view.isBehindBird;
-  view.hole = damp(view.hole, isWalled ? 52 : isHidden ? 27 : 0, isHidden ? 9 : 6, dt);
+  const canHide = !player.dead && !game.slice,
+    isWalled = canHide && isOccluded(player),
+    isBehindThing = isWalled || (canHide && (!!isBehindProp || view.isBehindWheel)),
+    isHidden = isBehindThing || view.isBehindBird;
+  view.hole = damp(view.hole, isBehindThing ? 52 : isHidden ? 27 : 0, isHidden ? 9 : 6, dt);
+  // the ground itself opens only where the ground hides him: behind a mere tree there would be nothing but sky in the hole
+  view.groundHole = damp(view.groundHole, isWalled ? 52 : 0, isWalled ? 9 : 6, dt);
   const holeX = playerX * 16 - view.left,
     holeY = viewHeight - ((playerY - playerZ) * 16 - 11 - view.top);
   updateSplit(playerX, playerY, playerZ, dt);
@@ -86,6 +90,7 @@ export const drawFrame = (dt: number, blend: number) => {
     split: [game.level.split.minX, game.level.split.minY, game.level.split.maxX, game.level.split.maxY],
     splitStrength: [view.splitOpening, view.splitMist],
     hole: [holeX, holeY, view.hole > 2 ? view.hole : 0, playerY * 16],
+    groundHole: view.groundHole > 2 ? view.groundHole : 0,
     holeZ: playerZ * 16,
     playerZ,
     playerY,

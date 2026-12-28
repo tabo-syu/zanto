@@ -204,7 +204,9 @@ export interface View {
   isBehindBird: boolean;
   /** 主人公が水車の後ろにいる */
   isBehindWheel: boolean;
+  /** 主人公を隠す物に開ける穴の半径。groundHole は地形に開ける分 */
   hole: number;
+  groundHole: number;
   splitOpening: number;
   splitMist: number;
   overheadFade: number;
@@ -249,6 +251,7 @@ export const view = {
   memoryStrength: 0,
   nearBank: 0,
   hole: 0,
+  groundHole: 0,
   splitOpening: 0,
   splitMist: 0,
   overheadFade: 0,
