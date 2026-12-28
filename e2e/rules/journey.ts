@@ -138,7 +138,6 @@ export const journey: Leg[] = [
       goTo(38, 75.2, 0);
       walkUntil(() => game.player.z < -3, SOUTH);
       land();
-      walk(Math.atan2(80.6 - game.player.y, 34.5 - game.player.x), 60);
       walkUntil(() => game.player.z < -11, SOUTH);
       land();
       goTo(46.5, 71.5, -12);

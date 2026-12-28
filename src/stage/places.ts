@@ -211,6 +211,8 @@ export const PLACES = {
   ],
   // 谷の縁から墓場へ降りる口
   graveMouth: { x: 46.5, brink: 98.8, half: 7.4, z: -12.4, clear: { y: 96, half: 11 } },
+  // 滝つぼの深い所: 中心の x と y、横と縦の半径
+  deepPool: [93.5, 84, 3.7, 3] as Vec4,
   nearBank: 114, // 谷の手前の岸が始まる行
   // 題名の画面でカメラが回る道
   titlePath: [

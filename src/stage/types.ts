@@ -198,6 +198,8 @@ export interface Level {
   brink: (x: number) => number;
   split: Area;
   soft: (Area & { z: number })[];
+  /** 折れた杭が立っている所。落ちると、体力を伸ばしていない限り助からない */
+  stakes: (Area & { z: number })[];
   spawn: Point3 & { dir: number };
   lamp: Point3;
   postCount: number;
