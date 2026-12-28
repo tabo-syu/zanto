@@ -2,6 +2,8 @@
 import { game } from '../game_state';
 import { setUpBoss } from './boss';
 import { Foe } from './foe';
+import { resetOldLanterns } from '../objects/old_lanterns';
+import { PLACES } from '../../stage/places';
 import type { Player } from '../player/player';
 import type { FoeDefinition } from '../../stage/types';
 
@@ -10,8 +12,16 @@ export const makeFoe = (definition: FoeDefinition) => {
   if (definition.type === 'boss') setUpBoss(foe);
   return foe;
 };
+/** 今戦っているボス。鳥か、墓守。いなければ null */
+export const fightingBoss = () => {
+  if (game.bossOn && game.boss && !game.boss.dead) return game.boss;
+  return game.foes.find((foe) => foe.type === 'sexton' && foe.alert && foe.state !== 'return') ?? null;
+};
 // 灯籠をかぶって、自分が誰かを忘れた町の人
 export const isTownsman = (foe: Foe) => !!foe.kind.husk || foe.type === 'watch';
+/** 墓場と、その上の谷や町は、厚い岩で隔てられている。主人公と反対の側にある物は、見えず、動かさなくてよい */
+export const isBeyondRock = (z: number) =>
+  z < PLACES.graveRoof ? game.player.z > PLACES.river - 0.5 : game.player.z < PLACES.graveFloor + 0.5;
 // 体が重ならないように離す
 const keepApart = (player: Player, foes: Foe[], dt: number) => {
   // keep bodies apart
@@ -19,6 +29,7 @@ const keepApart = (player: Player, foes: Foe[], dt: number) => {
     const foe = foes[i];
     if (foe.dead || foe.hidden || foe.fly || Math.abs(foe.x - player.x) > 24 || Math.abs(foe.y - player.y) > 24)
       continue;
+    if (isBeyondRock(foe.z)) continue;
     const distance = Math.hypot(player.x - foe.x, player.y - foe.y),
       reach = foe.radius + player.radius;
     if (
@@ -73,7 +84,7 @@ export const stepFoes = (dt: number) => {
   ).length;
   for (const foe of foes) {
     const far = Math.max(Math.abs(foe.x - player.x), Math.abs(foe.y - player.y));
-    if (far > 30 && !foe.alert && foe.type !== 'boss') continue;
+    if ((far > 30 || isBeyondRock(foe.z)) && !foe.alert && foe.type !== 'boss') continue;
     foe.step(dt);
   }
   keepApart(player, foes, dt);
@@ -87,10 +98,12 @@ export const spawnFoes = (first?: number) => {
   for (const definition of game.level.enemies) {
     if (definition.once && game.flags['dead_' + definition.id]) continue;
     if (definition.after && !game.flags[definition.after]) continue;
+    if (definition.until && game.flags[definition.until]) continue;
     game.foes.push(makeFoe(definition));
   }
   game.shots = [];
   game.fires = [];
+  resetOldLanterns();
   for (const prop of game.props)
     if (prop.dead && prop.breakable) {
       prop.dead = 0;

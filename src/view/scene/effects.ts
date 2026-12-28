@@ -393,13 +393,14 @@ const drawPot = (pot: Pot, x: number, y: number, z: number) => {
         i ? 0xec8a32 : 0xffc35e,
         { gravity: -0.05, glow: 1, floor: 0 },
       );
-  } else drawSprite(view.atlas.cells.jar, x, y, z - 0.3, { sky: 255, flags: 16 | (Math.floor(pot.age * 14) & 1) });
+  } else if (pot.stone) drawSprite(view.atlas.cells.toro_head, x, y, z - 0.4, { sky: 255, flags: 16 });
+  else drawSprite(view.atlas.cells.jar, x, y, z - 0.3, { sky: 255, flags: 16 | (Math.floor(pot.age * 14) & 1) });
   drawGlow(x, y, z + 0.2, 9, pot.mine ? 0xffa94a : 0xff4a7e, 160);
   addLight(x, y, z, 2.6, pot.mine ? AMBER : MAGENTA, 0.6);
   if (game.frame % 2 === 0)
     addParticle(x, y, z + 0.3, 0, 0, 0.5, 0.3, 1, pot.mine ? 0xffc35e : 0xff6a9c, { gravity: 0, glow: 1, floor: 0 });
   const ground = groundAt(x, y, z, 0.2);
-  if (ground > -30)
+  if (ground > PLACES.bottom)
     view.gfx.addEffect(EFFECT_SHAPES.glow, x, y, ground + 0.03, 8, 4.6, 10, 4, 24, 150, 0, 0, 0, 0, 1, 1.2, 0);
 };
 

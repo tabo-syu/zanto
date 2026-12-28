@@ -48,6 +48,7 @@ const freshState = (): PlayState => ({
   zone: null,
   zoneTime: 0,
   region: null,
+  shownRoom: null,
   hubShot: 0,
   atBridgeEnd: false, // 跳ね橋の端に立っている
   bridgeEndTime: 0,
@@ -94,7 +95,7 @@ export const game = {
   vib: () => {}, // 振動
   say: () => {}, // せりふと説明
   pop: () => {}, // 手に入れた物
-  show: () => {}, // 画面の知らせ: 'zone' 'boss' 'breath'（息切れ）'warp'（遠くへ移った）
+  show: () => {}, // 画面の知らせ: 'zone' 'boss'（どちらも大きく出す名前）'breath'（息切れ）'warp'（遠くへ移った）
   addParticle: () => {}, // 見えるだけの粒を 1 つ出す
   stepParticles: () => {}, // その粒を進める
   openRest: () => {}, // 休む画面を開く

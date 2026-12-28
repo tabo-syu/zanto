@@ -9,7 +9,7 @@ import { useLamp, useMimic, usePost, stepPost } from './lights';
 import { useLadder } from './ladders';
 import { addSpan, openWall, setPathBlocked } from './walls';
 import { useDoor, useLever, useValve } from './gates';
-import { moveLift, stepLift } from './lifts';
+import { moveLift, nextStop, stepLift } from './lifts';
 import { stepPlank } from './breaking';
 import { stepRoller } from './barrels';
 import type { Player } from '../player/player';
@@ -94,6 +94,10 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     anytime: 1,
     use: useMimic,
   },
+  // 灯を取り戻した墓守。動かないので、体がぶつかるだけ
+  sexton: {
+    restore: (object) => addSolid({ x: object.x, y: object.y, z: object.z, radius: 0.7, height: 2.5 }),
+  },
   post: {
     setUp(object) {
       if (!object.skull) addSolid({ x: object.x, y: object.y, z: object.z, radius: 0.18, height: 2 });
@@ -157,7 +161,7 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
         player.y > object.minY + 0.2 &&
         player.y < object.maxY + 0.8;
       if (!object.active || object.moving || !isOn) return null;
-      return Math.abs(object.z - object.stops[0]) < 1 ? '上がる' : '下りる';
+      return nextStop(object) > object.z ? '上がる' : '下りる';
     },
     use: (object) => moveLift(object),
     step: stepLift,

@@ -74,6 +74,8 @@ export const respawn = () => {
   }
   game.lock = 0;
   game.sequence = null;
+  game.cameraTarget = null;
+  game.shownRoom = null;
   // what dying means is told when it has happened for the first time. Before the lantern is lit nothing is explained
   const lines: string[] = [];
   if (game.lampLit && !game.seen.returned) {

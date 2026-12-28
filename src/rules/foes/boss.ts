@@ -6,6 +6,7 @@ import { PLACES } from '../../stage/places';
 import { playSequence, runAfter } from '../sequence';
 import { saveGame } from '../save';
 import { setPathBlocked } from '../objects/walls';
+import { BOSS_NAMES } from './foe_config';
 import type { Boss, Foot, BossMove, BossState, FoeState } from '../types';
 import type { Vec3 } from '../../math/vector';
 import type { Foe } from './foe';
@@ -117,7 +118,7 @@ export const startBossFight = () => {
   if (game.seen.birdFight) {
     // 場面を流さない分、首が止まり木の所に残って伸びるので、すぐに体へ寄せる
     boss.snap = 1;
-    game.show('boss');
+    game.show('boss', { name: BOSS_NAMES.boss, zone: 'roof' });
     startStalking();
     return;
   }
@@ -132,7 +133,7 @@ export const startBossFight = () => {
         game.sfx('bossScream', boss.x, boss.y, boss.z);
         shakeScreen(6, 0.9);
         addRing(boss.x, boss.y, boss.z + 2.8, 7, 0xffc35e, 0.6, 3);
-        game.show('boss');
+        game.show('boss', { name: BOSS_NAMES.boss, zone: 'roof' });
       }
     },
     startStalking,

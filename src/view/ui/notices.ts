@@ -1,12 +1,13 @@
 // ルールから届いた知らせと、下に出る言葉
 import { damp, clamp01, easeOut, smoothstep } from '../../math/numbers';
 import { game } from '../../rules/game_state';
+import { fightingBoss } from '../../rules/foes/foes';
 import { input } from '../input';
 import { ui } from './ui_state';
 import { textWidth, context, drawBox, fillRect, drawText, drawPicture } from './canvas';
 import { addHitArea } from './menu';
 import type { ItemKind } from '../../stage/types';
-import type { Notice, ZoneNotice } from '../../rules/types';
+import type { NameNotice, Notice } from '../../rules/types';
 import type { Saying } from './ui_state';
 
 const GAIN_COLORS: Record<string, string> = { drop: '#ffb84e', handle: '#e08a76', spark: '#ffb84e' };
@@ -17,9 +18,9 @@ export const clearNotices = () => {
   ui.zoneName = ui.bossName = null;
   ui.breathlessTime = 0;
 };
-export const showNotice = (notice: Notice, zone?: ZoneNotice) => {
-  if (notice === 'zone' && zone) ui.zoneName = { ...zone, time: 0 };
-  else if (notice === 'boss') ui.bossName = { time: 0 };
+export const showNotice = (notice: Notice, named?: NameNotice) => {
+  if (notice === 'zone' && named) ui.zoneName = { ...named, time: 0 };
+  else if (notice === 'boss' && named) ui.bossName = { name: named.name, time: 0 };
   else if (notice === 'breath') ui.breathlessTime = 0.4;
 };
 export const showGain = (title: string, text: string, kind: ItemKind) => {
@@ -57,7 +58,7 @@ export const drawPrompt = (dt: number) => {
       input.pressed.use = 1;
     });
 };
-export const lowerEdge = () => (ui.width > ui.height ? ui.height - (game.bossOn ? 38 : 8) : ui.height * 0.9); // the lower edge of everything that is said
+export const lowerEdge = () => (ui.width > ui.height ? ui.height - (fightingBoss() ? 38 : 8) : ui.height * 0.9); // the lower edge of everything that is said
 // 下に出る 1 つの言葉
 const drawSaying = (saying: Saying | null, dt: number) => {
   if (saying && input.device === 'touch' && ui.width > ui.height && !saying.isSplit) {
@@ -179,7 +180,7 @@ export const drawMessages = (dt: number) => {
     if (bossName.time > 2.6) ui.bossName = null;
     else {
       context.globalAlpha = opacity;
-      drawText('火喰鳥', ui.width / 2, ui.height * 0.3, '#ffdcb0', {
+      drawText(bossName.name, ui.width / 2, ui.height * 0.3, '#ffdcb0', {
         align: 'center',
         font: 'mincho',
         size: 46,

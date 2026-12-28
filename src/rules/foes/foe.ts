@@ -8,12 +8,15 @@ import { canSee, directionToPlayer, stepsToPlayer } from '../paths';
 import { gainSparks } from '../objects/items';
 import { saveGame } from '../save';
 import { breakPropsAround } from '../objects/breaking';
+import { burningLanternNear } from '../objects/old_lanterns';
 import { FOE_STATS, FOE_KINDS, FOE_ATTACKS } from './foe_config';
+import { buryLantern, GRUDGE_SECONDS, isBurying, leaveLantern, seekLantern, walkToLantern } from './burying';
+import { chaseSexton, hurlLantern, layToRest, meetSexton, stayInRoom, takeUpPack, unload } from './sexton';
 import type { Point3, Vec3, Vec2 } from '../../math/vector';
 import type { Player } from '../player/player';
 import type { BirdPose } from './boss';
 import type { Body, FoeState, Attack, FoeHit, SoftSpot, MoveResult, Boss } from '../types';
-import type { FoeType, FoeDefinition, Flag } from '../../stage/types';
+import type { FoeType, FoeDefinition, Flag, Prop } from '../../stage/types';
 import type { FoeStats } from './foe_config';
 
 // a body may have a second, softer part that sometimes comes down to where a sword reaches: the nearer of the two is what you hit
@@ -75,7 +78,7 @@ export const stepHeads = (dt: number) => {
 /** 近くで殴る敵。弓と壺を投げる敵、鳥は、攻撃をその場で作る */
 export type Fighter = Exclude<FoeType, 'archer' | 'thrower' | 'boss'>;
 /** 間合いを取って、順番に攻撃する敵 */
-type Melee = 'soldier' | 'shield' | 'watch';
+type Melee = 'soldier' | 'shield' | 'watch' | 'digger';
 /** 横に払う攻撃は、half より両側へこれだけ広く当たる */
 const SWING_MARGIN = 0.2;
 /** 前へまっすぐ突く攻撃 */
@@ -175,6 +178,14 @@ export class Foe implements Body {
   declare rise?: number;
   declare armor?: number;
   declare breathTime?: number;
+  /** 墓の者が土をかけに行く灯籠と、殴られて灯籠のことを忘れている残り時間 */
+  grave: Prop | null = null;
+  grudge = 0;
+  /** 墓守が灯籠に向かってから受けた傷。たまると、残りの土を一度にかけて振り向く */
+  buryWounds = 0;
+  /** 墓守が背負っている石灯籠の数と、背負子を捨てたか */
+  packed = 0;
+  unloaded = false;
   declare keep?: number;
   /** 跳ぶ攻撃の向きと長さ */
   leapOffset: Vec2 | null = null;
@@ -235,10 +246,11 @@ export class Foe implements Body {
       this.lying = 1;
       this.hide = 1;
     }
+    if (this.type === 'sexton') takeUpPack(this);
     if (this.type === 'golem') {
       this.state = 'sit';
       this.rise = 0;
-      this.fake = 1;
+      this.fake = definition.dim ? 0 : 1;
       this.armor = 1;
     }
   }
@@ -446,8 +458,7 @@ export class Foe implements Body {
       this.state === 'hit' ||
       (this.state === 'wind' && this.stateTime > (this.blow.shoot || this.blow.lob ? this.windupTime * 0.42 : 0.2));
     const canStun =
-      this.type !== 'boss' &&
-      this.type !== 'golem' &&
+      !['golem', 'sexton', 'boss'].includes(this.type) &&
       (this.poiseDamage >= this.poise || sneak || hit.heavy || hit.start) &&
       !(this.staggerImmunity > 0 && !hit.heavy) &&
       !(inHyper && !hit.heavy && this.type !== 'moth');
@@ -469,7 +480,7 @@ export class Foe implements Body {
 
   hurt(damage: number, dir: number, hit: FoeHit = {}) {
     if (this.dead || this.hidden) return null;
-    const sneak = !this.alert && !this.lying && this.type !== 'golem' && this.type !== 'boss' && hit.kind !== 'boom';
+    const sneak = !this.alert && !this.lying && !['golem', 'sexton', 'boss'].includes(this.type) && hit.kind !== 'boom';
     let result = 'hit';
     if (this.type === 'golem' && this.state === 'sit') {
       this.wakeGolem();
@@ -494,7 +505,7 @@ export class Foe implements Body {
       addEffect({ kind: 'star', x: this.x, y: this.y, z: this.z + 1, color: 0xffc35e, radius: 15, life: 0.22 });
       game.stats.sneak = (game.stats.sneak || 0) + 1;
     }
-    if (this.state === 'broken' || this.state === 'stag') damage *= 1.35;
+    if (['broken', 'stag', 'bury'].includes(this.state) && !sneak) damage *= 1.35;
     if (this.lying) {
       this.wake();
       damage *= 1.6;
@@ -507,6 +518,11 @@ export class Foe implements Body {
     }
     this.alert = 1;
     this.lostTime = 0;
+    if (isBurying(this)) this.buryWounds += damage;
+    if (this.type === 'digger') {
+      this.grudge = GRUDGE_SECONDS;
+      if (isBurying(this)) leaveLantern(this);
+    }
     this.healthBarTime = 2.6;
     const part = hit.spot || this,
       hitX = part.x - Math.cos(dir) * part.radius * 0.7,
@@ -516,7 +532,8 @@ export class Foe implements Body {
       this.showHit(dir, hit, part, hitX, hitY, hitZ);
     }
     if (this.health <= 0) {
-      this.kill(dir, hit);
+      if (this.type === 'sexton') layToRest(this);
+      else this.kill(dir, hit);
       return 'kill';
     }
     this.stagger(dir, hit, sneak);
@@ -731,12 +748,14 @@ export class Foe implements Body {
     }
     if (this.spot()) {
       this.notice += dt * (distance < 3 ? 3.2 : 1.6);
-      if (this.notice > 0.32) {
-        this.alert = 1;
-        this.set('notice');
-        game.sfx('notice', this.x, this.y, this.z);
-      }
+      if (this.notice > 0.32) this.noticePlayer();
     } else this.notice = Math.max(0, this.notice - dt);
+  }
+
+  noticePlayer() {
+    this.alert = 1;
+    this.set('notice');
+    game.sfx('notice', this.x, this.y, this.z);
   }
 
   // 物陰で待ち伏せる
@@ -954,12 +973,15 @@ export class Foe implements Body {
       this.notice = 0;
       this.dir = this.homeDir;
       if (this.type !== 'golem' || distance > 16 || player.dead) this.health = this.maxHealth;
+      if (this.type === 'sexton') takeUpPack(this);
       this.set('idle');
       return;
     }
     this.walk(homeX / homeDistance, homeY / homeDistance, stats.speed * 0.8, dt);
     this.turn(Math.atan2(homeY, homeX), 6, dt);
-    if (this.spot()) this.set('chase');
+    if (!this.spot()) return;
+    if (this.alert) this.set('chase');
+    else this.noticePlayer(); // 主人公に気づかないまま、土をかけに行っていた
   }
 
   inHop(angle: number, dt: number) {
@@ -990,7 +1012,7 @@ export class Foe implements Body {
 
   // 長く見失うか、持ち場から離れすぎると帰る
   loseSight(player: Player, distance: number, heightGap: number, dt: number) {
-    if (this.alert && !this.isAttacking && this.state !== 'return') {
+    if (this.alert && !this.isAttacking && !isBurying(this) && this.state !== 'return') {
       this.lostTime = this.spot() || (distance < 4 && Math.abs(heightGap) < 1.5) ? 0 : this.lostTime + dt;
       const homeDistance = Math.hypot(this.x - this.home[0], this.y - this.home[1]);
       if (player.dead || this.lostTime > 5.5 || homeDistance > this.kind.keep) {
@@ -1092,9 +1114,25 @@ export class Foe implements Body {
       this.velocityX *= damping;
       this.velocityY *= damping;
     } else this.offEdge = 0;
+    this.grudge = Math.max(0, this.grudge - dt);
+    // 持ち場の墓守は、先に登場の場面を見せる
+    if (['notice', 'chase', 'return'].includes(this.state) || (this.state === 'idle' && this.type !== 'sexton'))
+      seekLantern(this);
     switch (this.state) {
+      case 'toGrave':
+        walkToLantern(this, stats.speed * (this.type === 'sexton' ? 1.5 : 1.15), dt);
+        break;
+      case 'bury':
+        buryLantern(this, dt);
+        break;
+      case 'unload':
+        unload(this, dt);
+        break;
       case 'idle':
-        this.inIdle(player, distance, angle, heightGap, dt);
+        if (this.type === 'sexton') {
+          this.walk(0, 0, 0, dt);
+          meetSexton(this, distance);
+        } else this.inIdle(player, distance, angle, heightGap, dt);
         break;
       case 'lurk':
         this.inLurk(player, distance, angle, heightGap, dt);
@@ -1155,6 +1193,7 @@ export class Foe implements Body {
     this.stepLantern(dt);
     this.guard = !(this.offEdge && this.reeling);
     const move = moveBody(this, dt);
+    if (this.type === 'sexton') stayInRoom(this);
     this.fallHarm(move);
   }
   chaseArcher(
@@ -1309,7 +1348,9 @@ export class Foe implements Body {
     if (sameLevel && canSeePlayer && this.cooldown <= 0 && closingSpeed > 3 && distance < 3.9 && distance > 2.2)
       pick = type === 'shield' ? list[1] : list[0];
     else if (sameLevel && canSeePlayer && this.cooldown <= 0) {
-      if (type === 'watch') {
+      if (type === 'digger') {
+        if (distance < 2.6) pick = random() < 0.65 ? list[0] : list[1];
+      } else if (type === 'watch') {
         if (distance < 2.9) pick = list[0];
         else if (distance < 5.6 && distance > 3.4 && random() < 0.035) pick = list[2];
       } else if (type === 'shield') {
@@ -1442,6 +1483,9 @@ export class Foe implements Body {
     if (type === 'golem') {
       return this.chaseGolem(distance, angle, stats, sameLevel, dt);
     }
+    if (type === 'sexton') {
+      return chaseSexton(this, distance, sameLevel, canSeePlayer, dt);
+    }
     return this.chaseMelee(player, distance, angle, stats, sameLevel, canSeePlayer, type as Melee, dt);
   }
   // 構えの途中まで狙いを主人公に合わせ、そこから先は変えない
@@ -1465,6 +1509,7 @@ export class Foe implements Body {
     if (blow.shove) this.kick = 0.32;
     if (blow.shoot) this.fire(blow, player, distance);
     else if (blow.lob) this.lob(blow, player);
+    else if (blow.hurl) hurlLantern(this, blow);
     else {
       game.sfx(this.kind.swing, this.x, this.y, this.z);
       if (blow.leap) {
@@ -1534,7 +1579,7 @@ export class Foe implements Body {
       this.velocityX = Math.cos(this.dir) * speed;
       this.velocityY = Math.sin(this.dir) * speed;
     }
-    if (!this.hitDone && !blow.shoot && !blow.lob) {
+    if (!this.hitDone && !blow.shoot && !blow.lob && !blow.hurl) {
       let isHit = false;
       if (blow.slam) {
         if (progress > 0.5) {
@@ -1549,7 +1594,7 @@ export class Foe implements Body {
             y: centerY,
             z: this.z,
             radius: blow.slam,
-            weapon: 'stoneFist',
+            weapon: blow.impact ?? 'stoneFist',
             life: 1,
           });
           burstParticles(centerX, centerY, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xd9cdd2], {
@@ -1582,6 +1627,7 @@ export class Foe implements Body {
       } else
         isHit =
           distance < blow.reach! + player.radius &&
+          distance > (blow.inner ?? 0) &&
           Math.abs(heightGap) < 1.25 &&
           (Math.abs(angleDifference(this.dir, angle)) < blow.half! + SWING_MARGIN || distance < 0.6) &&
           game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.8, player.x, player.y, player.z + 0.7);
@@ -1607,6 +1653,11 @@ export class Foe implements Body {
     if (blow.index === 0 && this.stateTime > 0.1 && !this.chain && random() < chance * dt * 14 && distance < 3.2) {
       this.chain = 1;
       this.begin(FOE_ATTACKS[this.type as Fighter][1]);
+      return;
+    }
+    // 墓守は、身軽になると、横払いをもう一度返す
+    if (this.unloaded && blow.index === 1 && this.stateTime > 0.14) {
+      this.begin(FOE_ATTACKS.sexton[2]);
       return;
     }
     if (this.stateTime >= blow.recovery) {
@@ -1659,7 +1710,7 @@ export class Foe implements Body {
       targetY = this.y + ((targetY - this.y) / targetDistance) * maxDistance;
     }
     const ground = groundAt(targetX, targetY, player.z + 0.6, 0.3);
-    const targetZ = ground > -30 ? ground : player.z;
+    const targetZ = ground > PLACES.bottom ? ground : player.z;
     const startZ = this.z + 1.5;
     game.shots.push({
       kind: 'pot',
@@ -1702,9 +1753,12 @@ export class Foe implements Body {
       }
     } else {
       if (distance > 11) this.alert = 0;
-      targetX = this.home[0] + Math.cos(time * 0.6) * 1.1;
-      targetY = this.home[1] + Math.sin(time * 0.8) * 1.1;
-      targetZ = this.home[2] + Math.sin(time) * 0.5;
+      // 火の入った灯籠があれば、そのまわりに集まる
+      const lantern = burningLanternNear(this, 8),
+        [centerX, centerY, centerZ] = lantern ? [lantern.x, lantern.y, lantern.z + 1.6] : this.home;
+      targetX = centerX + Math.cos(time * 0.6) * 1.1;
+      targetY = centerY + Math.sin(time * 0.8) * 1.1;
+      targetZ = centerZ + Math.sin(time) * 0.5;
     }
     const acceleration = 9 * dt;
     this.velocityX = (this.velocityX + clamp(targetX - this.x, -2, 2) * acceleration) * damp;

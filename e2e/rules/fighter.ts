@@ -103,14 +103,15 @@ const strikeOf = (foe: Foe): Strike | null => {
     return foe.state === 'wind'
       ? { seconds: 0.47 - foe.stateTime + Math.max(0, (distance - 0.6) / 8.6), key: '', willHit: true, dodges: ANY_WAY }
       : null;
-  if ((foe.state !== 'wind' && foe.state !== 'hit') || foe.blow.shoot || foe.blow.lob || foe.hitDone) return null;
-  const { slam, offset: off = 0, leap, reach = 1, lunge = 0, active: hit } = foe.blow;
+  if ((foe.state !== 'wind' && foe.state !== 'hit') || foe.hitDone) return null;
+  if (foe.blow.shoot || foe.blow.lob || foe.blow.hurl) return null;
+  const { slam, offset: off = 0, leap, reach = 1, inner = 0, lunge = 0, active: hit } = foe.blow;
   const range = slam ? slam + off + 0.4 : leap ? 4.4 : reach + lunge + 0.45;
   const travel = slam ? hit * 0.5 : leap ? Math.max(0, ((distance - 0.9) * hit) / 4) : 0;
   return {
     seconds: (foe.state === 'wind' ? foe.windupTime - foe.stateTime : -foe.stateTime) + travel,
     key: '',
-    willHit: distance < range,
+    willHit: distance < range && distance > inner - 0.3,
     dodges: ANY_WAY,
   };
 };
@@ -355,7 +356,10 @@ export class Fighter {
 
     // 構えている間は、届かない所で待つ。構えはじめなら、斬って止める
     if (isWinding && distance < 3.6)
-      return target.stateTime < target.windupTime * 0.36 && isInReach && canCut && target.type !== 'golem'
+      return target.stateTime < target.windupTime * 0.36 &&
+        isInReach &&
+        canCut &&
+        !['golem', 'sexton'].includes(target.type)
         ? cut
         : move(toward + 1.7 * side, 1.4 * side, 0.7);
 
@@ -380,7 +384,7 @@ export class Fighter {
 
   /** 攻撃しても反撃されない */
   private isOpen(foe: Foe) {
-    if (['stun', 'broken', 'stag', 'rec', 'rising'].includes(foe.state)) return true;
+    if (['stun', 'broken', 'stag', 'rec', 'rising', 'bury', 'unload'].includes(foe.state)) return true;
     if (!isBoss(foe)) return false;
     return (
       (foe.state === 'peck' &&

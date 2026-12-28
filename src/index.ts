@@ -6,6 +6,7 @@ export * from './view/art/tiles';
 export * from './view/art/props';
 export * from './view/art/characters';
 import './view/art/boss';
+import './view/art/gravediggers';
 export * from './view/art/folk';
 export * from './view/webgl/mesh';
 export * from './view/webgl/shaders';

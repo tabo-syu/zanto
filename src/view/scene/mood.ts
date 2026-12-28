@@ -82,8 +82,8 @@ const ZONE_ENV: Record<string, Partial<Env>> = {
   },
   grave: {
     sunColor: [1.1, 0.8, 0.55],
-    ambient: [0.17, 0.2, 0.42],
-    ambientLow: [0.13, 0.14, 0.3],
+    ambient: [0.1, 0.118, 0.275],
+    ambientLow: [0.067, 0.074, 0.18],
     gradeTop: [0.46, 0.46, 0.6],
     gradeBottom: [0.42, 0.46, 0.58],
     fogRange: [4, 16],

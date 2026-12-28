@@ -12,6 +12,7 @@ import { stepShots, stepFlames, stepFires } from './projectiles';
 import { stepHeads } from './foes/foe';
 import { kindOf } from './objects/object_kinds';
 import { setPathBlocked } from './objects/walls';
+import { openLiftToGraves } from './objects/gates';
 import { freeLadder } from './objects/ladders';
 import { updateBelongings } from './player/belongings';
 import { PLACES } from '../stage/places';
@@ -100,6 +101,7 @@ export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
   game.water.color.set([0.07, 0.54, 0.5], PLACES.fullRiver.body * 3); // only the ending fills this one
   for (const solid of level.solids) addSolid({ ...solid });
   game.props = level.props.map((prop) => ({ ...prop }));
+  game.oldLanterns = game.props.filter((prop) => prop.oldLantern);
   for (const prop of game.props)
     if (prop.breakable) {
       prop.solid = addSolid({ x: prop.x, y: prop.y - 0.1, z: prop.z, radius: 0.4, height: 1, prop });
@@ -190,6 +192,7 @@ export const applyFlags = () => {
     lift.span.bottom = -0.3;
     lift.span.top = 0;
   }
+  if (flags.gravelift) openLiftToGraves();
   for (const shortcut of ['s1', 's2', 's3', 's4', 's5'] as const)
     if (flags[shortcut]) {
       game.grooves[shortcut] = 1;

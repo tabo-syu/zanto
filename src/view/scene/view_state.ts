@@ -18,6 +18,8 @@ export interface PlacedProp {
   /** 記憶の灯籠のともり具合 */
   glow: number;
   lit: number;
+  /** 墓の灯籠に入った火の強さ 0..1 */
+  fire: number;
 }
 /** 空気に漂う物 */
 export interface Mote {

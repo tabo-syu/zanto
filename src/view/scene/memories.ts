@@ -125,7 +125,7 @@ export const poseActor = (actor: Actor, sceneTime: number, time: number, seed: n
   };
 };
 const ACTOR_CELLS: Record<'folk' | ThingKind, Vec4> = {
-  folk: [46, 48, 23, 40],
+  folk: [58, 60, 29, 50],
   nest: [16, 10, 8, 8],
   egg: [12, 10, 6, 8],
   shell: [14, 8, 7, 6],
@@ -136,6 +136,7 @@ const ACTOR_CELLS: Record<'folk' | ThingKind, Vec4> = {
   vat: [22, 26, 11, 23],
   boat: [50, 24, 22, 21],
   flame: [24, 30, 12, 27],
+  grave: [30, 34, 15, 29],
 };
 export const puppetOf = (actor: Actor) =>
   actor.kind === 'bird' ? 'memoryBird' : isFolk(actor.kind) ? 'folk' : 'memoryThing';

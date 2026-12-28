@@ -144,6 +144,84 @@ const paintSmallLantern = (lit: boolean) => (image: PixelImage) => {
 };
 defineProp('toro', 17, 29, paintSmallLantern(false), { anchorX: 8, anchorY: 26 });
 defineProp('toro_on', 17, 29, paintSmallLantern(true), { anchorX: 8, anchorY: 26 });
+// in the graves many have fallen over, and those whose fire is long out were covered with earth
+defineProp(
+  'toro_down',
+  29,
+  17,
+  (image) => {
+    const upright = new PixelImage(17, 29);
+    paintSmallLantern(false)(upright);
+    for (let y = 0; y < 29; y++)
+      for (let x = 0; x < 17; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(y, 16 - x, color);
+      }
+  },
+  { anchorX: 14, anchorY: 14 },
+);
+const SOIL = [0x241a34, 0x35274a, 0x4a3859, 0x5f4a68];
+const heapSoil = (image: PixelImage, centerX: number, top: number, bottom: number, topHalf: number, slope: number) => {
+  for (let y = top; y < bottom; y++) {
+    const half = topHalf + (y - top) * slope + (y > bottom - 4 ? (bottom - 3 - y) * 1.5 : 0);
+    for (let x = Math.ceil(centerX - half); x <= centerX + half; x++) {
+      const grain = ((x * 7 + y * 13) % 5) / 5;
+      image.set(x, y, solid(SOIL[y < top + 2 || grain > 0.7 ? 3 : grain > 0.35 ? 2 : x > centerX + 4 ? 0 : 1]));
+    }
+  }
+};
+defineProp(
+  'toro_buried',
+  25,
+  20,
+  (image) => {
+    const upright = new PixelImage(17, 29);
+    paintSmallLantern(false)(upright);
+    // only the head still looks out of the heap
+    for (let y = 0; y < 15; y++)
+      for (let x = 0; x < 17; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(x + 4, y, color);
+      }
+    heapSoil(image, 12, 9, 20, 5, 0.8);
+    outline(image);
+  },
+  { anchorX: 12, anchorY: 17 },
+);
+// one of the oldest, just covered by the sexton
+defineProp(
+  'lantern_buried',
+  57,
+  53,
+  (image) => {
+    const upright = new PixelImage(33, 51);
+    paintLantern(false)(upright);
+    for (let y = 0; y < 51; y++)
+      for (let x = 0; x < 33; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(x + 12, y, color);
+      }
+    heapSoil(image, 28, 17, 53, 9, 0.52);
+    outline(image);
+  },
+  { anchorX: 28, anchorY: 48 },
+);
+// the head of one, in the air
+defineProp(
+  'toro_head',
+  17,
+  15,
+  (image) => {
+    const upright = new PixelImage(17, 29);
+    paintSmallLantern(false)(upright);
+    for (let y = 0; y < 15; y++)
+      for (let x = 0; x < 17; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(x, y, color);
+      }
+  },
+  { anchorX: 8, anchorY: 12 },
+);
 // ---- the lit house: a sunken hearth with a kettle, a bed, a writing desk, and who lives there now
 defineProp(
   'irori',

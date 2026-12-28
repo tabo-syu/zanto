@@ -28,5 +28,6 @@ export * from './objects/breaking';
 export * from './objects/lights';
 export * from './objects/items';
 export * from './objects/gates';
+export * from './objects/shortcuts';
 export * from './objects/objects';
 export * from './ending';

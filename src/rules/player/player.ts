@@ -20,6 +20,7 @@ import {
 } from '../physics';
 import { arriveHome, wearMask } from './belongings';
 import { strikeObjects, shootableObjects } from '../objects/breaking';
+import { darkLanterns } from '../objects/old_lanterns';
 import { recordDeath } from './death';
 import { PLAYER_CONFIG } from './player_config';
 import { game, random } from '../game_state';
@@ -1136,6 +1137,7 @@ export class Player implements Body {
     const candidates = [
       ...game.foes.filter((target) => !target.dead && !target.hidden),
       ...shootableObjects().filter((target) => target.object.type !== 'plank' || game.seen.catch),
+      ...darkLanterns(),
     ]; // nothing bends a shot towards the catch before one has read about it; a shot that is aimed there hits it all the same
     for (const target of candidates) {
       const deltaX = target.x - this.x,
@@ -1156,7 +1158,7 @@ export class Player implements Body {
         .map((height) => target.z + height)
         .find((z) => game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.6, target.x, target.y, z - 0.06));
       if (targetZ === undefined) continue;
-      const score = distance * 0.25 + turn * 6;
+      const score = distance * 0.25 + turn * 6 + ('isLantern' in target ? 100 : 0);
       if (score < bestScore) {
         bestScore = score;
         best = target;

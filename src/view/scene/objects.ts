@@ -406,7 +406,7 @@ const drawLid = (lid: Lid) => {
 const drawLift = (lift: Lift, cells: CellMap) => {
   const gfx = view.gfx;
   const flags = game.flags;
-  const isVisible = lift.id === 'well' ? flags.s2lid || game.region?.name === 'cave' : 1;
+  const isVisible = lift.id === 'well' ? flags.s2lid || ['cave', 'root'].includes(game.region?.name ?? '') : 1;
   if (!isVisible || !isInView(lift.minX + 1.5, lift.minY + 1.5 - lift.z, 120)) return;
   gfx.addBox(
     lift.minX + 0.03,

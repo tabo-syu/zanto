@@ -2,11 +2,14 @@
 import { clamp, TAU } from '../math/numbers';
 import { breakPropsAround, breakWallsAround, shotHitsObject, strikeObjects } from './objects/breaking';
 import { igniteAt } from './objects/lights';
+import { lightOldLanternsAt } from './objects/old_lanterns';
 import { freezeTime, shakeScreen, addEffect, burstParticles, addRing } from './effects';
 import { game, random } from './game_state';
 import { PLAYER_CONFIG } from './player/player_config';
 import { partOf } from './foes/foe';
+import { crashStone } from './foes/sexton';
 import { groundAt } from './physics';
+import { PLACES } from '../stage/places';
 import type { Shot, ExplosionOptions } from './types';
 import type { Player } from './player/player';
 
@@ -175,11 +178,11 @@ const moveShot = (shot: Shot, steps: number, dt: number) => {
     const ground = groundAt(shot.x, shot.y, shot.z, 0.3);
     if (shot.z <= ground + 0.1 || game.geometry.isSolid(shot.x, shot.y, shot.z, shot.z + 0.1)) {
       shot.done = 1;
-      const groundZ = Math.max(ground, -40);
-      if (groundZ > -30) {
-        explode(shot.x, shot.y, groundZ, 1.45, shot.damage, { mine: shot.mine, attacker: shot.attacker });
+      if (ground > PLACES.bottom && shot.stone) crashStone(shot);
+      else if (ground > PLACES.bottom) {
+        explode(shot.x, shot.y, ground, 1.45, shot.damage, { mine: shot.mine, attacker: shot.attacker });
         if (shot.fire)
-          game.fires.push({ x: shot.x, y: shot.y, z: groundZ, radius: 0.85, age: 0, life: 2.7, mine: shot.mine });
+          game.fires.push({ x: shot.x, y: shot.y, z: ground, radius: 0.85, age: 0, life: 2.7, mine: shot.mine });
       }
     }
   } else if (game.geometry.isSolid(shot.x, shot.y, shot.z - 0.05, shot.z + 0.05)) {
@@ -206,6 +209,7 @@ const moveShot = (shot: Shot, steps: number, dt: number) => {
     if (shotMeetsPlayer(shot)) return;
   }
   if (shot.mine) {
+    if (shot.kind === 'bolt') lightOldLanternsAt(shot.x, shot.y, shot.z);
     if (shotHitsObject(shot)) {
       shot.done = 1;
       return;

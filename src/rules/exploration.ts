@@ -81,8 +81,9 @@ const watchBridgeEnd = (player: Player) => {
 
 // いまいる場所を調べ、初めて来た場所の名前を出す
 const watchZone = (player: Player, dt: number) => {
-  const region =
-    player.dead && player.deathCause === 'fall'
+  const region = game.shownRoom
+    ? game.geometry.regionByName[game.shownRoom]
+    : player.dead && player.deathCause === 'fall'
       ? game.region
       : game.geometry.regionAt(player.x, player.y, player.z + 0.4);
   if (region && !game.seen['r_' + region.name]) game.seen['r_' + region.name] = 1;

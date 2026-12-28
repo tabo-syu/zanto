@@ -5,11 +5,13 @@ import { makeFoe, spawnFoes } from '../foes/foes';
 import { saveGame } from '../save';
 import { runAfter, playSequence } from '../sequence';
 import { setPathBlocked, markTerrainChanged } from './walls';
+import { lightOldLanternsAt } from './old_lanterns';
 import type { Player } from '../player/player';
 import type { Vine, Post, Mimic, Lamp } from '../../stage/types';
 
 // what a flame does besides hurting: it lights the dead lamps along the way, and dry creepers burn away
 export const igniteAt = (x: number, y: number, z: number) => {
+  lightOldLanternsAt(x, y, z + 0.7, 0.75);
   for (const object of game.objects) {
     if (object.activated) continue;
     if (

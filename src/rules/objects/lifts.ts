@@ -3,14 +3,28 @@ import { approach, lerp, clamp01 } from '../../math/numbers';
 import { game } from '../game_state';
 import { shakeScreen, burstParticles } from '../effects';
 import { PLACES } from '../../stage/places';
-import { openShortcut } from './gates';
+import { openShortcut } from './shortcuts';
 import type { Player } from '../player/player';
 import type { Lift, Shortcut } from '../../stage/types';
 
-export const moveLift = (lift: Lift, targetZ?: number) => {
+const isOnLift = (player: Player, lift: Lift) =>
+  Math.abs(player.z - lift.z) < 0.5 &&
+  player.x > lift.minX &&
+  player.x < lift.maxX + 1 &&
+  player.y > lift.minY &&
+  player.y < lift.maxY + 1;
+
+/** 使うと向かう高さ。上がる時は、いちばん上まで止まらない。下りる時は、1 つずつ止まる */
+export const nextStop = (lift: Lift) => {
+  const { stops } = lift,
+    top = stops.length - 1,
+    here = stops.findIndex((stop) => Math.abs(lift.z - stop) < 0.5);
+  return stops[here > 0 && (here === top || lift.goesDown) ? here - 1 : top];
+};
+
+export const moveLift = (lift: Lift, targetZ = nextStop(lift)) => {
   if (lift.moving) return;
-  const stops = lift.stops;
-  lift.targetZ = targetZ ?? (Math.abs(lift.z - stops[0]) < 0.5 ? stops[1] : stops[0]);
+  lift.targetZ = targetZ;
   if (Math.abs(lift.targetZ - lift.z) < 0.1) return;
   lift.moving = 1;
   lift.speed = 0;
@@ -40,15 +54,13 @@ const liftMoves = (player: Player, lift: Lift, dt: number) => {
   if (lift.moving && lift.targetZ !== undefined) {
     const targetZ = lift.targetZ,
       distance = Math.abs(targetZ - lift.z);
-    const near =
-        Math.abs(player.z - lift.z) < 0.5 &&
-        player.x > lift.minX &&
-        player.x < lift.maxX + 1 &&
-        player.y > lift.minY &&
-        player.y < lift.maxY + 1,
-      maxSpeed = near ? (lift.id === 'well' ? 3.6 : 4.2) : 8.5;
+    const near = isOnLift(player, lift),
+      isGoingDown = targetZ < lift.z,
+      // nothing is to be seen on the long way between the river and the graves
+      ridingSpeed = lift.id === 'well' ? lerp(3.6, 6.4, clamp01((PLACES.river - lift.z) / 2)) : 4.2,
+      maxSpeed = near ? ridingSpeed : 8.5;
     const under =
-      targetZ < lift.z &&
+      isGoingDown &&
       player.x > lift.minX - 0.3 &&
       player.x < lift.maxX + 1.3 &&
       player.y > lift.minY - 0.3 &&
@@ -64,12 +76,7 @@ const liftMoves = (player: Player, lift: Lift, dt: number) => {
       lift.ratchetTime = 0.34 / Math.max(0.4, lift.speed / maxSpeed);
       game.sfx('ratchet', lift.minX + 1.5, lift.minY + 1.5, lift.z);
     }
-    const isOn =
-      Math.abs(player.z - lift.z) < 0.5 &&
-      player.x > lift.minX &&
-      player.x < lift.maxX + 1 &&
-      player.y > lift.minY &&
-      player.y < lift.maxY + 1;
+    const isOn = isOnLift(player, lift);
     if (lift.id === 'well' && !isOn && game.slice && !game.sliceUp) game.slice = null;
     if (lift.id === 'well' && isOn) {
       game.slice = { z: lift.z, rising: targetZ > lift.z };
@@ -80,6 +87,7 @@ const liftMoves = (player: Player, lift: Lift, dt: number) => {
     if (lift.id === 's4' && isOn && !game.grooves.s4 && lift.z < 3) openShortcut('s4');
     if (lift.z === targetZ) {
       lift.moving = 0;
+      lift.goesDown = isOn && isGoingDown;
       if (near) shakeScreen(2.6, 0.22);
       game.sfx('liftStop', lift.minX + 1.5, lift.minY + 1.5, lift.z);
       if (game.slice) {
@@ -115,6 +123,7 @@ export const stepLift = (lift: Lift, player: Player, dt: number) => {
     if (lift.z >= lift.stops[1]) lift.rising = 0;
   }
   liftMoves(player, lift, dt);
+  if (!isOnLift(player, lift)) lift.goesDown = false;
   liftComesToYou(player, lift, dt);
 };
 

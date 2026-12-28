@@ -22,7 +22,8 @@ interface StrikeLook {
 /** 床から立つほこりの色 */
 export const FLOOR_DUST: Vec3 = [190, 170, 184];
 const STEEL_WIND: Vec3 = [214, 206, 232],
-  STONE_DUST: Vec3 = [196, 180, 178];
+  STONE_DUST: Vec3 = [196, 180, 178],
+  GRAVE_SOIL: Vec3 = [122, 98, 122];
 const STRIKE_LOOKS: Record<StrikeWeapon, StrikeLook> = {
   // 軽い刃は、細い弧だけ
   sword: { color: [255, 120, 150], crest: 0.24, wind: 0, dust: 0 },
@@ -31,6 +32,10 @@ const STRIKE_LOOKS: Record<StrikeWeapon, StrikeLook> = {
   shove: { color: FLOOR_DUST, crest: 0, wind: 0, dust: 9 },
   // 夜番の大きい刀は、太い弧と、風の筋
   greatsword: { color: [255, 84, 124], crest: 0.36, wind: 5, dust: 5 },
+  // 鋤は、広い鉄の刃が風を切り、足もとの土を引きずる
+  spade: { color: [255, 96, 130], crest: 0.3, wind: 5, dust: 8 },
+  // 土は、かたまりのまま飛ぶ
+  soil: { color: GRAVE_SOIL, crest: 0, wind: 0, dust: 16 },
   // 石の腕は、光らずに、砂ぼこりを引きずる
   stoneArm: { color: STONE_DUST, crest: 0, wind: 6, dust: 14 },
   claw: { color: [226, 206, 255], crest: 0.1, wind: 0, dust: 6 },
@@ -201,7 +206,7 @@ export const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress:
       source.y + Math.sin(angle) * distance,
       source.z,
       size,
-      look.dust > 10 ? STONE_DUST : FLOOR_DUST,
+      effect.weapon === 'soil' ? GRAVE_SOIL : look.dust > 10 ? STONE_DUST : FLOOR_DUST,
       (effect.age - order * SWING_SECONDS) / (effect.life - order * SWING_SECONDS),
       look.dust * 0.045,
       i + 1,
@@ -220,6 +225,10 @@ interface ImpactLook {
 const IMPACT_LOOKS: Record<ImpactWeapon, ImpactLook> = {
   stoneFist: { color: STONE_DUST, front: 5, cracks: true, dust: 15, dustColor: STONE_DUST },
   birdBody: { color: [206, 186, 214], front: 6, cracks: true, dust: 12, dustColor: FLOOR_DUST },
+  // 鋤は、床に割れ目を入れて、土をはね上げる
+  spade: { color: STEEL_WIND, front: 3, cracks: true, dust: 11, dustColor: GRAVE_SOIL },
+  // 投げられた石灯籠
+  lantern: { color: STONE_DUST, front: 5, cracks: false, dust: 14, dustColor: STONE_DUST },
   // 人が飛び降りただけでは、床は割れない
   body: { color: FLOOR_DUST, front: 0, cracks: false, dust: 9, dustColor: FLOOR_DUST },
   fire: { color: [255, 150, 70], front: 4, cracks: false, dust: 10, dustColor: [92, 68, 104] },

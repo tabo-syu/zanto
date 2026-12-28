@@ -36,7 +36,7 @@ export const updateMusic = (dt: number) => {
   for (const foe of game.foes)
     if (foe.alert && !foe.dead && foe.state !== 'return' && foe.type !== 'boss') {
       const distance = Math.hypot(foe.x - player.x, foe.y - player.y);
-      if (distance < 12) danger += foe.type === 'golem' || foe.type === 'watch' ? 1 : 0.4;
+      if (distance < 12) danger += ['golem', 'watch', 'sexton'].includes(foe.type) ? 1 : 0.4;
     }
   const flags = game.flags,
     boss = game.boss;
