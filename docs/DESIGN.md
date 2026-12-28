@@ -181,13 +181,13 @@ Between two dodges and one a ring closes in front of the feet; with less than on
 # v4 — after the third outside critique (two critics with patches, two newcomers in their second sitting)
 
 ## New ways ("ここがここにつながるのか")
-- **Waterfall → shrine beside the lantern.** A stump of a board, three moths and a glow speak of the cave behind the great fall; rungs behind the water lead up into it from the pool;
+- **Waterfall → shrine beside the lantern.** Three moths and a glow speak of the cave behind the great fall; rungs behind the water lead up into it from the pool;
   turning the cistern's valve stops the fall for good. From the cave a ladder goes up into the little lit house on the plaza, whose barred door has been in sight since minute two.
 - **The graves of the lanterns (灯籠の墓場), the one real side road.** The paved road of the gorge goes on over the river and ends at the brink; two dead lanterns glow up when your own light comes near, a ladder
   goes down into the haze and is three too short. z -20: ledge, fore-room, the field of dead lanterns, the room of the mirror, a straight passage with two archers, and a ladder of twenty-two.
   * `mem` lanterns glow while the hero is near, each adds the next note of the plaza's song (sfx `memo`). Beside a lure they stay dark: that is how to tell the four false glints from the true one.
   * While he climbs, the world is cut open at his own height (`game.slice` with `onLadder`): moth cave, slope, basin stairs, first torii and the first street slide past before the floor of the lit house closes under him.
-  * The house: a hearth, a note (「あの人が 帰るまで 火を 絶やさないこと」), a cat that can be stroked. Its door opens to the first street and stays open. Smoke over its roof is the promise from outside.
+  * The house: a hearth, a note (「あの人が 帰るまで 火を 絶やさないこと」), a cat that can be stroked. Its door opens to the first street and stays open. Smoke from the vent on its roof, right over the hearth, is the promise from outside.
 - Barrel stairs always have an alcove (long stair 3, great stair 1).
 
 ## Fairness and depth of the fights
@@ -270,3 +270,10 @@ once the bridge is down one cannot descend there any more, but a short cut is op
 - **Open** (from two test players, both stopped before their end): the ring of the bird's landing is half hidden by the bowl of the lamp. The boss tester played the bird from before it learned (six crashes, 137 s, all six drinks, won): nobody but the stand-in has fought the learning bird yet.
 - A charged blow that breaks a guard gives back 28 of the 40 it cost; the first watchman of the hall walks between gate and far wall.
 - Falls of the stand-in (skill .5, without the bird), eight journeys: 6 6 7 11 12 26 and two that did not get past the third loop within 25 tries. Median 11.5, as before.
+
+# v1.2.2 (28 Dec): the picture says what is there
+- Nothing goes through anything: the great wheel stands clear of the deck and of the rock in the east. Water comes out of a hole in the rock (`mouth`), smoke out of a vent on the ridge (`smokevent`).
+- **The first gate stands across the road**: the first thing on the way is walked through, not past. Its beams are cut into strips, each at its own depth.
+- **The bridge falls as one piece** (`addLeaningFloor`, `bridge_side0..13`): slowly at first, then faster, and it jumps once where it lands. Railing, ropes and posts are the same ones before, during and after. It takes 0.8 s.
+- What spans the plaza is taken away while one walks beneath it: the walls it leans on have a face behind it (`isOverhead` in `mesh.ts`), or one looks through them.
+- The stump of a board before the cave of the great fall is gone: the ladder shows through the water, and one still leaps in from the deck.

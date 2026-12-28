@@ -123,6 +123,29 @@ export const drawParticles = (gfx: Gfx) => {
         );
       continue;
     }
+    if (particle.kind === 'smoke') {
+      const radius = particle.size + progress * 6;
+      gfx.addEffect(
+        EFFECT_SHAPES.puff,
+        particle.x,
+        particle.y,
+        particle.z,
+        radius,
+        radius * 0.85,
+        color[0],
+        color[1],
+        color[2],
+        255,
+        particle.size * 90 + progress * 2,
+        progress * 3,
+        1.15 - progress * 0.2,
+        0.8 * Math.min(1, progress * 8) * (1 - progress),
+        -1,
+        6,
+        0,
+      );
+      continue;
+    }
     /* tongues, not squares */ gfx.addEffect(
       EFFECT_SHAPES.dot,
       particle.x,

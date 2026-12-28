@@ -2,6 +2,7 @@
 import { clamp } from '../../math/numbers';
 import { MATERIALS } from '../art/tiles';
 import { FAR_AWAY } from '../../stage/geometry';
+import { PLACES } from '../../stage/places';
 import type { Atlas } from '../art/tiles';
 import type { Geometry } from '../../stage/geometry';
 import type { Decal } from '../../stage/types';
@@ -292,6 +293,10 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
     }
     return ground < z - 0.3 ? -1 : 0;
   };
+  const isOverhead = (x: number, y: number) =>
+    [PLACES.overhead.bridgeTiles, PLACES.overhead.stairTiles].some(
+      ([minX, minY, maxX, maxY]) => x >= minX && x <= maxX && y >= minY && y <= maxY,
+    );
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const column = geometry.columns[y * width + x];
@@ -389,7 +394,10 @@ export const buildMesh = (geometry: Geometry, decals: Decal[], atlas: Atlas): Me
         // south face
         const leftZ = corners[3],
           rightZ = corners[2];
-        const neighbors = geometry.columnAt(x, y + 1);
+        let neighbors = geometry.columnAt(x, y + 1);
+        // what spans the plaza is taken away while one walks beneath it (cut_away.ts): the wall it leans on keeps its face
+        if (isOverhead(x, y + 1) && !isOverhead(x, y))
+          neighbors = neighbors.filter((other) => other.bottom < PLACES.overhead.below);
         let isSlanted = Math.abs(leftZ - rightZ) > 0.01;
         let segments: Vec2[];
         if (!isSlanted) {

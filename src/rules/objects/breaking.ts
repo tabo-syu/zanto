@@ -253,7 +253,7 @@ export const shotHitsObject = (shot: Shot) => {
 export const stepPlank = (plank: Plank, player: Player, dt: number) => {
   if (plank.activated && plank.progress < 1) {
     plank.anim = (plank.anim || 0) + dt;
-    plank.progress = clamp01(plank.anim / 0.55);
+    plank.progress = clamp01(plank.anim / 0.8);
     if (plank.progress >= 1) {
       plank.span.ghost = 0;
       for (const rail of plank.rail) rail.ghost = 0;

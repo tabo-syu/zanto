@@ -1,11 +1,12 @@
 // 仕掛けと、落ちている物の絵
-import { clamp01, smoothstep, easeOut, lerp } from '../../math/numbers';
+import { clamp01, smoothstep, lerp } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { halfGlow } from '../art/pixels';
 import { OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { PLACES } from '../../stage/places';
 import { ICONS, ICON_COLORS } from '../art/icons';
+import { BRIDGE_POSES, bridgeTilt } from '../art/props';
 import { view, lookOf } from './view_state';
 import { skyAt, rgb, drawDot, drawSprite, drawGlow } from './brushes';
 import { addLight, AMBER, CYAN, MAGENTA } from './lights';
@@ -402,15 +403,41 @@ const drawLift = (lift: Lift, cells: CellMap) => {
 
 const drawPlank = (plank: Plank, cells: CellMap) => {
   const gfx = view.gfx;
-  const right = plank.maxX + 1,
-    length = right - plank.minX + 0.1;
+  const { minY, maxY } = PLACES.drawbridge,
+    right = plank.maxX + 1,
+    length = right - plank.minX + 0.32,
+    look = lookOf(plank);
+  look.time = plank.progress < 1 ? 0 : (look.time ?? 9) + view.dt; // since it hit the ground
+  // it falls slowly at first, then faster and faster, and jumps up once where it lands
+  const isBouncing = look.time > 0.05 && look.time < 0.15,
+    lastPose = BRIDGE_POSES - 1,
+    pose = isBouncing ? lastPose - 1 : Math.floor(lastPose * plank.progress ** 2.2 + 1e-6);
+  if (pose === lastPose) gfx.addBox(right - length, minY, right, maxY, plank.z - 0.22, plank.z, 'planky', 'woodf', 1);
+  else {
+    const tilt = bridgeTilt(pose);
+    gfx.addLeaningFloor(
+      'planky',
+      right,
+      plank.z,
+      right - Math.sin(tilt) * length,
+      plank.z + Math.cos(tilt) * length,
+      length,
+      minY,
+      maxY,
+    );
+  }
+  for (const y of [minY, maxY]) {
+    drawSprite(cells['bridge_side' + pose], right, y + 0.02, plank.z, { sky: 255, flags: 16 });
+    drawSprite(cells.bridge_post, right + 0.5, y + 0.02, plank.z, { sky: 255 });
+    if (pose === lastPose)
+      for (let x = plank.minX; x < right; x++) drawSprite(cells.wrail, x, y + 0.02, plank.z, { sky: 255 });
+  }
   if (!plank.activated) {
-    drawSprite(cells.footbridge, right, PLACES.drawbridge.maxY, plank.z, { sky: 255 });
     /* the catch is only a peg in the post; whoever has read about it sees it glimmer */ if (game.seen.catch) {
       const catchX = plank.catchX + 0.02,
         catchY = plank.catchY;
       drawGlow(catchX, catchY - 0.1, plank.z + 1.35, 9, 0x6ff0ec, 120 + Math.sin(game.time * 4) * 40);
-      view.gfx.addEffect(
+      gfx.addEffect(
         EFFECT_SHAPES.star,
         catchX,
         catchY,
@@ -431,28 +458,7 @@ const drawPlank = (plank: Plank, cells: CellMap) => {
       );
       addLight(plank.catchX, plank.catchY, plank.z + 1, 2.4, CYAN, 0.5);
     }
-    return;
   }
-  const eased = easeOut(plank.progress),
-    angle = (eased * Math.PI) / 2,
-    width = Math.sin(angle) * length + 0.22,
-    height = Math.cos(angle) * length + 0.22;
-  gfx.addBox(
-    right - width,
-    PLACES.drawbridge.minY,
-    right,
-    PLACES.drawbridge.maxY,
-    plank.z - 0.22,
-    plank.z - 0.22 + height,
-    'planky',
-    'woodf',
-    1,
-  );
-  if (plank.progress > 0.98)
-    for (let x = plank.minX; x < right; x++) {
-      drawSprite(cells.wrail, x, PLACES.drawbridge.minY + 0.02, plank.z, { sky: 255 });
-      drawSprite(cells.wrail, x, PLACES.drawbridge.maxY + 0.02, plank.z, { sky: 255 });
-    }
 };
 
 const drawVine = (vine: Vine) => {
@@ -485,7 +491,9 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
-const drawWheel = (wheel: Wheel, cells: CellMap) => {
+const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
+  view.isBehindWheel =
+    player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 6.4;
   const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
   if (isInView(wheel.x, wheel.y - wheel.z, 120))
     drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });

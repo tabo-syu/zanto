@@ -158,6 +158,8 @@ export interface Fall extends Point2 {
   topZ: number;
   bottomZ: number;
   width: number;
+  /** 1: 岩の穴の中から出てくる。上の端を暗くする */
+  mouth?: number;
   gone?: number;
   void?: number;
   flag?: string;
