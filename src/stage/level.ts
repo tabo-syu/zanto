@@ -134,10 +134,8 @@ export const makeLevel = () => {
   geometry.solid(50, 46, 50, 53, 7.5, 'cope', 'brick');
   // the gap between the house and the gatehouse is walled up: out of the back yard only through its barred door. Lower than the roofs, so that between them stays a gap to leap
   geometry.solid(48, 58, 49, 61, 4.3, 'cope', 'brick');
-  // dry pool in the court: rim on three sides, floor is a lid (dynamic)
-  geometry.solid(25, 59, 25, 66, 2.5, 'cope', 'brick');
-  geometry.solid(29, 59, 29, 66, 2.5, 'cope', 'brick');
-  geometry.solid(25, 66, 29, 66, 2.5, 'cope', 'brick');
+  // the curb of the well in the court, low enough to step onto
+  geometry.solid(25, 60, 28, 63, 2.4, 'cope', 'brick');
 
   // =================================================================== 3. hub: plaza, pass, wall-walk, causeway
   geometry.solid(60, 62, 88, 80, -3, 'rock', 'cliff');
@@ -178,7 +176,18 @@ export const makeLevel = () => {
   geometry.carve(91, 82, 95, 84, -12.6, -12.2, 'rock', 'cliff');
   geometry.carve(92, 85, 94, 85, -12.6, -12.2, 'rock', 'cliff');
   // what is left of the pier when the river stood high: broken piles. Who falls among them is run through, unless his life has grown
-  level.stakes = [{ minX: 14, minY: 78, maxX: 29, maxY: 100, z: -12 }];
+  level.deadly = [
+    { minX: 14, minY: 78, maxX: 29, maxY: 100, z: -12, height: 0, damage: 100 },
+    {
+      minX: 24,
+      minY: 61,
+      maxX: 30,
+      maxY: 66,
+      z: -12,
+      height: 12,
+      damage: 999,
+    } /* the well: no life is long enough for that */,
+  ];
   /* the split: overgrown so thick that nobody comes to harm who leaps down from the bridge */ geometry.solid(
     93,
     69,
@@ -342,28 +351,18 @@ export const makeLevel = () => {
   geometry.addCells('cave', 45, 70, 47, 70, -8.6, -12);
   geometry.box(43, 62, 44, 63, -12, -8, 'dirt', 'cave');
   geometry.box(50, 68, 51, 69, -12, -8, 'dirt', 'cave');
-  for (let i = 0; i < 16; i++) {
-    const x = 44 - i,
-      z = -12 + i * 0.65625;
-    if (x < 43) caveRoom(x, 66, x, 68, Math.floor(z * 2) / 2 - 0.5, Math.min(1.1, z + 4));
-  }
-  geometry.ramp(29, 66, 42, 68, -12 + 2 * 0.65625, -1.5, 'w', 'slab', 'cave');
-  geometry.ramp(43, 66, 44, 68, -12, -12 + 2 * 0.65625, 'w', 'slab', 'cave');
-  caveRoom(25, 67, 28, 69, -1.5, 1.1, 'slab');
-  geometry.carve(26, 60, 28, 65, -1.5, 2.6);
-  geometry.addCells('cave', 26, 64, 28, 66, 1.4, -1.5);
-  geometry.ramp(26, 60, 28, 65, -1.5, 2, 'n', 'slab', 'brick');
-  caveRoom(26, 66, 28, 66, -1.5, 1.1, 'slab');
-  geometry.box(25, 66, 29, 66, 1.1, 2.5, 'cope', 'brick');
-  geometry.carve(27, 66, 27, 66, 1.75, 2.6, 'slab', 'brick');
-  geometry.carve(27, 67, 27, 68, 1.75, 2.1, 'slab', 'brick');
-  geometry.carve(27, 69, 27, 70, 1.75, 2.2, 'slab', 'brick'); // the full basin runs over: a notch, a gutter, a spout in the wall beside the first torii
-  for (const [x, z] of [
-    [31, -1.4],
-    [35, -4.2],
-    [39, -6.8],
-  ])
-    geometry.carve(x, 69, x, 70, z, z + 1.5); // slits looking out on the gorge
+  // the way the water of the river once took through the rock, to the well of the town. River and well have run dry, and one can walk in it
+  caveRoom(40, 65, 42, 68, -12, -8.6);
+  caveRoom(36, 64, 39, 67, -12, -9.2);
+  caveRoom(33, 62, 35, 65, -12, -8.8);
+  caveRoom(30, 63, 32, 65, -12, -9.2);
+  caveRoom(24, 61, 29, 65, -12, -8.4);
+  geometry.box(24, 61, 24, 61, -12, -8.4, 'dirt', 'cave');
+  geometry.box(29, 61, 29, 61, -12, -8.4, 'dirt', 'cave');
+  // the shaft, fourteen deep. Nobody survives the leap: the way in is from below
+  geometry.carve(26, 61, 27, 62, -12, 2.6, 'slab', 'brick');
+  geometry.addCells('cave', 26, 61, 27, 62, -0.4, -12);
+  for (const [i, cell] of geometry.regionByName.cave.cells) if (i % width < 43) cell.solid = 1; // nothing of the rooms below, among the graves
   caveRoom(52, 63, 57, 66, -12, -8.6);
   caveRoom(56, 59, 63, 69, -12, -6.4);
   geometry.box(59, 64, 60, 65, -12, -6.4, 'dirt', 'cave');

@@ -90,20 +90,29 @@ export const levelContent = (level: Level, kit: Kit) => {
     flag: 's2',
   });
   addObject({ type: 'lever', id: 'lv_well', x: 84.6, y: 63.4, z: -12, flag: 's2', actionLabel: 'レバーを引く' });
-  // S5 the dry pool
+  // S5 the dry well: the rope with its bucket is drawn up, and the catch that holds it is at the bottom
   addObject({
-    type: 'lid',
-    id: 'pool',
-    minX: 26,
-    minY: 60,
-    maxX: 28,
-    maxY: 65,
-    z: 1.6,
-    thickness: 0.3,
-    kind: 'stone',
-    flag: 's5',
+    type: 'ladder',
+    id: 'wellrope',
+    x: 26.5,
+    y: 61,
+    bottomZ: -12,
+    topZ: 2.4,
+    hole: 2,
+    slice: 1,
+    rolled: 1,
+    rope: 1,
   });
-  addObject({ type: 'lever', id: 'lv_pool', x: 25.6, y: 67.6, z: -1.5, flag: 's5', actionLabel: '栓を抜く' });
+  addObject({
+    type: 'lever',
+    id: 'lv_rope',
+    x: 26.35,
+    y: 61.1,
+    z: -12,
+    flag: 's5',
+    look: 'cleat',
+    actionLabel: '縄の留め具を外す',
+  });
   // court door, opened from the yard
   addObject({
     type: 'gate',
@@ -222,17 +231,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     reveal: 1,
     z: -12,
   });
-  // and once the pool is open, daylight falls down its steps
-  geometry.regionByName.cave.extra.push({
-    minX: 20,
-    minY: 54,
-    maxX: 35,
-    maxY: 66,
-    flag: 's5open',
-    clip: 31,
-    reveal: 1,
-    z: 2,
-  });
 
   // ================================================================= enemies
   // causeway and town
@@ -294,9 +292,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   // caves
   addFoe('soldier', 49, 69.3, -12, WEST, { camp: 1, trigger: [45, 67.9, 48, 70.3] });
   for (const [x, y, z] of [
-    [36, 67, -5],
-    [35, 67.4, -4.6],
-    [32, 66.8, -2.6],
+    [38.4, 66.4, -10.2],
+    [36.8, 66, -9.8],
+    [31.6, 64.6, -10.2],
   ])
     addFoe('moth', x, y, z, EAST, {});
   addFoe('soldier', 48, 64, -12, SOUTH, { still: 1 });
@@ -470,7 +468,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(121, 80.5, -2.8, 3.5, AMBER, 0.9);
   addAndon(50.6, 62.4 + 0.7, -12);
   addAndon(44.7, 65.2, -12);
-  addAndon(28.4, 69.3, -1.5);
+  addAndon(34.6, 62.4, -12);
   addAndon(65.4, 60.7, -8);
   addAndon(84.5, 61.3, -12);
   addAndon(83.7, 55.7, -9.35);
@@ -595,7 +593,14 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(40.5, 65.6, 3.6, 3.6, AMBER, 0.5);
   addLight(31, 58.6, 3.6, 3.6, AMBER, 0.5);
   addWallDecal('vine2', 36.2, 65, 4.9);
-  addProp('statue2', 27.5, 59.4, 2, { radius: 0.55, height: 2.2 });
+  // the roof keeps leaves and birds out of the water: it covers the whole mouth. The eaves are high enough to see the bucket under them
+  addFloorDecal('wellframe', 25, 60, 2.4);
+  for (const x of [25.25, 28.75])
+    for (const y of [60.4, 63.7]) addProp('wellpost', x, y, 2.4, { radius: 0.25, height: 3 });
+  for (let y = 60; y < 64; y++) addProp('wellrafter', 27, y + 0.4, 5.7, { ghost: 1 });
+  addProp('wellpulley', 27, 61.1, 2.8, { ghost: 1, noShadow: 1 });
+  addWallDecal('welldark', 26, 61, 2.3);
+  addProp('wellroof', 27, 63.95, 6, { ghost: 1, noShadow: 1 });
   for (const [x, y, z, name] of [
     [33, 61, 2, 'crate'],
     [33.2, 62, 2, 'barrel'],
@@ -664,7 +669,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(48.6, 65.5, 4, 3.4, AMBER, 0.45, { flicker: 1 });
   addLight(52, 65.5, 4, 3.4, AMBER, 0.45, { flicker: 1 });
   for (let x = 22; x < 54; x++) addProp(x % 5 === 2 ? 'railpost' : 'rail', x, 69.4, 2.6, { rail: 1 }); // the street ends at a parapet, not at a pavement you cannot step on
-  for (let x = 22; x < 54; x += 0.4) level.solids.push({ x, y: 69.36, z: 2.6, radius: 0.36, height: 1 }); // and nobody leaps over it from the rim of the basin
+  for (let x = 22; x < 54; x += 0.4) level.solids.push({ x, y: 69.36, z: 2.6, radius: 0.36, height: 1 }); // so close that nobody slips through
   for (const y of [47.8, 48.95, 50.1, 51.25, 52.4, 53.6]) addProp('railpost', 54.3, y, 9, { rail: 1 });
   addProp('railpost', 61.6, 61.9, 5, { rail: 1, radius: 0.42, height: 0.9 });
   for (const x of [55.6, 57, 58.4]) addProp('railpost', x, 53.8, 9, { rail: 1 }); // the balcony over the gatehouse is a storey higher than the stairs beside it
@@ -784,6 +789,15 @@ export const levelContent = (level: Level, kit: Kit) => {
   }
   for (let x = 14; x < 20; x++) addWallDecal('tide', x, 84, -6.6);
   for (let x = 27; x < 35; x++) addWallDecal('tide', x, 71, -5.7);
+  // and in the way of the water to the well
+  for (const [minX, maxX, y] of [
+    [25, 28, 61],
+    [30, 32, 63],
+    [33, 35, 62],
+    [36, 39, 64],
+    [40, 42, 65],
+  ])
+    for (let x = minX; x <= maxX; x++) addWallDecal('tide', x, y, -9.9);
   // aqueduct
   for (const x of [64, 72]) addWallDecal('arch', x, 79, 7);
   addWallDecal('vine2', 60, 80, 7.8);
@@ -1124,7 +1138,7 @@ export const levelContent = (level: Level, kit: Kit) => {
       }
   level.decals = level.decals.filter((decal) => !decal.skip);
 
-  // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern, 3 the basin in the court, 4 the river at the end
+  // ================================================================= water. body ids: 0 river, 2 cistern, 4 the river at the end
   const wetTiles = new Map<number, number>();
   const wet = (x: number, y: number, id: number) => wetTiles.set(y * level.width + x, id);
   // the basin under the fall is dug a little deeper than the rest of the canyon floor
@@ -1138,9 +1152,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     for (let x = 86; x < 101; x++)
       if (Math.hypot((x - 93) / 5, (y - 83.5) / 4.4) < 1 || (Math.abs(x - 92.5 - (y - 86) * 0.2) < 1.6 && y > 85))
         if (isRiverbed(x, y)) wet(x, y, wetTiles.get(y * level.width + x) ?? 0);
-  for (let y = 71; y < 75; y++)
-    for (let x = 25; x < 31; x++)
-      if (Math.hypot((x + 0.5 - 27.6) / 1.9, (y + 0.5 - 72.1) / 1.6) < 1 && isRiverbed(x, y)) wet(x, y, 1); // where the basin's overflow lands
   // two outflows: the river pours over the brink
   for (const [minX, maxX] of [
     [56, 58],
@@ -1223,9 +1234,9 @@ export const levelContent = (level: Level, kit: Kit) => {
     cornerCache.set(index, total / weights);
     return total / weights;
   };
-  for (let y = 70; y < 103; y++)
+  for (let y = 78; y < 103; y++)
     for (let x = 14; x < 134; x++) {
-      if (!isRiverbed(x, y) || (y < 78 && x > 33)) continue;
+      if (!isRiverbed(x, y)) continue;
       const corners = [
         cornerWetness(x, y),
         cornerWetness(x + 1, y),
@@ -1233,7 +1244,7 @@ export const levelContent = (level: Level, kit: Kit) => {
         cornerWetness(x, y + 1),
       ];
       if (Math.max(...corners) < 0.3) continue;
-      level.waters.push([x, y, y < 78 ? 1 : (wetTiles.get(y * level.width + x) ?? 0), 0, ...corners]);
+      level.waters.push([x, y, wetTiles.get(y * level.width + x) ?? 0, 0, ...corners]);
     }
   level.shore = (x: number, y: number) => {
     const i = Math.floor(x),
@@ -1245,31 +1256,6 @@ export const levelContent = (level: Level, kit: Kit) => {
           (cornerWetness(i, j + 1) * (1 - ratioX) + cornerWetness(i + 1, j + 1) * ratioX) * ratioY
       : 0;
   };
-  // body 3: the basin in the fountain court, full to the brim until its plug is turned from below. It feeds a spout next to the very first torii: the water that stops is the thing you remember
-  const basinTiles = new Set<number>();
-  for (let y = 60; y < 66; y++) for (let x = 26; x < 29; x++) basinTiles.add(y * level.width + x);
-  for (let y = 66; y < 71; y++) basinTiles.add(y * level.width + 27);
-  for (const i of basinTiles) {
-    const x = i % level.width,
-      y = (i / level.width) | 0,
-      isEdge = (tileX: number, tileY: number) => (basinTiles.has(tileY * level.width + tileX) ? 0 : 1);
-    level.waters.push([
-      x,
-      y,
-      3,
-      isEdge(x, y - 1) | (isEdge(x + 1, y) << 1) | (y < 70 ? isEdge(x, y + 1) << 2 : 0) | (isEdge(x - 1, y) << 3),
-      1,
-      1,
-      1,
-      1,
-    ]);
-    wetTiles.set(i, 3);
-  }
-  level.falls.push(
-    { x: 27.5, y: 60.05, topZ: 3.1, bottomZ: 1.96, width: 0.34, flag: 's5' },
-    { x: 27.5, y: 71.04, topZ: 1.95, bottomZ: -12, width: 0.86, flag: 's5' },
-    { x: 27.2, y: 63.2, topZ: 1.25, bottomZ: 0.1, width: 0.16, flag: 's5', region: 'cave' },
-  );
   // mud: no dashing
   level.mud = [
     [68.5, 90, 3.6, 1.7],

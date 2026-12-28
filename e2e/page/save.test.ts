@@ -112,7 +112,6 @@ const playRoughly = async (game: GamePage) => {
     state.slow = 5;
     zanto.shakeScreen(4, 3);
     state.sliceUp = 1;
-    state.gush = 0.5;
     // 始め直すと取り消されるはずの予約
     for (const seconds of [0.5, 9])
       zanto.runAfter(seconds, () => {

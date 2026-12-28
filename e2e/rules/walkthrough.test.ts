@@ -67,7 +67,7 @@ test('最初からボスまでの道を、すべて実際に歩ける', () => {
   walkTo(84, 77.5, 8);
   expect(flags.plank).toBeTruthy();
 
-  // 谷を降りて、洞窟を通り、噴水の庭へ
+  // 谷を降りて、洞窟を通り、井戸の庭へ
   walkTo(107.5, 77.5, 8);
   walkTo(125, 83, 5);
   walkTo(113.5, 86.5, 2);
@@ -77,13 +77,17 @@ test('最初からボスまでの道を、すべて実際に歩ける', () => {
   walk(SOUTH, 20);
   climb(SOUTH, -12);
   walkTo(46.5, 71.5, -12);
-  walkTo(26.3, 67.7, -1.5);
-  interact('池のふた');
-  walkTo(27.5, 58.6, 2);
+  walkTo(26.6, 62.2, -12);
+  interact('縄の留め具');
+  walkTo(27, 62.6, -12);
+  walk(NORTH, 20);
+  climb(NORTH, 2.4);
+  walkTo(27, 59.2, 2);
   expect(flags.s5).toBeTruthy();
 
-  // 井戸で広場へ戻る
-  walkTo(26.3, 67.7, -1.5);
+  // 縄を下り、広場の井戸の昇降機で広場へ戻る
+  walk(SOUTH, 20);
+  climb(SOUTH, -12);
   walkTo(70, 63.5, -12);
   walkTo(84.3, 64.3, -12);
   interact('井戸のふた');

@@ -46,10 +46,9 @@ export const updateMusic = (dt: number) => {
       waterfall.void ||
       waterfall.width < 0.3 ||
       (waterfall.gone && !game.fallFlow) ||
-      (waterfall.flag && !game.water.filled[3]) ||
       (waterfall.after && !flags[waterfall.after]) ||
       (waterfall.frozen && !game.thaw) ||
-      (game.region && game.region.name !== (waterfall.region || 'fallcave'))
+      (game.region && game.region.name !== 'fallcave')
     )
       continue;
     const distance = Math.hypot(

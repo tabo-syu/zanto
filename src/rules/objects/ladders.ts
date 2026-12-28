@@ -25,8 +25,7 @@ export const findLadderTop = (point: Point3): Ladder | null => {
       isUsableLadder(ladder) &&
       ladder.hole &&
       Math.abs(point.z - ladder.topZ) < 0.5 &&
-      point.x > ladder.x - 0.5 &&
-      point.x < ladder.x + 1.5 &&
+      Math.abs(point.x - ladder.x - 0.5) < (ladder.rope ? 1.5 : 1) && // half a tile beyond the hole: the well is twice as wide
       point.y > ladder.y - 0.6 &&
       point.y < ladder.y + ladder.hole + 0.5
     )

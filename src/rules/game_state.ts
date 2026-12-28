@@ -72,7 +72,6 @@ const freshState = (): PlayState => ({
   memory: null,
   slice: null,
   sliceUp: 0,
-  gush: 0,
   cameraTarget: null,
   panTower: 0,
   panTime: 0,

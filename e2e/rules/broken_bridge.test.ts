@@ -78,11 +78,9 @@ describe('橋が下りる前', () => {
     expect(falls).toBeGreaterThan(5);
   });
 
-  test('下の足場の縁は落ちても安全だと示し、谷底まで傷を受けずに降りられる', () => {
+  test('下の足場の縁から、谷底まで傷を受けずに降りられる', () => {
     const player = startGame({ position: [87.7, 83.4, -4], facing: SOUTH });
-    play(12, { tilt: 1, angle: SOUTH });
-    expect((player.edge ?? player.look)?.loss).toBe(0);
-    play(260, () => (player.z < -5 ? {} : { tilt: 1, angle: SOUTH }));
+    play(272, () => (player.z < -5 ? {} : { tilt: 1, angle: SOUTH }));
     expect(player.z).toBeLessThan(-11.4);
     expect(isUnhurt()).toBe(true);
   });

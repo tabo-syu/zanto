@@ -95,7 +95,9 @@ const watchZone = (player: Player, dt: number) => {
     game.zoneTime = 0;
   }
   game.zoneTime += dt;
-  if (!game.seen[zone] && game.zoneTime > 0.5 && !player.dead && (zone !== 'plaza' || player.x > PLACES.plazaFrom)) {
+  // whoever falls to his death down the well has not arrived there yet
+  const hasArrived = game.zoneTime > 0.5 && !player.dead && !player.air;
+  if (!game.seen[zone] && hasArrived && (zone !== 'plaza' || player.x > PLACES.plazaFrom)) {
     game.seen[zone] = 1;
     game.show('zone', { name: ZONE_NAMES[zone], zone });
     game.sfx('zone', player.x, player.y, player.z);
@@ -121,7 +123,7 @@ const lookOverHub = (player: Player, dt: number) => {
 
 /** 初めて来た時に、少しの間だけ見せる景色。まわりに敵がいない時を待つ */
 const FIRST_VIEWS = [
-  // out of the basin for the first time: one look down at the boat the journey began with
+  // out of the well for the first time: one look down at the boat the journey began with
   { seen: 'boat', ready: () => game.flags.s5, place: PLACES.boat, length: 2.6, from: 0.5, to: 2.1 },
   // the first quiet moment on the terrace: somebody up on the tower is looking at you
   { seen: 'bird', ready: () => !game.flags.bossDead, place: PLACES.bird, length: 2.9, from: 0.3, to: 2.3 },

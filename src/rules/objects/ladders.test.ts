@@ -20,7 +20,7 @@ describe('はしご', () => {
     return climbing > 10 ? player.z : null;
   };
   const start = () => {
-    startGame({ flags: ['s1'] });
+    startGame({ flags: ['s1', 's5'] });
     game.god = 1;
     for (const item of game.items) item.got = 1;
   };

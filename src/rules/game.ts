@@ -68,7 +68,7 @@ const blockUnderSolids = (geo: Geometry) => {
       }
 };
 
-/** where a point of an old save lies in the stage of today: there, else close by, else on the ground below. Where rock or nothing is left: at the lantern, or at the start as long as that is not lit */
+/** where a point of an old save lies in the stage of today: there, else close by, else on the ground not far below. Where rock or a deep hole is now: at the lantern, or at the start as long as that is not lit */
 const placeToStand = ({ x, y, z }: Point3): Point3 => {
   const { geometry, level, lampLit } = game;
   const isInRock = (pointX: number, pointY: number) => geometry.isSolid(pointX, pointY, z + 0.5, z + 0.8);
@@ -78,7 +78,7 @@ const placeToStand = ({ x, y, z }: Point3): Point3 => {
     if (!isInRock(nearX, nearY) && groundAt(nearX, nearY, z, 0.3) > z - 0.3) return { x: nearX, y: nearY, z };
   }
   const ground = groundAt(x, y, z, 0.3);
-  if (!isInRock(x, y) && ground > -60) return { x, y, z: ground };
+  if (!isInRock(x, y) && ground > z - 6) return { x, y, z: ground };
   const { spawn, lamp } = level;
   return lampLit ? { x: lamp.x, y: lamp.y + 1.3, z: 0 } : { x: spawn.x, y: spawn.y, z: spawn.z };
 };
@@ -96,9 +96,7 @@ export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
     game.water.color.set(color, i * 3);
   };
   fillWater(0, -11.78, [0.07, 0.54, 0.5]);
-  fillWater(1, -11.79, [0.07, 0.54, 0.5]);
   fillWater(2, -9.75, [0.07, 0.26, 0.36]);
-  fillWater(3, 1.94, [0.06, 0.42, 0.5]);
   game.water.color.set([0.07, 0.54, 0.5], PLACES.fullRiver.body * 3); // only the ending fills this one
   for (const solid of level.solids) addSolid({ ...solid });
   game.props = level.props.map((prop) => ({ ...prop }));
@@ -108,8 +106,8 @@ export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
     }
   game.objects = level.objects.map((object) => ({ ...object }) as StageObject);
   for (const object of game.objects)
-    // a rolled-up ladder is in the way: nobody walks off the edge there by mistake
-    if (object.type === 'ladder' && object.rolled)
+    // a rolled-up ladder is in the way: nobody walks off the edge there by mistake. Over the well hangs only a rope
+    if (object.type === 'ladder' && object.rolled && !object.rope)
       object.stop = [0.05, 0.5, 0.95].map((height) =>
         addSolid({ x: object.x + height, y: object.y - 0.05, z: object.topZ, radius: 0.42, height: 0.9, free: [] }),
       );
@@ -198,9 +196,9 @@ export const applyFlags = () => {
       game.objectById['a_' + shortcut].activated = 1;
     }
   if (flags.s5) {
-    flags.s5open = 1;
-    game.water.filled[3] = game.water.filled[1] = 0;
-  } else delete flags.s5open;
+    game.objectById.wellrope.rolled = 0;
+    game.objectById.wellrope.progress = 1;
+  }
   if (flags.bossDead) {
     game.objectById.fog.span.ghost = 1;
     setPathBlocked(game.objectById.fog, 0);

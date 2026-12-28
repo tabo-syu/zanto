@@ -105,12 +105,10 @@ export interface EdgeLook extends Point3 {
   normalX: number;
   normalY: number;
   drop: number;
-  loss: number;
   dead: boolean;
   veil: boolean;
   wet: boolean;
   mushroom: boolean;
-  progress: number;
   leap?: boolean;
 }
 export interface ScarfKnot extends Point3 {
@@ -543,7 +541,6 @@ export interface PlayState {
   memory: RunningMemory | null;
   slice: Slice | null;
   sliceUp: number;
-  gush: number;
   cameraTarget: CameraTarget | null;
   panTower: number;
   panTime: number;
