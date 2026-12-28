@@ -1389,6 +1389,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [48.9, 92.6, -20, 'mush1'],
   ] as const)
     addProp(name, x, y, z, name === 'jizo' || name === 'tablet' ? { radius: 0.25, height: 1 } : {});
+  level.texts.push({ x: 47.6, y: 69.3, z: -20, text: '灯籠を守った人の墓' });
   addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
   addFoe('soldier', 49.6, 91.6, -20, WEST, { lurk: 1 });
   for (const [x, y] of [

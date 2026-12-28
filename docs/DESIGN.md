@@ -1,329 +1,309 @@
-# 残灯 ZANTO — design notes
+# 残灯 ZANTO 設計メモ
 
-They grew with the game: each part below overrides the parts before it where they differ. The newest rules are at the end.
-
-
-Top-down souls-like action game, one full stage up to and including its boss. Runs in a browser
-(index.html + dist/zanto.js, built from src/, no libraries). Must play well on an Android
-phone (touch, portrait AND landscape), keyboard/mouse and gamepad.
-
-Above all stands the feeling of a shortcut opening ("ここがここにつながるのか!"). The brief, in order of weight:
-1. Level design is the star. Height differences like DS1. Surprising shortcuts are a MUST.
-2. The road to the boss (exploration + difficulty) matters more than the boss.
-3. Mood and graphics take Hyper Light Drifter as the reference (NOT its characters or assets).
-4. No compromise on feel. Verify, iterate, use third-party opinions.
-Constraints on us: original characters/world only. Very little on-screen text, plain natural Japanese.
-
-## Fiction (told almost without words)
-The whole story is under "Story" at the end; this is the short of it.
-The great lamp on top of the tower went out and the cliff city below sank into dusk. The player is the keeper of
-that lamp (火守り), who went down into the gorge to look for fire. His own light went out there and he forgot who he is; all he
-still knows is that he lights lamps. A small figure with a wide conical hat, a long red scarf and an amber lamp.
-The townsfolk became 提灯頭: they put paper lanterns over their heads so as not to lose each other in the dark, and forgot
-who they were when those went out. The lantern is dark while they are unaware, and lights up MAGENTA when they notice you
-(that is the aggro indicator).
-Boss: 火喰鳥 (Hikuidori — "fire-eating bird", the real Japanese name of the cassowary): a giant armoured
-flightless bird that the keeper's daughter raised. It swallowed the great lamp's last flame to save it; its belly glows through the feathers.
-
-Colour language (strict): AMBER = safe / lamp / player. MAGENTA = hostile, danger telegraph.
-CYAN = mechanism, things you can operate. WHITE = slashes and hits.
-
-## Engine idea
-Real 3D heightfield world (columns of solid spans per tile, so bridges/tunnels/multi-storey work) drawn in an
-oblique orthographic projection at a very low resolution (~480x270) with hand-made pixel textures:
-screen_x = x, screen_y = y - z (1 z-unit = 1 tile = 16px). South faces and tops are visible.
-Real-time sun shadow map, point lights, height fog, bloom, pixel sprites as billboards with correct depth.
-When the player goes under a roof / underground the world is SLICED at the ceiling with a radial wave
-(cut-away view), so any vertical stacking is readable. Structures in front of the player open a dithered hole.
-Because a walkway at height z is drawn z rows further up, a bridge that passes SOUTH of a place overlooks it
-on the same screen.
-
-## Verbs
-Run, dash (i-frames, crosses 2-tile gaps), 3-hit combo, charged heavy (guard break, big knockback — can push
-enemies off ledges), dash thrust, PLUNGE attack from height (huge damage), pistol-like light shot (ammo refills by
-hitting things; can hit remote switches; slashes reflect arrows), heal (雫, 3 charges), ladders.
-Stamina governs attack/dash. Walking never slips off an edge: you must keep pushing for 0.25s to hop down;
-a landing marker shows where you will land and its colour says free / hurts / lethal. Dash can throw you off.
-Fall damage = 14*(h-3.2); h>=~10.4 is lethal at base HP.
-Death: respawn at the lamp, enemies respawn, 火の粉 (currency) left where you died, one chance to recover.
-Lamp (bonfire): rest, refill, level up, enemies respawn. There is exactly ONE lamp in the stage: the plaza's.
-
-## Topology — everything folds around ONE lamp
-Coordinates are tiles; x→east, y→south, z=height. Map about 136 x 108.
-
-PLAZA (hub) x60-88 y62-80 z0. The lamp at (74,66). On the very first screen with the lamp, left to right, the
-player sees four sealed things on the tower's foot:
-  a rolled-up LADDER (x60), a pair of CHAINS with a square mark on the ground (x65-67), the GREAT GATE (x72-76,
-  5 wide, 5 tall, no keyhole), a WELL covered by an iron grate with faint light below (x81-83).
-  Grooves in the floor run from the lamp to each of them. When one opens, amber light flows along its groove to the lamp and
-  the plaza's music gains one instrument. An aqueduct crosses overhead (y77-79, z8), its shadow falls on the plaza, and
-  someone is walking up there.
-  South edge: a cliff falls 12 units into the canyon (visible, fogged). Exits open at the start: only the west stairs.
-
-ARRIVAL causeway: x24-59 y74-75 z0, from the west, one enemy with its back turned (teaches backstab/first hit).
-
-ZONE 1 TOWN (z2 → z7 → z5), x10-58 y40-70:
-  west stairs → main street (soldiers; a pot-thrower on a roof) → fountain court (shield-bearer; a door barred from the
-  inside = S5) → long stair street going north and up, burning barrels roll down it, alcoves for cover, their thrower on top
-  → terrace z7 → rooftops back east with dash gaps, an archer across, an ambusher climbing over an edge
-  → gatehouse roof z5 above the plaza → S1 LADDER kicked down to the lamp.
-  Optional: back alley hidden behind houses (whetstone, shield+ambush); a balcony reachable only by dropping.
-
-ZONE 2 AQUEDUCT (z5 → z8): from the gatehouse roof a wall-walk goes SOUTH over the arch you walked under at the start, then
-  the aqueduct crosses EAST above the arrival causeway and right over the plaza: the lamp is visible just below.
-  A sniper at the far end with a laser telegraph, broken pillars as cover, soldiers in between, a 2-tile gap (dash; or shoot the
-  catch of a hanging footbridge to drop it for good). Dropping through the gap lands on a small shrine roof in the plaza
-  that is unreachable from below: a flask shard you could see from the very beginning.
-
-ZONE 3 WATERWORKS (z8 → z-12), the cliff's south face at x96-126: wooden scaffolds and ladders zig-zag down past a giant water
-  wheel. Narrow boards, shield-bearers that bash, pot-throwers below/above, timed water jets, one lift platform.
-  Hidden cave behind the waterfall (max-HP wick).
-
-ZONE 4 CANYON & CAVES (z-12): riverbed with a giant's skeleton, glowing fungi, mud that eats your dash, "anglers": beasts whose
-  lure looks like an item glint. Go WEST again, under everything you crossed. Cave mouth in the cliff right below the plaza.
-  In the dark: a lit stone lantern — a lamp at last! — it stands up: a stone-lantern golem (mini boss) pretending to be one.
-  Behind it: a round chamber with a shaft of real sunlight from above and the faint chime of the plaza lamp:
-  S2 WELL lift → you rise through the grate next to the lamp.
-  Optional west tunnel: moths, a whetstone, a very long stair going up… and a barred door you open from the inside: S5, the fountain
-  court of the first street. A side exit leads to the west canyon floor (body of a townsman, 3 beasts).
-
-ZONE 5 CISTERN & GREAT STAIR (z-10/-15 → 0), under the tower: flooded pillar hall, only your lamp lights it (moving shadows). Walk the
-  high walkways, moths attracted to your lamp, archers across the water. Turn the valve: the water drains, a giant face and the
-  lower floor appear. Down, across, then a tall shaft with zig-zag stairs seen from the side, things thrown from above → up into the
-  tower lobby (z0) from behind → fight → lever → S3 the GREAT GATE opens from the inside, sunlight floods the dark lobby, and the lamp is
-  straight ahead.
-
-ZONE 6 TOWER (z0 → 6 → 12 → 18): lobby → gear room (rotating gears over the open pit to the lobby; falling hurts and costs progress)
-  → bell loft (beams, archers, elite "night watch") → roof balcony z18. S4 the ELEVATOR: rides down the tower's south face, past the
-  aqueduct, all the way onto the square mark beside the lamp.
-
-BOSS: fog gate on the balcony → roof arena with the dead great lamp in the centre (bait the boss's charge into it to stun it).
-After the kill: relight the lamp, dusk turns to dawn, the camera pulls out until the WHOLE stage is one diorama, and the
-player's route is drawn on it.
-
-So each shortcut replaces everything before it, and each comes back to the same lamp along a different axis:
-  S1 from above-left (ladder) · S2 from below (well) · S3 from behind (gate) · S4 from the sky (elevator) · S5 (optional) deepest cave → first street.
-Run from the lamp to the next unknown after each: about 10–25 s.
-
-## Collectibles
-See v3 below: 16 finds that each change one rule, 雫の器 (+1 heal) x3, the sluice handle, 11 bundles of 火の粉. All hidden by line of sight, drops, or height.
-
-## Numbers (start)
-Player HP 100, stamina 100, run 5.8 tiles/s, dash ~3.1 tiles in 0.17s, 0.2s i-frames, light 20/20/28, heavy 52, plunge 90, shot 12 x4 ammo.
-Soldier HP 42 dmg 24, shield 60/26, archer 28/22, thrower 30/20, moth 10/10, angler 48/28, golem 260/40, night watch 170/32, boss ~900.
-Enemy melee telegraph 0.45–0.6 s with a white glint 0.15 s before the strike. At most 2 simultaneous melee attackers.
-Target: first playthrough 30–50 minutes for somebody who knows the genre.
+このメモは、ゲームと一緒に書き足してきました。前の節と後の節で内容が違う時は、後の節が正しいです。いちばん新しい決まりは末尾にあります。
 
 
-# v2 — after the first outside critique (this overrides v1 where they differ)
-- No more "flower": zones touch each other, not only the lamp.
-  * CAUSEWAY → CANYON: broken parapet at x36-38, ledges (37,78,-4) with the body of a townsman who went out for fire before the keeper did and fell, from there over a mushroom to the canyon floor. Open from minute one, one-way.
-  * CAVES → TOWN: S5 is the DRY POOL in the fountain court (stairs under its floor), opened from below. Only hint: moths circling a dry basin. The court's
-    barred door is a decoy that the back yard opens minutes earlier, so the court feels "solved".
-  * BELL LOFT → TOWN: west window (60,50,12) drops to a balcony (56,50,9) over the gatehouse roof, seen but unreachable since zone 1.
-  * LIFT → secret sill (68,62,6) half way: step off while it moves.
-- Only LADDER and GREAT GATE are honest promises. The WELL has a plain wooden lid (no light, no cyan). The LIFT is a dull slab with slack chains on the
-  plaza floor: it is the great gate's counterweight, so opening the gate hoists it out of sight. The elevator later answers "where did it go?".
-- Floor grooves are invisible until light first runs through them.
-- Cave mouth moved west under the town: (46,70,-12). West = stairs to the pool. East = 30 dark tiles to the false lamp, then the well. Players believe they are
-  under the town when the well surfaces next to the lamp.
-- The cistern valve needs its handle (水門の把手) from the pump room on the critical path of zone 3, so the early drop is a real but bounded sequence break.
-- Golem: stone skin (reduced damage) until a plunge from the 4-high gallery (or enough heavies) cracks it.
-- Waterworks has catch-decks 6 units apart: falling costs 39 HP and advances you.
-- Boss is seen early: from the terrace (50,42,7) the arena rim (62,52,18) is on the same screen row; the bird leans over and watches.
-- Shooters: laser always fully drawn, nobody winds up off-screen, ordinary hits never push you over an edge (only telegraphed bashes/heavies do),
-  火の粉 from fatal falls stay on the last solid ground.
-- Everything outside the current interior is blacked out; on the well lift the slice height follows the platform so the plaza assembles around you.
+見下ろし視点のソウルライクアクションゲームです。1 つのステージを、ボスまで通して遊べます。ブラウザで動きます（index.html と dist/zanto.js。src/ から作り、ライブラリは使いません）。Android のスマホ（タッチ操作、縦持ちと横持ちの両方）、キーボードとマウス、ゲームパッドのどれでも、快適に遊べるようにします。
+
+いちばん大事にするのは、近道が開いた時の「ここがここにつながるのか！」という驚きです。求めることを、重い順に並べます。
+1. 主役はレベルデザイン。DARK SOULS 1 のような高低差を付ける。意外な近道は必ず入れる。
+2. ボスそのものより、ボスまでの道（探索と難しさ）を大事にする。
+3. 雰囲気と絵は Hyper Light Drifter を手本にする（キャラクターや素材は使わない）。
+4. 手ごたえに妥協しない。確かめて直すことを繰り返し、第三者の意見も聞く。
+
+守ること: キャラクターと世界は、独自のものだけを使う。画面に出す文字はごく少なくし、普通の自然な日本語で書く。
+
+## 物語の設定（言葉をほとんど使わずに伝える）
+物語の全体は、末尾の「物語」の節にあります。ここには、短くまとめて書きます。
+塔の上の大灯が消えて、その下にある崖の町は夕闇に沈みました。主人公は、大灯の火守りです。火を探しに谷へ下り、そこで自分の灯が消えて、自分が誰かを忘れました。覚えているのは、灯をともす仕事だけです。つばの広い円すい形の笠、長い赤い襟巻き、琥珀色の灯を身につけた、小さな人影です。
+町の人は提灯頭になりました。闇の中で互いを見失わないように、紙の提灯を頭にかぶり、その灯が消えた時に、自分が誰かを忘れました。その提灯は、主人公に気づいていない間は暗く、気づくとマゼンタに光ります（敵に気づかれた印です）。
+ボスは火喰鳥です。ヒクイドリは実在の鳥の名前で、「火を食べる鳥」と書きます。よろいのような体をした、飛べない巨大な鳥で、火守りの娘が育てました。大灯の最後の火を守るために、その火をのみこみました。羽毛を透かして、腹が光って見えます。
+
+色の決まり（必ず守る）: 琥珀色は、安全、灯、主人公。マゼンタは、敵意と、危険の予告。シアンは、仕掛けと、動かせる物。白は、斬撃と、攻撃が当たった印。
+
+## 描画の考え方
+世界は、高さのある本物の 3D の地形です。タイルごとに、中身の詰まった区間を縦に重ねた柱を持つので、橋、トンネル、何階もある建物を作れます。この地形を、斜めから見た平行投影で、とても低い解像度（約 480x270）に描き、手描きのドット絵を貼ります。
+画面の位置は、screen_x = x、screen_y = y - z です（z の 1 単位 = 1 タイル = 16px）。南側の面と、上の面が見えます。
+太陽の影（毎フレーム計算する）、点光源、高さで濃さが変わる霧、光のにじみがあります。人や敵は、いつも画面の正面を向くドット絵で、ほかの物との前後は、奥行きのとおりに重なります。
+主人公が屋根の下や地下に入ると、円形に広がる波とともに、世界を天井の高さで切り取り、中を見せます。このため、縦にいくら重ねても見分けられます。主人公の手前に建物がある時は、網目状の穴を開けて主人公を見せます。
+高さ z の通路は、z 行ぶん上に描かれます。このため、ある場所の南を通る橋からは、同じ画面の中でその場所を見下ろせます。
+
+## 主人公にできること
+- 走る。
+- 回避（無敵時間がある。2 タイルの隙間を越えられる）。
+- 3 回続く攻撃。
+- 溜め攻撃（盾の構えを崩し、敵を大きく突き飛ばす。敵を縁から落とせる）。
+- 回避からの突き。
+- 高い所からの落下攻撃（とても大きな傷を与える）。
+- ピストルのような光弾（物を斬ると弾が増える。離れた所のスイッチにも当てられる）。
+- 斬って矢をはね返す。
+- 回復（雫。3 回）。
+- はしごを上り下りする。
+
+持久力は、攻撃と回避に使います。歩いていて縁から滑り落ちることはありません。飛び降りるには、縁に向かって 0.25 秒押し続けます。着地する所には印が出て、無傷、傷を受ける、死ぬ、のどれになるかを色で知らせます。回避では、縁から飛び出すことがあります。
+落下で受ける傷は 14*(h-3.2) です。初めの体力では、h が約 10.4 以上で死にます。
+死ぬと、灯籠から始まり、敵も元に戻ります。火の粉（通貨）は死んだ場所に残り、取り戻す機会は 1 回だけです。
+灯籠（ソウルライクの篝火にあたるもの）では、休む、雫を補充する、成長する、ができます。敵は元に戻ります。灯籠は、ステージに 1 つだけ、広場にあります。
+
+## ステージの構造: すべてが 1 つの灯籠のまわりに折り重なる
+座標の単位はタイルです。x は東、y は南、z は高さです。地図の大きさは約 136 x 108 です。
+
+広場（中心になる場所）x60-88 y62-80 z0。灯籠は (74,66) にあります。灯籠が初めて映る画面で、塔の足もとに、閉ざされた物が左から右へ 4 つ見えます。
+  巻き上げられたはしご（x60）、2 本の鎖と、地面の四角い印（x65-67）、大きな門（x72-76。幅 5、高さ 5。鍵穴はない）、鉄の格子でふさがれ、下からかすかな光が漏れる井戸（x81-83）。
+  灯籠から 4 つのそれぞれへ、床の溝が延びています。1 つ開くたびに、琥珀色の光がその溝を通って灯籠へ流れ、広場の曲に楽器が 1 つ加わります。頭上には水道橋が架かり（y77-79、z8）、影が広場に落ちます。その上を、誰かが歩いています。
+  南の縁は、谷へ 12 下がる崖です（谷は霧の向こうに見えます）。始めに開いている出口は、西の階段だけです。
+
+始まりの石橋: x24-59 y74-75 z0。西から入ります。背を向けた敵が 1 体います（背後からの攻撃と、最初の一撃を教えます）。
+
+場所 1 町（z2 → z7 → z5）、x10-58 y40-70:
+  西の階段 → 大通り（兵士がいる。屋根の上に投げ手が 1 体）→ 噴水の庭（盾持ちがいる。内側からかんぬきが掛かった扉がある = S5）→ 北へ上る長い石段。火のついた樽が転がり落ちてくる。よけるためのくぼみがあり、樽を転がす敵が上にいる
+  → 段丘 z7 → 屋根の上を東へ戻る。回避で越える隙間があり、向かいに弓持ち、縁を登ってくる待ち伏せの敵がいる
+  → 広場を見下ろす門番小屋の屋根 z5 → S1 はしごを灯籠のそばへ蹴り下ろす。
+  寄り道: 家の裏に隠れた路地（砥石、盾持ちと待ち伏せ）。飛び降りた時だけ行けるバルコニー。
+
+場所 2 水道橋（z5 → z8）: 門番小屋の屋根から、壁の上の道が南へ延び、始めにくぐったアーチの上を通ります。そこから水道橋が東へ、始まりの石橋の上と広場の真上を渡ります。灯籠がすぐ下に見えます。
+  奥の端に、レーザーで狙いを予告する射手がいます。折れた柱に隠れられます。途中に兵士と、2 タイルの隙間があります（回避で越える。または、吊り橋の留め具を撃って、橋を下ろしたままにする）。隙間から落ちると、広場の小さな祠の屋根に着きます。
+  この屋根へは下から行けません。屋根の上には、始めから見えていた雫の器のかけらがあります。
+
+場所 3 水車の断崖（z8 → z-12）。x96-126 の崖の南面: 木の足場とはしごが、巨大な水車のそばを折り返しながら下ります。狭い板、体当たりする盾持ち、上や下にいる投げ手、一定の間隔で噴き出す水、昇降する台が 1 つあります。
+  滝の裏に洞窟が隠れています（体力の上限を増やす灯芯）。
+
+場所 4 谷と洞窟（z-12）: 巨人の骨が横たわる川底です。光るきのこ、回避できなくなる泥、「提灯持ち」がいます。提灯持ちは、拾い物の光に似た疑似餌を下げた獣です。ここから、これまで渡ってきた所すべての下を、もう一度西へ進みます。洞窟の入口は、広場の真下の崖にあります。
+  暗闇の中に、火のともった石灯籠があります。やっと灯籠が見つかった、と思うと、それが立ち上がります。灯籠のふりをした石の敵（中ボス）です。
+  その奥に、丸い部屋があります。上から本物の日の光が差し込み、広場の灯籠の音がかすかに聞こえます。
+  S2 井戸の昇降機 → 灯籠のすぐ隣の格子を抜けて上がります。
+  寄り道の西のトンネル: 蛾、砥石、とても長い上り階段、そして、内側から開ける扉があります。これが S5 で、最初の通りの噴水の庭に出ます。わきの出口は、西の谷底に続きます（町の人の亡骸と、獣が 3 体）。
+
+場所 5 貯水槽と大階段（z-10/-15 → 0）、塔の地下: 水に沈んだ、柱の並ぶ広間です。明かりは主人公の灯だけです（影が動きます）。高い通路を歩きます。灯に寄ってくる蛾と、水の向こうの弓持ちがいます。水門を回すと水が抜け、巨大な顔と、下の床が現れます。
+  下りて、渡って、横から見た折り返しの階段がある高い縦穴に出ます。上から物が投げられます。→ 塔の広間（z0）に裏から入る → 戦う → レバー → S3 大きな門が内側から開き、暗い広間に日の光があふれます。灯籠は真正面にあります。
+
+場所 6 塔（z0 → 6 → 12 → 18）: 広間 → 歯車の部屋（広間まで吹き抜けの穴の上で、歯車が回る。落ちると傷を受け、進んだぶんも失う）
+  → 鐘の階（梁、弓持ち、強敵の「夜番」）→ 屋上のバルコニー z18。S4 昇降機: 塔の南面を下り、水道橋の横を過ぎて、灯籠の隣の四角い印まで降ります。
+
+ボス: バルコニーの霧の門 → 屋上の闘技場。中央に、消えた大灯があります（ボスの突進を大灯に誘い、ぶつけるとひるみます）。
+倒した後: 大灯に火をともすと、夕闇が夜明けに変わります。カメラが引いて、ステージ全体が 1 つの箱庭になり、主人公が歩いた道がその上に描かれます。
+
+このように、新しい近道は、それまでの道をすべて置き換えます。どの近道も同じ灯籠に戻りますが、戻ってくる向きは毎回違います。
+  S1 左上から（はしご）· S2 下から（井戸）· S3 裏から（門）· S4 空から（昇降機）· S5（寄り道）いちばん深い洞窟 → 最初の通り。
+どの近道を開いた後も、灯籠から次の未知の場所まで、走って約 10〜25 秒です。
+
+## 拾い物
+下の v3 にあります。決まりを 1 つずつ変える拾い物が 16 個、雫の器（回復 +1）が 3 個、水門の取っ手、火の粉の束が 11 個です。どれも、物陰、飛び降りる所、高い所のどれかに隠れています。
+
+## 数値（始めの値）
+主人公: 体力 100、持久力 100、走る速さ 5.8 タイル/秒。回避は 0.17 秒で約 3.1 タイル、無敵 0.2 秒。軽い攻撃 20/20/28、溜め攻撃 52、落下攻撃 90、光弾 12 x 4 発。
+兵士は体力 42 で攻撃 24、盾持ち 60/26、弓持ち 28/22、投げ手 30/20、蛾 10/10、提灯持ち 48/28、石の敵 260/40、夜番 170/32、ボスは約 900。
+敵の近接攻撃の構えは 0.45〜0.6 秒です。当たる 0.15 秒前に白く光ります。同時に近接攻撃をしてくる敵は、多くて 2 体です。
+目標: このジャンルを知っている人が初めて遊んで、30〜50 分。
 
 
-# v3 — after the second outside critique (overrides v1 and v2 where they differ)
+# v2 — 外部の 1 回目の批評の後（v1 と違う所は、こちらが正しい）
+- 灯籠を中心に、場所が花びらのように並ぶだけの形をやめました。どの場所も、灯籠だけでなく、ほかの場所ともつながります。
+  * 始まりの石橋 → 谷: x36-38 の欄干が崩れている。岩棚 (37,78,-4) に、火守りより先に火を探しに出て、落ちて死んだ町の人の亡骸があり、そこからきのこを伝って谷底へ出る。始めた直後から使える一方通行。
+  * 洞窟 → 町: S5 は、噴水の庭の水のない池。池の底の下に階段があり、下から開ける。手がかりは、乾いた池のまわりを飛ぶ蛾だけ。庭にある、かんぬきの掛かった扉はおとり。
+    裏庭から数分早く開くので、遊ぶ人は、庭にはもう何もないと思う。
+  * 鐘の階 → 町: 西の窓 (60,50,12) から、門番小屋の屋根の上のバルコニー (56,50,9) へ落ちる。バルコニーは場所 1 から見えていたが、行けなかった所。
+  * 昇降機 → 途中の隠れた窓台 (68,62,6): 動いている間に降りる。
+- 後で開くことが見ただけでわかるのは、はしごと大きな門だけです。井戸には、飾りのない木のふたをします（光もシアンも使いません）。昇降機は、広場の床にある目立たない石板で、たるんだ鎖が付いています。
+  この石板は大きな門のおもりなので、門を開くと、見えない所まで引き上げられます。「あれはどこへ行った？」の答えは、後で昇降機が出します。
+- 床の溝は、最初に光が流れるまで見えません。
+- 洞窟の入口を、西の町の下 (46,70,-12) へ移しました。西へ行くと、池へ上がる階段。東へ行くと、暗い 30 タイルの先に偽りの灯籠、その先に井戸。井戸から灯籠の隣に出る時、遊ぶ人は自分が町の下にいると思っています。
+- 貯水槽の水門を回すには、取っ手（水門の取っ手）が要ります。取っ手は、場所 3 の必ず通る道にある、水車小屋に置きます。このため、早く飛び降りて順番を飛ばすことは本当にできますが、飛ばせる範囲は限られます。
+- 石の敵: 石の皮が、受ける傷を減らします。高さ 4 の回廊からの落下攻撃（または、十分な回数の溜め攻撃）で、皮が割れます。
+- 水車の断崖には、受け止める床板が 6 おきにあります。落ちると体力を 39 失いますが、先へ進めます。
+- ボスは早くから見えます。段丘 (50,42,7) からは、闘技場の縁 (62,52,18) が画面の同じ行に映ります。鳥が身を乗り出して、こちらを見ています。
+- 射手: 狙いのレーザーは、いつも端から端まで描きます。画面の外で構える敵はいません。普通の攻撃で縁から落とされることはありません（落とすのは、予告のある体当たりと重い攻撃だけ）。
+  落ちて死んだ時の火の粉は、最後に立っていた地面に残ります。
+- 今いる部屋の外は、すべて黒くします。井戸の昇降機に乗っている間は、切り取る高さが台と一緒に動くので、広場がまわりに組み上がっていくように見えます。
 
-## Numbers grow at the lantern, finds change rules
-"レベル上げで意味がない気がする" / "アイテムの取得がレベル上げと重複してる": growth and finds share nothing any more.
-- Lantern: 体力 +12, 持久力 +17, 剣の威力 +8 %. Nothing else in the stage raises these.
-- Finds (src/rules/player/belongings.ts ITEM, icons in src/view/art/icons.ts, listed under 一時停止 → 持ち物, partly worn by the hero). Each lies where its rule can be tried out at once:
 
-| find | rule | place, and why there |
+# v3 — 外部の 2 回目の批評の後（v1、v2 と違う所は、こちらが正しい）
+
+## 数値は灯籠で伸び、拾い物は決まりを変える
+「レベル上げで意味がない気がする」「アイテムの取得がレベル上げと重複してる」という意見を受けて、成長と拾い物の役割を完全に分けました。
+- 灯籠: 体力 +12、持久力 +17、剣の威力 +8 %。ステージにあるほかの物は、この 3 つを上げません。
+- 拾い物（src/rules/player/belongings.ts の ITEM、絵は src/view/art/icons.ts。一時停止 → 持ち物に並び、一部は主人公が身につける）。どれも、変わった決まりをすぐに試せる場所に置く。
+
+| 拾い物 | 変わる決まり | 場所と、そこに置く理由 |
 |---|---|---|
-| 鈴 | rings three times near something not yet found, sparks fly the way; silent for lures | first roof of the town; rings for the next one behind the ridge |
-| 長い筒 | shots go through bodies and knock a shield aside for a second | behind the ridge; the shield bearer stands in the yard below |
-| 火打ち石 | a full charge sends a wave of fire along the ground (7 tiles, over gaps, breaks guards) | the yard; crates and someone among them |
-| 足袋 | noticed at about half the distance, running is not heard, ambushers can be ambushed | ledge under the plaza, reached by a ladder |
-| 大鳥の羽 | falls up to 8.2 cost nothing, deeper ones little; long falls glide | broken end of the aqueduct: its railing's gaps are now a way down to the lantern |
-| 濃い雫 | one heal gives 80 instead of 50 | the shrine roof, seen from the first minute |
-| 竹筒 | drink in half the time, almost at walking pace | the grove above the waterworks |
-| 懐中時計 | a dodge at the last moment slows everything but you to 22 % for 1.9 s | behind the great wheel |
-| かんじき | mud neither slows nor holds you, and a bash no longer throws you off an edge | the stranded boat, before the first mud |
-| 鉄の下駄 | plunge: shock 3.2 wide, never costs life | behind the cracked wall, six above the well chamber |
-| 巾着 | half of the sparks stay with you when you die | niche under the plaza, in plain view behind a pit; the mud before it forbids the dash until the boat has given かんじき |
-| 数珠 | every kill refills stamina | under the giant's face, before the great stair |
-| 銅の鏡 | whatever arrow or pot meets you while you dodge goes back to its sender | the graves of the lanterns; a straight passage with two archers follows |
-| 身代わり人形 | once per rest you get up again with half of your life, even from the depths | the balcony seen since the first hour |
-| 重い石 | a charge is not broken by blows | the false lantern (golem) |
-| 長い柄 | reach + 28 % | first night watchman, whose pole it was |
-| お守り | a dodge at the last moment heals 12 | second night watchman, before the boss |
+| 鈴 | まだ見つけていない物の近くで 3 回鳴り、火花がその向きへ飛ぶ。敵の疑似餌には鳴らない | 町の最初の屋根。棟の向こうの、次の拾い物に反応して鳴る |
+| 長い筒 | 光弾が体を貫き、盾を 1 秒の間はじく | 棟の向こう。下の裏庭に盾持ちが立っている |
+| 火打ち石 | 最後まで溜めると、炎の波が地面を走る（7 タイル。隙間を越え、盾の構えを崩す） | 裏庭。木箱と、その間に敵がいる |
+| 足袋 | 気づかれる距離が約半分になる。走っても足音を聞かれない。待ち伏せの敵を、逆に不意打ちできる | 広場の下の岩棚。はしごで行く |
+| 大鳥の羽 | 8.2 までの落下は無傷で、それより深くても傷が小さい。長い落下では滑空する | 水道橋の壊れた端。欄干の切れ目が、灯籠へ降りる道になる |
+| 濃い雫 | 1 回の回復が 50 から 80 になる | 祠の屋根。始めた直後から見えている |
+| 竹筒 | 半分の時間で飲める。飲みながら、ほぼ歩く速さで動ける | 水車の断崖の上の林 |
+| 懐中時計 | ぎりぎりで回避すると、自分以外のすべてが 1.9 秒の間 22 % の速さになる | 大きな水車の裏 |
+| かんじき | 泥で遅くならず、足も取られない。体当たりで縁から落とされなくなる | 取り残された舟。最初の泥の手前 |
+| 鉄の下駄 | 落下攻撃の衝撃が 3.2 の幅に広がる。落下攻撃では体力を失わない | ひび割れた壁の奥。井戸の部屋の 6 上 |
+| 巾着 | 死んだ時、火の粉の半分が手元に残る | 広場の下のくぼみ。穴の向こうに、よく見えている。手前の泥では、舟でかんじきを取るまで回避できない |
+| 数珠 | 敵を倒すたびに、持久力が全部戻る | 巨大な顔の下。大階段の手前 |
+| 銅の鏡 | 回避中に当たった矢や壺が、撃った相手へ返る | 灯籠の墓場。次に、弓持ちが 2 体いるまっすぐな通路がある |
+| 身代わり人形 | 休むまでに 1 回だけ、体力が半分の状態で起き上がる。谷底に落ちた時も使える | 始めた頃から見えているバルコニー |
+| 重い石 | 溜めている間に攻撃を受けても、溜めが途切れない | 偽りの灯籠（石の敵） |
+| 長い柄 | 攻撃が届く距離 +28 % | 最初の夜番。もとは夜番の棒の柄 |
+| お守り | ぎりぎりで回避すると、体力が 12 戻る | 2 人目の夜番。ボスの手前 |
 
-A record from before this change is converted when it is loaded (`loadGame`, `v` < 2).
+この変更より前の記録は、読み込む時に変換します（`loadGame`、`v` < 2）。
 
-## Stamina is counted in actions
-Full bar without growth: 5 cuts, or 4 dodges, or one exchange (three cuts and a dodge) and one last action. Every step of 持久力 adds one to at least one of these counts, and the menu says so
-("剣 5→6　回避 4→5"). An action is allowed while anything is left (floor −20); at zero the next one takes 1.3 s. Away from enemies breath returns twice as fast.
-Between two dodges and one a ring closes in front of the feet; with less than one left a tiny bar stands there until a dodge is back.
+## 持久力は、動作の回数で数える
+成長していない時の満タンは、斬る 5 回、または回避 4 回、または、斬る 3 回と回避 1 回に最後の 1 動作、にあたります。持久力を 1 段上げるたびに、この回数のどれかが必ず 1 つ以上増えます。灯籠の画面にも、そう表示します（「剣 5→6　回避 4→5」）。
+持久力が少しでも残っていれば、動作を始められます（下限は −20）。0 になると、次の動作まで 1.3 秒かかります。敵が近くにいない時は、2 倍の速さで戻ります。
+残りが回避 2 回分から 1 回分の間は、足もとの前に輪が出て、少しずつ閉じます。1 回分もない時は、また回避できるようになるまで、足もとに小さな棒が出ます。
 
-## The stage, changes
-- The basin in the fountain court is FULL of water; the plug at the bottom of the long stair from the caves drains it (the water shows on a rim, a gutter and a fall beside the first torii, all of which run dry).
-- The gap beside the first house is walled up (since v1.3): the back yard is entered from above only, and left by its barred door only.
-- A fallen, cracked bell on the upper terrace teaches what a hard blow does to the bell in the loft.
-- What spans the plaza (aqueduct, stairs) is taken out of the picture while the hero walks beneath or behind it; its shadow stays.
-- Railings with collision wherever a drop hides behind the platform's own edge.
-
-
-# v4 — after the third outside critique (two critics with patches, two newcomers in their second sitting)
-
-## New ways ("ここがここにつながるのか")
-- **Waterfall → shrine beside the lantern.** Three moths and a glow speak of the cave behind the great fall; rungs behind the water lead up into it from the pool;
-  turning the cistern's valve stops the fall for good. From the cave a ladder goes up into the little lit house on the plaza, whose barred door has been in sight since minute two.
-- **The graves of the lanterns (灯籠の墓場), the one real side road.** The paved road of the gorge goes on over the river and ends at the brink; two dead lanterns glow up when your own light comes near, a ladder
-  goes down into the haze and is three too short. z -20: ledge, fore-room, the field of dead lanterns, the room of the mirror, a straight passage with two archers, and a ladder of twenty-two.
-  * `mem` lanterns glow while the hero is near, each adds the next note of the plaza's song (sfx `memo`). Beside a lure they stay dark: that is how to tell the four false glints from the true one.
-  * While he climbs, the world is cut open at his own height (`game.slice` with `onLadder`): moth cave, slope, basin stairs, first torii and the first street slide past before the floor of the lit house closes under him.
-  * The house: a hearth, a note (「あの人が 帰るまで 火を 絶やさないこと」), a cat that can be stroked. Its door opens to the first street and stays open. Smoke from the vent on its roof, right over the hearth, is the promise from outside.
-- Barrel stairs always have an alcove (long stair 3, great stair 1).
-
-## Fairness and depth of the fights
-- Every blow is announced by the same white glint .24 s before it lands. Soldiers and watchmen sometimes hold the arm up (.92 s instead of .56): who dodges by rhythm is caught, who reads the glint is not.
-- A light cut stops a blow only in its first .2 s. After a dodge at the last moment ONE cut bites x2.2 (amber).
-- The bird's head can be hit when it is down (x1.25); the dead lamp in the middle is cover against ring, flame, beak and claw; the ring of the second phase comes 1.5 s after the scream.
-- Neighbours of a struck foe wake up (5 tiles, with 足袋 3.2). Nobody notices you from a floor that you do not see.
-
-## Second round
-After the ending 「二周目へ」: finds, levels and sparks stay, short cuts close again, enemy life x(1+.55n), damage x(1+.3n), sparks x(1+.5n).
-
-## Reading the picture
-- Standing at an edge shows where you would land (pale: free, amber: costs, red cross: death) and the camera leans over it. Holes in the tower's floors are framed by beams.
-- Pushing up anywhere within a tile of a ladder's foot is enough to take hold of it.
-- 画質 (低/中/高/自動) in the settings; 自動 measures and remembers.
+## ステージの変更
+- 噴水の庭の池は、水で満ちています。洞窟から上がる長い階段の下にある栓を抜くと、水がなくなります（水は、池の縁と、最初の鳥居のそばの溝と、そこから落ちる滝に見えていて、どれも涸れます）。
+- 最初の家の横のすき間は、壁でふさぎました（v1.3 から）。裏庭へは上からしか入れず、かんぬきの掛かった扉からしか出られません。
+- 上の段丘に、ひびの入った鐘が落ちています。強い一撃が鐘に何を起こすかを、鐘の階に着く前に教えます。
+- 広場の上に架かる物（水道橋、階段）は、主人公がその下や陰を歩く間は描きません。影は残します。
+- 飛び降りた先が、足場の縁に隠れて見えない所には、必ず通り抜けられない欄干を付けました。
 
 
-# v1 (27 Dec)
+# v4 — 外部の 3 回目の批評の後（修正案を出した批評家 2 人と、2 回目に遊んだ初心者 2 人）
 
-DIFFICULTY. Aim: a first-time player falls about 20 times before the bird is dead. Learnt by dying: what is unfair stays if it (a) always
-happens at the same place, (b) can be avoided the second time, (c) can be noticed by whoever looks. Complaints about such places are not fixed;
-complaints about not seeing or not being able to act are.
-- being hit: stagger .46 s (dodge from .3), heavy blows (push >= 8) throw you down for .9 s (dodge from .5). `PLAYER_CONFIG.flinch`, `PLAYER_CONFIG.down`
-- a blow that lands is followed by the second one half as often as a miss is.
-- every blow x1.18 (`PLAYER_CONFIG.blow`), breath 44/s in a fight and 84/s away from it
-- eight ambushes: six round a corner (`camp`, a trigger area each, .36 s of warning, breath and dust before), two from a roof (`roof`)
-- the false lantern offers 休む like the real one. Sitting down costs 66. Striking first leaves it half cracked
+## 新しい道（「ここがここにつながるのか」）
+- **滝 → 灯籠の隣の祠。** 大きな滝の裏に洞窟があることを、3 匹の蛾と光が知らせます。水の裏のはしごで、滝つぼから洞窟へ上がります。
+  貯水槽の水門を回すと、滝は止まったままになります。洞窟からはしごを上がると、広場にある、明かりのついた小さな祠に出ます。かんぬきの掛かった扉は、始めて 2 分の所から見えていました。
+- **灯籠の墓場。ただ 1 つの、本格的な脇道です。** 谷の石畳の道は、川の向こうへ続き、崖の端で終わります。主人公の灯が近づくと、消えた灯籠が 2 つ光ります。はしごが霧の中へ下りていますが、3 段足りません。
+  z -20 に、岩棚、手前の部屋、消えた灯籠の並ぶ野原、鏡の部屋、弓持ちが 2 体いるまっすぐな通路、22 段のはしごがあります。
+  * `mem` の灯籠は、主人公が近くにいる間だけ光り、1 つごとに広場の曲の次の音を足します（効果音 `memo`）。疑似餌のそばの灯籠は、暗いままです。これで、4 つの偽の光と、1 つの本物の光を見分けられます。
+  * 登る間は、主人公の高さで世界を切って中を見せます（`onLadder` の間の `game.slice`）。蛾の洞窟、斜面、池の階段、最初の鳥居、最初の通りが順に過ぎて、最後に、灯の家の床が足もとで閉じます。
+  * 灯の家には、囲炉裏、書き置き（「あの人が 帰るまで 火を 絶やさないこと」）、なでられる猫がいます。扉は最初の通りへ開き、開いたままになります。囲炉裏の真上の屋根の、煙の出口から上がる煙が、外から見える手がかりです。
+- 樽が転がる階段には、必ずくぼみを置きます（長い石段に 3 つ、大階段に 1 つ）。
 
-FOUR THINGS, each can do something new and has a price. No find raises a number any more.
-| 帰りの火種 | back to the great lantern with all sparks, three times in a journey; takes 1.5 s, a blow ends it | on the body of a townsman who went to look for fire and fell before he could use it |
-| 敵の灯籠 | ordinary husks take you for one of them; 3 life a second, walking pace, no button but it comes off; the watch, beasts and golem are not fooled | left where memory 11 was seen |
-| 火打ち石 | a full charge sends a flame that lights lamps and burns dry creepers; it startles, 5 damage | the back yard |
-| 銅の鏡 | the first .075 s of a dodge turn arrows and pots | the graves |
-Three vessels (雫の器) and the sluice handle stay.
+## 戦いの公平さと奥行き
+- どの攻撃も、当たる 0.24 秒前に同じ白い光が出ます。兵士と夜番は、時々、腕を上げたまま待ちます（0.56 秒の代わりに 0.92 秒）。拍子だけで回避する人は攻撃を受け、光を見て回避する人は攻撃を受けません。
+- 軽い攻撃で敵の攻撃を止められるのは、始まりの 0.2 秒だけです。ぎりぎりで回避した後の 1 回だけ、斬撃の威力が 2.2 倍になります（琥珀色）。
+- 鳥の頭は、下がっている時に当てられます（1.25 倍）。中央の消えた大灯は、輪、炎、くちばし、爪から身を守る盾になります。後半の輪は、叫び声の 1.5 秒後に来ます。
+- 敵を斬ると、近くの敵も目を覚まします（5 タイル。足袋があれば 3.2）。主人公から見えない階の敵は、主人公に気づきません。
 
-MEMORIES (src/view/art/folk.ts the figures, src/stage/memories.ts the scenes, src/view/scene/memories.ts how they are drawn). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
-5-8 s, the evening darkens, one line of text or none, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
-Order: egg, chick eats the flame, learns to glide, festival, oil, last boat (in the great cold that froze the source), sluice, lights put out, she feeds the bird, she stands before the watch,
-lanterns put on, names forgotten, the keeper leaves, the bird swallows the last fire to save it. With all fourteen the ending has one more scene.
-Creepers (`vine`) close a store in the yard and the mouth of the stone face. The niche below the plaza is reached from the plaza's edge over the mushroom on the stump.
+## 二周目
+結末の後の「二周目へ」: 拾い物、成長、火の粉は残り、近道は閉じます。敵の体力は x(1+0.55n)、敵の攻撃は x(1+0.3n)、火の粉は x(1+0.5n) です。
+
+## 画面の読み取りやすさ
+- 縁に立つと、着地する所が見えます（淡い色は無傷、琥珀色は傷を受ける、赤いばつ印は死ぬ）。カメラも、縁の先が見えるように寄ります。塔の床の穴は、梁で縁取ります。
+- はしごの下から 1 タイル以内で上を押せば、はしごをつかみます。
+- 設定に、画質（低/中/高/自動）があります。自動は、速さを測って、結果を覚えます。
 
 
-# v1.1 (27 Dec, after the first complete run of v1: 34 min, 11 falls, at most two of them by the bird)
-- Heavy blow: standing in the stance used to give breath back (14/s), so waiting in it was free. Now it costs 22/s, the blow itself 40, and it reaches the front half only
-  (half 1.62). When the breath is gone the arm comes down. A ring round the feet shows what is left.
-- Waiting enemies turned a little all the time and never back: after some minutes many had their backs to the way. Now they look left and right and return to where they were told to look.
-  Whoever comes along the usual way is looked at; backs are for those who come from a side way or through a short cut (exceptions: the first soldier, the one at the ladder, the patrol).
-- The bird: hiding behind the dead lamp was the best thing one could do (10 crashes in a fight, 95 % of all harm). Now he does not charge while the lamp is between the two: he comes over it (leap),
-  spits fire over it (`spit`), or runs round it (`round`). To make him run into it, stand in front of it and dodge at the last moment.
-- The end: the table no longer covers the picture; the way is drawn darker the longer ago it was.
-- The autoplay script never charged a blow (a bug of the tool, not of the game). All numbers of falls measured before 16:30 on 27 Dec are those of somebody who never uses the heavy blow.
+# v1（12 月 27 日）
 
-# v1.2 (27 Dec)
-The idea, in short: the way on is under your feet where the bridge breaks off; from everywhere else the gorge must not look like a place one can get down to; no wider view of the camera there;
-once the bridge is down one cannot descend there any more, but a short cut is open, so nobody is stuck; from the bottom of the gorge two ways part. No signpost there.
-- **The split.** Between plaza and bank the rock is open: x 87-92, y 70-80, floor -2.6 in the north, -4 in the south (`level.split`), overgrown with big mushrooms. The bridge (five wide, 87-91) spans it, drawn up on the far side.
-  Whoever stands within 4.5 tiles of the broken end sees the mist in it part (`uSplitK.x`, sound `part`, spores rise). From the plaza and the lane it stands full of mist (`uSplitK.y`).
-  Every fall in there is soft (`level.soft`, also the ledge in front of it and the basin under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
-  From the ledge (z -4) one leaps on to a mushroom at the bottom. No ladder down from the lane any more, and the railings along lane and causeway hold.
-- **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogRange`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through, and the mark at the edge is grey
-  and says nothing (`isHiddenByMist`) until one has been in the gorge once. The mushrooms below the causeway are still there: a way for those who know.
-- **From the bottom of the gorge.** East: the scaffold, machine room, ramps, to the far side of the bridge (handle, stone about the catch, meadow with a memory and the lantern of the husks). West: valley of bones, cave, golem, well.
-  Either first; both are needed (the handle opens the sluice that empties the cistern, the well leads to it).
-- **Bridge.** The catch can be shot from both sides. The stone that tells it stands on the far side; before one has read it nothing glimmers and no shot bends towards it. Down, its ropes hold: no way into the split.
-- **The landing stage under the start** (was: a bare rock 8 x 18 with one vessel). Six deep now, a broken pier runs out from it, the vessel lies on it. Pale lines on the cliffs show how high the river once stood. The memory of the last boat (m6) is told here:
-  the boat lies in the air where the water was, and glides away over the mist. Its old place in the east of the gorge holds sparks (i_boat).
-- **The bird learns.** Hiding close behind the lamp had stopped to pay in v1.1, waiting ten steps behind it had not (10 of 24 fights won by a stand-in that only waits, 8 crashes each). Now each crash dazes him shorter (3.4, 2.7, 1.8 s),
-  and after two of them he counts the lamp as an obstacle from any distance. In his second half he forgets half of it. Same stand-in: 0 of 24. The open fight did not change.
-  Where the hero stands behind the bird a window opens in it (`view.overBird`).
-- **Marks and lines that said something wrong**: the red cross at walls is gone; the line about striking while falling comes when there is somebody below; a drink asked for while a memory begins is not lost; the hatch in the shrine is climbed from every side;
-  a place is named once, never over a verse and never in the middle of a fight; the lantern lights also when he stands at a wall.
-- **The well lift.** The cut through the ground begins below the pavement and no longer opens the hall, the houses or the shrine on the way; rooms he has not been in stay earth (`game.seen.r_*`). The shaft of light thins out where he stands behind it.
-  While a lever shows what it has moved, the foes stand still too (`stepFoes`, not in the fight with the bird). From the stair one sees the landing of the cistern before stepping on it.
-- The great lamp is lit from every side.
-- Saves of v1.1 go on: whoever saved on ground that is gone falls softly, whoever saved where rock stands now wakes at the lantern (checked for all 257 places).
-- **First complete run of v1.2**: 28 min 36 s, 3 falls (v1: 34 min 25 s, 11), memories 13/14, finds 8/8, ways 9/9, lights 5/13. Order, read from the colours of the line on the last picture: town, bridge end, gorge west (well, golem), gorge east (works),
-  over the lowered bridge to the shelf behind the wheel (m5), cistern, tower, first fight with the bird; then the long ladder and the deep places; second fight won. Fell on the shelf behind the wheel (131.7, 83.6, -6: a drop from the works' top deck), once at (78.2, y-z 54.6: hall or cistern below it),
-  once with the bird, three steps south of the lamp. Not found: m9 (76.5, 80.2, -12) under the cliff of the plaza. Eight full heals of the road lights left unused.
-- **To mend**: from the east edge of the meadow over the works (x 131, y 73-80, z 6) a dash leap reaches the outermost strip (x 136-139, z 4), outside the stage. No dead end (a step west costs 95), but the strip should be out of reach.
-- **Open** (from two test players, both stopped before their end): the ring of the bird's landing is half hidden by the bowl of the lamp. The boss tester played the bird from before it learned (six crashes, 137 s, all six drinks, won): nobody but the stand-in has fought the learning bird yet.
-- A charged blow that breaks a guard gives back 28 of the 40 it cost; the first watchman of the hall walks between gate and far wall.
-- Falls of the stand-in (skill .5, without the bird), eight journeys: 6 6 7 11 12 26 and two that did not get past the third loop within 25 tries. Median 11.5, as before.
+難しさ。目標は、初めて遊ぶ人が、鳥を倒すまでに約 20 回倒れることです。死んで覚える作りにします。理不尽に見えるものでも、次の 3 つを満たせば残します。(a) いつも同じ場所で起きる。(b) 2 回目は避けられる。(c) よく見れば気づける。
+このような場所への不満が出ても直しません。見えない、または、操作できない、という不満は直します。
+- 攻撃を受けた時: 0.46 秒よろける（0.3 秒から回避できる）。重い攻撃（push >= 8）では 0.9 秒倒れる（0.5 秒から回避できる）。`PLAYER_CONFIG.flinch`、`PLAYER_CONFIG.down`
+- 敵の攻撃が当たった後に 2 回目の攻撃が続く割合は、外れた後の半分です。
+- 敵の攻撃はすべて 1.18 倍（`PLAYER_CONFIG.blow`）。持久力の戻りは、戦いの間は毎秒 44、敵から離れると毎秒 84
+- 待ち伏せは 8 つ。6 つは角の向こう（`camp`。それぞれに反応する範囲があり、0.36 秒の予告と、その前に息と土ぼこりが見える）、2 つは屋根の上（`roof`）
+- 偽りの灯籠は、本物と同じように「休む」を出します。座ると体力を 66 失います。先に攻撃すると、ひびが半分入った状態で始まります
 
-# v1.2.2 (28 Dec): the picture says what is there
-- Nothing goes through anything: the great wheel stands clear of the deck and of the rock in the east. Water comes out of a hole in the rock (`mouth`), smoke out of a vent on the ridge (`smokevent`).
-- **The first gate stands across the road**: the first thing on the way is walked through, not past. Its beams are cut into strips, each at its own depth.
-- **The bridge falls as one piece** (`addLeaningFloor`, `bridge_side0..13`): slowly at first, then faster, and it jumps once where it lands. Railing, ropes and posts are the same ones before, during and after. It takes 0.8 s.
-- What spans the plaza is taken away while one walks beneath it: the walls it leans on have a face behind it (`isOverhead` in `mesh.ts`), or one looks through them.
-- The stump of a board before the cave of the great fall is gone: the ladder shows through the water, and one still leaps in from the deck.
+持ち物は 4 つ。どれも新しいことが 1 つできて、代わりに失うものがあります。数値を上げる拾い物は、もうありません。
 
-# v1.2.3 (28 Dec): how a bell hangs, what a deck stands on
-- **Bells.** Two stout posts on foundation stones, a beam across them, an iron strap round the beam, a hook through the loop of the bell. In the loft it hangs whole (`bellpost`, `bellbeam`, `bellhook`), and nobody has to be told what the ruin
-  on the upper terrace was: four posts and a small roof, the beam broken in the middle (`bellbeam_hanging`, `bellbeam_fallen`), the hook still in the loop of the fallen bell. Both bells are where they were and do what they did.
-- **The wheel turns by the water.** An overshot wheel: the trough (`trough`, `flume`) ends over its top, a little past the crown, and the water falls into the buckets of the left side (`wheelwater`). They stand open towards the sky, grow heavy and go down;
-  low on the left they tip over and pour it into a brook that runs to the river. So the left side goes down (`spinSpeed` is negative), once around in ten seconds. Before, the water fell two tiles behind the wheel and touched nothing.
-  A shaft (`wheelshaft`) goes from the hub into the rock: that is where the pumps are. The new end of the trough can be walked on and leads nowhere new: over the edge is the lower deck, which has its stairs and its ladder.
-- The first gate: its lower beam goes through the posts, the upper one lies on them. So there are two rows of strips, one behind the posts (`torii_beam`) and one before them (`torii_top`). In one row the posts stood before the roof they carry.
-- The decks of the works stand on posts (`mast`: in the level from the beginning, but never painted). One walks around the three that stand on the lower deck. A post is a row of pieces, five tiles each, the last one as long as is left (`Prop.down`).
-- Whoever leans over the edge of a side wall in a room is no longer sliced by it (`addFigure`, `Sprite.wallTop`: the strip over the wall comes just before the cut of the wall in the order of depth. The light still falls on it where he stands).
-- A wall that reaches to his chest opens a small round hole, no longer a square window with half a flag missing beside it.
-- A cut through the ground never lies exactly on the seam between two layers (`findSeams`): there the ground was missing for a moment on the way down the well.
-- The clouds round the roof have no straight seams, and light from outside the picture no longer glows in at its edge.
+| 持ち物 | できることと、代わりに失うもの | 場所 |
+|---|---|---|
+| 帰りの火種 | 火の粉を全部持ったまま、広場の灯籠へ戻る。1 回の旅で 3 回まで。1.5 秒かかり、攻撃を受けると途切れる | 火を探しに出て、使う前に落ちて死んだ町の人の亡骸 |
+| 敵の灯籠 | 普通の提灯頭に、仲間だと思わせる。体力が毎秒 3 減り、歩く速さになり、どのボタンを押しても外れる。夜番、獣、石の敵には効かない | 11 番目の記憶を見た所に残る |
+| 火打ち石 | 最後まで溜めると炎が飛び、灯をともし、枯れたつたを燃やす。敵を驚かせ、5 の傷を与える | 裏庭 |
+| 銅の鏡 | 回避の最初の 0.075 秒だけ、矢と壺をはね返す | 墓場 |
 
-# v1.3 (28 Dec): no short cut without a reason
-All 25 ways that leave out a part of the road were listed and gone through one by one. A short cut stays when it is a find, a reward or a risk; what only happened to be there is gone.
-- **Gone**: the mushroom under the landing stage; the three broken steps from the south end of the bank down to the works (the bank ends in a dike); the rock below the lower boards; the gap in the parapet of the
-  first street, above the boat (and nobody leaps over the parapet from the rim of the basin); the alley out of the back yard; the lower ledge under the causeway.
-- **Under the causeway** three mushrooms stand in a loose group and look like nothing but mushrooms. From the ledge one leaps on to the nearest, south-east; whoever leaps down beside it loses two thirds of his life.
-- **Under the landing stage** stand the broken piles of the pier (`level.stakes`, `isOnStakes`). A fall on to them costs at least 100, also with the plunging blow: at first that is death,
-  with one more vessel one gets up again with 12. The tall ones reach out of the mist, so that one can see from above why.
-- **The basin under the fall** is dug out: up to the chest in the middle (-12.6), dark where it is deep (`PLACES.deepPool`). That is why nobody is hurt who leaps into it.
-- Kept on purpose: the gaps in the railing of the aqueduct. Only a blow that throws (`edge: 1`: the charge of the shield bearer) sends the hero through them; it makes the fight up there harder.
-- e2e/rules/ledge_falls.test.ts leaps from every edge at these places in eight directions.
+3 つの雫の器と、水門の取っ手は残ります。
 
-# Story: why each thing is where it is
-Whatever stands in the stage has a reason in this story. A new prop, scene or line is checked against it first.
+町の記憶（人の絵は src/view/art/folk.ts、場面は src/stage/memories.ts、描き方は src/view/scene/memories.ts）。14 か所で、ある場面の最初の瞬間が、火の粉の姿で止まっています。2 タイルまで近づくと、続きが動きます。
+長さは 5〜8 秒で、あたりが暗くなり、短い言葉が 1 行出て、火の粉が 120 手に入ります。持ち物 → 町の記憶では、起きた順に並び、それぞれを小さな芝居として見られます。
+順番: 卵、ひなが火を食べる、滑空を覚える、祭り、油、最後の舟（川の源を凍らせた大寒波の中）、水門、灯を消す、娘が鳥に灯を分ける、娘が夜番の前に立つ、灯籠をかぶる、名前を忘れる、火守りが出ていく、鳥が最後の火をのみこんで守る。14 個すべて見つけると、結末に場面が 1 つ増えます。
+枯れたつた（`vine`）が、裏庭の物置と、石の顔の口をふさいでいます。広場の下のくぼみへは、広場の縁から、切り株の上のきのこを伝って行きます。
 
-## What happened
-1. The gorge was once shut in ice. A giant carried a fire down into it and died there: its bones lie in the gorge, and fire still sits in its eyes. The ice melted, and there was a river.
-2. The town was built at the river. It put the giant's fire into a bowl on a tower, right above the source of the river: the great lamp (大灯). As long as it burns, the source does not freeze.
-   The river turns the wheel, the wheel presses the oil, the oil feeds the great lamp and every light in the town.
-3. The keeper (火守り) looked after the great lamp with his wife and daughter. The daughter found an egg. The bird that came out of it eats fire.
-4. Then came the great cold (大寒波). Not even the great lamp could keep the source from freezing, and the river sank. The last boats left. The town shut the sluice to keep what water there was, so the wheel stood still. There was no more oil, the lights were put out one by one, and the great lamp burned low.
-5. In the dark people put their lanterns over their heads so as not to lose each other. When a lantern went out, whoever wore it forgot who he was. Those are the husks. The daughter did not put hers on.
-6. The keeper went down into the gorge to look for fire; his daughter wound her red scarf round his neck. His light went out down there and he forgot who he was. The bird swallowed the last fire of the great lamp before the wind could put it out, and has guarded it on the tower since: it never
-   took the fire for itself. The cold is long over, but with the great lamp dark the ice in the rock has stayed.
-7. The game begins: the keeper wakes. All he knows is that he lights lamps. He follows the lights his daughter has kept burning, up to the tower. The bird, beaten, gives the fire back.
-8. The great lamp burns. The townspeople know themselves again, the ice melts, the river comes back, the wheel turns, and there is oil again. His daughter comes up the stairs and he is home.
 
-## How it is told
-The picture tells it. Words are only for what no picture shows: who somebody is, why, and what goes on inside a head. A scene that is understood by looking at it has no words (m2, m3, m4, m9, m10), the others have one line. The giant and the ice before the town are never spoken of.
-- **First flame in the plaza's lamp**: the look up the tower ends on the dark great lamp and the bird beside it, with 「覚えているのは 灯をともす仕事だけ」 (`stepTowerPan`). That is his reason to go up.
-- **Memories** (`src/stage/memories.ts`): m6 the great cold (it snows, `snow`) and the source freezes, m7 the sluice, m8 the lights. m10 is what the watch believes (the bird steals fire), m14 what is true (it keeps it safe). m11 the daughter only holds her lantern: it is the one that lies there afterwards. m12 the same people as in m11.
-  m13 she gives him the red scarf that the hero has worn from the first minute.
-- **The source** (`frozen` in `level.falls`, `springmouth`, `icefall`): a fall of ice in the rock under the plaza, beside the giant's bones. Everybody who goes west in the gorge passes it.
-- **The wheel** stands still, and there is no water in its trough or its buckets, until the hero opens the sluice (`after: 'drain'` in `level.falls`, `game.flags.drain` in `drawWheel`).
-- **The bird** turns its head to the bowl before it fades, and the fire goes there from its beak (`giveFireBack`).
-- **Dawn** (`showDawn` in `src/rules/ending.ts`): the town, where the lanterns turn from red to amber; the source, where the ice glows, melts and falls as water; the landing stage, where the river lifts the boats up to the pale lines on the cliffs. The full river is water body 4.
-- **The last scene**, for whoever has found every memory: the figure of the keeper, with the scarf, walks up to the hero and becomes one with him (`joinsHeroAt`).
+# v1.1（12 月 27 日。v1 を初めて最後まで通して遊んだ後: 34 分、倒れた回数 11 回、そのうち鳥によるものは多くて 2 回）
+- 溜め攻撃: 構えて立っている間も持久力が戻っていた（毎秒 14）ので、構えたまま待つことに損がありませんでした。今は、構えている間に毎秒 22、攻撃そのものに 40 を使い、当たるのは前の半分だけです（half 1.62）。持久力がなくなると、腕が下がります。足もとの輪が、残りを表します。
+- 待っている敵は、いつも少しずつ向きを変え、元の向きに戻りませんでした。数分たつと、多くの敵が道に背を向けていました。今は、左右を見た後、決められた向きに戻ります。
+  いつもの道から来る人は、敵の正面から入ることになります。敵の背中が見えるのは、脇道や近道から来た人だけです（例外: 最初の兵士、はしごのそばの敵、見回りの敵）。
+- 鳥: 消えた大灯の後ろに隠れるのが、いちばん得な戦い方でした（1 回の戦いで 10 回衝突し、与えた傷の 95 % を占めた）。今は、大灯が間にある時は突進しません。上を跳び越えるか（leap）、上から火を吐くか（`spit`）、回り込みます（`round`）。大灯にぶつけるには、大灯の前に立って、ぎりぎりで回避します。
+- 結末: 記録の表が、絵を隠さなくなりました。歩いた道は、昔に歩いた所ほど暗く描きます。
+- 自動で遊ぶスクリプトは、溜め攻撃を 1 回も使っていませんでした（ゲームではなく、道具の間違いです）。12 月 27 日の 16:30 より前に測った、倒れた回数は、どれも溜め攻撃を使わない人の数字です。
+
+# v1.2（12 月 27 日）
+考え方をまとめると、こうです。先へ進む道は、橋が途切れた所の足もとにあります。ほかのどこから見ても、谷は降りられる所に見えないようにします。そこで、カメラを広く引くこともしません。
+橋が下りた後は、そこから谷へ降りられませんが、近道が開くので、行き詰まる人はいません。谷底からは、道が 2 つに分かれます。そこに道しるべは置きません。
+- **裂け目。** 広場と土手の間で、岩が割れています。x 87-92、y 70-80、床は北が -2.6、南が -4 です（`level.split`）。大きなきのこが茂っています。裂け目に架かる橋（幅 5、87-91）は、向こう岸に引き上げられています。
+  橋の壊れた端から 4.5 タイル以内に立つと、中の霧が分かれます（`uSplitK.x`、音は `part`。胞子が舞い上がる）。広場と、広場の東の小道から見ると、霧で満ちています（`uSplitK.y`）。
+  裂け目の中へ落ちても傷を受けません（`level.soft`。手前の岩棚と、滝つぼも同じ）。橋の端から踏み出す、または跳ぶ 540 通りは、すべて無傷で裂け目の中に着き、向こう岸に着くものはありません（e2e/rules/broken_bridge.test.ts）。
+  岩棚（z -4）からは、底のきのこへ跳びます。小道から下りるはしごはなくなりました。小道と始まりの石橋の欄干は、通り抜けられません。
+- **谷は霧の海。** 広場と町: `mist: 1`、`fogRange` は短くします。始まりの石橋の下の岩棚と、船着き場（`ledge`）からは、下の物は何も見えず、光も透けません。縁の印は灰色で、谷に 1 回入るまで何も知らせません（`isHiddenByMist`）。
+  始まりの石橋の下のきのこは、今もあります。知っている人のための道です。
+- **谷底からの道。** 東: 足場、水車小屋、坂を通って、橋の向こう岸へ出ます（取っ手、留め具のことを書いた石碑、町の記憶と敵の灯籠がある草地）。西: 骨の谷、洞窟、石の敵、井戸。
+  どちらが先でもかまいませんが、両方とも必要です（取っ手は、貯水槽を空にする水門を開けます。井戸は、貯水槽へ続きます）。
+- **橋。** 留め具は、どちらの側からも撃てます。そのことを書いた石碑は、向こう岸に立っています。石碑を読むまでは、何も光らず、光弾が留め具へ曲がることもありません。橋が下りると、綱が道をふさぐので、裂け目へは降りられません。
+- **始まりの石橋の下の船着き場**（前は、8 x 18 の裸の岩に、雫の器が 1 つあるだけだった）。今は奥行き 6 で、壊れた桟橋が突き出し、雫の器はその上にあります。崖の淡い線は、昔の川の高さを表します。最後の舟の記憶（m6）は、ここで見られます。
+  舟は、昔の水面の高さの宙に浮かび、霧の上を滑って去ります。記憶が前にあった谷の東には、火の粉があります（i_boat）。
+- **鳥が学ぶ。** 大灯のすぐ後ろに隠れるやり方は、v1.1 で得をしなくなりました。しかし、10 歩後ろで待つやり方は、まだ得でした（待つだけの自動操作が、24 回中 10 回勝ち、1 回に 8 回ずつ衝突させた）。今は、衝突するたびに、ひるむ時間が短くなります（3.4、2.7、1.8 秒）。
+  2 回衝突した後は、どの距離からでも、大灯を障害物として扱います。後半になると、覚えたことを半分忘れます。同じ自動操作で、24 回中 0 回になりました。正面からの戦いは変わりません。
+  主人公が鳥の後ろに立つと、鳥の体に窓が開いて、主人公が見えます（`view.overBird`）。
+- **間違ったことを伝えていた印と文字**: 壁に出る赤いばつ印を消しました。落下攻撃の説明は、下に敵がいる時に出ます。町の記憶が始まる時に押した回復は、無駄になりません。祠の床の穴からは、どの側からでもはしごに乗れます。
+  場所の名前は 1 回だけ出し、町の記憶の文字の上や、戦いの途中には出しません。灯籠は、主人公が壁際に立っていても、火がつきます。
+- **井戸の昇降機。** 地面の切り口は、石畳の下から始まります。途中にある広間、家、祠の中は、もう見えません。まだ入ったことのない部屋は、土のままにします（`game.seen.r_*`）。主人公が光の柱の後ろに立つと、光の柱が薄くなります。
+  レバーが動かした物を見せている間は、敵も止まります（`stepFoes`。鳥との戦いでは止まらない）。階段からは、降りる前に、貯水槽の降り口が見えます。
+- 大灯は、どの側からでも火をともせます。
+- v1.1 の記録は、続きから遊べます。なくなった地面で記録した人は、傷を受けずに下へ落ちます。今は岩になった所で記録した人は、灯籠から始まります（257 か所すべてで確かめた）。
+- **v1.2 を初めて最後まで通した結果**: 28 分 36 秒、倒れた回数 3 回（v1 は 34 分 25 秒、11 回）。町の記憶 13/14、見つけた物 8/8、開いた道 9/9、灯した明かり 5/13。最後の絵の線の色から読み取った順番は、町、橋の端、谷の西（井戸、石の敵）、谷の東（水車の断崖）、
+  下ろした橋を渡って水車の裏の棚（m5）、貯水槽、塔、鳥との 1 回目の戦い、長いはしごと地下の深い所、2 回目の戦いで勝利。倒れた所は、水車の裏の棚（131.7, 83.6, -6。水車の断崖のいちばん上の床板から落ちた）で 1 回、(78.2, y-z 54.6)（塔の広間か、その下の貯水槽）で 1 回、
+  鳥との戦いで 1 回（大灯の 3 歩南）。見つからなかったのは、広場の崖の下の m9 (76.5, 80.2, -12)。道の明かりでの全回復を、8 回分使わずに残した。
+- **直すところ**: 水車の断崖の上の草地の東の縁（x 131、y 73-80、z 6）から、回避で跳ぶと、ステージの外のいちばん端の細い足場（x 136-139、z 4）に着きます。行き詰まりにはなりませんが（西へ 1 歩で体力を 95 失って戻る）、この足場には行けないようにするべきです。
+- **まだ決まっていないこと**（試しに遊んだ 2 人の報告。2 人とも、最後まで遊ぶ前にやめた）: 鳥の着地で広がる輪が、大灯の皿に半分隠れます。ボスを試した人は、鳥が学ぶようになる前の版で戦いました（衝突 6 回、137 秒、雫 6 個をすべて使い、勝った）。学ぶ鳥と戦ったのは、まだ自動操作だけです。
+- 溜め攻撃で盾の構えを崩すと、使った 40 のうち 28 が戻ります。広間の最初の夜番は、門と奥の壁の間を歩きます。
+- 自動操作が倒れた回数（腕前 0.5、鳥は除く）: 8 回通して、6、6、7、11、12、26 回。残りの 2 回は、3 つ目の区間（灯籠を出てから灯籠に戻るまで）を、25 回倒れても越えられなかった。中央値は 11.5 で、前と同じです。
+
+# v1.2.2（12 月 28 日）: 絵が、そこにある物を正しく伝える
+- 物どうしが突き抜けません。大きな水車は、床板からも、東の岩からも離れて立っています。水は岩の穴（`mouth`）から出て、煙は棟の煙の出口（`smokevent`）から出ます。
+- **最初の鳥居が、道をまたぎます**: 道の最初にある物なので、横を通り過ぎるのではなく、下をくぐります。横木は細い帯に分けて、それぞれを正しい奥行きに置きます。
+- **橋は、1 枚の板として倒れます**（`addLeaningFloor`、`bridge_side0..13`）。始めはゆっくりで、だんだん速くなり、着地した所で 1 回はねます。欄干、綱、柱は、倒れる前、途中、後で同じ物です。0.8 秒かかります。
+- 広場の上に架かる物は、下を歩く間は消えます。寄りかかっている壁には、消えた後に見える面を付けました（`mesh.ts` の `isOverhead`）。これがないと、壁の向こうが透けて見えます。
+- 大きな滝の裏の洞窟の前にあった、短い板をなくしました。はしごは水を透かして見えます。床板からは、今も洞窟へ飛び込めます。
+
+# v1.2.3（12 月 28 日）: 鐘の吊り方と、床板を支える物
+- **鐘。** 礎石の上に太い柱が 2 本立ち、梁が渡り、梁に鉄の帯が巻かれ、鐘の輪に鉤が通っています。鐘の階の鐘は、壊れずに吊られています（`bellpost`、`bellbeam`、`bellhook`）。
+  上の段丘の残骸が何だったかも、説明なしでわかります。4 本の柱と小さな屋根があり、梁は中央で折れ（`bellbeam_hanging`、`bellbeam_fallen`）、鉤は落ちた鐘の輪に通ったままです。どちらの鐘も、場所と働きは前と同じです。
+- **水車は、水の力で回ります。** 上から水を受ける水車です。樋（`trough`、`flume`）の端は水車の真上で、頂点を少し越えた所にあり、水は左側の羽根に落ちます（`wheelwater`）。羽根は、空に向かって開いた箱の形で、水がたまると重くなって下がります。
+  左下まで来ると傾いて、川へ流れる小川に水をこぼします。このため、左側が下がります（`spinSpeed` は負の値）。1 周は 10 秒です。前は、水が水車の 2 タイル後ろに落ちて、何にも当たっていませんでした。
+  軸（`wheelshaft`）は、中心から岩の中へ入ります。ポンプは、その先にあります。樋の新しい端は歩けますが、新しい場所には行けません。縁の先は下の床板で、そこには前から階段とはしごがあります。
+- 最初の鳥居: 下の横木は柱を貫き、上の横木は柱に載っています。このため、帯は 2 列あります。1 列は柱の奥（`torii_beam`）、もう 1 列は柱の手前（`torii_top`）です。1 列だけだと、柱が、支えている屋根より手前に描かれていました。
+- 水車の断崖の床板は、柱で支えられています（`mast`。始めからステージのデータにあったが、絵がなかった）。下の床板に立つ 3 本は、よけて歩きます。柱は、長さ 5 タイルの部品を並べたもので、最後の 1 つは残りの長さです（`Prop.down`）。
+- 部屋の横の壁に寄りかかっても、主人公の体が壁で切れなくなりました（`addFigure`、`Sprite.wallTop`。壁より上に出る部分を、奥行きの順で、壁の切り口のすぐ手前に置く。光は、今も主人公が立っている所で当たる）。
+- 胸の高さまでの壁では、小さな丸い穴が開きます。前は四角い窓が開いて、隣の旗が半分欠けていました。
+- 地面を切る高さは、2 つの層の境目とちょうど同じになりません（`findSeams`）。前は、井戸を下りる途中で、境目の所の地面が一瞬消えていました。
+- 屋上のまわりの雲に、まっすぐな継ぎ目がなくなりました。画面の外の光が、画面の端ににじむこともなくなりました。
+
+# v1.3（12 月 28 日）: 理由のない近道をなくす
+道の一部を飛ばせる所を 25 か所すべて書き出し、1 つずつ調べました。発見、ごほうび、危険な賭けのどれかになる近道は残します。たまたまそこにあっただけのものは消しました。
+- **消したもの**: 船着き場の下のきのこ。土手の南の端から水車の断崖へ降りる、崩れた 3 段の石段（土手は、石積みの堤で終わる）。下の足場の、さらに下の岩。最初の通りの欄干の、舟の上の切れ目（池の縁から欄干を飛び越えることもできない）。裏庭から出る路地。始まりの石橋の下の、2 段目の岩棚。
+- **始まりの石橋の下**には、きのこが 3 本、ゆるくまとまって立っていて、ただのきのこにしか見えません。岩棚からは、いちばん近い、南東のきのこへ跳びます。きのこを外して飛び降りると、体力の 3 分の 2 を失います。
+- **船着き場の下**には、桟橋の折れた杭が立っています（`level.stakes`、`isOnStakes`）。その上に落ちると、落下攻撃をしていても、100 以上の傷を受けます。始めのうちは、これで死にます。
+  体力を 1 段伸ばすと、12 残って起き上がります。背の高い杭は霧の上に出ているので、死ぬ理由が上から見えます。
+- **滝つぼ**は、深く掘りました。中央は胸までの深さ（-12.6）で、深い所は暗い色です（`PLACES.deepPool`）。飛び込んでも傷を受けないのは、このためです。
+- わざと残したもの: 水道橋の欄干の切れ目。主人公がここから落ちるのは、突き飛ばす攻撃（`edge: 1`。盾持ちの体当たり）を受けた時だけです。水道橋での戦いが、そのぶん難しくなります。
+- e2e/rules/ledge_falls.test.ts が、これらの場所のすべての縁から、8 つの方向へ飛び降りて確かめます。
+
+# 物語: それぞれの物が、そこにある理由
+ステージにある物には、どれも、この物語の中に理由があります。新しい置物、場面、文を足す時は、まずこの節と合うかを確かめます。
+
+## 起きたこと
+1. 谷は昔、氷に閉ざされていました。巨人が火を谷へ運び、そこで死にました。骨は谷に横たわり、目には今も火が残っています。氷はとけて、川が生まれました。
+2. 川のそばに町ができました。町の人は、巨人の火を塔の上の皿に移しました。塔は、川の源の真上にあります。これが大灯です。大灯が燃えている間、川の源は凍りません。
+   川が水車を回し、水車が油をしぼり、その油で、大灯と町のすべての灯がともります。
+3. 火守りは、妻と娘と一緒に、大灯の世話をしていました。娘が卵を見つけました。卵からかえった鳥は、火を食べます。
+4. そこへ大寒波が来ました。大灯の火でも、川の源が凍るのを防げず、川は細りました。最後の舟が町を出ました。町は、残った水を守るために水門を閉めたので、水車が止まりました。油がなくなり、灯は 1 つずつ消され、大灯の火も小さくなりました。
+5. 闇の中で、人々は互いを見失わないように、灯籠を頭にかぶりました。灯籠の火が消えると、かぶっていた人は、自分が誰かを忘れました。これが提灯頭です。娘は、灯籠をかぶりませんでした。
+6. 火守りは、火を探しに谷へ下りました。娘は、自分の赤い襟巻きを、火守りの首に巻きました。谷で火守りの灯が消え、火守りは自分が誰かを忘れました。鳥は、風に消される前に、大灯の最後の火をのみこみ、それからずっと、塔の上で火を守っています。
+   鳥は、火を自分のものにしたのではありません。寒波はとうに終わりましたが、大灯が消えているので、岩の中の氷は残っています。
+7. ゲームが始まります。火守りが目を覚まします。覚えているのは、灯をともす仕事だけです。娘がともし続けた明かりをたどって、塔へ上ります。鳥は、倒されると、火を返します。
+8. 大灯が燃えます。町の人は自分が誰かを思い出し、氷がとけ、川が戻り、水車が回り、また油がとれます。娘が階段を上ってきて、火守りは家に帰ります。
+
+## 伝え方
+物語は、絵で伝えます。言葉は少なくします。町の記憶の言葉は、どれも 1 行だけにします。絵を見ればわかることは、説明しません。巨人と、町ができる前の氷のことは、どこにも書きません。
+- **広場の灯籠に最初の火をともした時**: 塔を見上げるカメラが、消えた大灯と、その隣の鳥で止まります（`stepTowerPan`）。言葉は出しません。
+- **町の記憶**（`src/stage/memories.ts`）: m6 は、大寒波（雪が降る。`snow`）で川の源が凍る場面。m7 は水門、m8 は灯を消す場面。m10 は夜番が信じていること（鳥が火を盗む）、m14 は本当のこと（鳥が火を守る）。m11 では、娘は灯籠を手に持つだけで、かぶらない。この灯籠が、後でその場に残る。m12 に出る人は、m11 と同じ。
+  m13 では、娘が火守りに赤い襟巻きを渡す。主人公が始めから身につけている襟巻きと同じ物。
+- **川の源**（`level.falls` の `frozen`、`springmouth`、`icefall`）: 広場の下の岩にある、凍った滝です。巨人の骨のそばにあります。谷を西へ行く人は、必ずここを通ります。
+- **水車**は、主人公が水門を開けるまで止まっています。樋にも羽根にも水はありません（`level.falls` の `after: 'drain'`、`drawWheel` の `game.flags.drain`）。
+- **鳥**は、消える前に大灯の皿へ頭を向け、くちばしから皿へ火を返します（`giveFireBack`）。
+- **夜明け**（`src/rules/ending.ts` の `showDawn`）: 町では、灯籠の光が赤から琥珀色に変わります。川の源では、氷が光り、とけて、水になって落ちます。船着き場では、川の水が、崖の淡い線の高さまで舟を持ち上げます。満ちた川の水は、`src/stage/level_content.ts` の水の番号 4 です。
+- **最後の場面**は、町の記憶をすべて見つけた人だけが見られます。襟巻きを巻いた火守りの姿が主人公へ歩いてきて、主人公と 1 つに重なります（`joinsHeroAt`）。

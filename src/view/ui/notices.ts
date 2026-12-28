@@ -234,7 +234,7 @@ export const drawDeathNotice = () => {
 };
 export const drawMemoryText = (dt: number) => {
   const memory = game.memory;
-  if (!memory || !memory.scene.text) return;
+  if (!memory) return;
   const lines = memory.scene.text.split('\n'),
     fadeOut = clamp01((memory.end - memory.time) * 1.6),
     size = ui.width < 300 ? 15 : 17,

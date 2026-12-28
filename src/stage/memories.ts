@@ -49,7 +49,7 @@ export interface Scene {
   id: string;
   /** 何番目に起きたか */
   order: number;
-  /** 語られる言葉。絵で見えないこと（名前、理由、胸の内）だけを書く。見ればわかる場面は空にする */
+  /** 語られる言葉。1 行の短い言葉だけを書く。絵を見ればわかることは説明しない */
   text: string;
   /** 長さ（秒） */
   length: number;
@@ -112,7 +112,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm2',
-    text: '',
+    text: '火を 食べる ひな',
     length: 6.4,
     actors: [
       {
@@ -173,7 +173,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm3',
-    text: '',
+    text: '風に乗る 練習',
     length: 6,
     actors: [
       {
@@ -210,7 +210,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm4',
-    text: '',
+    text: '祭りの夜',
     length: 6.8,
     actors: [
       {
@@ -386,7 +386,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm7',
-    text: '残りの水を 守るため',
+    text: '水を 残すため',
     length: 6.4,
     actors: [
       {
@@ -505,7 +505,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm9',
-    text: '',
+    text: '灯を 分けた',
     length: 6.6,
     dark: 1,
     actors: [
@@ -554,7 +554,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm10',
-    text: '',
+    text: '火を盗んだと 疑われた',
     length: 6.6,
     actors: [
       {
@@ -624,7 +624,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm11',
-    text: '闇の中で 見失わないように',
+    text: '見失わないように',
     length: 7,
     dark: 1,
     actors: [
@@ -674,7 +674,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm12',
-    text: '人は 自分が誰かを 忘れた',
+    text: '自分が誰かを 忘れた',
     length: 7.4,
     dark: 1,
     actors: [
