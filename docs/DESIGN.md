@@ -312,7 +312,7 @@ The picture tells it. Words are only for what no picture shows: who somebody is,
 - **Memories** (`src/stage/memories.ts`): m6 the great cold (it snows, `snow`) and the source freezes, m7 the sluice, m8 the lights. m10 is what the watch believes (the bird steals fire), m14 what is true (it keeps it safe). m11 the daughter only holds her lantern: it is the one that lies there afterwards. m12 the same people as in m11.
   m13 she gives him the red scarf that the hero has worn from the first minute.
 - **The source** (`frozen` in `level.falls`, `springmouth`, `icefall`): a fall of ice in the rock under the plaza, beside the giant's bones. Everybody who goes west in the gorge passes it.
-- **The wheel** stands still and its trough is dry until the hero opens the sluice (`after: 'drain'`).
+- **The wheel** stands still, and there is no water in its trough or its buckets, until the hero opens the sluice (`after: 'drain'` in `level.falls`, `game.flags.drain` in `drawWheel`).
 - **The bird** turns its head to the bowl before it fades, and the fire goes there from its beak (`giveFireBack`).
 - **Dawn** (`showDawn` in `src/rules/ending.ts`): the town, where the lanterns turn from red to amber; the source, where the ice glows, melts and falls as water; the landing stage, where the river lifts the boats up to the pale lines on the cliffs. The full river is water body 4.
 - **The last scene**, for whoever has found every memory: the figure of the keeper, with the scarf, walks up to the hero and becomes one with him (`joinsHeroAt`).

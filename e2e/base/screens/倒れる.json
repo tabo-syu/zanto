@@ -2,28 +2,28 @@
  "残りわずか": {
   "mode": "play",
   "state": "0e4cb970",
-  "draw": "195c63e8",
+  "draw": "12efd163",
   "ui": "6d8e0a62",
   "event": "d9af349c"
  },
  "倒れた": {
   "mode": "play",
   "state": "a59ea352",
-  "draw": "ead2d2a9",
+  "draw": "d386a21e",
   "ui": "f0d3f2d2",
   "event": "a91d2dbb"
  },
  "灯籠へ戻った": {
   "mode": "play",
   "state": "3c3fbb4b",
-  "draw": "a7488425",
+  "draw": "ca866aa1",
   "ui": "bdf6249b",
   "event": "f0a34b28"
  },
  "落とした火の粉の方向": {
   "mode": "play",
   "state": "6a6a9230",
-  "draw": "214727fc",
+  "draw": "9f2291ca",
   "ui": "3d63fd63",
   "event": "56ad682c"
  }
