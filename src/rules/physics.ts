@@ -199,7 +199,7 @@ export const mushroomAhead = (point: Point3, directionX: number, directionY: num
   }
   return null;
 };
-// the gorge lies under mist for whoever looks down from the west: no mark, no promise. After the first visit the marks tell the truth there too
+// the gorge lies under mist for whoever looks down from the west: no landing ring. After the first visit it shows there too
 export const isHiddenByMist = (point: Point3, ground: number) =>
   !game.region && !game.seen.canyon && point.x < PLACES.pastBridge && point.z > -7.5 && ground < -10;
 const areaAt = <Kind extends Area & { z: number }>(areas: Kind[], x: number, y: number, z: number) =>
