@@ -556,8 +556,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('statue', 78.6, 63.4, 0, { radius: 0.7, height: 3 });
   addProp('pedestal', 81.3, 63.4, 0, { radius: 0.7, height: 0.6 });
   addProp('bush', 88, 64.6, 0, { radius: 0.5 });
-  addProp('jar', 81.7, 79.5, 0, { breakable: 1 });
-  addProp('jar2', 82.6, 79.7, 0, { breakable: 1 });
+  addProp('jar', 81.5, 74.6, 0, { breakable: 1 });
+  addProp('jar2', 81.4, 75.5, 0, { breakable: 1 });
   // the slab took the oil up to the great lamp
   for (const [x, y, z] of [
     [63.4, 63.3, 0],

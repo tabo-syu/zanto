@@ -234,11 +234,14 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     },
   },
   wheel: {
+    setUp(object) {
+      object.angle = 0;
+    },
     // it has stood still since the sluice was shut (memory 7)
     step(object, player, dt) {
       const flow = game.flags.drain ? 1 : 0;
       object.flow = lerp(object.flow ?? flow, flow, 1 - Math.exp(-0.5 * dt));
-      object.angle = (object.angle || 0) + object.spinSpeed * object.flow * dt;
+      object.angle += object.spinSpeed * object.flow * dt;
     },
   },
   barrel: {

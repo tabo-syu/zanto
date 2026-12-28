@@ -521,19 +521,20 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
+/** 1 回りのうちの、どこまで来たか（0 から 1）。逆に回っていてもよい */
+const fraction = (turns: number) => ((turns % 1) + 1) % 1;
 // 水車が回す、壁の歯車と、菜種をつぶす杵
 const drawWorks = (wheel: Wheel, cells: CellMap) => {
   for (const [x, y, z, ratio, start] of PLACES.works.gears) {
     if (!isInView(x, y - z, 40)) continue;
-    const turned = ((((wheel.angle * ratio + start) / 1.0472) % 1) + 1) % 1;
+    const turned = fraction((wheel.angle * ratio + start) / 1.0472);
     drawSprite(cells['wallgear' + Math.floor(turned * 8)], x, y, z, { sky: 60, flags: 16 });
   }
   const [x, y, z] = PLACES.works.mill;
   if (isInView(x, y - z, 60))
     MILL_STAMPS.forEach((left, i) => {
-      // the cam lifts it slowly, then it falls
-      const phase = (((wheel.angle / Math.PI) * 2 + i * 0.28) % 1) + 1,
-        lift = phase % 1;
+      // the cam lifts it slowly, then it falls. The wheel turns to the left: its angle goes down
+      const lift = fraction((-wheel.angle / Math.PI) * 2 + i * 0.28);
       drawSprite(
         cells.millstamp,
         x + (left - cells.mill.anchorX) / 16,
@@ -554,7 +555,7 @@ const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
     player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 5.4;
   if (!isInView(wheel.x, wheel.y - wheel.z - 3, 220)) return;
   // the pictures cover the way from one spoke to the next
-  const turned = (((wheel.angle / (Math.PI / 4)) % 1) + 1) % 1,
+  const turned = fraction(wheel.angle / (Math.PI / 4)),
     frame = Math.floor(turned * WHEEL_FRAMES) % WHEEL_FRAMES,
     { x, y, z } = wheel;
   drawSprite(
