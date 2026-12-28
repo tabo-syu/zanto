@@ -23,11 +23,15 @@ export const bundle = (entry: BuildOptions) =>
     logLevel: 'warning',
   }).outputFiles[0].text;
 
-/** ゲーム全体。dist/zanto.js の中身になる */
-export const bundleGame = () =>
+/**
+ * ゲーム全体。圧縮した物が dist/zanto.js の中身になる。
+ * 圧縮すると、変数と関数の名前が短くなり、空白と改行がなくなる。項目の名前は、端末に残る記録にも使うので、そのまま残る
+ */
+export const bundleGame = ({ minify = true } = {}) =>
   bundle({
     entryPoints: ['src/index.ts'],
     globalName: 'zanto',
+    minify,
     banner: { js: '// 自動で作ったファイル。直接書き換えず、src/ を直して npm run build で作り直す' },
   });
 

@@ -15,13 +15,14 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /**
  * サーバーを始めて、その URL と止める関数を返す。
- * rebuild を付けると、ページが読む dist/zanto.js を、いつも今の src/ から作って返す。作り直し忘れで、古いコードを試すことがない
+ * rebuild を付けると、ページが読む dist/zanto.js を、いつも今の src/ から作って返す。作り直し忘れで、古いコードを試すことがない。
+ * 開発者ツールで読めるように、圧縮はしない
  */
 export const startServer = async ({ port = 0, host = '127.0.0.1', rebuild = false } = {}) => {
   const read = async (file: string) => {
     if (!rebuild || file !== GAME_SCRIPT) return fs.promises.readFile(file);
     try {
-      return bundleGame();
+      return bundleGame({ minify: false });
     } catch (error) {
       return `throw new Error(${JSON.stringify(String(error))})`;
     }
