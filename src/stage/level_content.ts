@@ -330,7 +330,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addFoe('soldier', 91.7, 37.3, -15, SOUTH, { after: 'drain', still: 1 }); // guards the door that was under water; from the walkway you see him before you jump
   // great stair
   addFoe('soldier', 96, 32.4, -15, WEST, {});
-  addFoe('shield', 102.2, 28, -7.5, WEST, {});
+  addFoe('shield', 102.2, 28, -8.2, WEST, {});
   addFoe('thrower', 87.4, 25.4, 0, EAST, { id: 'kicker2', roll: 1, range: 17 });
   addObject({ type: 'roller', id: 'roller2', x: 88.6, y: 25.5, z: 0, throwerId: 'kicker2', dir: 0 });
   addFoe('soldier', 87, 38.5, 0, NORTH, { still: 1 });
@@ -429,7 +429,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     ['i_well', 24, 91.5, -12, 360],
     ['i_cist', 65, 37, -9, 340],
     ['i_cist2', 95.4, 53, -15, 400],
-    ['i_shaft', 102.6, 30.8, -7.5, 320],
+    ['i_shaft', 102.6, 30.8, -8.2, 320],
     ['i_f2', 65, 41, 6, 400],
     ['i_high', 70.3, 63.2, 12, 460],
     ['i_grave', 56.3, 71.8, -20, 520],
@@ -464,7 +464,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [61.4, 91.7, -12],
     [75.7, 58.8, -8],
     [70.4, 36.7, -9],
-    [103.2, 31.4, -7.5],
+    [103.2, 31.4, -8.2],
     [65.3, 45.6, 12],
     [30.4, 75.4, -20],
   ].forEach(([x, y, z], i) =>
@@ -498,7 +498,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addAndon(91.8, 36.5, -15, 0);
   addAndon(89.35, 30.5, -15, 0);
   addAndon(86.4, 40.35, 0);
-  addAndon(103.4, 24.6, -7.5);
+  addAndon(103.4, 24.6, -8.2);
   addAndon(86.5, 33.4, 0);
   addAndon(67.6, 40.7, 0);
   addAndon(83.6, 44.6, 0);
@@ -588,6 +588,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [2, 31],
   ])
     addWallDecal('liftrail', 65, 62, z, { heightPixels });
+  for (const x of [65.3, 67.7]) addProp('liftwheel', x, 62.05, 17.7, { noShadow: 1 });
   for (const [x, z] of [
     [62.4, 9.5],
     [84, 9.5],
@@ -1437,7 +1438,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     [43.4, 90.6, -20, 'jizo'],
     [36.6, 70, -20, 'jizo'],
     [56.4, 75.6, -20, 'jizo'],
-    [47.6, 69.3, -20, 'tablet'],
     [40.9, 81.3, -20, 'corpse'],
     [42.2, 81.5, -20, 'andon_fallen'],
     [55.6, 78.2, -20, 'mush1'],
@@ -1445,7 +1445,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [34.6, 71.3, -20, 'mush1'],
     [48.9, 92.6, -20, 'mush1'],
   ] as const)
-    addProp(name, x, y, z, name === 'jizo' || name === 'tablet' ? { radius: 0.25, height: 1 } : {});
+    addProp(name, x, y, z, name === 'jizo' ? { radius: 0.25, height: 1 } : {});
   addBones(52.8, 80.3, -20);
   addBones(35.4, 76, -20);
   addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
@@ -1491,18 +1491,21 @@ export const levelContent = (level: Level, kit: Kit) => {
     reveal: 1,
     z: 2,
   });
-  addProp('irori', 44.4, 61, 2, { radius: 0.55, height: 0.4 });
-  addLight(44.4, 61.2, 2.7, 6.5, AMBER, 1.25, { flicker: 1 });
+  addProp('irori', 41.2, 62.1, 2);
+  level.solids.push({ x: 41.2, y: 61.55, z: 2, radius: 0.55, height: 0.4 });
+  addLight(41.2, 61.7, 2.7, 6.5, AMBER, 1.25, { flicker: 1 });
   addLight(39.5, 60.5, 0.6, 4, AMBER, 0.5);
-  addProp('futon', 45.9, 59.7, 2);
-  addProp('futon_folded', 43.5, 59.6, 2); // his
+  // three beds side by side along the wall, away from the fire, with the child in the middle
+  addProp('futon_hers', 44.25, 61.7, 2);
+  addProp('futon_child', 45.35, 61.7, 2);
+  addProp('futon_his', 46.42, 61.7, 2);
   addWallDecal('hatpegs', 38.3, 59, 4.1);
   addProp('jar', 41.3, 59.5, 2, { radius: 0.25, height: 0.8 });
   addProp('jar2', 42.1, 59.4, 2, { radius: 0.25, height: 0.8 });
   addProp('crate', 37.6, 63.4, 2, { radius: 0.4, height: 1 });
   addProp('desk', 37.8, 61.6, 2, { radius: 0.35, height: 0.5 });
   level.texts.push({ x: 37.8, y: 61.6, z: 2, text: 'お父さんが 帰るまで\n火を 絶やさない' });
-  addObject({ type: 'cat', x: 43.1, y: 61.7, z: 2 });
-  addProp('smokevent', 44.5, 60.9, 5, { radius: 0.85, height: 1.8 }); // over the hearth
-  level.smoke = [44.5, 60.2, 5.8];
+  addObject({ type: 'cat', x: 42.95, y: 61.7, z: 2 });
+  addProp('smokevent', 41.2, 60.9, 5, { radius: 0.85, height: 1.8 }); // over the hearth
+  level.smoke = [41.2, 60.2, 5.8];
 };

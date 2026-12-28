@@ -180,35 +180,32 @@ defineProp(
     image.row(14, 12, 8, halfGlow(AMBER[0]));
     outline(image);
   },
-  { anchorX: 18, anchorY: 17 },
+  { anchorX: 18, anchorY: 27 },
 );
-defineProp(
-  'futon',
-  42,
-  26,
-  (image) => {
-    image.rect(0, 1, 42, 24, solid(0xb3a0a8));
-    image.rect(1, 1, 40, 22, solid(0xd9cdd2));
-    image.row(1, 1, 40, solid(0xf6eee6));
-    image.rect(33, 5, 6, 14, solid(0xf6eee6));
-    image.column(38, 5, 14, solid(0xb3a0a8));
-    image.rect(0, 2, 29, 22, solid(0x2c5a86));
-    image.column(28, 2, 22, solid(0x7ea6c4));
-    image.column(27, 2, 22, solid(0x4a80a8));
-    image.row(0, 23, 29, solid(0x1d3d60));
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 5; i++) {
-        const x = 3 + i * 5 + (j & 1) * 2,
-          y = 5 + j * 5;
-        image.set(x, y, solid(0x9cc4dc));
-        image.set(x + 1, y + 1, solid(0x9cc4dc));
-        image.set(x + 1, y - 1, solid(0x9cc4dc));
-        image.set(x + 2, y, solid(0x9cc4dc));
-      }
-    image.line(2, 14, 14, 20, solid(0x1d3d60));
-  },
-  { floor: 1 },
-);
+// a bed of the family, seen from above: the pillow lies toward the room, the cover is drawn up to it
+const paintFuton = (cover: number[]) => (image: PixelImage) => {
+  const { width, height } = image,
+    fold = height - 12;
+  image.rect(0, 1, width, height - 1, solid(0xb3a0a8));
+  image.rect(1, 1, width - 2, height - 2, solid(0xd9cdd2));
+  image.rect(3, fold + 3, width - 6, 6, solid(0xf6eee6));
+  image.row(3, fold + 8, width - 6, solid(0xb3a0a8));
+  image.rect(0, 0, width, fold, solid(cover[1]));
+  image.column(0, 0, fold, solid(cover[2]));
+  image.column(width - 1, 0, fold, solid(cover[0]));
+  image.rect(0, fold - 2, width, 2, solid(cover[2]));
+  image.row(0, fold, width, solid(cover[0]));
+  for (let y = 4, line = 0; y < fold - 4; y += 5, line++)
+    for (let x = 3 + (line & 1) * 3; x < width - 3; x += 6) {
+      image.set(x, y, solid(cover[3]));
+      image.set(x - 1, y + 1, solid(cover[3]));
+      image.set(x + 1, y + 1, solid(cover[3]));
+      image.set(x, y + 2, solid(cover[3]));
+    }
+};
+defineProp('futon_his', 18, 38, paintFuton([0x1d3d60, 0x2c5a86, 0x4a80a8, 0x9cc4dc]), { floor: 1 });
+defineProp('futon_hers', 18, 38, paintFuton([0x33425a, 0x4e6278, 0x71879a, 0xa9b9c4]), { floor: 1 });
+defineProp('futon_child', 14, 29, paintFuton([0x6c2640, 0x9c4450, 0xc4685e, 0xe8a88c]), { floor: 1 });
 defineProp(
   'desk',
   26,
@@ -1193,6 +1190,23 @@ defineProp(
     }
   },
   { anchorX: 3, anchorY: 32 },
+);
+// the wheel at the top of the lift, over which a chain runs into the tower
+defineProp(
+  'liftwheel',
+  13,
+  14,
+  (image) => {
+    image.rect(1, 9, 11, 4, solid(METAL[1]));
+    image.row(1, 9, 11, solid(METAL[3]));
+    image.disc(6, 6, 5, 5, solid(METAL[2]));
+    image.disc(6, 6, 3.4, 3.4, solid(METAL[1]));
+    image.disc(5.4, 5.4, 2.2, 2.2, solid(METAL[3]));
+    image.set(6, 6, solid(METAL[0]));
+    image.row(4, 1, 4, solid(METAL[4]));
+    outline(image);
+  },
+  { anchorY: 13 },
 );
 const paintGear = (radius: number, rotation: number) => (image: PixelImage) => {
   const center = image.width / 2 - 0.5,
@@ -3908,29 +3922,6 @@ defineProp(
     image.line(42, 19, 36, 10, solid(0x2a1c30));
   },
   { face: 1 },
-);
-defineProp(
-  'futon_folded',
-  28,
-  21,
-  (image) => {
-    for (const [y, light, dark] of [
-      [13, 0xd9cdd2, 0xb3a0a8],
-      [8, 0x2c5a86, 0x1d3d60],
-      [3, 0x2c5a86, 0x1d3d60],
-    ]) {
-      image.rect(1, y, 25, 6, solid(light));
-      image.row(1, y + 5, 25, solid(dark));
-      image.column(1, y, 6, solid(dark));
-    }
-    image.row(2, 3, 23, solid(0x7ea6c4));
-    image.row(2, 8, 23, solid(0x4a80a8));
-    for (const x of [6, 12, 18]) image.set(x, 5, solid(0x9cc4dc));
-    image.rect(7, 0, 13, 4, solid(0xf6eee6)); // the pillow on top
-    image.row(7, 3, 13, solid(0xb3a0a8));
-    outline(image);
-  },
-  { anchorY: 18 },
 );
 // ---- the giant: it lies where it fell, and before its hand what it carried here
 defineProp(

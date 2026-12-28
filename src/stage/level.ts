@@ -436,11 +436,11 @@ export const makeLevel = () => {
   shaftRoom(90, 35, 91, 35, -15, -12.2);
   shaftRoom(86, 24, 103, 34, -15, 4);
   geometry.box(86, 24, 88, 34, -15, 0, 'slab', 'brick');
-  geometry.box(101, 24, 103, 31, -15, -7.5, 'slab', 'brick');
-  geometry.ramp(89, 27, 100, 29, -15, -7.5, 'e', 'slab', 'brick', 0, 1.2);
-  geometry.ramp(89, 24, 100, 26, 0, -7.5, 'e', 'slab', 'brick', 0, 1.2);
-  shaftRoom(94, 23, 95, 23, -3.44, -0.4);
-  geometry.addCells('shaft', 94, 23, 95, 23, 4, -3.44);
+  geometry.box(101, 24, 103, 31, -15, -8.2, 'slab', 'brick');
+  geometry.ramp(91, 27, 100, 29, -15, -8.2, 'e', 'slab', 'brick', -15); // two tiles of floor lie before the first step, and the flight is solid stone
+  geometry.ramp(89, 24, 100, 26, 0, -8.2, 'e', 'slab', 'brick', 0, 1.2);
+  shaftRoom(94, 23, 95, 23, -3.76, -0.4);
+  geometry.addCells('shaft', 94, 23, 95, 23, 4, -3.76);
   shaftRoom(86, 33, 88, 43, 0, 3.6, 'slab', 'inwall');
   for (const [i, cell] of geometry.regionByName.shaft.cells) if (i % width < 89 && i / width > 35) cell.solid = 1; // nothing of the cistern below this corridor
 
@@ -509,7 +509,7 @@ export const makeLevel = () => {
   // the paved road from the cave goes on over the river and ends at the brink. The ladder there is three too short: who lets go has to find another way home
   geometry.solid(43, 99, 50, 103, -20, 'rock', 'cliff');
   geometry.solid(41, 99, 52, 101, -20, 'rock', 'cliff');
-  geometry.region('grave', { solid: 1 });
+  geometry.region('grave', { solid: 1, pillars: 1 });
   const graveRoom = (
       minX: number,
       minY: number,

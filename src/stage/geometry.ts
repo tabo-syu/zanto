@@ -434,6 +434,13 @@ export class Geometry {
       }
   }
 
+  // 部屋の南の岩の切り口は、どれも画面の同じ行に重なり、いちばん手前だけが見える。床に接する切り口の線を、手前にも引く
+  lineAlongFloor(out: Uint8Array, visible: Uint8Array, firstCut: Int32Array, limitAt: (index: number) => number) {
+    for (let i = 0; i < firstCut.length; i++)
+      if (firstCut[i] && !visible[i] && !visible[firstCut[i]] && out[i * 4] === limitAt(i))
+        out[i * 4 + 2] |= out[firstCut[i] * 4 + 2] & 49;
+  }
+
   // 部屋の外の空き。部屋から空きをたどって 4 マスまで
   openAir(
     width: number,
@@ -477,7 +484,8 @@ export class Geometry {
     const visible = new Uint8Array(width * height),
       eyeHeight = new Float32Array(width * height),
       seen = new Uint8Array(width * height),
-      wall = new Uint8Array(width * height);
+      wall = new Uint8Array(width * height),
+      firstCut = new Int32Array(width * height);
     let lowestFloor = FAR_AWAY;
     // a rock pillar that reaches the ceiling is wall like any other wall: cut at the floor and outlined, so that it cannot be taken for a pit
     const cells = region.pillars
@@ -504,8 +512,12 @@ export class Geometry {
         step++
       ) {
         const index = i + step * width;
-        if (!visible[index])
-          heightLimit[index] = Math.min(heightLimit[index], Math.max(cell.floor, region.floor ?? -99) + step - 1 + 0.3);
+        if (visible[index]) continue;
+        const limit = Math.max(cell.floor, region.floor ?? -99) + step - 1 + 0.3;
+        if (limit < heightLimit[index]) {
+          heightLimit[index] = limit;
+          firstCut[index] = i + width;
+        }
       }
       for (let offsetY = -4; offsetY <= 4; offsetY++)
         for (let offsetX = -4; offsetX <= 4; offsetX++) {
@@ -584,6 +596,7 @@ export class Geometry {
           }
         });
     this.cutEdges(width, height, out, visible, cells);
+    this.lineAlongFloor(out, visible, firstCut, (index) => encode(heightLimit[index]));
     // the two lowest bits of the reveal. 1: the south face of this column may be seen, 2: solid wall at room height, only its cut is drawn and nothing below it, 4: nothing below the floor (channel A) either
     for (let i = 0; i < width * height; i++) {
       const southFace = i + width < width * height && (visible[i + width] || seen[i + width] > 1) ? 1 : 0;

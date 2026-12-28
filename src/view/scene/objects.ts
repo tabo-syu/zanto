@@ -424,11 +424,17 @@ const drawLift = (lift: Lift, cells: CellMap) => {
     chain = cells.chainv;
   const links = Math.min(12, Math.ceil((chainTop - lift.z) / 2));
   for (const chainX of lift.id === 'well' ? [lift.minX + 0.35, lift.maxX + 0.65] : [lift.minX + 0.3, lift.maxX + 0.7])
-    for (let i = 0; i < links; i++)
-      drawSprite(chain, chainX, lift.id === 'well' ? lift.minY + 0.15 : PLACES.towerLift.chainY, lift.z + i * 2, {
+    for (let i = 0; i < links; i++) {
+      const z = lift.z + i * 2,
+        above = Math.max(0, chain.height - Math.round((chainTop - z) * 16)); // the last link ends where the chain runs over its wheel
+      drawSprite(chain, chainX, lift.id === 'well' ? lift.minY + 0.15 : PLACES.towerLift.chainY, z, {
+        atlasY: chain.atlasY + above,
+        height: chain.height - above,
+        offsetY: above - chain.anchorY,
         sky: 210,
         flags: 16,
       });
+    }
 };
 
 const drawPlank = (plank: Plank, cells: CellMap) => {
@@ -814,11 +820,15 @@ export const drawObjects = (player: Player) => {
   drawItems(cells);
   drawLost();
 };
-// amber light running along the plaza floor from every opened way to the lamp
+// amber light running along the plaza floor from every opened way to the lamp. The ways from one side share the last
+// stretch: it is measured from the lamp, so that their dots fall on the same spots, and each spot is drawn once
+const GROOVE_STEP = 0.125;
+const grooveSpots = new Set<number>();
 export const drawGrooves = () => {
-  if (!isInView(...PLACES.groovesMid, 160)) return;
+  if (!isInView(...PLACES.groovesMid, 240)) return;
   // on the way down into the well the pavement goes first
   if (view.region === 'slice' && !isShown(...PLACES.groovesMid, 0.02)) return;
+  grooveSpots.clear();
   for (const shortcut of Object.keys(game.grooves) as Shortcut[]) {
     const progress = game.grooves[shortcut] ?? 0;
     if (progress <= 0) continue;
@@ -826,34 +836,32 @@ export const drawGrooves = () => {
     let total = 0;
     for (let i = 1; i < points.length; i++)
       total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-    let remaining = total * smoothstep(0, 1, progress),
-      walked = 0;
-    for (let i = 1; i < points.length && remaining > 0; i++) {
-      const [fromX, fromY] = points[i - 1],
-        [toX, toY] = points[i],
-        length = Math.hypot(toX - fromX, toY - fromY),
-        reached = Math.min(length, remaining),
-        directionX = (toX - fromX) / length,
-        directionY = (toY - fromY) / length;
-      for (let distance = 0; distance < reached; distance += 0.125) {
-        const pulse = 0.62 + 0.38 * Math.sin(game.time * 3 - (walked + distance) * 1.4);
-        drawDot(
-          fromX + directionX * distance,
-          fromY + directionY * distance,
-          0.02,
-          2,
-          pulse > 0.9 ? 0xffe0a0 : 0xec8a32,
-          120 + 110 * pulse,
-          0.35,
-          0.8,
-        );
+    const unlit = total * (1 - smoothstep(0, 1, progress));
+    let passed = 0,
+      toLamp = 0;
+    for (let i = points.length - 1; i > 0; i--) {
+      const [nearX, nearY] = points[i],
+        [farX, farY] = points[i - 1],
+        length = Math.hypot(farX - nearX, farY - nearY),
+        directionX = (farX - nearX) / length,
+        directionY = (farY - nearY) / length;
+      if (progress < 1 && unlit >= passed && unlit < passed + length) {
+        const x = nearX + directionX * (unlit - passed),
+          y = nearY + directionY * (unlit - passed);
+        drawGlow(x, y, 0.1, 16, 0xffc35e, 200);
+        addLight(x, y, 0.5, 3, AMBER, 1);
       }
-      walked += length;
-      remaining -= length;
-      if (remaining <= 0 && progress < 1) {
-        drawGlow(fromX + directionX * reached, fromY + directionY * reached, 0.1, 16, 0xffc35e, 200);
-        addLight(fromX + directionX * reached, fromY + directionY * reached, 0.5, 3, AMBER, 1);
+      for (; toLamp < passed + length; toLamp += GROOVE_STEP) {
+        if (toLamp < unlit) continue;
+        const x = nearX + directionX * (toLamp - passed),
+          y = nearY + directionY * (toLamp - passed),
+          spot = Math.round(x * 16) * 4096 + Math.round(y * 16);
+        if (grooveSpots.has(spot)) continue;
+        grooveSpots.add(spot);
+        const pulse = 0.62 + 0.38 * Math.sin(game.time * 3 + toLamp * 1.4);
+        drawDot(x, y, 0.02, 2, pulse > 0.9 ? 0xffe0a0 : 0xec8a32, 120 + 110 * pulse, 0.35, 0.8);
       }
+      passed += length;
     }
   }
 };
