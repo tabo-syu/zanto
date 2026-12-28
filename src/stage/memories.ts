@@ -210,7 +210,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm4',
-    text: '大灯の火を 食べて 鳥は 育ち\n祭りの夜 娘を乗せて 歩いた',
+    text: '祭りの夜 鳥は 娘を乗せて\n町を 歩いた',
     length: 6.8,
     actors: [
       {
@@ -317,7 +317,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm6',
-    text: '弱った大灯は 大寒波に 勝てず\n川の源は 凍り 最後の舟が 出た',
+    text: '大灯の熱でも 大寒波は 防げず\n川の源は 凍り 最後の舟が 出た',
     length: 8.4,
     snow: 8,
     actors: [
@@ -554,7 +554,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm10',
-    text: '火を盗む鳥を 夜番が追った\n娘は その前に 立った',
+    text: '火を盗んだと 夜番は 鳥を追い\n娘は その前に 立った',
     length: 6.6,
     actors: [
       {
