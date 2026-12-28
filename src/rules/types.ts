@@ -377,6 +377,9 @@ export type Prompt =
   | (Point3 & { label: string; text: LevelText; object?: undefined; blocked?: undefined });
 export interface EndingState {
   time: number;
+  /** 大灯の火が町と谷に届く場面が始まってからの時間 */
+  dawnTime?: number;
+  dawnShown?: number;
   epilogueDone?: number;
   flashed?: number;
   pictureDone?: number;
@@ -554,6 +557,8 @@ export interface PlayState {
   view: Vec4 | null;
   orb: Point3 | null;
   dawn: number;
+  /** 町の人が、自分が誰かを思い出した割合 0..1。灯籠の色が橙に戻る */
+  recalled: number;
   ended: number;
   ending: EndingState | null;
 }

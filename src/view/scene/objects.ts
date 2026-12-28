@@ -489,6 +489,10 @@ const drawWheel = (wheel: Wheel, cells: CellMap) => {
   const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
   if (isInView(wheel.x, wheel.y - wheel.z, 120))
     drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });
+  if (game.flags.drain) {
+    const [x, y, z] = PLACES.trough;
+    view.gfx.addQuad('troughwater', x, y + 0.04, z + 0.04, 1, 7); // a hair above the dry bed
+  }
 };
 
 const drawLever = (lever: Lever, cells: CellMap) => {

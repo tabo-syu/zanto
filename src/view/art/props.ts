@@ -1197,7 +1197,7 @@ defineProp(
   },
   { anchorX: 52, anchorY: 131 },
 );
-// water running down the wooden trough
+// the wooden trough that feeds the wheel, dry as it has long been, and the water that runs in it again later
 defineProp(
   'trough',
   16,
@@ -1208,6 +1208,25 @@ defineProp(
     image.column(2, 0, 112, solid(WOOD[0]));
     image.rect(14, 0, 2, 112, solid(WOOD[3]));
     image.column(13, 0, 112, solid(WOOD[0]));
+    image.rect(3, 0, 10, 112, solid(WOOD[1]));
+    const random = new Random(5);
+    for (let i = 0; i < 46; i++) {
+      const x = random.integer(4, 11),
+        y = random.integer(0, 104);
+      image.column(x, y, random.integer(3, 9), solid(random.chance(0.4) ? WOOD[2] : 0x3a2836));
+    }
+    for (let y = 10; y < 112; y += 26) {
+      image.rect(0, y, 16, 3, solid(WOOD[3]));
+      image.row(0, y + 2, 16, solid(WOOD[0]));
+    }
+  },
+  { floor: 1 },
+);
+defineProp(
+  'troughwater',
+  16,
+  112,
+  (image) => {
     image.rect(3, 0, 10, 112, solid(0x2a7f8e));
     const random = new Random(5);
     for (let i = 0; i < 46; i++) {
@@ -1215,10 +1234,7 @@ defineProp(
         y = random.integer(0, 104);
       image.column(x, y, random.integer(3, 9), solid(random.chance(0.4) ? 0xa8ecea : 0x4fb3bb));
     }
-    for (let y = 10; y < 112; y += 26) {
-      image.rect(0, y, 16, 3, solid(WOOD[3]));
-      image.row(0, y + 2, 16, solid(WOOD[0]));
-    }
+    for (let y = 10; y < 112; y += 26) image.rect(3, y, 10, 3, 0); // under the boards across it
   },
   { floor: 1 },
 );

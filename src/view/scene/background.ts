@@ -274,7 +274,7 @@ export const drawFallingWater = () => {
       look.visibility < 0.03
     )
       continue;
-    if (fall.flag && !game.water.filled[3]) continue;
+    if ((fall.flag && !game.water.filled[3]) || (fall.after && !game.flags[fall.after])) continue;
     const fallY = fall.y,
       topZ = game.region && !fall.region && game.region.name === 'fallcave' ? Math.min(fall.topZ, -6.05) : fall.topZ;
     /* from the cave behind it only what falls past its mouth */ if (

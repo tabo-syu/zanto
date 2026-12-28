@@ -15,12 +15,15 @@ Above all stands the feeling of a shortcut opening ("ここがここにつなが
 Constraints on us: original characters/world only. Very little on-screen text, plain natural Japanese.
 
 ## Fiction (told almost without words)
-The great lamp on top of the tower went out and the cliff city below sank into dusk. The player is the
-last lamplighter (点灯人): a small figure with a wide conical hat, a long scarf and an amber lamp.
-The townsfolk became 提灯頭: husks with broken paper lanterns for heads. The lantern is dark while they are
-unaware, and lights up MAGENTA when they notice you (that is the aggro indicator).
+The whole story is under "Story" at the end; this is the short of it.
+The great lamp on top of the tower went out and the cliff city below sank into dusk. The player is the keeper of
+that lamp (火守り), who went down into the gorge to look for fire. His own light went out there and he forgot who he is; all he
+still knows is that he lights lamps. A small figure with a wide conical hat, a long red scarf and an amber lamp.
+The townsfolk became 提灯頭: they put paper lanterns over their heads so as not to lose each other in the dark, and forgot
+who they were when those went out. The lantern is dark while they are unaware, and lights up MAGENTA when they notice you
+(that is the aggro indicator).
 Boss: 火喰鳥 (Hikuidori — "fire-eating bird", the real Japanese name of the cassowary): a giant armoured
-flightless bird that swallowed the great lamp's flame; its belly glows through the feathers.
+flightless bird that the keeper's daughter raised. It swallowed the great lamp's last flame to save it; its belly glows through the feathers.
 
 Colour language (strict): AMBER = safe / lamp / player. MAGENTA = hostile, danger telegraph.
 CYAN = mechanism, things you can operate. WHITE = slashes and hits.
@@ -82,7 +85,7 @@ ZONE 4 CANYON & CAVES (z-12): riverbed with a giant's skeleton, glowing fungi, m
   Behind it: a round chamber with a shaft of real sunlight from above and the faint chime of the plaza lamp:
   S2 WELL lift → you rise through the grate next to the lamp.
   Optional west tunnel: moths, a whetstone, a very long stair going up… and a barred door you open from the inside: S5, the fountain
-  court of the first street. A side exit leads to the west canyon floor (body of the previous lamplighter, 3 beasts).
+  court of the first street. A side exit leads to the west canyon floor (body of a townsman, 3 beasts).
 
 ZONE 5 CISTERN & GREAT STAIR (z-10/-15 → 0), under the tower: flooded pillar hall, only your lamp lights it (moving shadows). Walk the
   high walkways, moths attracted to your lamp, archers across the water. Turn the valve: the water drains, a giant face and the
@@ -114,7 +117,7 @@ Target: first playthrough 30–50 minutes for somebody who knows the genre.
 
 # v2 — after the first outside critique (this overrides v1 where they differ)
 - No more "flower": zones touch each other, not only the lamp.
-  * CAUSEWAY → CANYON: broken parapet at x36-38, ledges (37,78,-4) with the previous lamplighter's body, (34,81,-8), canyon floor. Open from minute one, one-way.
+  * CAUSEWAY → CANYON: broken parapet at x36-38, ledges (37,78,-4) with the body of a townsman who went out for fire before the keeper did and fell, (34,81,-8), canyon floor. Open from minute one, one-way.
   * CAVES → TOWN: S5 is the DRY POOL in the fountain court (stairs under its floor), opened from below. Only hint: moths circling a dry basin. The court's
     barred door is a decoy that the back yard opens minutes earlier, so the court feels "solved".
   * BELL LOFT → TOWN: west window (60,50,12) drops to a balcony (56,50,9) over the gatehouse roof, seen but unreachable since zone 1.
@@ -214,7 +217,7 @@ complaints about not seeing or not being able to act are.
 - the false lantern offers 休む like the real one. Sitting down costs 66. Striking first leaves it half cracked
 
 FOUR THINGS, each can do something new and has a price. No find raises a number any more.
-| 帰りの火種 | back to the great lantern with all sparks, three times in a journey; takes 1.5 s, a blow ends it | on the body of the lamplighter before you |
+| 帰りの火種 | back to the great lantern with all sparks, three times in a journey; takes 1.5 s, a blow ends it | on the body of a townsman who went to look for fire and fell before he could use it |
 | 敵の灯籠 | ordinary husks take you for one of them; 3 life a second, walking pace, no button but it comes off; the watch, beasts and golem are not fooled | left where memory 11 was seen |
 | 火打ち石 | a full charge sends a flame that lights lamps and burns dry creepers; it startles, 5 damage | the back yard |
 | 銅の鏡 | the first .075 s of a dodge turn arrows and pots | the graves |

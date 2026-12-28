@@ -199,7 +199,7 @@ export const drawMessages = (dt: number) => {
       context.globalAlpha = opacity;
       const y = ui.height * 0.36;
       fillRect(0, y - 6, ui.width, 60, 'rgba(18,13,32,.5)');
-      drawText('火を取り戻した', ui.width / 2, y + 4, '#ffdca0', {
+      drawText('鳥は 火を 返した', ui.width / 2, y + 4, '#ffdca0', {
         align: 'center',
         font: 'mincho',
         size: 30,

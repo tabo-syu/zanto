@@ -1,5 +1,6 @@
 // Everything that stands in the stage: mechanisms, enemies, items, lights, dressing.
 import { hash, Random } from '../math/random';
+import { PLACES } from './places';
 import type { Geometry } from './geometry';
 import type { Decal, FoeDefinition, FoeType, Item, ItemKind, Level, Light, ObjectDefinition, Prop } from './types';
 import type { Vec3 } from '../math/vector';
@@ -363,7 +364,7 @@ export const levelContent = (level: Level, kit: Kit) => {
 
   // ================================================================= items
   // four things that can do something new, each with a price. Three vessels. The rest is what happened here (src/stage/memories.ts), and sparks
-  addItem('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 }); // the lamplighter before you: he never used it
+  addItem('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 }); // somebody from the town who went to look for fire before the hero did, and fell: he never used it
   addItem('flint', 38.5, 47.5, 2, { id: 'i_yard' }); // dry creepers cover a hole in the wall of the same yard
   addItem('mask', 96, 69.7, 4, { id: 'i_mask', after: 'rem_m11' }); // left behind where the people of the town put theirs on
   addItem('handle', 95.7, 77.9, 8, { id: 'i_handle', body: 1 }); // the keeper of the bridge drew it up behind him and stayed there
@@ -770,10 +771,11 @@ export const levelContent = (level: Level, kit: Kit) => {
   level.falls.push(
     { x: 93.5, y: 81.12, topZ: 4, bottomZ: -11.7, width: 3.2, gone: 1 },
     { x: 119, y: 81.1, topZ: 6, bottomZ: -12, width: 1.1 },
-    { x: 129.5, y: 81.12, topZ: 6, bottomZ: 2, width: 0.9 },
-    { x: 129.3, y: 88.04, topZ: 1.8, bottomZ: -12, width: 0.8 },
+    // onto the wheel: its water has been kept in the cistern since the river sank, and what the cistern could not hold is the great fall
+    { x: 129.5, y: 81.12, topZ: 6, bottomZ: 2, width: 0.9, after: 'drain' },
+    { x: 129.3, y: 88.04, topZ: 1.8, bottomZ: -12, width: 0.8, after: 'drain' },
   );
-  addFloorDecal('trough', 129, 81, 2);
+  addFloorDecal('trough', ...PLACES.trough);
   for (const [x, y, z, name] of [
     [111, 82, 8, 'crate'],
     [126.6, 83.4, 5, 'crate'],
@@ -1043,7 +1045,7 @@ export const levelContent = (level: Level, kit: Kit) => {
       }
   level.decals = level.decals.filter((decal) => !decal.skip);
 
-  // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern
+  // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern, 3 the basin in the court, 4 the river at the end
   const wetTiles = new Map<number, number>();
   const wet = (x: number, y: number, id: number) => wetTiles.set(y * level.width + x, id);
   for (let x = 14; x < 134; x++) {
@@ -1105,6 +1107,20 @@ export const levelContent = (level: Level, kit: Kit) => {
       ]);
   }
   level.wet = wetTiles;
+  // body 4: the river as it was before the great lamp grew weak. The whole gorge, up to the landing stage
+  const { body: fullRiver, height: fullHeight } = PLACES.fullRiver;
+  const isFlooded = (x: number, y: number) =>
+    y >= 70 && !geometry.columnAt(x, y).some((span) => span.bottom < fullHeight && span.top > fullHeight);
+  for (let y = 70; y < level.height; y++)
+    for (let x = 0; x < level.width; x++)
+      if (isFlooded(x, y)) {
+        const edges =
+          (isFlooded(x, y - 1) ? 0 : 1) |
+          (x + 1 >= level.width || isFlooded(x + 1, y) ? 0 : 2) |
+          (y + 1 >= level.height || isFlooded(x, y + 1) ? 0 : 4) |
+          (x === 0 || isFlooded(x - 1, y) ? 0 : 8);
+        level.waters.push([x, y, fullRiver, edges, 1, 1, 1, 1]);
+      }
   // the river keeps a soft field instead of tile edges: 1 in the stream, .5 on the shore line
   const isRiverbed = (x: number, y: number) => geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1),
     isWet = (x: number, y: number) => {

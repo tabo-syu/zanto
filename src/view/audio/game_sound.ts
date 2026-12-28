@@ -47,6 +47,7 @@ export const updateMusic = (dt: number) => {
       waterfall.width < 0.3 ||
       (waterfall.gone && !game.fallFlow) ||
       (waterfall.flag && !game.water.filled[3]) ||
+      (waterfall.after && !flags[waterfall.after]) ||
       (game.region && game.region.name !== (waterfall.region || 'fallcave'))
     )
       continue;

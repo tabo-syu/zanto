@@ -1,10 +1,11 @@
 // 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は src/view/scene/ending_picture.ts にある
 import { game } from './game_state';
-import { shakeScreen } from './effects';
-import { lerp, smoothstep, easeInOut, clamp01 } from '../math/numbers';
+import { shakeScreen, stepEffects } from './effects';
+import { lerp, lerpAngle, smoothstep, easeInOut, clamp01 } from '../math/numbers';
 import { PLACES } from '../stage/places';
 import { EPILOGUE } from '../stage/memories';
 import { saveGame } from './save';
+import { spawnFoes, isTownsman } from './foes/foes';
 import { countMemories } from './player/belongings';
 import type { EndingState } from './types';
 import type { GreatLamp } from '../stage/types';
@@ -23,10 +24,57 @@ export const startEnding = () => {
   game.cameraTarget = LAMP_PLACE.look;
 };
 
+// 大灯の火が届いた所を見せる。はじめは町、次は谷
+const TOWN_SECONDS = 4.6,
+  RIVER_SECONDS = 5.2;
+const showDawn = (ending: EndingState, dt: number) => {
+  if (ending.time <= 3.4 || ending.dawnShown) return;
+  if (ending.dawnTime === undefined) {
+    ending.dawnTime = 0;
+    spawnFoes();
+    game.foes = game.foes.filter((foe) => foe.type !== 'boss');
+  }
+  const before = ending.dawnTime,
+    time = (ending.dawnTime += dt);
+  ending.time = 3.41;
+  game.cameraTarget = time < TOWN_SECONDS ? PLACES.townAtDawn : PLACES.riverAtDawn;
+  recallTown(time, dt);
+  fillRiver(time - TOWN_SECONDS);
+  const { x, y, z } = LAMP_PLACE.front;
+  [1.5, 2, 2.5].forEach((noteTime, note) => {
+    if (before < noteTime && time >= noteTime) game.sfx('kindleS', x, y, z, note);
+  });
+  if (before < TOWN_SECONDS && time >= TOWN_SECONDS) game.sfx('gush', x, y, z);
+  if (time > TOWN_SECONDS + RIVER_SECONDS) {
+    ending.dawnShown = 1;
+    game.cameraTarget = LAMP_PLACE.look;
+  }
+};
+// 倒れた人も起き上がって塔を見上げる。かぶった灯籠が赤から元の橙に戻り、町の人は自分が誰かを思い出す
+const recallTown = (time: number, dt: number) => {
+  game.recalled = smoothstep(1.4, 3, time);
+  for (const foe of game.foes)
+    if (isTownsman(foe)) {
+      foe.lit = smoothstep(0.2, 0.8, time);
+      foe.dir = lerpAngle(foe.dir, Math.atan2(LAMP_PLACE.y - foe.y, LAMP_PLACE.x - foe.x), 1 - Math.exp(-3 * dt));
+    }
+};
+// 川の水が、船着き場の高さまで戻る。岸に残された舟も浮く
+const fillRiver = (time: number) => {
+  if (time < 0) return;
+  const { water } = game,
+    { body, height } = PLACES.fullRiver;
+  water.filled[body] = 1;
+  water.z[body] = lerp(PLACES.river - 0.2, height, smoothstep(0.3, 3.8, time));
+  game.fallFlow = smoothstep(0.3, 2, time);
+  for (const prop of game.props)
+    if (prop.name === 'boat' && prop.z < height) prop.z = Math.max(prop.z, water.z[body] - 0.15);
+};
+
 // 町の記憶をすべて見つけていれば、最後の場面を見せる
 const epilogue = (ending: EndingState, lamp: GreatLamp, dt: number) => {
   const all = countMemories();
-  if (all[0] < all[1] || ending.time <= 3.4 || ending.epilogueDone) return;
+  if (all[0] < all[1] || !ending.dawnShown || ending.epilogueDone) return;
   const place = LAMP_PLACE.epilogue;
   game.memory ||= { scene: EPILOGUE, place: LAMP_PLACE.front, time: 0, end: 11.4, nextNote: 0, cameraStep: 9 };
   const memory = game.memory;
@@ -57,6 +105,8 @@ export const stepEnding = (dt: number) => {
     game.dawn = 1;
   }
   game.time += dt;
+  stepEffects(dt);
+  showDawn(ending, dt);
   epilogue(ending, lamp, dt);
 };
 
@@ -73,6 +123,8 @@ export const stepTowerPan = (dt: number) => {
   game.panTime = game.panTime + dt;
   const time = game.panTime;
   game.lock = 1;
+  // all that he still knows of himself, and why he goes up there
+  if (time > 1.6 && time - dt <= 1.6) game.say('大灯の火が 消えている\n覚えているのは 灯をともす仕事だけ', 4.6);
   game.cameraTarget =
     time < 4.2
       ? { ...PLACES.towerPan, z: lerp(PLACES.towerPan.startZ, PLACES.towerPan.endZ, easeInOut(clamp01(time / 2.6))) }
@@ -85,9 +137,10 @@ export const stepTowerPan = (dt: number) => {
   }
 };
 
-// 題名の画面の後ろで、水車や歯車だけが回る
+// 題名の画面の後ろで、歯車と、水門を開けた後の水車だけが回る
 export const stepTitleScene = (dt: number) => {
   game.time += dt;
   for (const object of game.objects)
-    if (object.type === 'wheel' || object.type === 'gear') object.angle = (object.angle || 0) + object.spinSpeed * dt;
+    if (object.type === 'gear' || (object.type === 'wheel' && game.flags.drain))
+      object.angle = (object.angle || 0) + object.spinSpeed * dt;
 };

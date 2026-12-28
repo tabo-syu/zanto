@@ -6,6 +6,7 @@ import { hash } from '../../math/random';
 import { PUPPETS, Rig, drawLegs, drawRobe, drawBall } from './characters';
 import type { PuppetImage } from './characters';
 import type { Vec3, Vec2 } from '../../math/vector';
+import type { Flag } from '../../stage/types';
 import type { FolkKind, ThingKind, FolkStance, BirdStance, Held } from '../../stage/memories';
 
 /** 町の記憶に出る、人・鳥・物の絵に渡す値 */
@@ -35,6 +36,8 @@ export interface FolkPose {
   angle: number;
   wind: number;
   hue: string | null;
+  /** 首に赤い襟巻きを巻いている */
+  scarf: Flag;
   time: number;
   seed: number;
   /** 記憶の色ではなく、本当の色で描く */
@@ -53,6 +56,8 @@ const EMBER = {
   core: glow(0xffffff),
   dim: glowColors([0x3a1808, 0x5a2a0c, 0x7e3d10]),
 };
+// the one thing that keeps its own colour in a memory: the hero wears the same
+const SCARF = glowColors([0xb02a34, 0xf0483a, 0xff8a5a]);
 const REAL = {
   cloth: solidColors([0x5a1428, 0x8c2438, 0xc03a44, 0xe2605a, 0xffa08a]),
   secondCloth: solidColors([0x1c4a86, 0x2c6eb0, 0x4c94cc, 0x7cc4dc, 0xc0ecf0]),
@@ -198,6 +203,7 @@ PUPPETS.folk = (image, pose) => {
     if (isSeenFromBehind && body.long) image.rect(Math.round(chestX * 0.6) - 2, y - 1, 5, 4, colors.sash);
   }
   if (body.bun || body.bob || body.hat) image.row(Math.round(chestX) - 2, shoulderY + 1, 5, colors.bright);
+  if (pose.scarf) drawScarf(image, chestX, shoulderY, facingX, moving, pose.time);
   // head
   const headRadius = body.headRadius,
     headX = Math.round(chestX * 1.2 + facingX * nod * 0.7),
@@ -306,6 +312,30 @@ PUPPETS.folk = (image, pose) => {
   drawArm(1 - farHand);
   if (!isSeenFromBehind) drawItem();
 };
+// round the neck, one end down the back; it streams behind whoever walks
+const drawScarf = (
+  image: PuppetImage,
+  chestX: number,
+  shoulderY: number,
+  facingX: number,
+  moving: number,
+  time: number,
+) => {
+  const back = facingX > 0 ? -1 : 1;
+  let x = chestX + back * 2.5,
+    y = shoulderY + 1;
+  for (let i = 0; i < 6; i++) {
+    const wave = Math.sin(time * 6 - i * 0.9) * (0.4 + moving * 0.8),
+      nextX = x + back * lerp(0.5, 1.9, moving),
+      nextY = y + lerp(1.7, 0.4, moving) + wave * 0.5;
+    image.line(x, y, nextX, nextY, SCARF[i % 3 === 2 ? 0 : 1], 2);
+    x = nextX;
+    y = nextY;
+  }
+  image.rect(Math.round(chestX) - 3, shoulderY, 7, 3, SCARF[1]);
+  image.row(Math.round(chestX) - 3, shoulderY, 7, SCARF[2]);
+  image.row(Math.round(chestX) - 2, shoulderY + 2, 5, SCARF[0]);
+};
 // what the hands hold
 const drawHeld = (
   image: PuppetImage,
@@ -388,6 +418,13 @@ const drawHeld = (
       image.rect(x - 2, y + 5, 5, 4, colors.wood[1]);
       image.row(x - 2, y + 5, 5, light > 0.1 ? colors.core : colors.wood[2]);
     }
+  } else if (held === 'scarf') {
+    for (const [x, y] of hands) {
+      image.line(x, y, middle[0], middle[1] + 2, SCARF[1], 3);
+      image.rect(Math.round(x), Math.round(y) + 1, 2, 6, SCARF[1]);
+      image.rect(Math.round(x), Math.round(y) + 7, 2, 1, SCARF[0]);
+    }
+    image.row(Math.round(middle[0]) - 1, Math.round(middle[1]) + 1, 3, SCARF[2]);
   } else if (held === 'cask') {
     const x = Math.round(middle[0] + 1),
       y = Math.round(middle[1]);

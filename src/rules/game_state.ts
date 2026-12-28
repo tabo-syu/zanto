@@ -79,6 +79,7 @@ const freshState = (): PlayState => ({
   view: null, // 画面に写っている範囲 [中心 x, 中心 y - z, 幅の半分, 高さの半分]。入力の input.view で受け取る
   orb: null,
   dawn: 0,
+  recalled: 0,
   ended: 0,
   ending: null,
 });

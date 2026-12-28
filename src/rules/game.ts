@@ -14,6 +14,7 @@ import { kindOf } from './objects/object_kinds';
 import { setPathBlocked } from './objects/walls';
 import { freeLadder } from './objects/ladders';
 import { updateBelongings } from './player/belongings';
+import { PLACES } from '../stage/places';
 import type { Input, Save } from './types';
 import type { Geometry } from '../stage/geometry';
 import type { Level, StageObject, ObjectsById } from '../stage/types';
@@ -91,6 +92,7 @@ export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
   fillWater(1, -11.79, [0.07, 0.54, 0.5]);
   fillWater(2, -9.75, [0.07, 0.26, 0.36]);
   fillWater(3, 1.94, [0.06, 0.42, 0.5]);
+  game.water.color.set([0.07, 0.54, 0.5], PLACES.fullRiver.body * 3); // only the ending fills this one
   for (const solid of level.solids) addSolid({ ...solid });
   game.props = level.props.map((prop) => ({ ...prop }));
   for (const prop of game.props)
