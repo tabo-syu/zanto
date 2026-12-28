@@ -1,6 +1,6 @@
 // 起動と、毎フレームの進行。ルール、描画、画面の表示、音、入力をつなぐ
-import { game } from '../rules/game_state';
-import { TICK_SECONDS, stepGame, setUpGame } from '../rules/game';
+import { game, TICK_SECONDS } from '../rules/game_state';
+import { stepGame, setUpGame } from '../rules/game';
 import { drawEnding, discardPicture, isCapturingPicture } from '../view/scene/ending_picture';
 import { view, rememberPositions } from '../view/scene/view_state';
 import { showLevel, setUpViewInSteps, setUpView } from '../view/scene/setup';

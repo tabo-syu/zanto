@@ -1,5 +1,5 @@
 // 火喰鳥 — the cassowary that swallowed the great lamp. Feet are planted with IK, the neck is a chain that chases a target.
-import { angleDifference, clamp, lerp, easeOut, TAU, easeIn, smoothstep } from '../../math/numbers';
+import { angleDifference, clamp, lerp, lerpAngle, easeOut, TAU, easeIn, smoothstep } from '../../math/numbers';
 import { game, random } from '../game_state';
 import { shakeScreen, addRing, addEffect, burstParticles, freezeTime } from '../effects';
 import { PLACES } from '../../stage/places';
@@ -1121,6 +1121,29 @@ export const stepBossFight = (dt: number) => {
   game.waves = game.waves.filter((wave) => wave.radius < wave.maxRadius);
   const boss = game.boss;
   if (boss && boss.dead && !game.flags.bossDead && boss.deadTime > 0.02) bossDown(boss);
+  if (boss && boss.dead && boss.deadTime < RETURN_SECONDS) giveFireBack(boss, dt);
+};
+// beaten, it turns its head up to the great lamp and lets go of the fire that it has kept (memory 14)
+const RETURN_SECONDS = 0.7;
+const giveFireBack = (boss: Boss, dt: number) => {
+  const approach = 1 - Math.exp(-9 * dt);
+  boss.dir = lerpAngle(boss.dir, Math.atan2(LAMP_Y - boss.y, LAMP_X - boss.x), approach);
+  boss.jumpHeight = Math.max(0, boss.jumpHeight - 14 * dt);
+  boss.z = FLOOR_Z + boss.jumpHeight;
+  boss.velocityX = boss.velocityY = 0;
+  boss.leg = 0;
+  boss.beak = 1;
+  boss.wing = lerp(boss.wing, 0, approach);
+  boss.belly = lerp(boss.belly, 0, approach * 0.6);
+  boss.bodyHeight = lerp(boss.bodyHeight, 1.7, approach);
+  boss.head = [boss.x + Math.cos(boss.dir) * 1.7, boss.y + Math.sin(boss.dir) * 1.7, boss.z + 4.2];
+  stepLegs(boss, dt);
+  stepNeck(boss, dt);
+  if (!game.orb) return;
+  const head = boss.neck[NECK_JOINTS - 1];
+  game.orb.x = head.x + Math.cos(boss.dir) * 0.5;
+  game.orb.y = head.y + Math.sin(boss.dir) * 0.5;
+  game.orb.z = head.z + 0.3;
 };
 const bossDown = (boss: Boss) => {
   game.flags.bossDead = 1;
@@ -1132,12 +1155,18 @@ const bossDown = (boss: Boss) => {
   game.slow = 2.2;
   shakeScreen(12, 1.2);
   game.sfx('bossDie', boss.x, boss.y, boss.z);
-  game.show('bossWin');
   game.orb = { x: boss.x, y: boss.y, z: boss.z + 2 };
+  // the bird and the lamp, until the bird is gone and its fire well on the way. The hero may be out of sight, so he stands still
+  game.lock = 1;
+  game.cameraTarget = { x: (boss.x + LAMP_X) / 2, y: (boss.y + LAMP_Y) / 2, z: FLOOR_Z + 2.5, zoom: 1.15 };
+  runAfter(2.6, () => {
+    game.cameraTarget = null;
+    game.lock = 0;
+  });
   game.objectById.fog.span.ghost = 1;
   setPathBlocked(game.objectById.fog, 0);
   for (let i = 0; i < 5; i++)
-    runAfter(0.25 + i * 0.28, () => {
+    runAfter(RETURN_SECONDS + i * 0.28, () => {
       burstParticles(
         boss.x + random(2) - 1,
         boss.y + random(2) - 1,

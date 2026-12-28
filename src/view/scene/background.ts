@@ -14,6 +14,8 @@ import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Gfx, Sprite } from '../webgl/renderer';
 import type { Player } from '../../rules/player/player';
 import type { Mote, PlacedProp } from './view_state';
+import type { Fall } from '../../stage/types';
+import type { Vec3 } from '../../math/vector';
 
 // ------------------------------------------------------------------ living background
 // the dead lanterns remember: one glows while your own light is near, and each adds a note. Beside a false light they stay dark
@@ -214,6 +216,35 @@ export const drawAmbient = (dt: number) => {
   drawBirds(player, dt);
 };
 
+// 凍った川の源。大灯の熱が届くと、橙に光ってから、とけて消える
+const ICE_LIGHT: Vec3 = [0.42, 0.6, 1];
+const drawIce = (fall: Fall) => {
+  if (!isInView(fall.x, fall.y - fall.bottomZ - 4, 140)) return;
+  const warmth = smoothstep(0, 0.4, game.thaw),
+    melted = smoothstep(0.35, 0.95, game.thaw);
+  drawSprite(view.atlas.cells.icefall, fall.x, fall.y + 0.02, fall.bottomZ, {
+    alpha: 255 * (1 - melted),
+    red: 128 + 90 * warmth,
+    green: 128 + 30 * warmth,
+    blue: 128 - 50 * warmth,
+    sky: 150,
+    flags: 16,
+  });
+  addLight(fall.x, fall.y + 1.6, fall.bottomZ + 4, 6.5, warmth > 0.2 ? AMBER : ICE_LIGHT, 0.55 + warmth * (1 - melted));
+  if (game.frame % 14 === 0)
+    addParticle(
+      fall.x + (hash(game.frame, 5) - 0.5) * 4,
+      fall.y + 0.4,
+      fall.bottomZ + 0.4 + hash(game.frame, 6) * 2,
+      (hash(game.frame, 7) - 0.5) * 0.4,
+      0.3,
+      -0.12,
+      1.8,
+      1,
+      0xcfe6f4,
+      { gravity: 0 },
+    );
+};
 export const drawFallingWater = () => {
   const pool = PLACES.pool;
   if (game.gush > 0.02) {
@@ -257,7 +288,7 @@ export const drawFallingWater = () => {
       );
   }
   for (const fall of game.level.falls) {
-    const flow = fall.gone ? (game.fallFlow ?? 1) : 1;
+    const flow = fall.gone ? (game.fallFlow ?? 1) : fall.frozen ? smoothstep(0.35, 1, game.thaw) : 1;
     const isVisible = (
       game.region
         ? game.region.name === (fall.region || 'fallcave') || (fall.gone && game.flags.fallLook)
@@ -269,12 +300,13 @@ export const drawFallingWater = () => {
     look.visibility = view.jumped
       ? isVisible
       : damp(look.visibility ?? isVisible, isVisible, isVisible ? 5 : 16, view.dt);
+    if (fall.frozen && look.visibility > 0.5 && game.thaw < 1) drawIce(fall);
     /* fades in with the outside, or it would hang in the cut-open room for a moment */ if (
       flow < 0.02 ||
       look.visibility < 0.03
     )
       continue;
-    if (fall.flag && !game.water.filled[3]) continue;
+    if ((fall.flag && !game.water.filled[3]) || (fall.after && !game.flags[fall.after])) continue;
     const fallY = fall.y,
       topZ = game.region && !fall.region && game.region.name === 'fallcave' ? Math.min(fall.topZ, -6.05) : fall.topZ;
     /* from the cave behind it only what falls past its mouth */ if (

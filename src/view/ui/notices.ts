@@ -14,13 +14,12 @@ const GAIN_COLORS: Record<string, string> = { drop: '#ffb84e', handle: '#e08a76'
 export const clearNotices = () => {
   ui.message = null;
   ui.gains = [];
-  ui.zoneName = ui.bossName = ui.bossWin = null;
+  ui.zoneName = ui.bossName = null;
   ui.breathlessTime = 0;
 };
 export const showNotice = (notice: Notice, zone?: ZoneNotice) => {
   if (notice === 'zone' && zone) ui.zoneName = { ...zone, time: 0 };
   else if (notice === 'boss') ui.bossName = { time: 0 };
-  else if (notice === 'bossWin') ui.bossWin = { time: 0 };
   else if (notice === 'breath') ui.breathlessTime = 0.4;
 };
 export const showGain = (title: string, text: string, kind: ItemKind) => {
@@ -185,25 +184,6 @@ export const drawMessages = (dt: number) => {
         font: 'mincho',
         size: 46,
         spacing: 8,
-      });
-      context.globalAlpha = 1;
-    }
-  }
-  const bossWin = ui.bossWin;
-  if (bossWin) {
-    bossWin.time += dt;
-    const time = bossWin.time - 2.2,
-      opacity = clamp01(time * 1.2) * clamp01((4.4 - time) * 1.4);
-    if (time > 4.6) ui.bossWin = null;
-    else if (opacity > 0) {
-      context.globalAlpha = opacity;
-      const y = ui.height * 0.36;
-      fillRect(0, y - 6, ui.width, 60, 'rgba(18,13,32,.5)');
-      drawText('火を取り戻した', ui.width / 2, y + 4, '#ffdca0', {
-        align: 'center',
-        font: 'mincho',
-        size: 30,
-        spacing: 4,
       });
       context.globalAlpha = 1;
     }

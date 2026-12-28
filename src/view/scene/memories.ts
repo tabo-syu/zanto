@@ -117,6 +117,7 @@ export const poseActor = (actor: Actor, sceneTime: number, time: number, seed: n
       angle: numberAt(actor.angle, sceneTime, 0),
       wind: numberAt(actor.wind, sceneTime, 0),
       hue: actor.bad && sceneTime > actor.bad ? 'bad' : null,
+      scarf: actor.scarfAt !== undefined && sceneTime >= actor.scarfAt ? 1 : 0,
       time,
       seed,
       real: actor.real,
@@ -153,6 +154,11 @@ export const cellSizeOf = (actor: Actor): Vec4 => {
 };
 
 // ------------------------------------------------------------------ drawing one moment of a scene into the world
+// the hero may have lit the lamp from any side of it
+const pathToHero = (actor: Actor, arrival: number, origin: Point3): Actor => ({
+  ...actor,
+  path: [...actor.path, [arrival, game.player.x - origin.x, game.player.y - origin.y]],
+});
 const drawScene = (
   scene: Scene,
   origin: Point3,
@@ -167,7 +173,12 @@ const drawScene = (
       (actor.leaveAt === undefined ? 1 : clamp01((actor.leaveAt - sceneTime) * 3.2)) *
       strength;
     if (opacity < 0.02) return;
-    const posed = poseActor(actor, sceneTime, game.time, i * 0.37),
+    const posed = poseActor(
+        actor.joinsHeroAt === undefined ? actor : pathToHero(actor, actor.joinsHeroAt, origin),
+        sceneTime,
+        game.time,
+        i * 0.37,
+      ),
       x = origin.x + posed.x,
       y = origin.y + posed.y,
       z = origin.z + posed.z;
@@ -248,6 +259,46 @@ const drawScene = (
       );
   });
 };
+// what he was comes back to the hero: the figure goes out in him, and he shines for a moment
+const drawReunion = (time: number) => {
+  const joinTime = EPILOGUE.actors.find((actor) => actor.joinsHeroAt !== undefined)!.joinsHeroAt!,
+    glow = smoothstep(joinTime - 0.5, joinTime + 0.1, time) * (1 - smoothstep(joinTime + 0.4, joinTime + 1.5, time)),
+    player = game.player;
+  if (glow < 0.02) return;
+  view.gfx.addEffect(
+    EFFECT_SHAPES.glow,
+    player.x,
+    player.y + 0.1,
+    player.z + 0.7,
+    26,
+    28,
+    255,
+    178,
+    92,
+    190 * glow,
+    0,
+    0,
+    0,
+    0,
+    -1,
+    2,
+    1,
+  );
+  addLight(player.x, player.y + 0.3, player.z + 0.8, 5, AMBER, 1.2 * glow);
+  if (game.frame % 2 === 0)
+    addParticle(
+      player.x + (hash(game.frame, 1) - 0.5) * 0.9,
+      player.y,
+      player.z + hash(game.frame, 2) * 1.3,
+      0,
+      0,
+      1.6,
+      0.9,
+      1,
+      hash(game.frame, 3) < 0.5 ? 0xffe0a0 : 0xec8a32,
+      { gravity: -0.05, glow: 1, floor: 0, sway: 3 },
+    );
+};
 // the ones still waiting, and the one that is being told
 export const drawMemories = (dt: number) => {
   const player = game.player;
@@ -321,6 +372,21 @@ export const drawMemories = (dt: number) => {
           0x9ab0e0,
           { gravity: 0, glow: 0, drag: 0.2, floor: 0 },
         );
+    // the great cold: it comes in from the river, over the whole picture
+    if (scene.snow && time < scene.snow)
+      for (let i = 0; i < 3; i++)
+        addParticle(
+          memory.place.x - 9 + hash(game.frame, i, 4) * 26,
+          memory.place.y - 7 + hash(game.frame, i, 5) * 15,
+          memory.place.z + 3.5 + hash(game.frame, i, 6) * 2,
+          -4.5 - hash(game.frame, i, 7) * 3,
+          0.3,
+          -2.6 - hash(game.frame, i, 8),
+          1.9,
+          hash(game.frame, i, 9) < 0.3 ? 2 : 1,
+          i ? 0xdcebf8 : 0x9fb8dc,
+          { gravity: 0, floor: 0, sway: 2 },
+        );
     if (time > memory.end - 1 && game.frame % 2 === 0)
       for (const actor of scene.actors) {
         if (
@@ -385,6 +451,7 @@ export const drawMemories = (dt: number) => {
     );
     if (time > 5.2 && time < 10.4)
       addLight(memory.place.x + 1.4, memory.place.y + 1.2, memory.place.z + 1, 3.4, AMBER, 0.7);
+    drawReunion(time);
   }
   view.memoryStrength = damp(
     view.memoryStrength,

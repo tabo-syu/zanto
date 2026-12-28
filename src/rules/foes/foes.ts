@@ -10,6 +10,8 @@ export const makeFoe = (definition: FoeDefinition) => {
   if (definition.type === 'boss') setUpBoss(foe);
   return foe;
 };
+// 灯籠をかぶって、自分が誰かを忘れた町の人
+export const isTownsman = (foe: Foe) => !!foe.kind.husk || foe.type === 'watch';
 // 体が重ならないように離す
 const keepApart = (player: Player, foes: Foe[], dt: number) => {
   // keep bodies apart

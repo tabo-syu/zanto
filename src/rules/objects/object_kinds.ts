@@ -117,7 +117,7 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     restore: openWall,
     place: (object, player) => [clamp(player.x, object.minX + 0.3, object.maxX + 0.7), object.y + 0.5, object.bottomZ],
     label(object, player) {
-      if (object.activated) return null;
+      if (object.activated || object.kind === 'bars') return null; // through the bars one sees what is behind them
       return object.kind === 'door' && player.y < object.y + 0.5 ? 'かんぬきを外す' : '調べる';
     },
     use(object, player) {
@@ -126,7 +126,7 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
         return;
       }
       game.sfx('locked', player.x, player.y, player.z);
-      game.say(object.kind === 'great' ? '押しても びくともしない' : '格子の向こうに 何かある');
+      game.say('押しても びくともしない');
     },
   },
   lid: {
@@ -233,8 +233,11 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     },
   },
   wheel: {
+    // it has stood still since the sluice was shut (memory 7)
     step(object, player, dt) {
-      object.angle = (object.angle || 0) + object.spinSpeed * dt;
+      const flow = game.flags.drain ? 1 : 0;
+      object.flow = lerp(object.flow ?? flow, flow, 1 - Math.exp(-0.5 * dt));
+      object.angle = (object.angle || 0) + object.spinSpeed * object.flow * dt;
     },
   },
   barrel: {

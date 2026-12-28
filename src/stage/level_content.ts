@@ -1,5 +1,6 @@
 // Everything that stands in the stage: mechanisms, enemies, items, lights, dressing.
 import { hash, Random } from '../math/random';
+import { PLACES } from './places';
 import type { Geometry } from './geometry';
 import type { Decal, FoeDefinition, FoeType, Item, ItemKind, Level, Light, ObjectDefinition, Prop } from './types';
 import type { Vec3 } from '../math/vector';
@@ -152,7 +153,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   );
   // lobby cell
   addObject({ type: 'gate', id: 'cell', minX: 80, maxX: 84, y: 50, bottomZ: 0, topZ: 5, kind: 'bars', flag: 'cell' });
-  addObject({ type: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', actionLabel: '格子を開ける' });
+  addObject({ type: 'lever', id: 'lv_cell', x: 83.6, y: 55.2, z: 0, flag: 'cell', actionLabel: 'レバーを引く' });
   addObject({ type: 'valve', id: 'valve', x: 95.5, y: 37.4, z: -9, flag: 'drain', needs: 'handle' });
   addObject({ type: 'ladder', id: 'lA', x: 113, y: 88, bottomZ: -4, topZ: 2 });
   addObject({ type: 'ladder', id: 'lB', x: 98, y: 90, bottomZ: -12, topZ: -4 });
@@ -372,7 +373,7 @@ export const levelContent = (level: Level, kit: Kit) => {
 
   // ================================================================= items
   // four things that can do something new, each with a price. Three vessels. The rest is what happened here (src/stage/memories.ts), and sparks
-  addItem('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 }); // the lamplighter before you: he never used it
+  addItem('ember', 37.4, 78, -4, { id: 'i_ember', body: 1 }); // somebody from the town who went to look for fire before the hero did, and fell: he never used it
   addItem('flint', 38.5, 47.5, 2, { id: 'i_yard' }); // dry creepers cover a hole in the wall of the same yard
   addItem('mask', 96, 69.7, 4, { id: 'i_mask', after: 'rem_m11' }); // left behind where the people of the town put theirs on
   addItem('handle', 95.7, 77.9, 8, { id: 'i_handle', body: 1 }); // the keeper of the bridge drew it up behind him and stayed there
@@ -730,8 +731,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     addProp('torii_top' + i, beamX, beamY + 0.25, 0.25, { ghost: 1, noShadow: 1 });
   }
   addProp('boat', 20.4, 72.4, 0, { radius: 0.8 });
-  addProp('tablet', 24.6, 73, 0, { radius: 0.3 });
-  level.texts.push({ x: 24.6, y: 73, z: 0, text: '広場の灯籠に火があれば\n倒れても そこへ帰れる' });
   for (let x = 27; x < 60; x++)
     if (!(x >= 36 && x <= 38) && !(x >= 55 && x <= 57)) {
       addProp(x % 5 === 2 ? 'railpost' : 'rail', x, 75.8, 0, { rail: 1 });
@@ -802,7 +801,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('jar', 97.6, 76.5, 8, { breakable: 1 });
   addProp('jar', 98.4, 78.3, 8, { breakable: 1 });
   addProp('tablet', 94.4, 76.4, 8, { radius: 0.25 });
-  level.texts.push({ x: 94.4, y: 76.4, z: 8, text: '向こう岸に 取り残された者は\n留め具を 光弾で撃て', know: 'catch' });
+  level.texts.push({ x: 94.4, y: 76.4, z: 8, text: '向こう岸に 取り残された者は\n留め具を 射よ', know: 'catch' });
   // shrine
   addWallDecal('win_on', 82.6, 79, 3.4);
   addAndon(83.4, 75.5, 0);
@@ -822,9 +821,10 @@ export const levelContent = (level: Level, kit: Kit) => {
   level.falls.push(
     { x: 94.5, y: 81.12, topZ: 3, bottomZ: -11.7, width: 2.6, gone: 1, mouth: 1 },
     { x: 119, y: 81.1, topZ: 6, bottomZ: -4, width: 1.1 }, // onto the deck
-    { x: 129.5, y: 81.12, topZ: 5.1, bottomZ: 2, width: 0.7, mouth: 1 },
-    { x: 124.75, y: 90.75, topZ: 1.85, bottomZ: 0.7, width: 0.6 }, // from the trough into the buckets of the wheel
-    { x: 122.5, y: 90.75, topZ: -7.4, bottomZ: -12, width: 1 }, // where the buckets tip over
+    // onto the wheel: its water has been kept in the cistern since the river sank, and what the cistern could not hold is the great fall
+    { x: 129.5, y: 81.12, topZ: 5.1, bottomZ: 2, width: 0.7, mouth: 1, after: 'drain' },
+    { x: 124.75, y: 90.75, topZ: 1.85, bottomZ: 0.7, width: 0.6, after: 'drain' }, // from the trough into the buckets of the wheel
+    { x: 122.5, y: 90.75, topZ: -7.4, bottomZ: -12, width: 1, after: 'drain' }, // where the buckets tip over
   );
   // where the water comes out of the rock
   addWallDecal('outlet', 93, 81, 3.8);
@@ -918,7 +918,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   addWallDecal('vine3', 63, 81, -0.2);
   addWallDecal('vine2', 71, 81, -0.4);
   addWallDecal('vine3', 80, 81, -0.2);
-  addWallDecal('drip', 67, 81, -3);
+  // the source of the river, in the rock right under the great lamp: frozen since the lamp grew weak
+  addWallDecal('springmouth', 64.5, 81, -3.1);
+  level.falls.push({ x: 66.5, y: 81.12, topZ: -4, bottomZ: -11.9, width: 3, mouth: 1, frozen: 1 });
   addWallDecal('pipe', 77, 81, -0.4);
   addWallDecal('niche', 65, 81, -0.4);
   addWallDecal('niche', 84, 81, -0.4);
@@ -1103,7 +1105,7 @@ export const levelContent = (level: Level, kit: Kit) => {
       }
   level.decals = level.decals.filter((decal) => !decal.skip);
 
-  // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern
+  // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern, 3 the basin in the court, 4 the river at the end
   const wetTiles = new Map<number, number>();
   const wet = (x: number, y: number, id: number) => wetTiles.set(y * level.width + x, id);
   // the basin under the fall is dug a little deeper than the rest of the canyon floor
@@ -1159,6 +1161,20 @@ export const levelContent = (level: Level, kit: Kit) => {
       ]);
   }
   level.wet = wetTiles;
+  // body 4: the river as it was before the great lamp grew weak. The whole gorge, up to the landing stage
+  const { body: fullRiver, height: fullHeight } = PLACES.fullRiver;
+  const isFlooded = (x: number, y: number) =>
+    y >= 70 && !geometry.columnAt(x, y).some((span) => span.bottom < fullHeight && span.top > fullHeight);
+  for (let y = 70; y < level.height; y++)
+    for (let x = 0; x < level.width; x++)
+      if (isFlooded(x, y)) {
+        const edges =
+          (isFlooded(x, y - 1) ? 0 : 1) |
+          (x + 1 >= level.width || isFlooded(x + 1, y) ? 0 : 2) |
+          (y + 1 >= level.height || isFlooded(x, y + 1) ? 0 : 4) |
+          (x === 0 || isFlooded(x - 1, y) ? 0 : 8);
+        level.waters.push([x, y, fullRiver, edges, 1, 1, 1, 1]);
+      }
   // the river keeps a soft field instead of tile edges: 1 in the stream, .5 on the shore line
   const isWet = (x: number, y: number) => {
       const body = wetTiles.get(y * level.width + x);
@@ -1305,7 +1321,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addObject({ type: 'ladder', id: 'lH', x: 46, y: 99, bottomZ: -17, topZ: -12 });
   addObject({ type: 'ladder', id: 'lI', x: 39, y: 60, bottomZ: -20, topZ: 2, slice: 1 });
   addProp('tablet', 50.2, 97.5, -12, { radius: 0.25 });
-  level.texts.push({ x: 50.2, y: 97.5, z: -12, text: '消えた灯籠は この下に捨てた\n下りて 戻った者は いない' });
+  level.texts.push({ x: 50.2, y: 97.5, z: -12, text: '下りて 戻った者は いない' });
   // a dead lantern remembers: it glows while your own light is near. Where something false lies in wait it stays dark
   const addOldLantern = (x: number, y: number, z: number) =>
     addProp('toro', x, y, z, { radius: 0.32, height: 1.5, oldLantern: 1 });
@@ -1371,7 +1387,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     [48.9, 92.6, -20, 'mush1'],
   ] as const)
     addProp(name, x, y, z, name === 'jizo' || name === 'tablet' ? { radius: 0.25, height: 1 } : {});
-  level.texts.push({ x: 47.6, y: 69.3, z: -20, text: '灯籠を守った人たちが\nここに眠っている' });
   addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
   addFoe('soldier', 49.6, 91.6, -20, WEST, { lurk: 1 });
   for (const [x, y] of [
@@ -1423,7 +1438,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('jar2', 42.1, 59.4, 2, { radius: 0.25, height: 0.8 });
   addProp('crate', 37.6, 63.4, 2, { radius: 0.4, height: 1 });
   addProp('desk', 37.8, 61.6, 2, { radius: 0.35, height: 0.5 });
-  level.texts.push({ x: 37.8, y: 61.6, z: 2, text: 'あの人が 帰るまで\n火を 絶やさないこと' });
+  level.texts.push({ x: 37.8, y: 61.6, z: 2, text: 'お父さんが 帰るまで\n火を 絶やさない' });
   addObject({ type: 'cat', x: 43.1, y: 61.7, z: 2 });
   addProp('smokevent', 44.5, 60.9, 5, { radius: 0.85, height: 1.8 }); // over the hearth
   level.smoke = [44.5, 60.2, 5.8];

@@ -4,13 +4,13 @@ import { game } from '../../rules/game_state';
 import { input } from '../input';
 import { MEMORIES } from '../../stage/memories';
 import { ITEM, whyCannotGoHome, startGoingHome, wearMask, countMemories } from '../../rules/player/belongings';
-import { isFirstTime, zoneOf, ZONE_NAMES } from '../../rules/exploration';
+import { isFirstTime } from '../../rules/exploration';
 import { drawIcon } from '../art/icons';
 import { openScreen, addHitArea, rowHeight, drawPanel, drawMenu } from './menu';
 import { ui } from './ui_state';
 import { context, fillRect, drawText } from './canvas';
 import { keyName } from './notices';
-import type { ItemKind, Item } from '../../stage/types';
+import type { ItemKind } from '../../stage/types';
 import type { MenuItem } from './ui_state';
 
 export const BAG_CELLS: ItemKind[] = ['ember', 'mask', 'flint', 'mirror', 'drop', 'handle'];
@@ -107,11 +107,6 @@ export const drawFoundItem = () => {
   }
   context.globalAlpha = 1;
   addHitArea(-9999, -9999, 29999, 29999, () => ui.back());
-};
-// what is still missing: at least the part of the stage it lies in, once you have been there
-export const placeOf = (item: Item | undefined) => {
-  const zone = item && zoneOf(item);
-  return zone && game.seen[zone] ? ZONE_NAMES[zone] : null;
 };
 export const drawBag = () => {
   const player = game.player,
@@ -224,10 +219,6 @@ export const drawBag = () => {
     (reason ? [lines[0], reason] : lines).forEach((line, i) =>
       drawText(line, x + 14, textY + 20 + i * 19, reason && i ? '#c08a9a' : '#e8dcf4'),
     );
-  } else {
-    drawText('まだ 見つけていない', x + 14, textY, '#8a7fa8');
-    const place = placeOf(game.level.items.find((item) => item.kind === kind));
-    if (place) drawText(place + 'の どこかにある', x + 14, textY + 20, '#8a7fa8');
   }
   const menuY = y + height - rows.length * lineHeight - 4,
     selected = ui.selected;

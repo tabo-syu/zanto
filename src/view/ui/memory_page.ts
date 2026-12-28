@@ -8,7 +8,7 @@ import { PuppetSheet, PUPPETS } from '../art/characters';
 import { ui } from './ui_state';
 import { rowHeight, drawPanel, addHitArea, openScreen } from './menu';
 import { drawText, fillRect, context } from './canvas';
-import { placeOf, BAG_CELLS } from './belongings';
+import { BAG_CELLS } from './belongings';
 import type { Scene } from '../../stage/memories';
 
 // the memories in the order in which they happened. A small stage plays the one you look at
@@ -103,12 +103,6 @@ export const drawMemoryPage = (dt: number) => {
     top = y + 43;
   fillRect(left, top, pictureWidth, pictureHeight, '#0e0a1e');
   if (isFound(selected)) context.drawImage(drawActors(scene, ui.memoryTime), left, top, pictureWidth, pictureHeight);
-  else {
-    drawText('まだ 見つけていない', ui.width / 2, top + pictureHeight / 2 - 20, '#6a608c', { align: 'center' });
-    const place = placeOf(game.level.items.find((item) => item.id === scene.id));
-    if (place)
-      drawText(place + 'の どこかにある', ui.width / 2, top + pictureHeight / 2, '#6a608c', { align: 'center' });
-  }
   fillRect(left, top, pictureWidth, 1, '#4a4170');
   fillRect(left, top + pictureHeight - 1, pictureWidth, 1, '#4a4170');
   const cellWidth = Math.floor((width - 16) / count),

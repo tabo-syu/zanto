@@ -38,6 +38,10 @@ export interface Actor {
   peckHeight?: number;
   /** かぶった灯が、赤く変わる時刻 */
   bad?: number;
+  /** 首に赤い襟巻きを巻く時刻。主人公の襟巻きと同じ物 */
+  scarfAt?: number;
+  /** 道のりの終わりから主人公の所へ歩き、この時刻に重なる */
+  joinsHeroAt?: number;
   real?: number;
 }
 /** 町の記憶の一場面 */
@@ -45,7 +49,7 @@ export interface Scene {
   id: string;
   /** 何番目に起きたか */
   order: number;
-  /** 語られる言葉 */
+  /** 語られる言葉。2 行までにする */
   text: string;
   /** 長さ（秒） */
   length: number;
@@ -54,6 +58,8 @@ export interface Scene {
   dark?: Track;
   /** 風が吹いている間の長さ */
   wind?: number;
+  /** 吹雪いている間の長さ */
+  snow?: number;
   /** 言葉が出るまでの時間 */
   textDelay?: number;
 }
@@ -311,8 +317,9 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm6',
-    text: '川が細ると 荷の舟は 来なくなり\n人は 最後の舟で 町を出た',
+    text: '大灯の熱でも 大寒波は 防げず\n川の源は 凍り 最後の舟が 出た',
     length: 8.4,
+    snow: 8,
     actors: [
       {
         kind: 'boat',
@@ -547,7 +554,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm10',
-    text: '火を盗む鳥を 夜番が追った\n娘は その前に 立った',
+    text: '火を盗んだと 夜番は 鳥を追い\n娘は その前に 立った',
     length: 6.6,
     actors: [
       {
@@ -620,36 +627,50 @@ const TOLD: Omit<Scene, 'order'>[] = [
     text: '闇の中で 見失わないように\n人は 灯籠を かぶった',
     length: 7,
     dark: 1,
-    actors: (
-      [
-        ['man', -1.2, 0.4],
-        ['woman', -0.4, 0.05],
-        ['old', 0.45, 0.1],
-        ['teen', 1.25, 0.45],
-      ] as const
-    ).map(([kind, x, y], i) => ({
-      kind,
-      path: [[0, x, y]],
-      facing: [
-        [0, PI / 2],
-        [4.9, i & 1 ? PI : 0],
-      ],
-      stance: [
-        [0, 'hold'],
-        [0.8 + i * 0.75, 'head'],
-        [1.9 + i * 0.75, 'stand'],
-        [5, i & 1 ? 'bow' : 'reach'],
-      ],
-      held: [
-        [0, 'big'],
-        [1 + i * 0.75, null],
-      ],
-      cap: [
-        [0.99 + i * 0.75, 0],
-        [1 + i * 0.75, 0.01],
-        [1.6 + i * 0.75, 1],
-      ],
-    })),
+    actors: [
+      ...(
+        [
+          ['man', -1.75, 0.3, 0, 'reach'],
+          ['watch', -0.95, -0.05, PI, 'bow'],
+          ['old', 1.2, 0.5, 0, 'reach'],
+        ] as const
+      ).map(([kind, x, y, facing, lastStance], i): Actor => ({
+        kind,
+        path: [[0, x, y]],
+        facing: [
+          [0, PI / 2],
+          [4.9, facing],
+        ],
+        stance: [
+          [0, 'hold'],
+          [0.8 + i * 0.85, 'head'],
+          [1.9 + i * 0.85, 'stand'],
+          [5, lastStance],
+        ],
+        held: [
+          [0, 'big'],
+          [1 + i * 0.85, null],
+        ],
+        cap: [
+          [0.99 + i * 0.85, 0],
+          [1 + i * 0.85, 0.01],
+          [1.6 + i * 0.85, 1],
+        ],
+      })),
+      {
+        // the daughter alone does not put hers on: it is the lantern that lies here afterwards
+        kind: 'teen',
+        path: [[0, 0, 0.4]],
+        facing: [
+          [0, PI / 2],
+          [1.7, PI],
+          [3.4, 0],
+          [4.9, PI / 2],
+        ],
+        stance: [[0, 'hold']],
+        held: [[0, 'big']],
+      },
+    ],
   },
   {
     id: 'm12',
@@ -683,7 +704,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
         bad: 5.4,
       },
       {
-        kind: 'woman',
+        kind: 'watch',
         cap: 1,
         path: [
           [0, 0, 0],
@@ -716,7 +737,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
         bad: 5.4,
       },
       {
-        kind: 'teen',
+        kind: 'old',
         cap: 1,
         path: [[0, 1.5, 0.3]],
         facing: [
@@ -742,27 +763,28 @@ const TOLD: Omit<Scene, 'order'>[] = [
   {
     id: 'm13',
     text: '火守りは 火を探して 谷へ下り\n戻って こなかった',
-    length: 7.2,
+    length: 8,
     dark: 0.9,
     actors: [
       {
         kind: 'keeper',
-        leaveAt: 6.4,
+        leaveAt: 7.2,
         path: [
           [0, -0.2, 0],
-          [3.4, -0.2, 0],
-          [6.4, -5.8, 0.7],
+          [4.2, -0.2, 0],
+          [7.2, -5.8, 0.7],
         ],
         facing: [
           [0, 0],
-          [2, 0.5],
+          [1.9, 0.6],
         ],
         stance: [
           [0, 'reach'],
-          [2, 'low'],
-          [3.1, 'stand'],
+          [1.9, 'low'],
+          [3.7, 'stand'],
         ],
         held: [[0, 'lamp']],
+        scarfAt: 3,
       },
       {
         kind: 'woman',
@@ -771,7 +793,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
         stance: [
           [0, 'reach'],
           [1.8, 'hold'],
-          [5, 'droop'],
+          [5.8, 'droop'],
         ],
         held: [[0, 'lamp']],
         lamp: [
@@ -783,17 +805,27 @@ const TOLD: Omit<Scene, 'order'>[] = [
         kind: 'teen',
         path: [
           [0, 1, 0.75],
-          [3.6, 1, 0.75],
-          [4.4, -0.7, 0.7],
+          [1.8, 1, 0.75],
+          [2.4, 0.5, 0.5],
+          [4.4, 0.5, 0.5],
+          [5.2, -0.7, 0.7],
         ],
         facing: [
           [0, 3.3],
-          [4.4, PI],
+          [2.4, 3.4],
+          [5.2, PI],
         ],
         stance: [
-          [0, 'stand'],
-          [4.4, 'reach'],
-          [6, 'droop'],
+          [0, 'hold'],
+          [2.5, 'hug'],
+          [3.5, 'stand'],
+          [5.2, 'reach'],
+          [6.8, 'droop'],
+        ],
+        // she winds it round his neck: the hero has worn it from the first minute
+        held: [
+          [0, 'scarf'],
+          [3, null],
         ],
       },
     ],
@@ -913,16 +945,18 @@ export const EPILOGUE: Scene = {
       ],
     },
     {
+      // he was the lamplighter all along
       kind: 'keeper',
       appearAt: 7,
-      leaveAt: 10.4,
-      path: [[0, -1.9, 1.9]],
-      facing: [[0, -0.5]],
-      stance: [
-        [0, 'stand'],
-        [8.4, 'bow'],
-        [9.6, 'stand'],
+      leaveAt: 10.1,
+      path: [
+        [0, -1.9, 1.9],
+        [8.1, -1.9, 1.9],
       ],
+      facing: [[0, -0.5]],
+      stance: [[0, 'stand']],
+      scarfAt: 0,
+      joinsHeroAt: 9.7,
     },
     {
       kind: 'woman',
@@ -971,4 +1005,4 @@ export type FolkStance =
   | 'dance';
 export type BirdStance = 'idle' | 'walk' | 'peck' | 'gulp' | 'sit' | 'flap' | 'glide' | 'shield';
 /** 手に持つ物 */
-export type Held = 'lamp' | 'lamps' | 'egg' | 'big' | 'bundle' | 'yoke' | 'cask' | 'snuff' | 'blade';
+export type Held = 'lamp' | 'lamps' | 'egg' | 'big' | 'bundle' | 'yoke' | 'cask' | 'snuff' | 'blade' | 'scarf';
