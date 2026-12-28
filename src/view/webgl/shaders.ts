@@ -1075,7 +1075,7 @@ uniform vec4 uSunMapArea;
 uniform vec2 uSunSlope;
 uniform vec2 uFogRange, uSplitStrength;
 uniform float uMist;
-uniform vec4 uSplit;
+uniform vec4 uSplit, uDeepPool;
 out vec4 oColor;
 
 void main() {
@@ -1120,6 +1120,14 @@ void main() {
       alpha = .92;
     } else if (shore < shoreline + .05) color = baseColor * 1.6 + .05;
     else if (shore < shoreline + .12) color *= 1.12;
+    else if (body == 0) {
+      // where the fall has dug itself a basin the bottom sinks out of sight, in three steps
+      float deep = 1.5 - 1.5 * length((vPlace - uDeepPool.xy) / uDeepPool.zw)
+        + (valueNoise(pixel * .06 + 3.) - .5) * .5 + (bayer(ivec2(pixel)) - .5) * .12;
+      deep = floor(clamp(deep, 0., 1.) * 3. + .5) / 3.;
+      color = mix(color, color * vec3(.3, .42, .62), deep);
+      alpha = mix(alpha, 1., deep * .8);
+    }
   }
 
   float toBank = min(

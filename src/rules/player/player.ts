@@ -11,6 +11,7 @@ import {
   mushroomAhead,
   deepWaterAt,
   fallDamage,
+  isOnStakes,
   isHiddenByMist,
   gearAt,
   moveBody,
@@ -1230,7 +1231,8 @@ export class Player implements Body {
       this.landTime = this.actionTime;
       let hit = 0;
       const radius = 1.7,
-        plungeDamage = clamp(42 + 13 * height, 50, 120) * this.attackPower;
+        plungeDamage = clamp(42 + 13 * height, 50, 120) * this.attackPower,
+        isRunThrough = isOnStakes(this.x, this.y, this.z); // the blow breaks no fall there
       for (const foe of game.foes) {
         if (foe.dead || foe.hidden) continue;
         const distance = Math.hypot(foe.x - this.x, foe.y - this.y);
@@ -1252,11 +1254,11 @@ export class Player implements Body {
       }
       strikeObjects(this, { reach: radius, half: 3.2 }, 1, new Set());
       if (hit) {
-        damage = 0;
+        if (!isRunThrough) damage = 0;
         freezeTime(0.12);
         game.vib(50);
         pushCamera(Math.PI / 2, 5);
-      } else damage *= 0.7;
+      } else if (!isRunThrough) damage *= 0.7;
       addRing(this.x, this.y, this.z + 0.05, 1.9, 0xdcfffb, 0.28, 4);
       addEffect({ kind: 'dust', x: this.x, y: this.y, z: this.z, radius: 2.1, life: 0.5 });
       addEffect({

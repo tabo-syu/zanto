@@ -3,7 +3,7 @@ import { PLACES } from '../stage/places';
 import { game } from './game_state';
 import type { Body, MoveResult } from './types';
 import type { Solid, Prop } from '../stage/types';
-import type { Point3 } from '../math/vector';
+import type { Area, Point3 } from '../math/vector';
 
 export const GRAVITY = 30;
 const STEP = 0.42;
@@ -202,13 +202,19 @@ export const mushroomAhead = (point: Point3, directionX: number, directionY: num
 // the gorge lies under mist for whoever looks down from the west: no mark, no promise. After the first visit the marks tell the truth there too
 export const isHiddenByMist = (point: Point3, ground: number) =>
   !game.region && !game.seen.canyon && point.x < PLACES.pastBridge && point.z > -7.5 && ground < -10;
-export const fallDamage = (height: number, x: number, y: number, z: number) => {
-  const isSoft = (game.level.soft || []).some(
+const isInArea = (areas: (Area & { z: number })[], x: number, y: number, z: number) =>
+  areas.some(
     (area) => x >= area.minX && x < area.maxX && y >= area.minY && y < area.maxY && Math.abs(z - area.z) < 0.6,
   );
-  if (isSoft || mushroomAt(x, y, z)) return 0;
+export const isOnStakes = (x: number, y: number, z: number) => isInArea(game.level.stakes, x, y, z);
+/** 折れた杭の上に落ちた時の、いちばん小さい被害。体力を 1 度も伸ばしていないと助からない */
+const STAKE_DAMAGE = 100;
+export const fallDamage = (height: number, x: number, y: number, z: number) => {
+  if (isInArea(game.level.soft, x, y, z) || mushroomAt(x, y, z)) return 0;
   const free = 3.2 + (wadingDepth(x, y, z) > 0.1 ? 1.2 : 0);
-  return height > free ? Math.round(14 * (height - free)) : 0;
+  if (height <= free) return 0;
+  const damage = Math.round(14 * (height - free));
+  return isOnStakes(x, y, z) ? Math.max(STAKE_DAMAGE, damage) : damage;
 };
 
 const SURFACE_SOUNDS: Record<string, string> = {

@@ -114,7 +114,7 @@ Target: first playthrough 30–50 minutes for somebody who knows the genre.
 
 # v2 — after the first outside critique (this overrides v1 where they differ)
 - No more "flower": zones touch each other, not only the lamp.
-  * CAUSEWAY → CANYON: broken parapet at x36-38, ledges (37,78,-4) with the previous lamplighter's body, (34,81,-8), canyon floor. Open from minute one, one-way.
+  * CAUSEWAY → CANYON: broken parapet at x36-38, ledges (37,78,-4) with the previous lamplighter's body, from there over a mushroom to the canyon floor. Open from minute one, one-way.
   * CAVES → TOWN: S5 is the DRY POOL in the fountain court (stairs under its floor), opened from below. Only hint: moths circling a dry basin. The court's
     barred door is a decoy that the back yard opens minutes earlier, so the court feels "solved".
   * BELL LOFT → TOWN: west window (60,50,12) drops to a balcony (56,50,9) over the gatehouse roof, seen but unreachable since zone 1.
@@ -169,7 +169,7 @@ Between two dodges and one a ring closes in front of the feet; with less than on
 
 ## The stage, changes
 - The basin in the fountain court is FULL of water; the plug at the bottom of the long stair from the caves drains it (the water shows on a rim, a gutter and a fall beside the first torii, all of which run dry).
-- The alley beside the first house ends at a wall two high: the back yard is entered from above only, and left by its barred door.
+- The gap beside the first house is walled up (since v1.3): the back yard is entered from above only, and left by its barred door only.
 - A fallen, cracked bell on the upper terrace teaches what a hard blow does to the bell in the loft.
 - What spans the plaza (aqueduct, stairs) is taken out of the picture while the hero walks beneath or behind it; its shadow stays.
 - Railings with collision wherever a drop hides behind the platform's own edge.
@@ -242,15 +242,15 @@ The idea, in short: the way on is under your feet where the bridge breaks off; f
 once the bridge is down one cannot descend there any more, but a short cut is open, so nobody is stuck; from the bottom of the gorge two ways part. No signpost there.
 - **The split.** Between plaza and bank the rock is open: x 87-92, y 70-80, floor -2.6 in the north, -4 in the south (`level.split`), overgrown with big mushrooms. The bridge (five wide, 87-91) spans it, drawn up on the far side.
   Whoever stands within 4.5 tiles of the broken end sees the mist in it part (`uSplitK.x`, sound `part`, spores rise). From the plaza and the lane it stands full of mist (`uSplitK.y`).
-  Every fall in there is soft (`level.soft`, also the ledge in front of it and the pool under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
+  Every fall in there is soft (`level.soft`, also the ledge in front of it and the basin under the fall); 540 ways to step or leap off end unhurt in it, none on the other side (e2e/rules/broken_bridge.test.ts).
   From the ledge (z -4) one leaps on to a mushroom at the bottom. No ladder down from the lane any more, and the railings along lane and causeway hold.
 - **The gorge as a sea of mist.** plaza, town: `mist: 1`, short `fogRange`. On the ledges under the causeway and under the start (`ledge`) nothing below shows, nothing glints through, and the mark at the edge is grey
-  and says nothing (`isHiddenByMist`) until one has been in the gorge once. The mushrooms below them are still there: a way for those who know.
+  and says nothing (`isHiddenByMist`) until one has been in the gorge once. The mushrooms below the causeway are still there: a way for those who know.
 - **From the bottom of the gorge.** East: the scaffold, machine room, ramps, to the far side of the bridge (handle, stone about the catch, meadow with a memory and the lantern of the husks). West: valley of bones, cave, golem, well.
   Either first; both are needed (the handle opens the sluice that empties the cistern, the well leads to it).
 - **Bridge.** The catch can be shot from both sides. The stone that tells it stands on the far side; before one has read it nothing glimmers and no shot bends towards it. Down, its ropes hold: no way into the split.
 - **The landing stage under the start** (was: a bare rock 8 x 18 with one vessel). Six deep now, a broken pier runs out from it, the vessel lies on it. Pale lines on the cliffs show how high the river once stood. The memory of the last boat (m6) is told here:
-  the boat lies in the air where the water was, and glides away over the mist. Its old place in the east of the gorge holds sparks (i_boat). A mushroom waits below the end of the pier.
+  the boat lies in the air where the water was, and glides away over the mist. Its old place in the east of the gorge holds sparks (i_boat).
 - **The bird learns.** Hiding close behind the lamp had stopped to pay in v1.1, waiting ten steps behind it had not (10 of 24 fights won by a stand-in that only waits, 8 crashes each). Now each crash dazes him shorter (3.4, 2.7, 1.8 s),
   and after two of them he counts the lamp as an obstacle from any distance. In his second half he forgets half of it. Same stand-in: 0 of 24. The open fight did not change.
   Where the hero stands behind the bird a window opens in it (`view.overBird`).
@@ -287,3 +287,14 @@ once the bridge is down one cannot descend there any more, but a short cut is op
 - A wall that reaches to his chest opens a small round hole, no longer a square window with half a flag missing beside it.
 - A cut through the ground never lies exactly on the seam between two layers (`findSeams`): there the ground was missing for a moment on the way down the well.
 - The clouds round the roof have no straight seams, and light from outside the picture no longer glows in at its edge.
+
+# v1.3 (28 Dec): no short cut without a reason
+All 25 ways that leave out a part of the road were listed and gone through one by one. A short cut stays when it is a find, a reward or a risk; what only happened to be there is gone.
+- **Gone**: the mushroom under the landing stage; the three broken steps from the south end of the bank down to the works (the bank ends in a dike); the rock below the lower boards; the gap in the parapet of the
+  first street, above the boat (and nobody leaps over the parapet from the rim of the basin); the alley out of the back yard; the lower ledge under the causeway.
+- **Under the causeway** three mushrooms stand in a loose group and look like nothing but mushrooms. From the ledge one leaps on to the nearest, south-east; whoever leaps down beside it loses two thirds of his life.
+- **Under the landing stage** stand the broken piles of the pier (`level.stakes`, `isOnStakes`). A fall on to them costs at least 100, also with the plunging blow: at first that is death,
+  with one more vessel one gets up again with 12. The tall ones reach out of the mist, so that one can see from above why.
+- **The basin under the fall** is dug out: up to the chest in the middle (-12.6), dark where it is deep (`PLACES.deepPool`). That is why nobody is hurt who leaps into it.
+- Kept on purpose: the gaps in the railing of the aqueduct. Only a blow that throws (`edge: 1`: the charge of the shield bearer) sends the hero through them; it makes the fight up there harder.
+- e2e/rules/ledge_falls.test.ts leaps from every edge at these places in eight directions.

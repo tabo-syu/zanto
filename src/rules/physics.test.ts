@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { play, SOUTH, startGame, tick, WEST } from './testing';
 import { groundAt } from './physics';
 
-describe('大きなきのこ', () => {
+describe('縁から落ちる', () => {
   /** 縁から direction の方へ歩いて落ち、着地するまで進める */
   const stepOff = (position: [number, number, number], direction: number, items = {}) => {
     const player = startGame({ position, facing: direction, items });
@@ -17,7 +17,6 @@ describe('大きなきのこ', () => {
   };
 
   test.each([
-    { name: '船着き場の端', position: [16.5, 90.7, -6] as const },
     { name: '広場の下の足場', position: [87.6, 83.6, -4] as const },
     { name: '通路の下の足場', position: [38.3, 79.6, -4] as const },
   ])('$name から落ちると、きのこで跳ねて傷を受けない', ({ position }) => {
@@ -25,6 +24,13 @@ describe('大きなきのこ', () => {
     expect(lossShownAtEdge).toBe(0);
     expect(bounced).toBe(true);
     expect(player.health).toBe(100);
+  });
+
+  test('折れた杭の上へ落ちると、初めの体力では助からない。縁に立つと、その被害がわかる', () => {
+    const { player, bounced, lossShownAtEdge } = stepOff([16.5, 90.7, -6], SOUTH);
+    expect(lossShownAtEdge).toBe(100);
+    expect(bounced).toBe(false);
+    expect(player.dead).toBeTruthy();
   });
 
   test('きのこのない所へ落ちると、傷を受ける', () => {

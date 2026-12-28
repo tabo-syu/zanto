@@ -156,7 +156,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addObject({ type: 'valve', id: 'valve', x: 95.5, y: 37.4, z: -9, flag: 'drain', needs: 'handle' });
   addObject({ type: 'ladder', id: 'lA', x: 113, y: 88, bottomZ: -4, topZ: 2 });
   addObject({ type: 'ladder', id: 'lB', x: 98, y: 90, bottomZ: -12, topZ: -4 });
-  addObject({ type: 'ladder', id: 'lF', x: 93, y: 81, bottomZ: -12, topZ: -6 });
+  addObject({ type: 'ladder', id: 'lF', x: 93, y: 81, bottomZ: -12.3, topZ: -6 });
   addObject({ type: 'ladder', id: 'lC', x: 38, y: 76, bottomZ: -4, topZ: 0 });
   addObject({ type: 'ladder', id: 'lE', x: 18, y: 78, bottomZ: -6, topZ: 0 }); // the ledges below the causeway can be left again: going further down is a decision
   addObject({ type: 'gear', id: 'g1', x: 73.0, y: 48.8, z: 6, radius: 2.7, spinSpeed: 0.85 });
@@ -495,7 +495,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [73.2, 84.2, -12, 'bigmush'],
     [76.5, 82.5, -12, 'bigmush'],
     [41.6, 86.4, -12, 'bigmush'],
-    [16.7, 93.3, -12, 'bigmush'],
+    [34.2, 86.2, -12, 'bigmush'],
     [88.2, 75.7, -4, 'bigmush'],
     [90.5, 76.9, -4, 'bigmush'],
     [88.4, 77.9, -4, 'bigmush'],
@@ -661,7 +661,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('string_on', 50.6, 65.1, 4.6, { noShadow: 1 });
   addLight(48.6, 65.5, 4, 3.4, AMBER, 0.45, { flicker: 1 });
   addLight(52, 65.5, 4, 3.4, AMBER, 0.45, { flicker: 1 });
-  for (let x = 24; x < 54; x++) addProp(x % 5 === 2 || x === 24 ? 'railpost' : 'rail', x, 69.4, 2.6, { rail: 1 }); // the street ends at a parapet, not at a pavement you cannot step on
+  for (let x = 22; x < 54; x++) addProp(x % 5 === 2 ? 'railpost' : 'rail', x, 69.4, 2.6, { rail: 1 }); // the street ends at a parapet, not at a pavement you cannot step on
+  for (let x = 22; x < 54; x += 0.4) level.solids.push({ x, y: 69.36, z: 2.6, radius: 0.36, height: 1 }); // and nobody leaps over it from the rim of the basin
   for (const y of [47.8, 48.95, 50.1, 51.25, 52.4, 53.6]) addProp('railpost', 54.3, y, 9, { rail: 1 });
   addProp('railpost', 61.6, 61.9, 5, { rail: 1, radius: 0.42, height: 0.9 });
   for (const x of [55.6, 57, 58.4]) addProp('railpost', x, 53.8, 9, { rail: 1 }); // the balcony over the gatehouse is a storey higher than the stairs beside it
@@ -750,6 +751,34 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('barrel', 14.7, 80.7, -6, { breakable: 1 });
   addProp('jar', 15.5, 80.6, -6, { breakable: 1 });
   addProp('boat', 18.6, 90.6, -12, { radius: 0.8 });
+  // the piles the pier once stood on, broken where it broke off. They show from above why one does not leap down here
+  for (const [name, x, y] of [
+    ['pile_t', 15.4, 92.2],
+    ['pile_t', 18, 92.6],
+    ['pile_t', 20.6, 87.4],
+    ['pile_m', 15.8, 94.4],
+    ['pile_m', 18.6, 94.8],
+    ['pile_m', 20.4, 84.6],
+    ['pile_m', 23, 86.2],
+    ['stakes', 16.8, 91.4],
+    ['stakes', 14.6, 90.8],
+    ['stakes', 17, 93.6],
+    ['stakes', 19.6, 86],
+    ['stakes', 20.2, 89],
+    ['stakes', 21.4, 91.6],
+    ['stakes', 22.2, 88.4],
+    ['stakes', 21.8, 84.8],
+    ['stakes', 21.2, 81.6],
+    ['stakes', 22.8, 79.8],
+    ['stakes', 23.4, 83.4],
+    ['stakes', 24.6, 81.2],
+    ['stakes', 25.4, 85],
+    ['pile_m', 26.6, 82.4],
+    ['stakes', 27.4, 86.8],
+    ['stakes', 25.2, 88.6],
+    ['stakes', 27.6, 80],
+  ] as const)
+    addProp(name, x, y, -12, { radius: name === 'stakes' ? 0.45 : 0.25, height: name === 'pile_t' ? 5 : 1.4 });
   for (let x = 20; x < 27; x++) {
     addWallDecal('tide', x, 78, -5.7);
   }
@@ -1077,32 +1106,27 @@ export const levelContent = (level: Level, kit: Kit) => {
   // ================================================================= water. body ids: 0 river, 1 pool under the fall, 2 cistern
   const wetTiles = new Map<number, number>();
   const wet = (x: number, y: number, id: number) => wetTiles.set(y * level.width + x, id);
+  // the basin under the fall is dug a little deeper than the rest of the canyon floor
+  const isRiverbed = (x: number, y: number) =>
+    geometry.columnAt(x, y).some((span) => span.top > -13 && span.top < -11.9);
   for (let x = 14; x < 134; x++) {
     const riverY = level.river(x);
-    for (let y = 88; y < 101; y++)
-      if (Math.abs(y + 0.5 - riverY) < 2.2 && geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1))
-        wet(x, y, 0);
+    for (let y = 88; y < 101; y++) if (Math.abs(y + 0.5 - riverY) < 2.2 && isRiverbed(x, y)) wet(x, y, 0);
   }
   for (let y = 81; y < 93; y++)
     for (let x = 86; x < 101; x++)
       if (Math.hypot((x - 93) / 5, (y - 83.5) / 4.4) < 1 || (Math.abs(x - 92.5 - (y - 86) * 0.2) < 1.6 && y > 85))
-        if (geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1))
-          wet(x, y, wetTiles.get(y * level.width + x) ?? 0);
+        if (isRiverbed(x, y)) wet(x, y, wetTiles.get(y * level.width + x) ?? 0);
   for (let y = 71; y < 75; y++)
     for (let x = 25; x < 31; x++)
-      if (
-        Math.hypot((x + 0.5 - 27.6) / 1.9, (y + 0.5 - 72.1) / 1.6) < 1 &&
-        geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1)
-      )
-        wet(x, y, 1); // where the basin's overflow lands
+      if (Math.hypot((x + 0.5 - 27.6) / 1.9, (y + 0.5 - 72.1) / 1.6) < 1 && isRiverbed(x, y)) wet(x, y, 1); // where the basin's overflow lands
   // two outflows: the river pours over the brink
   for (const [minX, maxX] of [
     [56, 58],
     [101, 103],
   ]) {
     for (let x = minX; x <= maxX; x++)
-      for (let y = Math.floor(level.river(x)); y < level.brink(x); y++)
-        if (geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1)) wet(x, y, 0);
+      for (let y = Math.floor(level.river(x)); y < level.brink(x); y++) if (isRiverbed(x, y)) wet(x, y, 0);
     level.falls.push({
       x: (minX + maxX + 1) / 2,
       y: level.brink(minX) + 0.1,
@@ -1113,9 +1137,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     });
   }
   // under the wheel
-  for (let y = 89; y < 95; y++)
-    for (let x = 121; x < 125; x++)
-      if (geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1)) wet(x, y, 0);
+  for (let y = 89; y < 95; y++) for (let x = 121; x < 125; x++) if (isRiverbed(x, y)) wet(x, y, 0);
   for (let y = 36; y < 55; y++) for (let x = 64; x < 97; x++) wet(x, y, 2);
   for (const x of [90, 91]) wet(x, 35, 2);
   for (const x of [79, 80]) wet(x, 35, 2);
@@ -1138,8 +1160,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   }
   level.wet = wetTiles;
   // the river keeps a soft field instead of tile edges: 1 in the stream, .5 on the shore line
-  const isRiverbed = (x: number, y: number) => geometry.columnAt(x, y).some((span) => Math.abs(span.top + 12) < 0.1),
-    isWet = (x: number, y: number) => {
+  const isWet = (x: number, y: number) => {
       const body = wetTiles.get(y * level.width + x);
       return body === 0 || body === 1;
     },
