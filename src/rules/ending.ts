@@ -24,9 +24,10 @@ export const startEnding = () => {
   game.cameraTarget = LAMP_PLACE.look;
 };
 
-// 大灯の火が届いた所を見せる。はじめは町、次は谷
-const TOWN_SECONDS = 4.6,
-  RIVER_SECONDS = 5.2;
+// 大灯の火が届いた所を、町、凍った川の源、船着き場の順に見せる
+const TOWN_END = 4.6,
+  SOURCE_END = TOWN_END + 3.6,
+  RIVER_END = SOURCE_END + 4.6;
 const showDawn = (ending: EndingState, dt: number) => {
   if (ending.time <= 3.4 || ending.dawnShown) return;
   if (ending.dawnTime === undefined) {
@@ -37,15 +38,17 @@ const showDawn = (ending: EndingState, dt: number) => {
   const before = ending.dawnTime,
     time = (ending.dawnTime += dt);
   ending.time = 3.41;
-  game.cameraTarget = time < TOWN_SECONDS ? PLACES.townAtDawn : PLACES.riverAtDawn;
+  game.cameraTarget =
+    time < TOWN_END ? PLACES.townAtDawn : time < SOURCE_END ? PLACES.sourceAtDawn : PLACES.riverAtDawn;
   recallTown(time, dt);
-  fillRiver(time - TOWN_SECONDS);
+  game.thaw = smoothstep(TOWN_END + 0.8, TOWN_END + 2.8, time);
+  if (time > TOWN_END + 2) fillRiver(time - TOWN_END - 2);
   const { x, y, z } = LAMP_PLACE.front;
   [1.5, 2, 2.5].forEach((noteTime, note) => {
     if (before < noteTime && time >= noteTime) game.sfx('kindleS', x, y, z, note);
   });
-  if (before < TOWN_SECONDS && time >= TOWN_SECONDS) game.sfx('gush', x, y, z);
-  if (time > TOWN_SECONDS + RIVER_SECONDS) {
+  if (before < TOWN_END + 1.8 && time >= TOWN_END + 1.8) game.sfx('gush', x, y, z);
+  if (time > RIVER_END) {
     ending.dawnShown = 1;
     game.cameraTarget = LAMP_PLACE.look;
   }
@@ -61,12 +64,11 @@ const recallTown = (time: number, dt: number) => {
 };
 // 川の水が、船着き場の高さまで戻る。岸に残された舟も浮く
 const fillRiver = (time: number) => {
-  if (time < 0) return;
   const { water } = game,
     { body, height } = PLACES.fullRiver;
   water.filled[body] = 1;
-  water.z[body] = lerp(PLACES.river - 0.2, height, smoothstep(0.3, 3.8, time));
-  game.fallFlow = smoothstep(0.3, 2, time);
+  water.z[body] = lerp(PLACES.river - 0.2, height, smoothstep(0, 5, time));
+  game.fallFlow = smoothstep(0, 1.6, time);
   for (const prop of game.props)
     if (prop.name === 'boat' && prop.z < height) prop.z = Math.max(prop.z, water.z[body] - 0.15);
 };

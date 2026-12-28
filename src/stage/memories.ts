@@ -208,7 +208,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm4',
-    text: '祭りの夜 鳥は 娘を乗せて\n町を 歩いた',
+    text: '大灯の火を もらって 鳥は 育ち\n祭りの夜 娘を乗せて 歩いた',
     length: 6.8,
     actors: [
       {

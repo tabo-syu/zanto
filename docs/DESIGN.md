@@ -225,7 +225,7 @@ Three vessels (雫の器) and the sluice handle stay.
 
 MEMORIES (src/view/art/folk.ts the figures, src/stage/memories.ts the scenes, src/view/scene/memories.ts how they are drawn). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
 5-8 s, the evening darkens, two lines of text, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
-Order: egg, chick eats the flame, learns to glide, festival, oil, last boat, sluice, lights put out, she feeds the bird, she stands before the watch,
+Order: egg, chick eats the flame, learns to glide, festival (fed with the great lamp's fire), oil, last boat (the source has frozen), sluice, lights put out, she feeds the bird, she stands before the watch,
 lanterns put on, names forgotten, the keeper leaves, the bird swallows the last fire to save it. With all fourteen the ending has one more scene.
 Creepers (`vine`) close a store in the yard and the mouth of the stone face. The niche below the plaza is reached from the plaza's edge over the mushroom on the stump.
 
@@ -277,3 +277,27 @@ once the bridge is down one cannot descend there any more, but a short cut is op
 - **The bridge falls as one piece** (`addLeaningFloor`, `bridge_side0..13`): slowly at first, then faster, and it jumps once where it lands. Railing, ropes and posts are the same ones before, during and after. It takes 0.8 s.
 - What spans the plaza is taken away while one walks beneath it: the walls it leans on have a face behind it (`isOverhead` in `mesh.ts`), or one looks through them.
 - The stump of a board before the cave of the great fall is gone: the ladder shows through the water, and one still leaps in from the deck.
+
+# Story: why each thing is where it is
+Whatever stands in the stage has a reason in this story. A new prop, scene or line is checked against it first.
+
+## What happened
+1. The gorge was once shut in ice. A giant carried a fire down into it and died there: its bones lie in the gorge, and fire still sits in its eyes. The ice melted, and there was a river.
+2. The town was built at the river. It put the giant's fire into a bowl on a tower, right above the source of the river: the great lamp (大灯). As long as it burns, the source does not freeze.
+   The river turns the wheel, the wheel presses the oil, the oil feeds the great lamp and every light in the town.
+3. The keeper (火守り) looked after the great lamp with his wife and daughter. The daughter found an egg. The bird that came out of it eats fire, and it grew big on the fire of the great lamp.
+4. The great lamp grew weak, so the source froze and the river sank. The last boats left. The town shut the sluice to keep what water there was, so the wheel stood still. There was no more oil, and the lights were put out one by one.
+5. In the dark people put their lanterns over their heads so as not to lose each other. When a lantern went out, whoever wore it forgot who he was. Those are the husks. The daughter did not put hers on.
+6. The keeper went down into the gorge to look for fire; his daughter wound her red scarf round his neck. His light went out down there and he forgot who he was. The bird swallowed the last fire of the great lamp before the wind could put it out, and has guarded it on the tower since.
+7. The game begins: the keeper wakes. All he knows is that he lights lamps. He follows the lights his daughter has kept burning, up to the tower. The bird, beaten, gives the fire back.
+8. The great lamp burns. The townspeople know themselves again, the ice melts, the river comes back, the wheel turns, and there is oil again. His daughter comes up the stairs and he is home.
+
+## How it is told
+- **First flame in the plaza's lamp**: the look up the tower ends on the dark great lamp and the bird beside it, with 「大灯の火が 消えている／覚えているのは 灯をともす仕事だけ」 (`stepTowerPan`). That is his reason to go up.
+- **Memories** (`src/stage/memories.ts`): m4 the bird grows on the great lamp's fire, m6 the source freezes, m7 the sluice, m8 the lights. m11 the daughter only holds her lantern: it is the one that lies there afterwards. m12 the same people as in m11.
+  m13 she gives him the red scarf that the hero has worn from the first minute.
+- **The source** (`frozen` in `level.falls`, `springmouth`, `icefall`): a fall of ice in the rock under the plaza, beside the giant's bones. Everybody who goes west in the gorge passes it.
+- **The wheel** stands still and its trough is dry until the hero opens the sluice (`after: 'drain'`).
+- **The bird** turns its head to the bowl before it fades, and the fire goes there from its beak (`giveFireBack`).
+- **Dawn** (`showDawn` in `src/rules/ending.ts`): the town, where the lanterns turn from red to amber; the source, where the ice glows, melts and falls as water; the landing stage, where the river lifts the boats up to the pale lines on the cliffs. The full river is water body 4.
+- **The last scene**, for whoever has found every memory: the figure of the keeper, with the scarf, walks up to the hero and becomes one with him (`joinsHeroAt`).

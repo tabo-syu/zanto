@@ -74,6 +74,7 @@ const freshState = (): PlayState => ({
   cameraTarget: null,
   panTower: 0,
   panTime: 0,
+  thaw: 0,
   terrainVersion: 0, // 壁や床の形が変わった回数。描画はこの数が変わったら切り口を作り直す
   reveal: null, // 新しく開いた所。切り口はここから広がる
   view: null, // 画面に写っている範囲 [中心 x, 中心 y - z, 幅の半分, 高さの半分]。入力の input.view で受け取る

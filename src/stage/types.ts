@@ -165,6 +165,8 @@ export interface Fall extends Point2 {
   flag?: string;
   /** この印が付いてから流れる */
   after?: string;
+  /** 1: 凍っている。結末で氷がとけて、流れはじめる */
+  frozen?: number;
   region?: string;
 }
 export interface FlagPole extends Point3 {

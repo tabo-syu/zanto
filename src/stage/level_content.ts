@@ -876,7 +876,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   addWallDecal('vine3', 63, 81, -0.2);
   addWallDecal('vine2', 71, 81, -0.4);
   addWallDecal('vine3', 80, 81, -0.2);
-  addWallDecal('drip', 67, 81, -3);
+  // the source of the river, in the rock right under the great lamp: frozen since the lamp grew weak
+  addWallDecal('springmouth', 64.5, 81, -3.1);
+  level.falls.push({ x: 66.5, y: 81.12, topZ: -4, bottomZ: -11.9, width: 3, mouth: 1, frozen: 1 });
   addWallDecal('pipe', 77, 81, -0.4);
   addWallDecal('niche', 65, 81, -0.4);
   addWallDecal('niche', 84, 81, -0.4);

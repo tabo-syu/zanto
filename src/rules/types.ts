@@ -553,6 +553,8 @@ export interface PlayState {
   panTower: number;
   panTime: number;
   terrainVersion: number;
+  /** 川の源の氷がどれだけとけたか 0..1 */
+  thaw: number;
   reveal: Vec2 | null;
   view: Vec4 | null;
   orb: Point3 | null;
