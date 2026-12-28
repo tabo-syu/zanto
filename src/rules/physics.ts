@@ -206,13 +206,15 @@ const areaAt = <Kind extends Area & { z: number }>(areas: Kind[], x: number, y: 
   areas.find(
     (area) => x >= area.minX && x < area.maxX && y >= area.minY && y < area.maxY && Math.abs(z - area.z) < 0.6,
   );
+/** 厚いこけか、滝つぼの深い水の上。どんな高さから落ちても無傷ですむ */
+export const isOnSoftGround = (x: number, y: number, z: number) => !!areaAt(game.level.soft, x, y, z);
 /** 折れた杭の上や井戸の底に落ちた時の、いちばん小さい被害。ほかの所では 0 */
 export const leastFallDamage = (height: number, x: number, y: number, z: number) => {
   const area = areaAt(game.level.deadly, x, y, z);
   return area && height > area.height ? area.damage : 0;
 };
 export const fallDamage = (height: number, x: number, y: number, z: number) => {
-  if (areaAt(game.level.soft, x, y, z) || mushroomAt(x, y, z)) return 0;
+  if (isOnSoftGround(x, y, z) || mushroomAt(x, y, z)) return 0;
   const free = 3.2 + (wadingDepth(x, y, z) > 0.1 ? 1.2 : 0);
   if (height <= free) return 0;
   return Math.max(leastFallDamage(height, x, y, z), Math.round(14 * (height - free)));

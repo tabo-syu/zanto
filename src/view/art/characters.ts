@@ -1395,6 +1395,26 @@ PUPPETS.angler = (image, pose) => {
   rig.draw();
 };
 const STONE = solidColors(stone);
+const mixPoints = (from: Vec3, to: Vec3, amount: number): Vec3 => [
+  lerp(from[0], to[0], amount),
+  lerp(from[1], to[1], amount),
+  lerp(from[2], to[2], amount),
+];
+/** 石の敵の攻撃ごとの、拳を振りかぶる所と打ち下ろす所。前へたたきつける、片腕で払う、左右の足もとをたたく */
+const GOLEM_BLOWS: ((right: number) => [Vec3, Vec3])[] = [
+  (right) => [
+    [2, right * 8, 72],
+    [30, right * 7, 5],
+  ],
+  () => [
+    [-22, 34, 42],
+    [3, -36, 16],
+  ],
+  (right) => [
+    [2, right * 34, 58],
+    [4, right * 34, 5],
+  ],
+];
 PUPPETS.golem = (image, pose) => {
   // the false lamp
   const rig = new Rig(image, pose.dir),
@@ -1469,50 +1489,27 @@ PUPPETS.golem = (image, pose) => {
   });
   if (raised > 0.3)
     for (const right of [-1, 1]) {
-      const isActive = attack === 1 ? right === 1 : true;
-      let azimuth = right * 1.25,
-        elevation = -0.9,
-        length = 13;
-      if (phase && isActive) {
-        if (attack === 0) {
-          azimuth = right * lerp(0.9, 0.25, phase === 'wind' ? clamp01(pose.progress * 2) : 1);
-          elevation =
-            phase === 'wind'
-              ? lerp(-0.6, 1.35, easeOut(clamp01(pose.progress * 1.5)))
-              : phase === 'hit'
-                ? lerp(1.35, -0.5, easeOut(pose.progress))
-                : -0.55;
-          length = 16;
-        } else if (attack === 1) {
-          azimuth =
-            phase === 'wind'
-              ? lerp(1.2, 2.5, clamp01(pose.progress * 1.5))
-              : phase === 'hit'
-                ? lerp(2.5, -1.4, easeOut(pose.progress))
-                : -1.2;
-          elevation = -0.15;
-          length = 18;
-        } else {
-          elevation = phase === 'wind' ? 1.2 : -1.2;
-        }
+      const shoulder: Vec3 = [lean * 0.8, right * 11, hipHeight + 18 + bob],
+        rest: Vec3 = [shoulder[0] + 3, right * 19, shoulder[2] - 10];
+      let hand: Vec3 = [...rest];
+      if (phase && (attack !== 1 || right === 1)) {
+        // 振りかぶった所と、打ち下ろした所。打ち下ろす所は、攻撃が当たる所に合わせる
+        const [drawn, struck] = GOLEM_BLOWS[attack](right);
+        if (phase === 'wind') hand = mixPoints(rest, drawn, easeOut(clamp01(pose.progress * 1.5)));
+        else if (phase === 'rec') hand = mixPoints(struck, rest, clamp01(pose.progress * 2 - 1));
+        else if (attack === 1) {
+          const angle = lerp(2.3, -1.5, easeOut(pose.progress));
+          hand = [Math.cos(angle) * 36, Math.sin(angle) * 36, 16];
+        } else hand = mixPoints(drawn, struck, easeOut(pose.progress));
       }
-      const azimuthCos = Math.cos(azimuth),
-        azimuthSin = Math.sin(azimuth),
-        shoulder: Vec3 = [lean * 0.8, right * 11, hipHeight + 18 + bob],
-        elbow: Vec3 = [
-          shoulder[0] + azimuthCos * Math.cos(elevation) * length * 0.5,
-          shoulder[1] + azimuthSin * Math.cos(elevation) * length * 0.5,
-          shoulder[2] + Math.sin(elevation) * length * 0.5,
-        ],
-        hand: Vec3 = [
-          shoulder[0] + azimuthCos * Math.cos(elevation) * length,
-          shoulder[1] + azimuthSin * Math.cos(elevation) * length,
-          shoulder[2] + Math.sin(elevation) * length,
-        ];
-      rig.ball(shoulder[0], shoulder[1], shoulder[2], 4.6, STONE);
+      // 足もとより手前に出た拳は、地面に隠れて見えなくなるので、足もとの高さで止める
+      hand[2] = Math.max(hand[2], hand[0] * rig.sin + hand[1] * rig.cos + 3);
+      const elbow = mixPoints(shoulder, hand, 0.5);
+      elbow[1] += right * 4;
+      rig.ball(...shoulder, 4.6, STONE);
       rig.segment(shoulder, elbow, STONE[2], 5);
       rig.segment(elbow, hand, STONE[1], 5);
-      rig.ball(hand[0], hand[1], hand[2], 6.4, STONE, 2);
+      rig.ball(...hand, 6.4, STONE, 2);
     }
   rig.draw();
 };

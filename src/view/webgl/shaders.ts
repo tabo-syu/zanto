@@ -12,16 +12,17 @@ export const EFFECT_SHAPES = {
   glow: 1,
   slash: 2,
   ring: 3,
-  disc: 4,
-  cone: 5,
+  sweep: 4,
+  shock: 5,
   line: 6,
   beam: 7,
   puff: 8,
   waterfall: 9,
   star: 10,
   fog: 11,
+  thrust: 12,
 } as const;
-/** 床の印（disc、cone、line）を、タイル 1 枚ずつに分けて置く時に、形の番号に足す */
+/** 床に描く形（sweep、shock、thrust）を、タイル 1 枚ずつに分けて置く時に、形の番号に足す */
 export const AREA_TILE = 10;
 
 const COMMON = `#version 300 es
@@ -1306,39 +1307,91 @@ void main() {
     color.rgb = mix(color.rgb * (1.05 - .55 * tail), vec3(1.95, 2.05, 2.05), core * step(tail, .86));
     if (across < .17) color.rgb = vec3(.07, .06, .20);
   } else if (shape == SHAPE_RING) {
-    // vParams: radius, thickness, dashes (minus: half width of the gap), angle
+    // vParams: radius, thickness (minus: with a rough edge), dashes (minus: half width of the gap), angle
     float radius = length(point);
     float ringRadius = vParams.x;
-    float thickness = vParams.y;
+    float thickness = abs(vParams.y);
+    if (vParams.y < 0.) {
+      vec2 along = point / radius * ringRadius;
+      ringRadius -= valueNoise(along * .22 + 50.) * 3.;
+      thickness *= .4 + 1.1 * valueNoise(along * .13 + 90.);
+    }
     if (radius > ringRadius || radius < ringRadius - thickness) discard;
     if (vParams.z > 0.) {
       float angle = atan(point.y, point.x);
       if (fract((angle / 6.2831853 + vParams.w) * vParams.z) > .5) discard;
     } else if (vParams.z < 0. && abs(angleDifference(atan(point.y, point.x), vParams.w)) < -vParams.z) discard;
-  } else if (shape == SHAPE_DISC) {
-    // telegraph. vParams: radius, fill 0..1
+  } else if (shape == SHAPE_SWEEP) {
+    // the wind of a swing. vParams: head angle, sweep (signed, 2 pi: all round),
+    // whole part: how many strokes 0..9 (10 more: the end of the reach is a sharp line), fraction: how far it has faded, radius
     float radius = length(point);
-    float discRadius = vParams.x;
-    if (radius > discRadius) discard;
-    float edge = step(discRadius - 1.3, radius);
-    float fill = step(radius, discRadius * vParams.y);
-    int hatch = int(point.x + point.y + 400. + uTime * 14.) & 7;
-    float strength = edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
-    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
-    color.a *= strength;
-  } else if (shape == SHAPE_CONE) {
-    // telegraph. vParams: angle, half width, radius, fill
+    float sweepRadius = vParams.w;
+    float behindHead = mod((vParams.x - atan(point.y, point.x)) * sign(vParams.y), 6.2831853);
+    if (radius > sweepRadius || behindHead > abs(vParams.y)) discard;
+    float outward = radius / sweepRadius;
+    float faded = fract(vParams.z);
+    float tail = behindHead / abs(vParams.y);
+    float row = floor(radius * .5);
+    float edge = vParams.z < 10. ? 0. : step(sweepRadius - 1.6, radius);
+    float strokes = mod(floor(vParams.z), 10.) * .1 * smoothstep(.2, .9, outward);
+    // a stroke breaks off here and there along its way
+    float piece = floor(behindHead * (2.2 + hash(vec2(row, 5.))) + hash(vec2(row, 7.)) * 4.);
+    if (edge < .5 && hash(vec2(row, piece + 3.)) > strokes) discard;
+    float strokeLength = edge > .5 ? .25 : .5 + .9 * hash(vec2(row, 8.));
+    float strength = 1. - tail * strokeLength - faded * 1.15;
+    if (strength < .12 + (dither - .5) * .16) discard;
+    color.rgb = mix(color.rgb, vec3(1.25, 1.22, 1.26), edge * strength);
+    color.a *= edge > .5 ? .5 + .5 * strength : (.25 + .5 * outward) * min(1., strength * 1.4);
+  } else if (shape == SHAPE_SHOCK) {
+    // a heavy blow runs through the ground. vParams: how far the front has run, cracks (0: none, else a seed),
+    // whole part: how thick the front is, fraction: life, radius of the whole
     float radius = length(point);
-    float coneRadius = vParams.z;
-    float offAxis = abs(angleDifference(atan(point.y, point.x), vParams.x));
-    if (radius > coneRadius || offAxis > vParams.y) discard;
-    float edge = max(step(coneRadius - 1.4, radius), step(vParams.y - 1.3 / max(radius, 1.), offAxis));
-    float fill = step(radius, coneRadius * vParams.w);
-    int hatch = int(point.x + point.y + 400. + uTime * 14.) & 7;
-    if (edge < .5 && fill < .5 && hatch > 1) color.rgb = vec3(.16, .02, .14);
-    color.a *= edge > .5 ? 1. : fill > .5 ? .62 : (hatch < 2 ? .55 : .42);
+    float reach = vParams.w;
+    float life = fract(vParams.z);
+    vec2 direction = point / max(radius, .01);
+    float chunk = valueNoise(direction * 6. + 20. + vParams.y);
+    float behind = vParams.x - valueNoise(direction * 13. + 5. + vParams.y) * 3.5 - radius;
+    if (behind < 0.) discard;
+    float faded = min(1., life * 2.6);
+    float thickness = floor(vParams.z) * (.25 + 1.1 * chunk) * (1. - faded * .5);
+    float sector = atan(point.y, point.x) / 6.2831853 * 9.;
+    sector += (valueNoise(vec2(radius * .2, vParams.y * 9.)) - .5) * .55 + vParams.y;
+    float crackLine = floor(sector);
+    float aside = abs(fract(sector) - .5 - (hash(vec2(crackLine, vParams.y)) - .5) * .5) * .698 * radius;
+    float crackEnd = reach * (.55 + .45 * hash(vec2(crackLine, 4. + vParams.y)));
+    if (behind < thickness && faded < .25 + chunk * .75 + (dither - .5) * .1) {
+      color.rgb = mix(color.rgb, vec3(1.2, 1.15, 1.12), step(behind, thickness * .4) * (1. - faded));
+    } else if (vParams.y > 0. && radius < crackEnd && aside < 1.7 * (1. - radius / crackEnd) + .55) {
+      color.rgb = vec3(.07, .05, .16);
+      color.a *= .9 * (1. - life * life);
+    } else {
+      // the pressed air behind the front, and its shade
+      if (behind > thickness + 3. + 12. * chunk || dither > .8 * (1. - faded)) discard;
+      if (behind < thickness + 2.) color.rgb = vec3(.09, .07, .19);
+      color.a *= .5;
+    }
+  } else if (shape == SHAPE_THRUST) {
+    // the wind of a stab. vParams: angle, length, half width, whole part: how many strokes 0..9, fraction: how far it has faded
+    float cosine = cos(vParams.x);
+    float sine = sin(vParams.x);
+    float along = (point.x * cosine + point.y * sine) / vParams.y;
+    float side = -point.x * sine + point.y * cosine;
+    float middle = 1. - abs(side) / vParams.z;
+    float strokes = floor(vParams.w);
+    if (along < fract(vParams.w) * 1.1 - .1 + (dither - .5) * .2 || along > .9 + .1 * middle || middle < 0.) discard;
+    float row = floor(side);
+    if (abs(side) < .8 + strokes * .22) {
+      if (along < .25 * hash(vec2(row, 6.))) discard;
+      color.rgb = mix(color.rgb, vec3(1.35, 1.32, 1.34), smoothstep(.2, .6, along));
+    } else {
+      // loose strokes at both sides
+      float start = .15 + .6 * hash(vec2(row, 6.));
+      if (hash(vec2(row, 2.)) > .3 + strokes * .08 || along < start || along > start + .4) discard;
+      color.a *= .75;
+    }
+    color.a *= .4 + .6 * along;
   } else if (shape == SHAPE_LINE) {
-    // telegraph along a direction. vParams: angle, length, half width, fill
+    // vParams: angle, length, half width, fill
     float cosine = cos(vParams.x);
     float sine = sin(vParams.x);
     vec2 rotated = vec2(point.x * cosine + point.y * sine, -point.x * sine + point.y * cosine);
