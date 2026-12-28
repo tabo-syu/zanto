@@ -1,0 +1,27 @@
+# package.json の版番号が変わったら、その版のタグを付ける
+name: tag
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/tag.yml]
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # すでにあるタグは、付け直さない
+          add() { git rev-parse -q --verify "refs/tags/$1" > /dev/null || git tag -a "$1" "$2" -m "$1"; }
+          # 自動で付ける前の版
+          add v1.0.0 11782900ac1afd9fcb0118e3539cb724cf5c2245
+          add v1.1.0 8a8df0cb6ddbf95211dbe5d85cab4fd7935cc3c7
+          add v1.2.0 fa0185b350a0dd55b2af9425f5e6f394db77379e
+          add "v$(node -p 'require("./package.json").version')" HEAD
+          git push origin --tags
