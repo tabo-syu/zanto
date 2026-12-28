@@ -2,7 +2,7 @@
  "兵士": {
   "mode": "play",
   "state": "039a7d5f",
-  "draw": "e3a7cdee",
+  "draw": "2cb99502",
   "ui": "8fc4dd3f",
   "event": "315ddbe7"
  },
@@ -51,7 +51,7 @@
  "石の体の敵": {
   "mode": "play",
   "state": "4a842c1c",
-  "draw": "501280b8",
+  "draw": "a7f50991",
   "ui": "2a91b362",
   "event": "a04252e6"
  }

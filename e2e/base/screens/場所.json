@@ -16,7 +16,7 @@
  "町の奥": {
   "mode": "play",
   "state": "44c25973",
-  "draw": "62874fbd",
+  "draw": "43ccade9",
   "ui": "c38f5aff",
   "event": "865a62b7"
  },
@@ -51,7 +51,7 @@
  "谷底": {
   "mode": "play",
   "state": "0c565f12",
-  "draw": "b2cafa15",
+  "draw": "fee9902b",
   "ui": "0bad7f0c",
   "event": "6e739266"
  },
@@ -79,7 +79,7 @@
  "井戸の底": {
   "mode": "play",
   "state": "a179a440",
-  "draw": "5c721cee",
+  "draw": "3fcfbff3",
   "ui": "b78ffa66",
   "event": "52c7bf3c"
  },
@@ -121,7 +121,7 @@
  "塔の屋上": {
   "mode": "play",
   "state": "558ef4e4",
-  "draw": "ee1e7638",
+  "draw": "1fa276a1",
   "ui": "e73772c1",
   "event": "5ae1eec1"
  },
@@ -135,14 +135,14 @@
  "灯籠の墓地": {
   "mode": "play",
   "state": "4fd0ca70",
-  "draw": "46507128",
+  "draw": "85ba74e8",
   "ui": "77d49f9a",
   "event": "67de813b"
  },
  "祠": {
   "mode": "play",
   "state": "55a44803",
-  "draw": "71de4368",
+  "draw": "5e46fb23",
   "ui": "106bd0d3",
   "event": "848b2ea2"
  }

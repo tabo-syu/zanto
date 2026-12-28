@@ -9,14 +9,14 @@
  "ボスと戦う": {
   "mode": "play",
   "state": "94497071",
-  "draw": "19845b40",
+  "draw": "df92dec3",
   "ui": "80492bcb",
   "event": "385577da"
  },
  "ボスの後半": {
   "mode": "play",
   "state": "31b4e3f1",
-  "draw": "43aa8f1a",
+  "draw": "c5438da4",
   "ui": "18cfc767",
   "event": "20155ac4"
  },
