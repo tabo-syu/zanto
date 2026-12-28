@@ -5,8 +5,9 @@ import { game } from '../../rules/game_state';
 import { groundAt } from '../../rules/physics';
 import { PLACES } from '../../stage/places';
 import { addLight, AMBER, MAGENTA } from './lights';
-import { drawGlow, rgb, drawDot, drawSprite, drawStruckGround } from './brushes';
+import { drawGlow, rgb, drawDot, drawSprite } from './brushes';
 import { view, lookOf, between } from './view_state';
+import { drawDustPuff, drawFoeSlash, drawImpact, FLOOR_DUST } from './blows';
 import { addParticle, drawParticles } from './particles';
 import { EFFECT_SHAPES } from '../webgl/shaders';
 import type { Gfx } from '../webgl/renderer';
@@ -77,66 +78,6 @@ const drawSlash = (gfx: Gfx, effect: EffectOfKind<'slash'>, progress: number) =>
       0.8 * (1 - progress * 2),
     );
 };
-
-const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) => {
-  const source = effect.source,
-    faded = clamp01((progress - 0.35) / 0.65);
-  if (effect.half === 0) {
-    const [startX, startY] = effect.from ?? [source.x, source.y],
-      length = Math.hypot(source.x - startX, source.y - startY) + effect.radius * easeOut(clamp01(progress * 4));
-    drawStruckGround(
-      EFFECT_SHAPES.line,
-      startX,
-      startY,
-      source.z,
-      length,
-      230 * (1 - faded),
-      effect.dir,
-      length * 16,
-      7 * (1 - faded * 0.7),
-      1,
-    );
-    return;
-  }
-  const startAngle = effect.dir - effect.side * effect.half,
-    sweep = effect.side * 2 * effect.half * easeOut(clamp01(progress * 2.4)),
-    head = startAngle + sweep;
-  drawStruckGround(
-    EFFECT_SHAPES.sweep,
-    source.x,
-    source.y,
-    source.z,
-    effect.radius,
-    255,
-    head,
-    sweep,
-    faded,
-    effect.radius * 16,
-  );
-  if (progress < 0.6)
-    gfx.addEffect(
-      EFFECT_SHAPES.slash,
-      source.x,
-      source.y,
-      source.z + 0.1,
-      effect.radius * 16 + 1,
-      effect.radius * 16 + 1,
-      255,
-      40,
-      110,
-      250,
-      head,
-      effect.side * Math.min(2.6, Math.abs(sweep) + 0.1),
-      Math.max(0, progress * 2 - 0.4),
-      0.66,
-      1,
-      6,
-      0.25,
-    );
-};
-
-const drawImpact = ({ x, y, z, radius }: EffectOfKind<'impact'>, progress: number) =>
-  drawStruckGround(EFFECT_SHAPES.sweep, x, y, z, radius, 255, 0, TAU, progress, radius * 16);
 
 const drawRing = (gfx: Gfx, effect: EffectOfKind<'ring'>, progress: number) => {
   const color = rgb(effect.color),
@@ -337,7 +278,7 @@ const drawEffects = (gfx: Gfx, player: Player) => {
         drawFoeSlash(gfx, effect, progress);
         break;
       case 'impact':
-        drawImpact(effect, progress);
+        drawImpact(gfx, effect, progress);
         break;
       case 'ring':
         drawRing(gfx, effect, progress);
@@ -367,6 +308,12 @@ const drawEffects = (gfx: Gfx, player: Player) => {
   }
 };
 
+// 床を走る衝撃波の、外から内への帯。位置、太さ、色、濃さ
+const WAVE_BANDS: [number, number, Vec3, number][] = [
+  [5, 4, [40, 30, 72], 130],
+  [2, 6, FLOOR_DUST, 200],
+  [0, 3, [255, 240, 232], 245],
+];
 const drawWaves = (gfx: Gfx) => {
   for (const wave of game.waves || []) {
     const radius = wave.radius * 16,
@@ -385,44 +332,43 @@ const drawWaves = (gfx: Gfx) => {
           gapWidth,
           Math.abs(angleDifference(lampAngle, Math.atan2(lampY + cornerY, lampX + cornerX))),
         );
-    /* broken in the shadow of the dead lamp: there it does not hurt */ gfx.addEffect(
-      EFFECT_SHAPES.ring,
-      wave.x,
-      wave.y,
-      wave.z + 0.1,
-      radius + 3,
-      radius + 3,
-      255,
-      96,
-      140,
-      240,
-      radius,
-      7,
-      -gapWidth,
-      lampAngle,
-      1,
-      3,
-      0.45,
-    );
-    gfx.addEffect(
-      EFFECT_SHAPES.ring,
-      wave.x,
-      wave.y,
-      wave.z + 0.3,
-      radius + 1,
-      radius + 1,
-      255,
-      220,
-      190,
-      230,
-      radius - 1,
-      2,
-      -gapWidth,
-      lampAngle,
-      1,
-      4,
-      0.5,
-    );
+    // 消えた大灯の陰では、波がとぎれて、当たらない
+    for (const [inside, width, color, opacity] of WAVE_BANDS)
+      gfx.addEffect(
+        EFFECT_SHAPES.ring,
+        wave.x,
+        wave.y,
+        wave.z + 0.1,
+        radius + 3,
+        radius + 3,
+        ...color,
+        opacity,
+        radius - inside,
+        // 負の値は、ふちを荒らす印
+        -width,
+        -gapWidth,
+        lampAngle,
+        1,
+        3,
+        0.1,
+      );
+    const count = Math.round(wave.radius * 5);
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + hash(i, 4)) / count) * TAU;
+      if (Math.abs(angleDifference(lampAngle, angle)) < gapWidth) continue;
+      const distance = wave.radius - 0.35 - 0.3 * hash(i, 6);
+      drawDustPuff(
+        gfx,
+        wave.x + Math.cos(angle) * distance,
+        wave.y + Math.sin(angle) * distance,
+        wave.z,
+        7 + 5 * hash(i, 8),
+        FLOOR_DUST,
+        0.25 + 0.5 * (wave.radius / wave.maxRadius),
+        0.35,
+        i,
+      );
+    }
   }
 };
 

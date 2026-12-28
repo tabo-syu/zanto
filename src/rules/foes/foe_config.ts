@@ -43,6 +43,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       lunge: 1.35,
       push: 6,
       range: 2.85,
+      weapon: 'sword',
     },
     {
       index: 1,
@@ -55,6 +56,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       lunge: 1.0,
       push: 5,
       range: 2.3,
+      weapon: 'sword',
     },
   ],
   shield: [
@@ -70,6 +72,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       push: 10.5,
       edge: 1,
       range: 2.6,
+      weapon: 'shove',
     },
     {
       index: 1,
@@ -82,6 +85,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       lunge: 0.6,
       push: 5,
       range: 3.0,
+      weapon: 'spear',
     },
   ],
   watch: [
@@ -96,6 +100,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       lunge: 1.4,
       push: 8,
       range: 3.2,
+      weapon: 'greatsword',
     },
     {
       index: 1,
@@ -108,6 +113,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       lunge: 1.2,
       push: 8,
       range: 3,
+      weapon: 'greatsword',
     },
     {
       index: 2,
@@ -121,6 +127,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       push: 12,
       edge: 1,
       range: 6,
+      weapon: 'greatsword',
     },
   ],
   golem: [
@@ -147,6 +154,7 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       lunge: 0.8,
       push: 11,
       range: 2.8,
+      weapon: 'stoneArm',
     },
     {
       index: 2,

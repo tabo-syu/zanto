@@ -199,6 +199,7 @@ export interface Attack {
   leap?: number;
   slam?: number;
   offset?: number;
+  weapon?: StrikeWeapon;
 }
 /** 鳥の足。progress が 1 になるまで (fromX, fromY) から (toX, toY) へ踏み出す */
 export interface Foot extends Point3 {
@@ -278,6 +279,9 @@ export interface Head extends Point3 {
   foeType: FoeType;
   still: number;
 }
+/** 何で打ったか。攻撃が出た瞬間の見た目は、これで決まる（view/scene/blows.ts） */
+export type StrikeWeapon = 'sword' | 'spear' | 'shove' | 'greatsword' | 'stoneArm' | 'claw' | 'wing' | 'beak';
+export type ImpactWeapon = 'stoneFist' | 'birdBody' | 'body' | 'fire';
 interface EffectBase<Kind extends string> {
   kind: Kind;
   life: number;
@@ -288,11 +292,19 @@ export type EffectDefinition =
   | (EffectBase<'dust'> & Point3 & { radius: number })
   | (EffectBase<'cut'> & Point3 & { angle: number; radius: number })
   /** 敵の斬撃。radius と half は、実際に当たる範囲と同じにする。half が 0 なら突き。from は、踏みこみながら突く攻撃の、始まりの場所 */
-  | (EffectBase<'eslash'> & { source: Foe; dir: number; radius: number; half: number; side: number; from?: Vec2 })
+  | (EffectBase<'eslash'> & {
+      source: Foe;
+      weapon: StrikeWeapon;
+      dir: number;
+      radius: number;
+      half: number;
+      side: number;
+      from?: Vec2;
+    })
   | (EffectBase<'ghost'> & Point3 & { dir: number })
   | (EffectBase<'glint'> & { source: Foe; offsetZ?: number })
   /** 地面への衝撃。radius は、実際に当たる範囲と同じにする */
-  | (EffectBase<'impact'> & Point3 & { radius: number })
+  | (EffectBase<'impact'> & Point3 & { radius: number; weapon: ImpactWeapon })
   | (EffectBase<'orb'> & Point3 & { velocityX: number; velocityY: number; velocityZ: number })
   | (EffectBase<'ring'> & Point3 & { radius: number; color: number; width: number })
   | (EffectBase<'slash'> & {

@@ -372,7 +372,16 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
       if (!boss.struck) {
         boss.struck = 1;
         game.sfx('peck', boss.x, boss.y, boss.z);
-        addEffect({ kind: 'eslash', source: boss, dir: boss.dir, radius: reach, half: 0, life: 0.32, side: 1 });
+        addEffect({
+          kind: 'eslash',
+          source: boss,
+          dir: boss.dir,
+          weapon: 'beak',
+          radius: reach,
+          half: 0,
+          life: 0.26,
+          side: 1,
+        });
         shakeScreen(3, 0.2);
         burstParticles(
           boss.x + Math.cos(boss.dir) * reach,
@@ -428,7 +437,16 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.struck = 1;
         game.sfx('golemSwing', boss.x, boss.y, boss.z);
         shakeScreen(4, 0.2);
-        addEffect({ kind: 'eslash', source: boss, dir: boss.dir, radius: 3, half: 0.9, life: 0.34, side: 1 });
+        addEffect({
+          kind: 'eslash',
+          source: boss,
+          dir: boss.dir,
+          weapon: 'claw',
+          radius: 3,
+          half: 0.9,
+          life: 0.34,
+          side: 1,
+        });
       }
       if (!boss.hitDone && arcHit(boss, 3.0, 0.9, 32, 13, 1)) boss.hitDone = 1;
     } else if (boss.stateTime < windup + active + recovery) {
@@ -461,7 +479,16 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.struck = 1;
         game.sfx('golemSwing', boss.x, boss.y, boss.z);
         shakeScreen(4, 0.3);
-        addEffect({ kind: 'eslash', source: boss, dir: boss.dir, radius: 3.1, half: Math.PI, life: 0.4, side: 1 });
+        addEffect({
+          kind: 'eslash',
+          source: boss,
+          dir: boss.dir,
+          weapon: 'wing',
+          radius: 3.1,
+          half: Math.PI,
+          life: 0.45,
+          side: 1,
+        });
       }
       if (
         !boss.hitDone &&
@@ -517,7 +544,7 @@ const STATES: Partial<Record<FoeState, (boss: Boss, aim: Aim, dt: number) => voi
         boss.struck = 1;
         boss.jumpHeight = 0;
         game.sfx('slam', boss.x, boss.y, FLOOR_Z);
-        addEffect({ kind: 'impact', x: boss.x, y: boss.y, z: FLOOR_Z, radius: 2.3, life: 0.4 });
+        addEffect({ kind: 'impact', x: boss.x, y: boss.y, z: FLOOR_Z, radius: 2.3, weapon: 'birdBody', life: 1 });
         shakeScreen(9, 0.5);
         game.vib(60);
         for (const foot of boss.feet) {

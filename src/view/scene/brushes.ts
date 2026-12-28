@@ -57,30 +57,36 @@ export const drawDot = (
     additive,
   );
 };
-/** 攻撃が当たった床を塗る。shape は sweep（扇と円）か line（帯）。タイルごとに置くので、段差に沿い、床の終わりで切れる */
+/** 攻撃が届いた所の床の高さ。段差が大きい所、壁の中、床のない所なら null */
+export const struckGroundAt = (x: number, y: number, z: number) => {
+  const geometry = game.geometry;
+  let ground = groundAt(x, y, z + 0.35, 0.8);
+  if (Math.abs(ground - z) > 1.15) return null;
+  const span = geometry.lastSpan;
+  if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
+  return geometry.isSolid(x, y, ground + 0.45, ground + 1) ? null : ground;
+};
+/** 攻撃が通った床に、風や衝撃波を描く。タイルごとに置くので、段差に沿い、床の終わりで切れる */
 export const drawStruckGround = (
-  shape: typeof EFFECT_SHAPES.sweep | typeof EFFECT_SHAPES.line,
+  shape: typeof EFFECT_SHAPES.sweep | typeof EFFECT_SHAPES.shock | typeof EFFECT_SHAPES.thrust,
   x: number,
   y: number,
   z: number,
   radius: number,
+  color: Vec3,
   opacity: number,
   param1: number,
   param2: number,
   param3: number,
   param4: number,
 ) => {
-  const geometry = game.geometry;
   for (let j = Math.floor(y - radius); j <= Math.floor(y + radius); j++)
     for (let i = Math.floor(x - radius); i <= Math.floor(x + radius); i++) {
       const centerX = i + 0.5,
         centerY = j + 0.5;
       if (Math.hypot(centerX - x, centerY - y) > radius + 0.72) continue;
-      let ground = groundAt(centerX, centerY, z + 0.35, 0.8);
-      if (Math.abs(ground - z) > 1.15) continue;
-      const span = geometry.lastSpan;
-      if (span) ground += (Math.abs(span.slopeX || 0) + Math.abs(span.slopeY || 0)) / 2;
-      if (geometry.isSolid(centerX, centerY, ground + 0.45, ground + 1)) continue;
+      const ground = struckGroundAt(centerX, centerY, z);
+      if (ground === null) continue;
       view.gfx.addEffect(
         shape + AREA_TILE,
         centerX,
@@ -88,9 +94,7 @@ export const drawStruckGround = (
         ground + 0.03,
         8,
         8,
-        255,
-        44,
-        112,
+        ...color,
         opacity,
         param1,
         param2,

@@ -623,14 +623,23 @@ export class Foe implements Body {
     shakeScreen(9, 0.5);
     freezeTime(0.12);
     game.sfx('slam', x, y, this.z);
-    addRing(x, y, this.z + 0.06, 3, 0xff6a9c, 0.34, 6);
-    burstParticles(x, y, this.z + 0.1, 30, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+    addRing(x, y, this.z + 0.06, 3, 0xd9cdd2, 0.34, 6);
+    burstParticles(x, y, this.z + 0.1, 30, [0x8c87a4, 0x6b6686, 0xd9cdd2], {
       speed: 8,
       upSpeed: 4,
       life: 0.7,
       size: 2,
     });
-    addEffect({ kind: 'eslash', source: this, dir: angle, radius: 3, half: 1.5, life: 0.2, side: 1 });
+    addEffect({
+      kind: 'eslash',
+      source: this,
+      weapon: 'stoneArm',
+      dir: angle,
+      radius: 3,
+      half: 1.5,
+      life: 0.7,
+      side: 1,
+    });
     game.seen.mimic = (game.seen.mimic || 0) + 1;
     player.hurt(56, angle, { push: 13, attacker: this, pierce: 1 });
   }
@@ -841,7 +850,7 @@ export class Foe implements Body {
     } else {
       shakeScreen(4, 0.25);
       game.sfx('stomp', this.x, this.y, this.z);
-      addEffect({ kind: 'impact', x: this.x, y: this.y, z: this.z, radius: 1.15, life: 0.4 });
+      addEffect({ kind: 'impact', x: this.x, y: this.y, z: this.z, radius: 1.15, weapon: 'body', life: 0.5 });
       burstParticles(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { speed: 5, upSpeed: 2, life: 0.5 });
       if (Math.hypot(player.x - this.x, player.y - this.y) < 1.15 + player.radius && Math.abs(player.z - this.z) < 1.1)
         player.hurt(26, Math.atan2(player.y - this.y, player.x - this.x), { push: 7, attacker: this });
@@ -1214,6 +1223,7 @@ export class Foe implements Body {
         push: 10,
         edge: 1,
         shove: 1,
+        weapon: 'shove',
       });
       return;
     }
@@ -1465,10 +1475,11 @@ export class Foe implements Body {
         addEffect({
           kind: 'eslash',
           source: this,
+          weapon: blow.weapon!,
           dir: this.dir,
           radius: blow.reach!,
           half: isStab(blow) ? 0 : blow.half! + SWING_MARGIN,
-          life: 0.32,
+          life: blow.weapon === 'stoneArm' ? 0.7 : 0.32,
           side: blow.index === 1 ? -1 : 1,
           from: [this.x, this.y],
         });
@@ -1532,8 +1543,16 @@ export class Foe implements Body {
             centerY = this.y + Math.sin(this.dir) * blow.offset!;
           shakeScreen(6, 0.35);
           game.sfx('slam', centerX, centerY, this.z);
-          addEffect({ kind: 'impact', x: centerX, y: centerY, z: this.z, radius: blow.slam, life: 0.4 });
-          burstParticles(centerX, centerY, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+          addEffect({
+            kind: 'impact',
+            x: centerX,
+            y: centerY,
+            z: this.z,
+            radius: blow.slam,
+            weapon: 'stoneFist',
+            life: 1,
+          });
+          burstParticles(centerX, centerY, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xd9cdd2], {
             speed: 7,
             upSpeed: 4,
             life: 0.6,
