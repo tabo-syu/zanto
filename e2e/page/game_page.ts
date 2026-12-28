@@ -1,5 +1,6 @@
 // 実際のページ（index.html）を、時計を止めた状態で動かす。画面は step() を呼んだぶんだけ進む
 import fs from 'node:fs';
+import path from 'node:path';
 import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright-core';
 import { expect, inject, test as baseTest } from 'vitest';
 import { bundle } from '../../tools/build/bundle';
@@ -23,6 +24,8 @@ export const launchBrowser = () => {
       '--autoplay-policy=no-user-gesture-required',
       '--font-render-hinting=none',
     ],
+    // 文字の描き方の設定は機械ごとに違い、そのままだと大きな文字の形が基準の画像と変わる
+    env: { ...process.env, FONTCONFIG_FILE: path.join(import.meta.dirname, 'fonts.conf') },
   });
 };
 

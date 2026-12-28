@@ -54,6 +54,8 @@ npm run format  # 書式を整える
 
 ゲームの状態の移り変わり、描画の内容、画像、音は、`e2e/base/` の基準と比べます。ゲームの動きや見た目をわざと変えたときは、違いを確かめてから `npm run test:e2e -- -u` で基準を作り直します。画像が違ったときは、`shots/` に違いの画像を書き出します。
 
+`src/` か、ビルドの設定を変えたら、変更をコミットしたあとに `npm run record:performance` を動かします。速さの測定結果が [docs/performance.md](docs/performance.md) に1行増えるので、それもコミットします。
+
 `e2e/page/` のテストにはChromiumが必要です。なければ `npx playwright-core install chromium` で入れます。別の場所にあるChromeを使うときは、環境変数 `CHROME` に場所を書きます。
 
 ## ファイル
