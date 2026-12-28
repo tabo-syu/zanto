@@ -66,7 +66,7 @@ export const drawFrame = (dt: number, blend: number) => {
     playerY < boss.y + 0.2 &&
     playerY > boss.y - 4.4;
   /* the bird is taller than a man: where he stands behind it, it turns to a grating */
-  const isWalled = !player.dead && (isBehindProp || isOccluded(player)) && !game.slice,
+  const isWalled = !player.dead && (isBehindProp || view.isBehindWheel || isOccluded(player)) && !game.slice,
     isHidden = isWalled || view.isBehindBird;
   view.hole = damp(view.hole, isWalled ? 52 : isHidden ? 27 : 0, isHidden ? 9 : 6, dt);
   const holeX = playerX * 16 - view.left,

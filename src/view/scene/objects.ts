@@ -426,7 +426,12 @@ const drawPlank = (plank: Plank, cells: CellMap) => {
       maxY,
     );
   }
-  for (const y of [minY, maxY]) drawSprite(cells['bridge_side' + pose], right, y + 0.02, plank.z, { sky: 255 });
+  for (const y of [minY, maxY]) {
+    drawSprite(cells['bridge_side' + pose], right, y + 0.02, plank.z, { sky: 255, flags: 16 });
+    drawSprite(cells.bridge_post, right + 0.5, y + 0.02, plank.z, { sky: 255 });
+    if (pose === lastPose)
+      for (let x = plank.minX; x < right; x++) drawSprite(cells.wrail, x, y + 0.02, plank.z, { sky: 255 });
+  }
   if (!plank.activated) {
     /* the catch is only a peg in the post; whoever has read about it sees it glimmer */ if (game.seen.catch) {
       const catchX = plank.catchX + 0.02,
@@ -486,7 +491,11 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
-const drawWheel = (wheel: Wheel, cells: CellMap) => {
+const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
+  view.isBehindWheel =
+    player.y < wheel.y &&
+    player.z < wheel.z &&
+    Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 6.4;
   const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
   if (isInView(wheel.x, wheel.y - wheel.z, 120))
     drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });

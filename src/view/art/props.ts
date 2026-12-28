@@ -1206,8 +1206,20 @@ const defineRail = (name: string, hasPost: number) =>
   );
 defineRail('rail', 0);
 defineRail('railpost', 1);
+defineProp(
+  'bridge_post',
+  8,
+  44,
+  (image) => {
+    drawCylinder(image, 2, 2, 4, 41, WOOD);
+    image.row(1, 2, 6, solid(WOOD[4]));
+    image.rect(4, 8, 3, 2, solid(METAL[2]));
+    outline(image);
+  },
+  { anchorY: 42 },
+);
 // one side of the footbridge on its way from standing (pose 0) to lying (the last pose), seen from the south: the hinge on the right,
-// railing and edge of the deck turn with it, a rope runs from the tip to the post beside the hinge. The deck itself is drawn by addLeaningFloor
+// railing and edge of the deck turn with it, a rope runs from the tip to the post beside the hinge (bridge_post). The deck itself is drawn by addLeaningFloor
 export const BRIDGE_POSES = 14;
 /** 橋の板の傾き。0 が垂直、π/2 が水平 */
 export const bridgeTilt = (pose: number) => {
@@ -1234,22 +1246,20 @@ for (let pose = 0; pose < BRIDGE_POSES; pose++) {
       const drawAlong = (length: number, height: number, color: number) => {
         for (let distance = 0; distance <= length; distance += 0.5) set(distance, height, color);
       };
-      // lying it is a box, which has its own edge
-      if (pose < BRIDGE_POSES - 1)
+      // lying it is a box with an edge of its own, and the railing stands in pieces that throw their own shadows
+      if (pose < BRIDGE_POSES - 1) {
         for (let height = 0; height >= -3; height -= 0.5)
           drawAlong(85, height, WOOD[height > -1 ? 3 : height > -3 ? 1 : 0]);
-      for (const height of [8, 3]) {
-        drawAlong(80, height, WOOD[3]);
-        drawAlong(80, height - 1, WOOD[1]);
-      }
-      for (let distance = 7; distance < 80; distance += 8)
-        for (let height = 0; height <= 11; height += 0.5) {
-          set(distance - 1, height, WOOD[height > 10 ? 4 : 2]);
-          set(distance, height, WOOD[4]);
+        for (const height of [8, 3]) {
+          drawAlong(80, height, WOOD[3]);
+          drawAlong(80, height - 1, WOOD[1]);
         }
-      drawCylinder(image, hingeX + 6, hingeY - 40, 4, 41, WOOD);
-      image.row(hingeX + 5, hingeY - 40, 6, solid(WOOD[4]));
-      image.rect(hingeX + 8, hingeY - 34, 3, 2, solid(METAL[2]));
+        for (let distance = 7; distance < 80; distance += 8)
+          for (let height = 0; height <= 11; height += 0.5) {
+            set(distance - 1, height, WOOD[height > 10 ? 4 : 2]);
+            set(distance, height, WOOD[4]);
+          }
+      }
       const ropeX = hingeX - 79 * along + 10 * upright,
         ropeY = hingeY - 79 * upright - 10 * along,
         steps = Math.ceil(Math.hypot(hingeX + 6 - ropeX, hingeY - 37 - ropeY));

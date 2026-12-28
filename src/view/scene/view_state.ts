@@ -202,6 +202,8 @@ export interface View {
   nearBank: number;
   lampDark?: number;
   isBehindBird: boolean;
+  /** 主人公が水車の後ろにいる */
+  isBehindWheel: boolean;
   hole: number;
   splitOpening: number;
   splitMist: number;

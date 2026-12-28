@@ -148,7 +148,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   // out of the cave behind the water one sees where one can go
   geometry.regionByName.fallcave.extra.push(
     { minX: 86, minY: 81, maxX: 102, maxY: 92, clip: -3.4, reveal: 1, z: -12 },
-    { minX: 95, minY: 80, maxX: 102, maxY: 80, clip: -3.4, reveal: 1, z: -4 }, // the rock behind the deck
+    { minX: 98, minY: 80, maxX: 102, maxY: 80, clip: -3.4, reveal: 1, z: -4 }, // the rock behind the deck
   );
   // lobby cell
   addObject({ type: 'gate', id: 'cell', minX: 80, maxX: 84, y: 50, bottomZ: 0, topZ: 5, kind: 'bars', flag: 'cell' });
