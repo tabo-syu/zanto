@@ -287,6 +287,9 @@ export const drawFallingWater = () => {
         0.12,
       );
   }
+  // 結末で川の水が戻ると、滝は水面で終わる
+  const { body } = PLACES.fullRiver,
+    riverZ = game.water.filled[body] ? game.water.z[body] : -Infinity;
   for (const fall of game.level.falls) {
     const flow = fall.gone ? (game.fallFlow ?? 1) : fall.frozen ? smoothstep(0.35, 1, game.thaw) : 1;
     const isVisible = (
@@ -308,18 +311,19 @@ export const drawFallingWater = () => {
       continue;
     if ((fall.flag && !game.water.filled[3]) || (fall.after && !game.flags[fall.after])) continue;
     const fallY = fall.y,
+      bottomZ = Math.max(fall.bottomZ, riverZ),
       topZ = game.region && !fall.region && game.region.name === 'fallcave' ? Math.min(fall.topZ, -6.05) : fall.topZ;
     /* from the cave behind it only what falls past its mouth */ if (
-      topZ < fall.bottomZ + 0.5 ||
-      !isInView(fall.x, fallY - (topZ + fall.bottomZ) / 2, 200)
+      topZ < bottomZ + 0.5 ||
+      !isInView(fall.x, fallY - (topZ + bottomZ) / 2, 200)
     )
       continue;
-    const height = topZ - fall.bottomZ;
+    const height = topZ - bottomZ;
     view.gfx.addEffect(
       EFFECT_SHAPES.waterfall,
       fall.x,
       fallY,
-      (topZ + fall.bottomZ) / 2,
+      (topZ + bottomZ) / 2,
       fall.width * 8 * (0.25 + 0.75 * flow),
       height * 8,
       90,
@@ -338,7 +342,7 @@ export const drawFallingWater = () => {
       addParticle(
         fall.x + (hash(game.frame, 1) - 0.5) * fall.width,
         fallY + 0.3,
-        fall.bottomZ + 0.1,
+        bottomZ + 0.1,
         (hash(game.frame, 2) - 0.5) * 2.4,
         hash(game.frame, 3) * 1.6,
         1.6 + hash(game.frame, 4) * 2,
@@ -351,7 +355,7 @@ export const drawFallingWater = () => {
       EFFECT_SHAPES.puff,
       fall.x,
       fallY + 0.4,
-      fall.bottomZ + 0.4,
+      bottomZ + 0.4,
       fall.width * 13 * flow,
       12,
       190,

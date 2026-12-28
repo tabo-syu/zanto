@@ -74,6 +74,8 @@ const fillRiver = (time: number) => {
     time < HOLE_FULL
       ? lerp(PLACES.graveRoof, PLACES.river, time / HOLE_FULL)
       : lerp(PLACES.river, height, smoothstep(HOLE_FULL, HOLE_FULL + 5, time));
+  // the stream and the pool under the fall are now below the water
+  for (const lower of [0, 1]) if (water.z[body] > water.z[lower]) water.filled[lower] = 0;
   game.fallFlow = smoothstep(0, 1.6, time);
   for (const prop of game.props)
     if (prop.name === 'boat' && prop.z < height) prop.z = Math.max(prop.z, water.z[body] - 0.15);
