@@ -76,6 +76,10 @@ export const stepHeads = (dt: number) => {
 export type Fighter = Exclude<FoeType, 'archer' | 'thrower' | 'boss'>;
 /** 間合いを取って、順番に攻撃する敵 */
 type Melee = 'soldier' | 'shield' | 'watch';
+/** 横に払う攻撃は、half より両側へこれだけ広く当たる */
+const SWING_MARGIN = 0.2;
+/** 前へまっすぐ突く攻撃 */
+const isStab = (blow: Attack) => blow.half! < 0.4;
 const FOLLOW = 0.5; // how often the second blow comes although the first one landed (1 = as often as after a miss)
 let uid = 1;
 export class Foe implements Body {
@@ -619,14 +623,23 @@ export class Foe implements Body {
     shakeScreen(9, 0.5);
     freezeTime(0.12);
     game.sfx('slam', x, y, this.z);
-    addRing(x, y, this.z + 0.06, 3, 0xff6a9c, 0.34, 6);
-    burstParticles(x, y, this.z + 0.1, 30, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+    addRing(x, y, this.z + 0.06, 3, 0xd9cdd2, 0.34, 6);
+    burstParticles(x, y, this.z + 0.1, 30, [0x8c87a4, 0x6b6686, 0xd9cdd2], {
       speed: 8,
       upSpeed: 4,
       life: 0.7,
       size: 2,
     });
-    addEffect({ kind: 'eslash', source: this, dir: angle, radius: 3, half: 1.5, life: 0.2, side: 1 });
+    addEffect({
+      kind: 'eslash',
+      source: this,
+      weapon: 'stoneArm',
+      dir: angle,
+      radius: 3,
+      half: 1.5,
+      life: 0.7,
+      side: 1,
+    });
     game.seen.mimic = (game.seen.mimic || 0) + 1;
     player.hurt(56, angle, { push: 13, attacker: this, pierce: 1 });
   }
@@ -834,18 +847,10 @@ export class Foe implements Body {
       if (this.stateTime > this.flightTime + 0.5) {
         this.air = 0;
       }
-      game.telegraphs.push({
-        kind: 'disc',
-        x: this.targetX,
-        y: this.targetY,
-        z: this.targetZ,
-        radius: 1.15,
-        progress: Math.min(1, this.stateTime / this.flightTime),
-      });
     } else {
       shakeScreen(4, 0.25);
       game.sfx('stomp', this.x, this.y, this.z);
-      addRing(this.x, this.y, this.z + 0.06, 1.6, 0xff6a9c, 0.3, 4);
+      addEffect({ kind: 'impact', x: this.x, y: this.y, z: this.z, radius: 1.15, weapon: 'body', life: 0.5 });
       burstParticles(this.x, this.y, this.z + 0.1, 14, [0x9a92b0, 0x6b6686], { speed: 5, upSpeed: 2, life: 0.5 });
       if (Math.hypot(player.x - this.x, player.y - this.y) < 1.15 + player.radius && Math.abs(player.z - this.z) < 1.1)
         player.hurt(26, Math.atan2(player.y - this.y, player.x - this.x), { push: 7, attacker: this });
@@ -1218,6 +1223,7 @@ export class Foe implements Body {
         push: 10,
         edge: 1,
         shove: 1,
+        weapon: 'shove',
       });
       return;
     }
@@ -1438,25 +1444,11 @@ export class Foe implements Body {
     }
     return this.chaseMelee(player, distance, angle, stats, sameLevel, canSeePlayer, type as Melee, dt);
   }
-  // どこへ来るかを地面に描く
-  telegraph(player: Player, distance: number, blow: Attack, progress: number) {
+  // 構えの途中まで狙いを主人公に合わせ、そこから先は変えない
+  aim(player: Player, distance: number, blow: Attack, progress: number) {
     if (blow.shoot) {
       this.aimZ = this.aimZ ?? 0;
       if (progress < 0.72) this.aimZ = clamp((player.z + 0.7 - this.z - 0.85) / Math.max(0.6, distance), -1.6, 1.6);
-      game.telegraphs.push({
-        kind: 'laser',
-        x: this.x,
-        y: this.y,
-        z: this.z + 0.85,
-        dir: this.dir,
-        slope: this.aimZ,
-        opacity: progress < 0.72 ? 0.35 + progress * 0.5 : 1,
-        hot: progress > 0.74,
-      });
-    }
-    if (blow.slam) {
-      const center = [this.x + Math.cos(this.dir) * blow.offset!, this.y + Math.sin(this.dir) * blow.offset!];
-      game.telegraphs.push({ kind: 'disc', x: center[0], y: center[1], z: this.z, radius: blow.slam, progress });
     }
     if (blow.leap) {
       this.leapOffset = this.leapOffset || [0, 0];
@@ -1464,28 +1456,7 @@ export class Foe implements Body {
         const length = Math.min(3.9, distance + 0.6);
         this.leapOffset = [Math.cos(this.dir) * length, Math.sin(this.dir) * length];
       }
-      game.telegraphs.push({
-        kind: 'line',
-        x: this.x,
-        y: this.y,
-        z: this.z,
-        dir: this.dir,
-        length: Math.hypot(...this.leapOffset) + 0.7,
-        width: 0.72,
-        progress,
-      });
     }
-    if (this.type === 'watch' && blow.index === 2)
-      game.telegraphs.push({
-        kind: 'line',
-        x: this.x,
-        y: this.y,
-        z: this.z,
-        dir: this.dir,
-        length: blow.lunge! + blow.reach! - 0.1,
-        width: 0.55,
-        progress,
-      });
   }
 
   // 構えから攻撃へ移る瞬間
@@ -1504,11 +1475,13 @@ export class Foe implements Body {
         addEffect({
           kind: 'eslash',
           source: this,
+          weapon: blow.weapon!,
           dir: this.dir,
           radius: blow.reach!,
-          half: blow.half!,
-          life: 0.16,
+          half: isStab(blow) ? 0 : blow.half! + SWING_MARGIN,
+          life: blow.weapon === 'stoneArm' ? 0.7 : 0.32,
           side: blow.index === 1 ? -1 : 1,
+          from: [this.x, this.y],
         });
     }
   }
@@ -1522,7 +1495,7 @@ export class Foe implements Body {
       game.sfx(blow.shoot ? 'lock' : 'glint', this.x, this.y, this.z);
       addEffect({ kind: 'glint', source: this, life: 0.16 });
     }
-    this.telegraph(player, distance, blow, progress);
+    this.aim(player, distance, blow, progress);
     if (progress >= 1) {
       this.release(player, distance, blow);
     }
@@ -1570,8 +1543,16 @@ export class Foe implements Body {
             centerY = this.y + Math.sin(this.dir) * blow.offset!;
           shakeScreen(6, 0.35);
           game.sfx('slam', centerX, centerY, this.z);
-          addRing(centerX, centerY, this.z + 0.06, blow.slam * 1.1, 0xff6a9c, 0.3, 5);
-          burstParticles(centerX, centerY, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xff6a9c], {
+          addEffect({
+            kind: 'impact',
+            x: centerX,
+            y: centerY,
+            z: this.z,
+            radius: blow.slam,
+            weapon: 'stoneFist',
+            life: 1,
+          });
+          burstParticles(centerX, centerY, this.z + 0.1, 24, [0x8c87a4, 0x6b6686, 0xd9cdd2], {
             speed: 7,
             upSpeed: 4,
             life: 0.6,
@@ -1587,7 +1568,7 @@ export class Foe implements Body {
             });
         }
       } else if (blow.leap) isHit = distance < this.radius + player.radius + 0.28 && Math.abs(heightGap) < 1.1;
-      else if (blow.half! < 0.4) {
+      else if (isStab(blow)) {
         const cos = Math.cos(this.dir),
           sin = Math.sin(this.dir),
           forward = (player.x - this.x) * cos + (player.y - this.y) * sin,
@@ -1602,7 +1583,7 @@ export class Foe implements Body {
         isHit =
           distance < blow.reach! + player.radius &&
           Math.abs(heightGap) < 1.25 &&
-          (Math.abs(angleDifference(this.dir, angle)) < blow.half! + 0.2 || distance < 0.6) &&
+          (Math.abs(angleDifference(this.dir, angle)) < blow.half! + SWING_MARGIN || distance < 0.6) &&
           game.geometry.hasLineOfSight(this.x, this.y, this.z + 0.8, player.x, player.y, player.z + 0.7);
       if (isHit && player.hurt(blow.damage, angle, { push: blow.push, edge: blow.edge, attacker: this })) {
         this.hitDone = 1;
