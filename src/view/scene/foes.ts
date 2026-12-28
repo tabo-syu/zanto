@@ -208,7 +208,8 @@ export const drawFoe = (foe: Foe, blend: number) => {
       ? game.region ||
         x * 16 < view.left - 124 ||
         x * 16 > view.left + view.viewWidth + 124 ||
-        (y - z) * 16 < view.top - 50 ||
+        // 高く跳んでいる間も、床の影は写るので、上の端だけは床の高さで比べる
+        (y - PLACES.greatLamp.z) * 16 < view.top - 50 ||
         (y - z) * 16 > view.top + view.viewHeight + 172
       : !isInView(x, y - z, 90) || !isShown(x, y, z)
   )
