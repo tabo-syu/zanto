@@ -56,6 +56,12 @@ const defineProp = (
   PROPS[name] = { width, height, paint, placement };
 };
 const outline = (image: PixelImage) => image.outline(solid(0x181128));
+// the mark of the oil: a drop. It is on the curtains of the works and on every barrel that was filled there
+const drawOilDrop = (image: PixelImage, x: number, y: number, color: number) => {
+  image.column(x + 2, y, 7, color);
+  image.rect(x + 1, y + 2, 3, 5, color);
+  image.rect(x, y + 4, 5, 2, color);
+};
 
 // ---- stone lantern (the lamp). lit / unlit
 const paintLantern = (lit: boolean) => (image: PixelImage) => {
@@ -294,22 +300,38 @@ WWWnWWWWWOOWWBBW
     ),
   );
 }
+// the lights somebody has set along the way, and those that have gone out: under water, and beside whoever carried them
+const paintAndon = (isLit: boolean) => (image: PixelImage) => {
+  const paper = isLit ? AMBER.slice(1).map(glow) : solidColors([0x4c3c50, 0x5b4a5c, 0x776476]);
+  image.rect(3, 4, 8, 12, paper[0]);
+  image.rect(4, 5, 6, 10, paper[1]);
+  image.rect(5, 7, 4, 6, paper[2]);
+  if (!isLit) image.polygon([4, 9, 7, 7, 10, 13, 6, 15], solid(0x1b1530)); // torn
+  image.frame(2, 3, 10, 14, solid(WOOD[0]));
+  image.column(7, 4, 12, isLit ? halfGlow(AMBER[0]) : solid(WOOD[1]));
+  image.row(1, 2, 12, solid(WOOD[2]));
+  image.column(3, 16, 3, solid(WOOD[1]));
+  image.column(10, 16, 3, solid(WOOD[1]));
+  outline(image);
+};
+defineProp('andon', 14, 20, paintAndon(true), { anchorY: 18 });
+defineProp('andon_off', 14, 20, paintAndon(false), { anchorY: 18 });
 defineProp(
-  'andon',
-  14,
-  20,
+  'andon_fallen',
+  22,
+  13,
   (image) => {
-    image.rect(3, 4, 8, 12, glow(AMBER[1]));
-    image.rect(4, 5, 6, 10, glow(AMBER[2]));
-    image.rect(5, 7, 4, 6, glow(AMBER[3]));
-    image.frame(2, 3, 10, 14, solid(WOOD[0]));
-    image.column(7, 4, 12, halfGlow(AMBER[0]));
-    image.row(1, 2, 12, solid(WOOD[2]));
-    image.column(3, 16, 3, solid(WOOD[1]));
-    image.column(10, 16, 3, solid(WOOD[1]));
+    image.rect(5, 2, 13, 8, solid(0x1b1530));
+    image.polygon([5, 2, 12, 2, 8, 10, 5, 10], solid(0x5b4a5c));
+    image.frame(4, 1, 15, 10, solid(WOOD[1]));
+    image.row(4, 1, 15, solid(WOOD[3]));
+    image.column(11, 2, 8, solid(WOOD[1]));
+    image.column(19, 0, 12, solid(WOOD[2]));
+    image.row(1, 2, 3, solid(WOOD[2]));
+    image.row(1, 9, 3, solid(WOOD[2]));
     outline(image);
   },
-  { anchorY: 18 },
+  { anchorY: 10 },
 );
 // breakables
 defineProp(
@@ -343,6 +365,7 @@ defineProp(
     image.disc(7, 4, 5.5, 3, solid(WOOD[3]));
     image.disc(7, 4, 4, 1.8, solid(WOOD[1]));
     image.row(2, 17, 10, solid(WOOD[0]));
+    drawOilDrop(image, 4, 8, solid(BONE[3]));
     outline(image);
   },
   { anchorY: 17 },
@@ -615,45 +638,50 @@ defineProp(
   { anchorY: 48 },
 );
 // statues, tablets, signs
+// those who tended the great lamp before him: the same hat, the same lantern in the hand
 defineProp(
   'statue',
-  28,
-  54,
-  (image) => {
-    drawSlab(image, 2, 44, 24, 8, STONE);
-    image.polygon([6, 44, 22, 44, 19, 18, 9, 18], solid(STONE[2]));
-    image.polygon([6, 44, 12, 44, 12, 18, 9, 18], solid(STONE[3]));
-    for (const x of [10, 14, 17]) image.line(x, 22, x - 1 + (x > 13 ? 2 : 0), 43, solid(STONE[1]));
-    image.disc(14, 15, 7, 4, solid(STONE[3]));
-    image.polygon([7, 16, 14, 26, 21, 16], solid(STONE[2]));
-    image.rect(11, 22, 6, 5, solid(STONE[3]));
-    image.row(11, 22, 6, solid(STONE[4]));
-    image.row(11, 11, 5, solid(STONE[4]));
-    image.row(12, 10, 4, solid(STONE[1]));
-    image.row(4, 45, 8, solid(TEAL[2]));
-    image.set(6, 44, solid(TEAL[3]));
-    outline(image);
-  },
-  { anchorY: 48 },
-);
-defineProp(
-  'statue2',
   30,
-  40,
+  56,
   (image) => {
-    drawSlab(image, 2, 31, 26, 7, STONE);
-    image.polygon([5, 31, 25, 31, 22, 16, 9, 14], solid(STONE[2]));
-    image.disc(15, 12, 6, 6, solid(STONE[2]));
-    image.disc(13, 11, 4.5, 4.5, solid(STONE[3]));
-    image.polygon([9, 7, 21, 7, 15, 1], solid(STONE[3]));
-    image.row(7, 8, 16, solid(STONE[4]));
-    image.row(12, 12, 1, solid(STONE[0]));
-    image.row(16, 12, 1, solid(STONE[0]));
-    image.line(7, 24, 15, 27, solid(STONE[4]));
-    image.row(18, 32, 7, solid(TEAL[2]));
+    drawSlab(image, 2, 46, 26, 8, STONE);
+    image.polygon([7, 46, 23, 46, 20, 19, 10, 19], solid(STONE[2]));
+    image.polygon([7, 46, 13, 46, 13, 19, 10, 19], solid(STONE[3]));
+    for (const x of [12, 16, 19]) image.line(x, 30, x - 1 + (x > 14 ? 2 : 0), 45, solid(STONE[1]));
+    image.row(10, 30, 11, solid(STONE[1]));
+    image.rect(11, 13, 8, 6, solid(STONE[1])); // the face is in the shadow of the hat
+    image.polygon([1, 14, 29, 14, 17, 2, 13, 2], solid(STONE[2]));
+    image.polygon([1, 14, 13, 14, 15, 2, 13, 2], solid(STONE[3]));
+    image.row(1, 14, 28, solid(STONE[1]));
+    image.row(3, 13, 12, solid(STONE[4]));
+    image.row(13, 1, 4, solid(STONE[4]));
+    // the arm, and what it holds out
+    image.line(19, 21, 24, 26, solid(STONE[3]), 3);
+    image.column(24, 27, 3, solid(STONE[1]));
+    image.rect(21, 30, 7, 9, solid(STONE[2]));
+    image.row(20, 30, 9, solid(STONE[4]));
+    image.row(20, 38, 9, solid(STONE[4]));
+    image.rect(23, 32, 3, 5, solid(STONE[0]));
+    image.row(4, 47, 8, solid(TEAL[2]));
+    image.set(6, 46, solid(TEAL[3]));
     outline(image);
   },
-  { anchorY: 34 },
+  { anchorY: 50 },
+);
+// and the place that is kept for him
+defineProp(
+  'pedestal',
+  30,
+  17,
+  (image) => {
+    image.rect(2, 1, 26, 6, solid(STONE[3]));
+    image.row(2, 1, 26, solid(STONE[4]));
+    image.rect(7, 3, 6, 2, solid(STONE[2]));
+    image.rect(17, 3, 6, 2, solid(STONE[2]));
+    drawSlab(image, 2, 7, 26, 8, STONE);
+    outline(image);
+  },
+  { anchorY: 11 },
 );
 defineProp(
   'tablet',
@@ -1215,7 +1243,9 @@ const paintThickGear = (radius: number, rotation: number) => (image: PixelImage)
 };
 for (let i = 0; i < 8; i++)
   defineProp('gear' + i, 90, 90, paintThickGear(41, (i / 8) * 1.0472), { anchorX: 45, anchorY: 45 });
-defineProp('gear', 66, 66, paintGear(32, 0.2), { anchorX: 33, anchorY: 33 });
+// smaller ones on the walls: they turn with the wheel of the works (drawWorks)
+for (let i = 0; i < 8; i++)
+  defineProp('wallgear' + i, 66, 66, paintGear(32, (i / 8) * 1.0472), { anchorX: 33, anchorY: 33 });
 // The wheel of the works. The water comes over its top and falls into the buckets just behind the crown (an overshot wheel). It turns by the weight of
 // the water in the buckets of the left side, which stand open towards the sky there, and pours it out again where they tip over, low on the left.
 // Angles are those of the picture: a quarter turn is straight down, the left side is at half a turn
@@ -1572,6 +1602,12 @@ defineProp(
     const random = new Random(3);
     for (let i = 0; i < 14; i++)
       image.rect(random.integer(14, 58), random.integer(9, 15), random.integer(2, 6), 2, solid(0x3a2c3c));
+    // the bird bent over it with both feet on the rim
+    for (const x of [21, 48])
+      for (let i = 0; i < 3; i++) {
+        image.line(x + i * 4, 18, x + i * 4 - 2, 27 - Math.abs(i - 1) * 2, solid(bronze[0]));
+        image.line(x + i * 4 + 1, 18, x + i * 4 - 1, 27 - Math.abs(i - 1) * 2, solid(bronze[4]));
+      }
     outline(image);
   },
   { anchorY: 42 },
@@ -1950,6 +1986,13 @@ defineProp(
     image.row(15, 1, 30, solid(ROOF_RED[4]));
     image.row(15, 2, 30, solid(ROOF_RED[3]));
     image.row(2, eave, 50, solid(ROOF_RED[0]));
+    // what sat down here was too heavy for it: three claws went through the tiles to the boards
+    for (let i = 0; i < 3; i++)
+      for (let y = 6 + Math.abs(i - 1) * 2; y < 21 - Math.abs(i - 1) * 3; y++) {
+        const x = Math.round(20 + i * 8 - y * 0.35 + Math.sin(y * 0.3));
+        image.rect(x, y, 3, 1, solid(y % 4 === 1 ? WOOD[2] : 0x1b1226));
+        image.set(x + 3, y, solid(ROOF_RED[4]));
+      }
     for (const [x, length] of [
       [6, 3],
       [16, 3],
@@ -1984,26 +2027,44 @@ defineProp(
   },
   { anchorX: 44, anchorY: 41 },
 );
-// tiles of its roof on the pavement
+// tiles of its roof on the pavement, and of the roof that was over the great lamp until the great cold
+const paintTiles = (seed: number, count: number) => (image: PixelImage) => {
+  const random = new Random(seed);
+  for (let i = 0; i < count; i++) {
+    const x = random.integer(1, image.width - 8),
+      y = random.integer(2, image.height - 7),
+      width = random.integer(4, 7);
+    image.rect(x, y, width, 3, solid(ROOF_RED[2]));
+    image.row(x, y, width, solid(ROOF_RED[random.integer(3, 4)]));
+    image.row(x, y + 3, width, solid(ROOF_RED[0]));
+    image.column(x + 2, y, 3, solid(ROOF_RED[1]));
+  }
+  image.line(6, image.height - 4, image.width - 10, image.height - 8, solid(WOOD[3]), 2);
+  outline(image);
+};
+defineProp('bellroof_tiles', 40, 22, paintTiles(8, 15), { anchorX: 20, anchorY: 18 });
+defineProp('lamproof_tiles', 56, 24, paintTiles(21, 24), { anchorY: 20 });
 defineProp(
-  'bellroof_tiles',
-  40,
-  22,
+  'lamproof_beam',
+  76,
+  30,
   (image) => {
-    const random = new Random(8);
-    for (let i = 0; i < 15; i++) {
-      const x = random.integer(1, 32),
-        y = random.integer(2, 15),
-        width = random.integer(4, 7);
-      image.rect(x, y, width, 3, solid(ROOF_RED[2]));
-      image.row(x, y, width, solid(ROOF_RED[random.integer(3, 4)]));
-      image.row(x, y + 3, width, solid(ROOF_RED[0]));
-      image.column(x + 2, y, 3, solid(ROOF_RED[1]));
+    drawTimber(image, 12, 14, 66, 4);
+    drawSplinters(image, 11, 14, -1);
+    image.rect(64, 5, 3, BEAM_THICKNESS, solid(WOOD[4]));
+    drawIronStrap(image, 48, 6, BEAM_THICKNESS + 2);
+    for (const [x, y] of [
+      [22, 9],
+      [30, 7],
+      [55, 1],
+    ]) {
+      image.rect(x, y, 7, 3, solid(ROOF_RED[2]));
+      image.row(x, y, 7, solid(ROOF_RED[4]));
+      image.row(x, y + 3, 7, solid(ROOF_RED[0]));
     }
-    image.line(6, 18, 30, 14, solid(WOOD[3]), 2);
     outline(image);
   },
-  { anchorX: 20, anchorY: 18 },
+  { anchorY: 24 },
 );
 
 // ---- near things: only shapes at the lower edge of the picture, they pass faster than the ground
@@ -2585,8 +2646,7 @@ defineProp(
           solid(i === 0 ? indigo[3] : i === width - 1 ? indigo[0] : i % 4 === 3 ? indigo[1] : indigo[2]),
         );
       }
-    image.ring(15.5, 8, 3.4, 1, solid(BONE[4]));
-    image.rect(15, 7, 2, 3, solid(BONE[4]));
+    drawOilDrop(image, 13, 4, solid(BONE[4]));
     for (const x of [5, 26]) {
       image.column(x, 6, 5, solid(BONE[3]));
       image.row(x - 1, 8, 3, solid(BONE[3]));
@@ -2946,36 +3006,34 @@ defineProp(
   },
   { face: 1 },
 );
-defineProp(
-  'niche',
-  24,
-  32,
-  (image) => {
-    image.disc(12, 10, 10, 9, solid(0x1c1632));
-    image.rect(2, 10, 21, 20, solid(0x1c1632));
-    image.ring(12, 10, 10, 1, solid(STONE[3]));
-    image.column(1, 10, 20, solid(STONE[3]));
-    image.column(23, 10, 20, solid(STONE[1]));
-    image.polygon([7, 30, 17, 30, 15, 14, 9, 14], solid(STONE[2]));
-    image.column(8, 19, 11, solid(STONE[3]));
-    image.column(9, 15, 4, solid(STONE[3]));
-    image.disc(12, 11, 3.4, 3.4, solid(STONE[3]));
-    image.row(10, 9, 3, solid(STONE[4]));
-    image.set(11, 11, solid(STONE[1]));
-    image.set(13, 11, solid(STONE[1]));
-    image.polygon([8, 16, 16, 16, 14, 20, 10, 20], solid(0xa8323e));
-    image.row(9, 16, 7, solid(0xd6504c));
-    for (const x of [4, 19]) {
-      image.rect(x, 27, 2, 3, solid(STONE[4]));
-      image.set(x, 26, glow(AMBER[2]));
-      image.set(x + 1, 26, glow(AMBER[1]));
-      image.set(x, 25, glow(AMBER[3]));
-    }
-    /* somebody still brings candles: a shrine in the wall, not a door */ image.row(0, 30, 24, solid(STONE[4]));
-    image.row(0, 31, 24, solid(STONE[1]));
-  },
-  { face: 1 },
-);
+// a shrine in the wall, not a door. Somebody still brings candles to those one can reach
+const paintNiche = (isLit: boolean) => (image: PixelImage) => {
+  image.disc(12, 10, 10, 9, solid(0x1c1632));
+  image.rect(2, 10, 21, 20, solid(0x1c1632));
+  image.ring(12, 10, 10, 1, solid(STONE[3]));
+  image.column(1, 10, 20, solid(STONE[3]));
+  image.column(23, 10, 20, solid(STONE[1]));
+  image.polygon([7, 30, 17, 30, 15, 14, 9, 14], solid(STONE[2]));
+  image.column(8, 19, 11, solid(STONE[3]));
+  image.column(9, 15, 4, solid(STONE[3]));
+  image.disc(12, 11, 3.4, 3.4, solid(STONE[3]));
+  image.row(10, 9, 3, solid(STONE[4]));
+  image.set(11, 11, solid(STONE[1]));
+  image.set(13, 11, solid(STONE[1]));
+  image.polygon([8, 16, 16, 16, 14, 20, 10, 20], solid(0xa8323e));
+  image.row(9, 16, 7, solid(0xd6504c));
+  for (const x of [4, 19]) {
+    image.rect(x, 27, 2, 3, solid(STONE[4]));
+    if (!isLit) continue;
+    image.set(x, 26, glow(AMBER[2]));
+    image.set(x + 1, 26, glow(AMBER[1]));
+    image.set(x, 25, glow(AMBER[3]));
+  }
+  image.row(0, 30, 24, solid(STONE[4]));
+  image.row(0, 31, 24, solid(STONE[1]));
+};
+defineProp('niche', 24, 32, paintNiche(true), { face: 1 });
+defineProp('niche_dark', 24, 32, paintNiche(false), { face: 1 });
 defineProp(
   'pipe',
   14,
@@ -3581,6 +3639,556 @@ defineProp(
     }
   },
   { face: 1 },
+);
+
+// ---- what the works made, and how. The wheel turned a shaft, its cams lifted the pestles and let them fall into the mortars
+defineProp(
+  'mill',
+  88,
+  53,
+  (image) => {
+    for (const x of [2, 41, 79]) {
+      drawCylinder(image, x, 1, 7, 47, WOOD);
+      drawSlab(image, x - 1, 46, 9, 6, STONE);
+    }
+    for (const y of [4, 19]) {
+      image.rect(1, y, 86, 5, solid(WOOD[2]));
+      image.row(1, y, 86, solid(WOOD[4]));
+      image.row(1, y + 4, 86, solid(WOOD[0]));
+    }
+    // the shaft with its cams, and the small wheel on its end
+    image.rect(1, 29, 82, 5, solid(WOOD[1]));
+    image.row(1, 29, 82, solid(WOOD[3]));
+    image.row(1, 33, 82, solid(WOOD[0]));
+    for (const [x, tilt] of [
+      [13, -3],
+      [28, 2],
+      [53, -2],
+      [68, 3],
+    ]) {
+      image.line(x + 6, 31, x + 6 + tilt, 25, solid(WOOD[3]), 3);
+      image.line(x + 6, 31, x + 6 - tilt, 37, solid(WOOD[1]), 3);
+    }
+    image.disc(83, 31, 3.6, 7, solid(METAL[2]));
+    image.disc(82, 31, 2.4, 5, solid(METAL[1]));
+    for (const x of [10, 25, 50, 65]) {
+      image.polygon([x, 42, x + 13, 42, x + 11, 51, x + 2, 51], solid(STONE[2]));
+      image.polygon([x, 42, x + 5, 42, x + 5, 51, x + 2, 51], solid(STONE[3]));
+      image.disc(x + 6, 42, 6.6, 2.2, solid(STONE[4]));
+      image.disc(x + 6, 42, 4.6, 1.3, solid(STONE[0]));
+    }
+    outline(image);
+  },
+  { anchorY: 50 },
+);
+/** 臼の杵の場所。mill の絵の左の端からのドットの数 */
+export const MILL_STAMPS = [17, 32, 57, 72];
+defineProp(
+  'millstamp',
+  9,
+  40,
+  (image) => {
+    image.rect(2, 1, 5, 32, solid(WOOD[3]));
+    image.column(2, 1, 32, solid(WOOD[4]));
+    image.column(6, 1, 32, solid(WOOD[1]));
+    image.rect(1, 22, 7, 2, solid(WOOD[1])); // the peg the cam takes it by
+    image.rect(1, 32, 7, 6, solid(STONE[2]));
+    image.column(1, 32, 6, solid(STONE[4]));
+    image.row(1, 37, 7, solid(STONE[1]));
+    outline(image);
+  },
+  { anchorY: 39 },
+);
+// the press: a hollowed trunk. The meal lay in the middle under a block, wedges were driven in beside it, and the oil ran out in front
+defineProp(
+  'oilpress',
+  72,
+  44,
+  (image) => {
+    // the trunk
+    image.rect(3, 15, 64, 20, solid(WOOD[2]));
+    image.row(3, 15, 64, solid(WOOD[4]));
+    image.row(3, 16, 64, solid(WOOD[3]));
+    for (let y = 19; y < 34; y += 4) image.line(6 + (y % 7), y, 60 - (y % 5) * 3, y, solid(WOOD[1]));
+    image.rect(3, 32, 64, 3, solid(WOOD[1]));
+    image.disc(66, 25, 3.4, 10, solid(WOOD[3]));
+    image.disc(66, 25, 2, 6.6, solid(WOOD[4]));
+    image.ring(66, 25, 4, 1, solid(WOOD[2]), 1);
+    // what is hollowed out of it
+    image.rect(15, 11, 41, 8, solid(WOOD[0]));
+    image.rect(29, 7, 13, 12, solid(WOOD[3]));
+    image.row(29, 7, 13, solid(WOOD[4]));
+    image.column(41, 7, 12, solid(WOOD[1]));
+    for (const [x, top] of [
+      [18, 3],
+      [24, 8],
+      [44, 1],
+      [50, 6],
+    ]) {
+      image.polygon([x, top, x + 5, top, x + 4, 19, x + 1, 19], solid(WOOD[3]));
+      image.row(x, top, 5, solid(WOOD[4]));
+      image.column(x + 4, top + 1, 14 - top, solid(WOOD[1]));
+    }
+    // the hole the oil came out of, and what it has left on the wood
+    image.disc(35, 27, 2.6, 2.6, solid(WOOD[0]));
+    image.rect(33, 29, 5, 7, solid(0x5e2c22));
+    image.column(35, 28, 10, solid(AMBER[0]));
+    for (const x of [8, 54]) {
+      image.rect(x, 35, 9, 6, solid(WOOD[1]));
+      image.row(x, 35, 9, solid(WOOD[0]));
+      image.column(x, 35, 6, solid(WOOD[2]));
+    }
+    // the hammer leans against it
+    image.line(12, 41, 5, 12, solid(WOOD[4]), 2);
+    image.rect(1, 5, 11, 8, solid(WOOD[1]));
+    image.row(1, 5, 11, solid(WOOD[3]));
+    image.column(1, 5, 8, solid(METAL[3]));
+    image.column(11, 5, 8, solid(METAL[1]));
+    // the tub in front
+    image.disc(35, 40, 7, 2.6, solid(WOOD[3]));
+    image.disc(35, 40, 5, 1.5, solid(0x3a2030));
+    outline(image);
+  },
+  { anchorY: 40 },
+);
+// the store in the tower: a shelf for many jars, and nothing on it but one that has fallen over
+defineProp(
+  'shelf',
+  34,
+  42,
+  (image) => {
+    image.rect(3, 3, 28, 36, solid(0x1b1530));
+    for (const x of [1, 30]) {
+      image.rect(x, 1, 3, 40, solid(WOOD[2]));
+      image.column(x, 1, 40, solid(WOOD[4]));
+    }
+    for (const y of [1, 14, 27, 38]) {
+      image.rect(2, y, 30, 2, solid(WOOD[3]));
+      image.row(2, y, 30, solid(WOOD[4]));
+      image.row(4, y + 2, 26, solid(WOOD[0]));
+    }
+    // rings in the dust where the jars stood
+    for (const [x, y] of [
+      [6, 13],
+      [14, 13],
+      [22, 13],
+      [7, 26],
+      [21, 26],
+    ])
+      image.row(x, y, 6, solid(STONE[1]));
+    image.disc(16, 34, 4, 3.2, solid(0x855872));
+    image.disc(15, 33, 2.4, 1.6, solid(0xb37a86));
+    image.rect(20, 32, 2, 4, solid(0x5a3d5a));
+    outline(image);
+  },
+  { anchorY: 38 },
+);
+defineProp(
+  'jar_fallen',
+  21,
+  13,
+  (image) => {
+    const shades = [0x2f2440, 0x5a3d5a, 0x855872, 0xb37a86, 0xe3b2a4];
+    image.disc(8, 6, 6, 4.8, solid(shades[2]));
+    image.disc(7, 5, 4, 2.6, solid(shades[3]));
+    image.row(4, 3, 3, solid(shades[4]));
+    image.column(10, 2, 9, solid(shades[1]));
+    image.rect(14, 3, 3, 7, solid(shades[3]));
+    image.disc(17.5, 6.5, 1.4, 3, solid(0x1b1530));
+    image.column(17, 3, 7, solid(shades[1]));
+    outline(image);
+  },
+  { anchorY: 10 },
+);
+// ---- where the bird has been: feathers are long gone with the wind, what its feet did to the stone is not
+defineProp(
+  'claws',
+  46,
+  30,
+  (image) => {
+    for (const [left, top] of [
+      [3, 9],
+      [25, 2],
+    ])
+      for (let toe = 0; toe < 3; toe++)
+        for (let ratio = 0; ratio <= 1; ratio += 0.05) {
+          const x = left + toe * 6 - ratio * 3 + Math.sin(ratio * 2.6) * 3,
+            y = top + Math.abs(toe - 1) * 3 + ratio * (18 - Math.abs(toe - 1) * 2),
+            width = ratio > 0.2 && ratio < 0.75 ? 2 : 1;
+          image.rect(x, y, width, 1, solid(STONE[0]));
+          image.set(x + width, y, solid(STONE[4]));
+        }
+  },
+  { floor: 1 },
+);
+// the small lantern of the daughter: iron with a red cap. She carried one to it wherever it was, and it ate the fire
+defineProp(
+  'handlamp',
+  13,
+  18,
+  (image) => {
+    image.ring(6, 4, 3, 1, solid(METAL[3]));
+    image.polygon([1, 9, 12, 9, 9, 5, 4, 5], solid(0xa03c58));
+    image.row(4, 5, 5, solid(0xe89a7e));
+    image.row(1, 8, 11, solid(0x6c2648));
+    image.rect(2, 9, 9, 6, solid(0x1b1530));
+    for (const x of [2, 6, 10]) image.column(x, 9, 6, solid(METAL[2]));
+    image.column(2, 9, 6, solid(METAL[4]));
+    image.set(8, 10, solid(METAL[4])); // the light falls on what is left of its glass
+    image.set(7, 11, solid(METAL[3]));
+    image.rect(1, 15, 11, 2, solid(METAL[1]));
+    image.row(1, 15, 11, solid(METAL[3]));
+    outline(image);
+  },
+  { anchorY: 15 },
+);
+// the pole a night watch pins a thief down with
+defineProp(
+  'sasumata',
+  72,
+  18,
+  (image) => {
+    image.line(1, 13, 54, 8, solid(WOOD[3]), 2);
+    image.line(1, 14, 54, 9, solid(WOOD[1]));
+    image.line(46, 9, 58, 8, solid(METAL[1]), 3);
+    image.line(46, 8, 58, 7, solid(METAL[3]));
+    image.line(58, 8, 62, 2, solid(METAL[3]), 2);
+    image.line(62, 2, 70, 2, solid(METAL[4]), 1);
+    image.line(58, 8, 63, 14, solid(METAL[2]), 2);
+    image.line(63, 15, 70, 14, solid(METAL[3]), 1);
+    outline(image);
+  },
+  { floor: 1 },
+);
+// ---- the bell of the tower is struck by the machine below it: a rod comes up from the gears and draws back the beam
+defineProp(
+  'strikerod',
+  20,
+  90,
+  (image) => {
+    drawCylinder(image, 8, 1, 4, 80, METAL);
+    for (let y = 12; y < 70; y += 22) {
+      image.rect(6, y, 8, 5, solid(METAL[1]));
+      image.row(6, y, 8, solid(METAL[4]));
+    }
+    drawSlab(image, 1, 80, 18, 8, METAL);
+    image.disc(10, 74, 8, 5, solid(METAL[2]));
+    image.disc(10, 74, 5, 2.8, solid(METAL[1]));
+    for (let x = 2; x < 19; x += 4) image.rect(x, 77, 2, 3, solid(METAL[3]));
+    outline(image);
+  },
+  { anchorY: 85 },
+);
+defineProp(
+  'striker',
+  56,
+  62,
+  (image) => {
+    for (const x of [20, 42])
+      for (let y = 0; y < 26; y += 5) {
+        image.frame(x, y, 4, 4, solid(METAL[2]));
+        image.column(x, y, 4, solid(METAL[4]));
+        image.column(x + 1, y + 3, 3, solid(METAL[3]));
+      }
+    image.rect(12, 25, 40, 9, solid(WOOD[2]));
+    image.row(12, 25, 40, solid(WOOD[4]));
+    image.row(12, 26, 40, solid(WOOD[3]));
+    image.row(12, 33, 40, solid(WOOD[0]));
+    for (let x = 16; x < 46; x += 9) image.row(x, 29, 6, solid(WOOD[1]));
+    for (const x of [20, 42]) image.rect(x, 25, 3, 9, solid(METAL[1]));
+    image.rect(51, 24, 3, 11, solid(METAL[2]));
+    image.column(53, 24, 11, solid(METAL[4]));
+    // the rod from below
+    image.line(12, 30, 4, 58, solid(METAL[2]), 3);
+    image.line(11, 30, 3, 58, solid(METAL[4]));
+    image.disc(12, 30, 2.4, 2.4, solid(METAL[3]));
+    outline(image);
+  },
+  { anchorY: 60 },
+);
+// ---- the house of the lamplighter: two pegs for two hats, and one hat
+defineProp(
+  'hatpegs',
+  46,
+  24,
+  (image) => {
+    image.rect(0, 2, 46, 4, solid(WOOD[2]));
+    image.row(0, 2, 46, solid(WOOD[4]));
+    image.row(0, 6, 46, solid(WOOD[0]));
+    for (const x of [10, 34]) {
+      image.rect(x, 4, 3, 5, solid(WOOD[4]));
+      image.set(x + 2, 8, solid(WOOD[1]));
+    }
+    image.polygon([1, 20, 23, 20, 13, 8, 10, 8], solid(0xc79a5e));
+    image.polygon([1, 20, 12, 20, 12, 8, 10, 8], solid(0xe8c27c));
+    for (const x of [5, 17]) image.line(11, 9, x, 19, solid(0x9a6c44));
+    image.row(1, 20, 22, solid(0x6d4a38));
+    image.row(28, 20, 15, solid(0x2a1c30)); // the other one has left its shadow on the boards
+    image.line(28, 19, 34, 10, solid(0x2a1c30));
+    image.line(42, 19, 36, 10, solid(0x2a1c30));
+  },
+  { face: 1 },
+);
+defineProp(
+  'futon_folded',
+  28,
+  21,
+  (image) => {
+    for (const [y, light, dark] of [
+      [13, 0xd9cdd2, 0xb3a0a8],
+      [8, 0x2c5a86, 0x1d3d60],
+      [3, 0x2c5a86, 0x1d3d60],
+    ]) {
+      image.rect(1, y, 25, 6, solid(light));
+      image.row(1, y + 5, 25, solid(dark));
+      image.column(1, y, 6, solid(dark));
+    }
+    image.row(2, 3, 23, solid(0x7ea6c4));
+    image.row(2, 8, 23, solid(0x4a80a8));
+    for (const x of [6, 12, 18]) image.set(x, 5, solid(0x9cc4dc));
+    image.rect(7, 0, 13, 4, solid(0xf6eee6)); // the pillow on top
+    image.row(7, 3, 13, solid(0xb3a0a8));
+    outline(image);
+  },
+  { anchorY: 18 },
+);
+// ---- the giant: it lies where it fell, and before its hand what it carried here
+defineProp(
+  'handbones',
+  74,
+  42,
+  (image) => {
+    const bone = (points: number[], thickness: number) => {
+      for (let i = 0; i + 3 < points.length; i += 2) {
+        image.line(points[i], points[i + 1], points[i + 2], points[i + 3], solid(BONE[2]), thickness);
+        image.line(points[i], points[i + 1] - 1, points[i + 2], points[i + 3] - 1, solid(BONE[4]), thickness - 2);
+      }
+      for (let i = 0; i < points.length; i += 2) {
+        image.disc(points[i], points[i + 1], thickness * 0.7, thickness * 0.6, solid(BONE[3]));
+        image.set(points[i] + 1, points[i + 1] + 1, solid(BONE[1]));
+      }
+    };
+    bone([69, 12, 56, 17], 6);
+    bone([69, 25, 56, 22], 6);
+    for (const [x, y] of [
+      [52, 15],
+      [50, 21],
+      [53, 26],
+    ])
+      image.disc(x, y, 4, 3.2, solid(BONE[2]));
+    bone([45, 13, 30, 7, 19, 6, 11, 9], 4);
+    bone([44, 18, 27, 15, 15, 15, 6, 18], 4);
+    bone([44, 23, 27, 23, 15, 25, 7, 28], 4);
+    bone([46, 27, 32, 31, 22, 34, 15, 37], 4);
+    bone([53, 29, 45, 36, 36, 39], 4);
+    outline(image);
+  },
+  { anchorY: 26 },
+);
+defineProp(
+  'giantbowl',
+  92,
+  58,
+  (image) => {
+    // a bowl of stone as wide as a house, tipped towards who looks at it. Its inside is black from the fire
+    image.disc(46, 32, 43, 23, solid(STONE[2]));
+    image.disc(38, 29, 33, 18, solid(STONE[3]));
+    image.disc(46, 22, 42, 17, solid(STONE[4]));
+    image.disc(46, 22, 38, 14.4, solid(0x1c1424));
+    image.disc(47, 25, 32, 10, solid(0x120c1a));
+    const random = new Random(41);
+    for (let i = 0; i < 60; i++) {
+      const x = random.integer(12, 80),
+        y = random.integer(10, 34);
+      if (Math.hypot((x - 46) / 37, (y - 22) / 13.4) < 1) image.rect(x, y, random.integer(1, 4), 1, solid(0x33222e));
+    }
+    // soot over the rim
+    for (let x = 10; x < 82; x++) {
+      const height = 3 + valueNoise(x / 4, 3, 9) * 9,
+        rimY = 22 + 16 * Math.sqrt(Math.max(0, 1 - ((x - 46) / 42) ** 2));
+      for (let y = 0; y < height; y++) if (hash(x, y, 3) > y / height) image.set(x, rimY + y, solid(0x2a1f38));
+    }
+    // a piece has broken out of it
+    image.polygon([66, 0, 92, 0, 92, 23, 82, 24, 74, 18, 69, 11], 0);
+    image.line(70, 11, 75, 18, solid(STONE[4]), 2);
+    image.line(75, 18, 84, 24, solid(STONE[4]), 2);
+    drawCrack(image, random, 24, 38, 16, solid(STONE[0]));
+    image.row(14, 50, 14, solid(TEAL[2]));
+    image.row(20, 52, 18, solid(TEAL[1]));
+    outline(image);
+  },
+  { anchorY: 48 },
+);
+// in the mouth of the stone face: a table for what was brought to it
+defineProp(
+  'altar',
+  46,
+  27,
+  (image) => {
+    drawSlab(image, 2, 8, 42, 5, STONE);
+    image.rect(3, 4, 40, 4, solid(STONE[3]));
+    image.row(3, 4, 40, solid(STONE[4]));
+    image.rect(6, 13, 34, 11, solid(STONE[1]));
+    image.rect(6, 13, 5, 11, solid(STONE[2]));
+    image.rect(35, 13, 5, 11, solid(STONE[2]));
+    for (const x of [15, 23, 31]) {
+      image.disc(x, 5, 3.4, 1.8, solid(0x76a8a8));
+      image.disc(x, 5, 2.2, 0.9, solid(0x232e44));
+      image.row(x - 1, 7, 3, solid(0x35506a));
+    }
+    for (const x of [6, 38]) {
+      image.rect(x, 1, 3, 5, solid(METAL[2]));
+      image.row(x - 1, 5, 5, solid(METAL[1]));
+      image.set(x + 1, 0, solid(0x1b1530)); // burnt down
+    }
+    image.row(8, 22, 12, solid(TEAL[1]));
+    outline(image);
+  },
+  { anchorY: 23 },
+);
+// ---- the aqueduct: the bed of the water on it, dry
+for (const [name, isBroken] of [
+  ['channel', 0],
+  ['channel_end', 1],
+] as const)
+  defineProp(
+    name,
+    16,
+    16,
+    (image) => {
+      image.rect(0, 0, 16, 16, solid(STONE[1]));
+      image.rect(0, 0, 16, 2, solid(STONE[4]));
+      image.row(0, 2, 16, solid(STONE[0]));
+      image.row(0, 3, 16, solid(STONE[0]));
+      image.rect(0, 13, 16, 1, solid(STONE[4]));
+      image.rect(0, 14, 16, 2, solid(STONE[3]));
+      image.column(15, 0, 2, solid(STONE[1]));
+      image.column(15, 14, 2, solid(STONE[1]));
+      for (const [x, y] of [
+        [2, 7],
+        [9, 5],
+        [12, 10],
+        [5, 11],
+      ])
+        image.row(x, y, 3, solid(STONE[0]));
+      image.row(1, 12, 4, solid(TEAL[1]));
+      if (isBroken)
+        for (let y = 0; y < 16; y++) {
+          const edge = 7 + Math.round(hash(y >> 1, 5) * 6);
+          for (let x = edge; x < 16; x++) image.set(x, y, 0);
+          image.set(edge - 1, y, solid(STONE[0]));
+        }
+    },
+    { floor: 1 },
+  );
+// ---- the boat above the river: still loaded, and half mended
+defineProp(
+  'boat_laid',
+  78,
+  42,
+  (image) => {
+    for (const [x, y] of [
+      [22, 9],
+      [48, 7],
+    ]) {
+      image.rect(x, y, 13, 4, solid(WOOD[4]));
+      image.rect(x, y + 4, 13, 11, solid(WOOD[3]));
+      image.frame(x, y + 4, 13, 11, solid(WOOD[1]));
+      image.line(x + 1, y + 5, x + 11, y + 13, solid(WOOD[1]));
+    }
+    image.polygon([2, 20, 14, 36, 60, 38, 76, 18, 66, 24, 14, 25], solid(WOOD[2]));
+    image.line(2, 20, 14, 25, solid(WOOD[4]));
+    image.line(14, 25, 66, 24, solid(WOOD[4]));
+    image.line(66, 24, 76, 18, solid(WOOD[4]));
+    image.line(8, 27, 66, 30, solid(WOOD[1]));
+    image.line(12, 32, 62, 34, solid(WOOD[1]));
+    image.polygon([34, 28, 44, 27, 46, 36, 37, 37], solid(WOOD[0]));
+    // the new boards over the hole: one is on, the other hangs by a nail
+    image.rect(31, 28, 18, 3, solid(0xc7a080));
+    image.row(31, 28, 18, solid(0xe6c8a0));
+    image.line(33, 33, 47, 38, solid(0xc7a080), 3);
+    for (const [x, y] of [
+      [32, 29],
+      [47, 29],
+      [33, 33],
+    ])
+      image.set(x, y, solid(METAL[0]));
+    // stones keep it upright
+    for (const x of [16, 55]) {
+      image.rect(x, 36, 8, 4, solid(STONE[2]));
+      image.row(x, 36, 8, solid(STONE[4]));
+    }
+    outline(image);
+  },
+  { anchorY: 38 },
+);
+// the lid of the shaft: the lanterns of the dead went down here
+defineProp(
+  'lidmark',
+  48,
+  48,
+  (image) => {
+    const mark = solid(WOOD[0]);
+    image.ring(23, 23, 19, 2, mark);
+    image.polygon([12, 20, 35, 20, 29, 13, 18, 13], mark);
+    image.rect(21, 9, 5, 4, mark);
+    image.frame(16, 21, 15, 9, mark);
+    image.frame(17, 22, 13, 7, mark);
+    image.rect(14, 30, 19, 2, mark);
+    image.rect(20, 32, 7, 4, mark);
+    image.rect(15, 36, 17, 2, mark);
+  },
+  { floor: 1 },
+);
+// ---- the night of the feast: the great drum still stands where it was beaten
+defineProp(
+  'drum',
+  50,
+  54,
+  (image) => {
+    for (const [fromX, toX] of [
+      [8, 2],
+      [41, 47],
+    ])
+      image.line(fromX, 28, toX, 50, solid(WOOD[3]), 4);
+    image.rect(1, 44, 48, 4, solid(WOOD[2]));
+    image.row(1, 44, 48, solid(WOOD[4]));
+    image.disc(24, 23, 22.6, 22.6, solid(0x6c2648));
+    image.disc(22, 21, 19, 19, solid(0xa03c58));
+    image.disc(24, 24, 18, 18, solid(BONE[2]));
+    image.disc(22, 21, 14, 13, solid(BONE[3]));
+    image.ring(24, 24, 18, 1, solid(WOOD[0]));
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2;
+      image.set(24.5 + Math.cos(angle) * 20.5, 24 + Math.sin(angle) * 20.5, solid(METAL[4]));
+    }
+    // the skin has burst
+    image.polygon([15, 15, 26, 11, 24, 20, 35, 22, 29, 28, 31, 38, 22, 31, 12, 33, 18, 25], solid(0x1b1226));
+    image.line(26, 11, 24, 20, solid(BONE[4]));
+    image.line(35, 22, 29, 28, solid(BONE[1]));
+    image.line(12, 33, 18, 25, solid(BONE[4]));
+    outline(image);
+  },
+  { anchorY: 48 },
+);
+// ---- a street lamp that came down from the bridge
+defineProp(
+  'post_fallen',
+  50,
+  19,
+  (image) => {
+    image.line(1, 14, 36, 9, solid(WOOD[2]), 3);
+    image.line(1, 13, 36, 8, solid(WOOD[4]));
+    image.line(1, 16, 36, 11, solid(WOOD[1]));
+    image.line(33, 9, 36, 3, solid(WOOD[2]), 2);
+    image.rect(38, 5, 9, 9, solid(0x1b1530));
+    image.polygon([38, 5, 46, 5, 42, 9, 38, 13], solid(0x776476));
+    image.frame(38, 4, 9, 10, solid(0x5b4a5c));
+    image.column(37, 4, 10, solid(WOOD[0]));
+    image.column(47, 5, 8, solid(WOOD[0]));
+    outline(image);
+  },
+  { anchorY: 14 },
 );
 
 export const buildProps = (atlas: Atlas) => {

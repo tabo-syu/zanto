@@ -9,6 +9,7 @@ import { ICONS, ICON_COLORS } from '../art/icons';
 import {
   BRIDGE_POSES,
   bridgeTilt,
+  MILL_STAMPS,
   TROUGH_FRAMES,
   WHEEL_FRAMES,
   WHEEL_SHAFT_FRAMES,
@@ -387,6 +388,7 @@ const drawLid = (lid: Lid) => {
       'woodf',
       0.95,
     );
+    gfx.addQuad('lidmark', lid.minX + shift, lid.minY, lid.z + 0.23, 3, 3, { sky: 0.95 });
   } else
     gfx.addBox(
       lid.minX,
@@ -519,8 +521,35 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
+// 水車が回す、壁の歯車と、菜種をつぶす杵
+const drawWorks = (wheel: Wheel, cells: CellMap) => {
+  for (const [x, y, z, ratio, start] of PLACES.works.gears) {
+    if (!isInView(x, y - z, 40)) continue;
+    const turned = ((((wheel.angle * ratio + start) / 1.0472) % 1) + 1) % 1;
+    drawSprite(cells['wallgear' + Math.floor(turned * 8)], x, y, z, { sky: 60, flags: 16 });
+  }
+  const [x, y, z] = PLACES.works.mill;
+  if (isInView(x, y - z, 60))
+    MILL_STAMPS.forEach((left, i) => {
+      // the cam lifts it slowly, then it falls
+      const phase = (((wheel.angle / Math.PI) * 2 + i * 0.28) % 1) + 1,
+        lift = phase % 1;
+      drawSprite(
+        cells.millstamp,
+        x + (left - cells.mill.anchorX) / 16,
+        y - 0.1,
+        z + 0.45 + 0.6 * Math.min(lift, (1 - lift) * 6),
+        {
+          sky: 60,
+          flags: 16,
+        },
+      );
+    });
+};
+
 // 水車と、水車を回す水
 const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
+  drawWorks(wheel, cells);
   view.isBehindWheel =
     player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 5.4;
   if (!isInView(wheel.x, wheel.y - wheel.z - 3, 220)) return;
