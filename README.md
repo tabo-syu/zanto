@@ -73,7 +73,7 @@ npm run format  # 書式を整える
 | `src/**/*.test.ts` `src/rules/testing.ts` | 単体テスト。確かめるファイルの隣に置く |
 | `e2e/` | 通しで動かすテストと、その基準 |
 | `tools/` | ビルド、開発用サーバー、oxlintの検査 |
-| `docs/DESIGN.md` | 設計メモ（英語） |
+| `docs/DESIGN.md` | 設計メモ |
 
 ## フォント
 
