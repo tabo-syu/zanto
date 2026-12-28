@@ -105,7 +105,11 @@ const measure = async (browser: Browser, { html, script }: Version) => {
 };
 type Times = Awaited<ReturnType<typeof measure>>;
 
-const median = (values: number[]) => values.toSorted((first, second) => first - second)[values.length >> 1];
+const median = (values: number[]) => {
+  const sorted = values.toSorted((first, second) => first - second),
+    half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+};
 const kilobytes = ({ script }: Version) => ({ raw: script.length / 1024, gzip: gzipSync(script).length / 1024 });
 
 test('起動と 1 コマの処理が、遅くなりすぎていない', async () => {
@@ -140,8 +144,8 @@ if (inject('updateBaselines'))
     const current = currentVersion(),
       reference = committedVersion(REFERENCE);
     const rounds: { current: Times; reference: Times }[] = [];
-    // 機械の調子が途中で変わっても公平になるように、交互に、順番も入れ替えて動かす
-    for (let round = 0; round < 7; round++) {
+    // 公平になるように、交互に動かし、どちらを先に動かすかも半分ずつにする（回数は偶数にする）
+    for (let round = 0; round < 8; round++) {
       const before = round % 2 ? await measure(browser, reference) : null;
       const times = await measure(browser, current);
       rounds.push({ current: times, reference: before ?? (await measure(browser, reference)) });
