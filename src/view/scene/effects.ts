@@ -314,6 +314,8 @@ const WAVE_BANDS: [number, number, Vec3, number][] = [
   [2, 6, FLOOR_DUST, 200],
   [0, 3, [255, 240, 232], 245],
 ];
+/** この角度ずつ回して並べると、数が増えても、かたよらずに散らばる */
+const GOLDEN_ANGLE = 2.39996;
 const drawWaves = (gfx: Gfx) => {
   for (const wave of game.waves || []) {
     const radius = wave.radius * 16,
@@ -352,9 +354,10 @@ const drawWaves = (gfx: Gfx) => {
         3,
         0.1,
       );
-    const count = Math.round(wave.radius * 5);
+    // 1 つずつの向きは変えずに、波が広がるほど数を増やす
+    const count = Math.round(wave.radius * 4.5);
     for (let i = 0; i < count; i++) {
-      const angle = ((i + hash(i, 4)) / count) * TAU;
+      const angle = (i * GOLDEN_ANGLE) % TAU;
       if (Math.abs(angleDifference(lampAngle, angle)) < gapWidth) continue;
       const distance = wave.radius - 0.35 - 0.3 * hash(i, 6);
       drawDustPuff(

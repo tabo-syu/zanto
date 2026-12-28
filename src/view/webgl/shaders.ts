@@ -1370,21 +1370,22 @@ void main() {
       color.a *= .5;
     }
   } else if (shape == SHAPE_THRUST) {
-    // the wind of a stab. vParams: angle, length, half width, how far it has faded
+    // the wind of a stab. vParams: angle, length, half width, whole part: how many strokes 0..9, fraction: how far it has faded
     float cosine = cos(vParams.x);
     float sine = sin(vParams.x);
     float along = (point.x * cosine + point.y * sine) / vParams.y;
     float side = -point.x * sine + point.y * cosine;
     float middle = 1. - abs(side) / vParams.z;
-    if (along < vParams.w * 1.1 - .1 + (dither - .5) * .2 || along > .82 + .18 * middle || middle < 0.) discard;
+    float strokes = floor(vParams.w);
+    if (along < fract(vParams.w) * 1.1 - .1 + (dither - .5) * .2 || along > .9 + .1 * middle || middle < 0.) discard;
     float row = floor(side);
-    if (abs(side) < vParams.z * .24) {
+    if (abs(side) < .8 + strokes * .22) {
       if (along < .25 * hash(vec2(row, 6.))) discard;
       color.rgb = mix(color.rgb, vec3(1.35, 1.32, 1.34), smoothstep(.2, .6, along));
     } else {
       // loose strokes at both sides
       float start = .15 + .6 * hash(vec2(row, 6.));
-      if (hash(vec2(row, 2.)) > .62 || along < start || along > start + .4) discard;
+      if (hash(vec2(row, 2.)) > .3 + strokes * .08 || along < start || along > start + .4) discard;
       color.a *= .75;
     }
     color.a *= .4 + .6 * along;

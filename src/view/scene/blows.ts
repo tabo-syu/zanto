@@ -76,6 +76,10 @@ export const drawDustPuff = (
   );
 };
 
+/** 突きが当たる幅の半分（0.45 マス）を、ドットの数で表した値 */
+const STAB_HALF_WIDTH = 7;
+/** 走った道に立つほこりの間（マスの数） */
+const DUST_SPACING = 0.6;
 const drawStab = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) => {
   const { source, dir } = effect,
     look = STRIKE_LOOKS[effect.weapon],
@@ -91,16 +95,16 @@ const drawStab = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) =>
     240,
     dir,
     length * 16,
-    look.wind > 4 ? 8 : 5,
-    clamp01((progress - 0.3) / 0.7),
+    STAB_HALF_WIDTH,
+    look.wind + Math.min(0.99, clamp01((progress - 0.3) / 0.7)),
   );
   if (!look.dust) return;
   // 大きい刀は、走った道の全部で、くちばしは、刺さった所だけでほこりが立つ
-  const count = effect.from ? Math.round(length * 1.6) : 4;
+  const count = effect.from ? Math.floor(length / DUST_SPACING) : 4;
   for (let i = 0; i < count; i++) {
-    const along = effect.from ? (i + 0.5) / count : 0.94,
+    const distance = effect.from ? (i + 0.5) * DUST_SPACING : effect.radius * 0.94,
       aside = (hash(i, 3) - 0.5) * 0.7,
-      distance = length * along;
+      delay = 0.02 * distance;
     drawDustPuff(
       gfx,
       startX + Math.cos(dir) * distance - Math.sin(dir) * aside,
@@ -108,7 +112,7 @@ const drawStab = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) =>
       source.z,
       look.dust * (0.7 + 0.6 * hash(i, 7)),
       FLOOR_DUST,
-      progress * 1.1 - 0.1 * hash(i, 11),
+      (effect.age - delay) / (effect.life - delay),
       0.3,
       i + 1,
     );
@@ -135,12 +139,14 @@ const drawTornFeathers = (source: Foe, radius: number, head: number, side: numbe
   }
 };
 
+/** 横払いの跡が、端から端まで届く時間。当たりは出た瞬間に決まるので、長く残る攻撃でも遅らせない */
+const SWING_SECONDS = 0.13;
 export const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress: number) => {
   if (effect.half === 0) return drawStab(gfx, effect, progress);
   const { source, side, half, radius } = effect,
     look = STRIKE_LOOKS[effect.weapon],
     startAngle = effect.dir - side * half,
-    swung = easeOut(clamp01(progress * 2.4)),
+    swung = easeOut(clamp01(effect.age / SWING_SECONDS)),
     sweep = side * 2 * half * swung,
     head = startAngle + sweep,
     faded = clamp01((progress - 0.3) / 0.7);
@@ -196,7 +202,7 @@ export const drawFoeSlash = (gfx: Gfx, effect: EffectOfKind<'eslash'>, progress:
       source.z,
       size,
       look.dust > 10 ? STONE_DUST : FLOOR_DUST,
-      (progress - order * 0.3) / (1 - order * 0.3),
+      (effect.age - order * SWING_SECONDS) / (effect.life - order * SWING_SECONDS),
       look.dust * 0.045,
       i + 1,
     );
