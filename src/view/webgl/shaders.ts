@@ -762,7 +762,9 @@ float sunlightAt(vec3 pixelPlace) {
   vec2 shifted = vec2(pixelPlace.x - uSunSlope.x * pixelPlace.z, pixelPlace.y - uSunSlope.y * pixelPlace.z)
     - uSunMapArea.xy;
   ivec2 texel = ivec2(floor(shifted));
-  if (texel.x < 0 || texel.y < 0 || texel.x >= int(uSunMapArea.z) || texel.y >= int(uSunMapArea.w)) return 1.;
+  // only the rooms deepest under the rock reach past the side of the map, and no sun comes down there
+  if (texel.x < 0 || texel.y < 0 || texel.x >= int(uSunMapArea.z) || texel.y >= int(uSunMapArea.w))
+    return pixelPlace.z < 0. ? 0. : 1.;
   float shadowZ = (1. - texelFetch(uSunMap, texel, 0).r) * 88. - 44.;
   return shadowZ > pixelPlace.z / 16. + .14 ? 0. : 1.;
 }

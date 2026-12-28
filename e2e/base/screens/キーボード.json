@@ -1,50 +1,50 @@
 {
  "題名の画面": {
   "mode": "title",
-  "state": "61a20e83",
-  "draw": "5c9d2975",
+  "state": "6b428b79",
+  "draw": "429dd934",
   "ui": "59aabb64",
   "event": "811c9dc5"
  },
  "題名からの設定": {
   "mode": "settings",
-  "state": "a4276f3b",
-  "draw": "cf36ab81",
+  "state": "eb1cd62f",
+  "draw": "1e00f56e",
   "ui": "bfca21c6",
   "event": "63a632e2"
  },
  "遊び始め": {
   "mode": "play",
-  "state": "8795c153",
-  "draw": "ff74f7c0",
+  "state": "2ed28a19",
+  "draw": "c9fc969a",
   "ui": "95641c15",
   "event": "e102d692"
  },
  "歩く・斬る・撃つ": {
   "mode": "play",
-  "state": "1a685de1",
-  "draw": "ac76ed36",
+  "state": "f5b05cab",
+  "draw": "94a115e6",
   "ui": "52518b60",
   "event": "053af058"
  },
  "灯籠の前": {
   "mode": "play",
-  "state": "41f62aa8",
-  "draw": "637219fe",
+  "state": "c5766096",
+  "draw": "ca6fb694",
   "ui": "fc43aa44",
   "event": "6e6d1fc2"
  },
  "火を灯す": {
   "mode": "play",
-  "state": "a848639f",
-  "draw": "44f39eb8",
+  "state": "d63d7ca5",
+  "draw": "9f57ae3c",
   "ui": "68c40eab",
   "event": "69fc73bc"
  },
  "塔を見上げたあと": {
   "mode": "play",
-  "state": "166f0bba",
-  "draw": "ef8803e2",
+  "state": "8e2f94f2",
+  "draw": "283de384",
   "ui": "2a0c26d6",
   "event": "c4984690"
  }
