@@ -26,8 +26,9 @@ export const startEnding = () => {
 
 // 大灯の火が届いた所を、町、凍った川の源、船着き場の順に見せる
 const TOWN_END = 4.6,
-  SOURCE_END = TOWN_END + 3.6,
-  RIVER_END = SOURCE_END + 4.6;
+  SOURCE_END = TOWN_END + 4.2,
+  RIVER_END = SOURCE_END + 4.6,
+  HOLE_FULL = 0.8;
 const showDawn = (ending: EndingState, dt: number) => {
   if (ending.time <= 3.4 || ending.dawnShown) return;
   if (ending.dawnTime === undefined) {
@@ -43,7 +44,7 @@ const showDawn = (ending: EndingState, dt: number) => {
     time < TOWN_END ? PLACES.townAtDawn : time < SOURCE_END ? PLACES.sourceAtDawn : PLACES.riverAtDawn;
   recallTown(time, dt);
   game.thaw = smoothstep(TOWN_END + 0.8, TOWN_END + 2.8, time);
-  if (time > TOWN_END + 2) fillRiver(time - TOWN_END - 2);
+  if (time > TOWN_END + 1.8) fillRiver(time - TOWN_END - 1.8);
   const { x, y, z } = LAMP_PLACE.front;
   [1.5, 2, 2.5].forEach((noteTime, note) => {
     if (before < noteTime && time >= noteTime) game.sfx('kindleS', x, y, z, note);
@@ -68,7 +69,11 @@ const fillRiver = (time: number) => {
   const { water } = game,
     { body, height } = PLACES.fullRiver;
   water.filled[body] = 1;
-  water.z[body] = lerp(PLACES.river - 0.04, height, smoothstep(0, 5, time));
+  // first the hole that leads down to the graves fills up, then the water runs over the ground of the gorge
+  water.z[body] =
+    time < HOLE_FULL
+      ? lerp(PLACES.graveRoof, PLACES.river, time / HOLE_FULL)
+      : lerp(PLACES.river, height, smoothstep(HOLE_FULL, HOLE_FULL + 5, time));
   game.fallFlow = smoothstep(0, 1.6, time);
   for (const prop of game.props)
     if (prop.name === 'boat' && prop.z < height) prop.z = Math.max(prop.z, water.z[body] - 0.15);

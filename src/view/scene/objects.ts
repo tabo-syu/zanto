@@ -6,9 +6,17 @@ import { OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { PLACES } from '../../stage/places';
 import { ICONS, ICON_COLORS } from '../art/icons';
-import { BRIDGE_POSES, bridgeTilt } from '../art/props';
+import {
+  BRIDGE_POSES,
+  bridgeTilt,
+  TROUGH_FRAMES,
+  WHEEL_FRAMES,
+  WHEEL_SHAFT_FRAMES,
+  WHEEL_WATER_FRAMES,
+} from '../art/props';
 import { view, lookOf } from './view_state';
 import { skyAt, rgb, drawDot, drawSprite, drawGlow } from './brushes';
+import { isShown } from './cut_away';
 import { addLight, AMBER, CYAN, MAGENTA } from './lights';
 import { addParticle } from './particles';
 import { isInView } from './camera';
@@ -491,16 +499,37 @@ const drawGear = (gear: Gear, cells: CellMap) => {
   view.gfx.addEffect(EFFECT_SHAPES.glow, gear.x, gear.y + 0.2, 0.04, 44, 40, 4, 2, 16, 120, 0, 0, 0, 0, 1, 1, 0);
 };
 
+// 水車と、水車を回す水
 const drawWheel = (wheel: Wheel, cells: CellMap, player: Player) => {
   view.isBehindWheel =
-    player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 6.4;
-  const frame = Math.floor(((((wheel.angle % 0.3927) + 0.3927) % 0.3927) / 0.3927) * 6) % 6;
-  if (isInView(wheel.x, wheel.y - wheel.z, 120))
-    drawSprite(cells['wheel' + frame], wheel.x, wheel.y, wheel.z, { offsetX: -98, offsetY: -98, sky: 220 });
+    player.y < wheel.y && Math.hypot(player.x - wheel.x, player.y - player.z - 0.7 - wheel.y + wheel.z) < 5.4;
+  if (!isInView(wheel.x, wheel.y - wheel.z - 3, 220)) return;
+  // the pictures cover the way from one spoke to the next
+  const turned = (((wheel.angle / (Math.PI / 4)) % 1) + 1) % 1,
+    frame = Math.floor(turned * WHEEL_FRAMES) % WHEEL_FRAMES,
+    { x, y, z } = wheel;
+  drawSprite(
+    cells['wheelshaft' + (Math.floor(turned * WHEEL_SHAFT_FRAMES) % WHEEL_SHAFT_FRAMES)],
+    x,
+    y - 0.5,
+    z + 0.4,
+    {
+      flags: 2,
+      sky: 200,
+    },
+  );
+  // the wheel is as wide as the trough: its far side stands behind the near one
+  drawSprite(cells['wheel' + frame], x, y - 0.5, z, { sky: 200, red: 84, green: 80, blue: 92, flags: 16 });
+  if (game.flags.drain)
+    drawSprite(cells['wheelwater' + (frame % WHEEL_WATER_FRAMES)], x, y - 0.25, z, { sky: 220, flags: 16 });
+  drawSprite(cells['wheel' + frame], x, y, z, { sky: 220 });
+  const step = Math.floor(game.time * 16) % TROUGH_FRAMES;
+  // no water before the sluice is open
   if (game.flags.drain) {
-    const [x, y, z] = PLACES.trough;
-    view.gfx.addQuad('troughwater', x, y + 0.04, z + 0.04, 1, 7); // a hair above the dry bed
+    view.gfx.addQuad('troughwater' + step, 129, 81, 2.02, 1, 10);
+    view.gfx.addQuad('flumewater' + step, 125, 90, 2.02, 4, 1);
   }
+  for (let tieY = 81.6; tieY < 89; tieY += 1.6) view.gfx.addQuad('troughtie', 129, tieY, 2.04, 1, 0.1875);
 };
 
 const drawLever = (lever: Lever, cells: CellMap) => {
@@ -580,7 +609,7 @@ const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
     );
   } else {
     const swing = Math.sin(game.time * 5.5) * bell.swing * 5;
-    drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.35, {
+    drawSprite(cells.bell, bell.x + swing / 16, bell.y, bell.z + 1.2, {
       sky: 120,
       flags: 0,
       alpha:
@@ -592,8 +621,7 @@ const drawBell = (bell: Bell, cells: CellMap, player: Player) => {
           ? 96
           : 255,
     });
-    for (let i = 0; i < 2; i++)
-      drawSprite(cells.chainv, bell.x + swing / 32, bell.y - 0.05, bell.z + 4.3 + i * 2, { sky: 90, flags: 16 });
+    drawSprite(cells.bellhook, bell.x + swing / 32, bell.y + 0.05, bell.z + 4, { sky: 120, flags: 16 });
     view.gfx.addEffect(EFFECT_SHAPES.glow, bell.x, bell.y, bell.z + 0.03, 20, 13, 5, 2, 18, 170, 0, 0, 0, 0, 1, 1.2, 0);
   }
 };
@@ -739,6 +767,8 @@ export const drawObjects = (player: Player) => {
 // amber light running along the plaza floor from every opened way to the lamp
 export const drawGrooves = () => {
   if (!isInView(...PLACES.groovesMid, 160)) return;
+  // on the way down into the well the pavement goes first
+  if (view.region === 'slice' && !isShown(...PLACES.groovesMid, 0.02)) return;
   for (const shortcut of Object.keys(game.grooves) as Shortcut[]) {
     const progress = game.grooves[shortcut] ?? 0;
     if (progress <= 0) continue;

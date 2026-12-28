@@ -140,9 +140,10 @@ uniform float uHoleZ;
 bool isInHole(float depth, float z) {
   if (uHole.z < 1. || depth - z < uHole.w + 7. || z < uHoleZ + 12.) return false;
   vec2 offset = gl_FragCoord.xy - uHole.xy;
-  if (z < uHoleZ + 34. && abs(offset.x) > 15.) return false;
   float radius = length(offset * vec2(1., 1.12));
   float dither = bayer(ivec2(gl_FragCoord.xy));
+  // a wall that reaches only to his chest opens no wider than he is, and round like the rest
+  if (z < uHoleZ + 34. && length(offset * vec2(1., .72)) > 17. - 5. * dither) return false;
   if (radius >= uHole.z - 9. * dither) return false;
   return radius < uHole.z * .6 - 7. * dither || dither < .86;
 }
@@ -478,13 +479,15 @@ layout(location = 3) in vec2 iOffset;
 layout(location = 4) in vec4 iColor;
 // white flash, flags (see Sprite in renderer.ts), how far the wind moves it, how open the sky is
 layout(location = 5) in vec4 iTraits;
-layout(location = 6) in vec2 iScale;
+// how much the picture is stretched across and down, the height of the wall whose cut it lies over (see wallTop in renderer.ts)
+layout(location = 6) in vec3 iScale;
 uniform float uTime, uWind, uLowestZ;
 out vec2 vAtlasPoint;
 flat out vec4 vColor;
 flat out vec4 vTraits;
 flat out float vShown;
 out vec2 vDepthAndZ;
+out float vNearer;
 flat out float vSky;
 flat out float vLastRow;
 
@@ -507,7 +510,7 @@ void main() {
   float flip = mod(floor(iTraits.y), 2.);
   float onFloor = mod(floor(iTraits.y / 2.), 2.);
   vec2 size = iAtlasRect.zw;
-  vec2 local = iOffset + aCorner * size * iScale;
+  vec2 local = iOffset + aCorner * size * iScale.xy;
 
   float sway = iTraits.z / 255.;
   if (sway > 0.) {
@@ -534,7 +537,11 @@ void main() {
   vDepthAndZ = vec2(depth, iPosition.z * 16. - local.y);
   vSky = iTraits.w / 255.;
 
-  gl_Position = project(x, screenY, depth);
+  // just before the cut of the wall, and still in order among all that lies over it
+  float wallDepth = screenY + iScale.z * 32.;
+  vNearer = max(0., (wallDepth - depth) * .99 + 5.);
+
+  gl_Position = project(x, screenY, depth + vNearer);
 }
 `,
   spriteFragment: `${COMMON}${HOLE}
@@ -543,6 +550,7 @@ flat in vec4 vColor;
 flat in vec4 vTraits;
 flat in float vShown;
 in vec2 vDepthAndZ;
+in float vNearer;
 flat in float vSky;
 flat in float vLastRow;
 uniform vec2 uCamera, uViewSize;
@@ -575,12 +583,14 @@ void main() {
   emission = max(emission, flash * (mod(floor(vTraits.y / 64.), 2.) > .5 ? 1. : .75));
 
   float onFloor = mod(floor(vTraits.y / 2.), 2.);
+  float nearerSteps = floor(vNearer / 8. + .5);
   oColor = vec4(color, emission);
   oSurface = vec4(
     onFloor > .5 ? 0. : .5,
     vSky,
     vShown,
-    mod(floor(vTraits.y / 32.), 2.) > .5 ? .5 : 0.
+    // a puppet: from 128 on. Added to it: how much nearer it was drawn, for the light, which must not take it for its place
+    (mod(floor(vTraits.y / 32.), 2.) > .5 ? 128. + min(96., nearerSteps) : min(76., nearerSteps)) / 255.
   );
 }
 `,
@@ -672,13 +682,11 @@ vec2 cloudCrest(float row, float x, float rise) {
     float seed = hash(vec2(puff, row * 7.31 + .5));
     float radius = width * (.30 + .44 * seed);
     float offset = (drifted - (puff + .5 + (hash(vec2(puff, row + .37)) - .5) * .7) * width) / radius;
-    if (abs(offset) < 1.) {
-      float height = sqrt(1. - offset * offset) * radius * (.16 + .50 * seed * seed);
-      if (height > top) {
-        top = height;
-        side = offset;
-      }
-    }
+    offset = clamp(offset, -1., 1.);
+    float height = sqrt(1. - offset * offset) * radius * (.16 + .50 * seed * seed);
+    // where two puffs meet, the light goes over from one to the other. A sudden change would be a straight line down the whole row
+    side = mix(side, offset, smoothstep(-7., 7., height - top));
+    top = max(top, height);
   }
 
   float smallWidth = 27.;
@@ -868,10 +876,12 @@ void main() {
     return;
   }
 
-  float depth = (1. - bufferDepth) * DEPTH_RANGE + MIN_DEPTH;
-  vec3 pixelPlace = vec3(x, (screenY + depth) * .5, (depth - screenY) * .5);
   vec4 surfaceColor = texelFetch(uSurfaceColor, pixel, 0);
   vec4 surface = texelFetch(uSurface, pixel, 0);
+  bool isPuppet = surface.a > .3 && surface.a < .9;
+  float depth = (1. - bufferDepth) * DEPTH_RANGE + MIN_DEPTH;
+  if (surface.a < .9) depth -= (floor(surface.a * 255. + .5) - (isPuppet ? 128. : 0.)) * 8.;
+  vec3 pixelPlace = vec3(x, (screenY + depth) * .5, (depth - screenY) * .5);
 
   float face = surface.r;
   float sky = surface.g;
@@ -920,7 +930,7 @@ void main() {
     light += uLightColors[i].rgb * amount;
   }
 
-  if (surface.a > .3 && surface.a < .7) {
+  if (isPuppet) {
     // puppets drawn live: the light around them colours them less
     float luminance = dot(light, vec3(.32, .42, .26));
     light = mix(light, vec3(luminance * 1.04), .5);
@@ -1460,11 +1470,12 @@ vec3 sampleAt(vec2 point) {
     else if (blend.x < -.001) nextRow = mix(nextRow, texelAt(texel + ivec2(-1, rowStep)), -blend.x);
     color = mix(color, nextRow, abs(blend.y));
   }
-  vec2 bloomPoint = (vec2(texel) + .5) / uFullSize;
+  // the picture may fill only a part of its texture. What lies beyond is from another time, and must not shine in at the edge
+  vec2 bloomPoint = vec2(texel) + .5;
   color += (
-    texture(uBloomHalf, bloomPoint).rgb * .55
-      + texture(uBloomQuarter, bloomPoint).rgb * .5
-      + texture(uBloomEighth, bloomPoint).rgb * .45
+    texture(uBloomHalf, min(bloomPoint, uViewSize - 1.) / uFullSize).rgb * .55
+      + texture(uBloomQuarter, min(bloomPoint, uViewSize - 2.) / uFullSize).rgb * .5
+      + texture(uBloomEighth, min(bloomPoint, uViewSize - 4.) / uFullSize).rgb * .45
   )
     * uBloomStrength;
   return color;

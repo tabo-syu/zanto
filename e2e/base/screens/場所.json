@@ -1,142 +1,142 @@
 {
  "開始地点": {
   "mode": "play",
-  "state": "dc6ef536",
-  "draw": "c461fc43",
+  "state": "f5df3b1c",
+  "draw": "3056d7be",
   "ui": "5154cfdb",
   "event": "0b8aed8e"
  },
  "町の屋根": {
   "mode": "play",
-  "state": "58d4bdc6",
-  "draw": "a1196045",
+  "state": "1020b0ee",
+  "draw": "a0c5d261",
   "ui": "8c10d1d2",
   "event": "0c3b1849"
  },
  "町の奥": {
   "mode": "play",
-  "state": "08ac1913",
-  "draw": "f6f4c8d0",
+  "state": "2e63084f",
+  "draw": "f9b08636",
   "ui": "c38f5aff",
   "event": "865a62b7"
  },
  "門番小屋の屋根": {
   "mode": "play",
-  "state": "16762f59",
-  "draw": "ccacbadc",
+  "state": "89765ac9",
+  "draw": "89beea90",
   "ui": "032e1e79",
   "event": "33c41559"
  },
  "水道橋": {
   "mode": "play",
-  "state": "f1cf62d9",
-  "draw": "ef56e699",
+  "state": "d6444f45",
+  "draw": "0cc444a4",
   "ui": "099e2129",
   "event": "5e274f1a"
  },
  "水車小屋": {
   "mode": "play",
-  "state": "bed5e918",
-  "draw": "e21c6311",
+  "state": "e001a6b4",
+  "draw": "7887c6e4",
   "ui": "284fbab6",
   "event": "61a0f7fd"
  },
  "谷の足場": {
   "mode": "play",
-  "state": "518e9717",
-  "draw": "8c7ab784",
+  "state": "507ddf92",
+  "draw": "598921e1",
   "ui": "7921cc51",
-  "event": "9628b3a8"
+  "event": "acb6cc18"
  },
  "谷底": {
   "mode": "play",
-  "state": "334b06e1",
-  "draw": "2ac1202d",
+  "state": "4aee2e38",
+  "draw": "4cb6bfda",
   "ui": "0bad7f0c",
-  "event": "cd943edc"
+  "event": "6e739266"
  },
  "洞窟の入口": {
   "mode": "play",
-  "state": "22f8b777",
-  "draw": "69d98264",
+  "state": "fb06d519",
+  "draw": "bc3357e1",
   "ui": "6c0f05d2",
   "event": "893185cb"
  },
  "洞窟の部屋": {
   "mode": "play",
-  "state": "1f184125",
-  "draw": "023d3fd9",
+  "state": "0081d5a5",
+  "draw": "e270778f",
   "ui": "ce6d797d",
   "event": "51fafaf4"
  },
  "噴水の庭": {
   "mode": "play",
-  "state": "da11abb6",
-  "draw": "ff5e61e2",
+  "state": "174980a0",
+  "draw": "2093a5ef",
   "ui": "110a171e",
   "event": "7178df70"
  },
  "貯水槽": {
   "mode": "play",
-  "state": "bbf6302f",
-  "draw": "d26639f5",
+  "state": "fc0cb190",
+  "draw": "1f2dabfe",
   "ui": "9899e904",
-  "event": "f385c7a2"
+  "event": "4ace48f5"
  },
  "水を抜いた貯水槽": {
   "mode": "play",
-  "state": "562dc88b",
-  "draw": "7a721771",
+  "state": "02b6e605",
+  "draw": "3b66ac76",
   "ui": "a929d7f2",
   "event": "f97bc117"
  },
  "大階段": {
   "mode": "play",
-  "state": "52e2ebfb",
-  "draw": "11398958",
+  "state": "411940df",
+  "draw": "f6c6cb7f",
   "ui": "de977ccf",
   "event": "3d6a1d1e"
  },
  "歯車の部屋": {
   "mode": "play",
-  "state": "6455c9ef",
-  "draw": "46a4ae07",
+  "state": "d7553146",
+  "draw": "76024345",
   "ui": "f5d7c9f5",
   "event": "b9cbb93c"
  },
  "鐘のある階": {
   "mode": "play",
-  "state": "0930ab5c",
-  "draw": "6fa15e6d",
-  "ui": "d2812ef5",
-  "event": "b3c1dfbe"
+  "state": "cd0dab84",
+  "draw": "13fe6cd7",
+  "ui": "791d9134",
+  "event": "c5ebfc00"
  },
  "塔の屋上": {
   "mode": "play",
-  "state": "59e47baf",
-  "draw": "b9fc342f",
+  "state": "b6d5c84d",
+  "draw": "da82d825",
   "ui": "70cf5ca7",
-  "event": "92c76ddd"
+  "event": "abe80bb8"
  },
  "広場の下": {
   "mode": "play",
-  "state": "6ff11d36",
-  "draw": "d739e0e0",
+  "state": "5665d0d3",
+  "draw": "c37eedf7",
   "ui": "00b873fa",
   "event": "f2273baa"
  },
  "灯籠の墓地": {
   "mode": "play",
-  "state": "17b844e8",
-  "draw": "6d684137",
+  "state": "b7e55c56",
+  "draw": "fae2bcb6",
   "ui": "77d49f9a",
-  "event": "3c7e2959"
+  "event": "68e1a431"
  },
  "祠": {
   "mode": "play",
-  "state": "553a86eb",
-  "draw": "1931490c",
+  "state": "9b433dd7",
+  "draw": "88c986b8",
   "ui": "106bd0d3",
-  "event": "69821f0d"
+  "event": "8579680a"
  }
 }
