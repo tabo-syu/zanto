@@ -1,6 +1,6 @@
 // 大灯に火を入れてからの、ルールの側の進み方。描く所（画面を写し取って一枚の絵にする）は src/view/scene/ending_picture.ts にある
 import { game, TICK_SECONDS } from './game_state';
-import { shakeScreen, stepEffects } from './effects';
+import { settleCamera, shakeScreen, stepEffects } from './effects';
 import { lerp, lerpAngle, smoothstep, easeInOut, clamp01 } from '../math/numbers';
 import { PLACES } from '../stage/places';
 import { EPILOGUE } from '../stage/memories';
@@ -110,6 +110,7 @@ export const stepEnding = (dt: number) => {
   const tick = Math.floor(game.time / TICK_SECONDS);
   game.time += dt;
   game.frame += Math.floor(game.time / TICK_SECONDS) - tick; // stepGame, which counts them otherwise, stands still
+  settleCamera(dt);
   stepEffects(dt);
   showDawn(ending, dt);
   epilogue(ending, lamp, dt);

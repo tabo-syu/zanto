@@ -5,7 +5,7 @@ import { resetState, game, TICK_SECONDS } from './game_state';
 import { stepObjects } from './objects/objects';
 import { Player } from './player/player';
 import { PLAYER_CONFIG } from './player/player_config';
-import { stepEffects } from './effects';
+import { settleCamera, stepEffects } from './effects';
 import { addSolid, groundAt } from './physics';
 import { updatePathsToPlayer } from './paths';
 import { stepShots, stepFlames, stepFires } from './projectiles';
@@ -25,12 +25,7 @@ export const stepGame = (input: Input, dt = TICK_SECONDS) => {
   if (input.use) game.useTime = 0.2;
   game.frame++;
   game.realTime += dt;
-  game.kickX = game.kickX * 0.6;
-  game.kickY = game.kickY * 0.6;
-  if (game.shakeTime > 0) {
-    game.shakeTime -= dt;
-    if (game.shakeTime <= 0) game.shake = 0;
-  }
+  settleCamera(dt);
   game.hurtFlash = Math.max(0, game.hurtFlash - dt * 3.2);
   if (game.stop > 0) {
     game.stop -= dt;

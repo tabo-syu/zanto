@@ -50,8 +50,9 @@ const FOE_LOOKS: Record<FoeType, FoeLook> = {
 };
 
 const RIM_COLOR = halfGlow(0x504a86);
-// 腹の火と、くちばしの火と、大きな影。大灯にぶつかった時は、あとどれだけひるんでいるかも
-const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
+// 腹の火と、くちばしの火と、大きな影。大灯にぶつかった時は、あとどれだけひるんでいるかも。presence: 鳥の姿の濃さ 0..1
+const drawBossLights = (boss: Boss, x: number, y: number, z: number, presence: number) => {
+  if (presence <= 0) return;
   if (boss.lampStun) {
     const recovered = 1 - clamp01(boss.stateTime / boss.stunLength);
     view.gfx.addEffect(
@@ -75,17 +76,10 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
     );
   }
   const belly = boss.belly;
-  addLight(
-    x + Math.cos(boss.dir) * 0.3,
-    y + 0.5,
-    z + 1.4,
-    5.5 + belly * 1.4,
-    AMBER,
-    0.75 * belly * (1 - clamp01(boss.deadTime / 2 || 0)),
-  );
-  drawGlow(x + Math.cos(boss.dir) * 0.3, y + 0.4, z + boss.bodyHeight - 0.3, 26, 0xec8a32, 60 * belly);
+  addLight(x + Math.cos(boss.dir) * 0.3, y + 0.5, z + 1.4, 5.5 + belly * 1.4, AMBER, 0.75 * belly * presence);
+  drawGlow(x + Math.cos(boss.dir) * 0.3, y + 0.4, z + boss.bodyHeight - 0.3, 26, 0xec8a32, 60 * belly * presence);
   const beakPoint = boss.neck[8];
-  if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8);
+  if (boss.beak > 0.3) addLight(beakPoint.x, beakPoint.y, beakPoint.z, 4, AMBER, boss.beak * 0.8 * presence);
   view.gfx.addEffect(
     EFFECT_SHAPES.glow,
     x,
@@ -96,7 +90,7 @@ const drawBossLights = (boss: Boss, x: number, y: number, z: number) => {
     10,
     4,
     24,
-    boss.jumpHeight > 1 ? 150 : 170,
+    (boss.jumpHeight > 1 ? 150 : 170) * presence,
     0,
     0,
     0,
@@ -335,7 +329,7 @@ export const drawFoe = (foe: Foe, blend: number) => {
       );
   }
   if (isBoss(foe)) {
-    drawBossLights(foe, x, y, z);
+    drawBossLights(foe, x, y, z, opacity / 255);
     return;
   }
   if (foe.dead) return;
