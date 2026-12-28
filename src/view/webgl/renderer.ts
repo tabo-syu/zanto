@@ -74,6 +74,8 @@ export interface Frame {
   indoors: Vec2;
   split: Vec4;
   splitStrength: Vec2;
+  /** 滝つぼの深い所: 中心の x と y、横と縦の半径 */
+  deepPool: Vec4;
   hole: Vec4;
   /** 地形に開ける穴の半径 */
   groundHole: number;
@@ -952,7 +954,12 @@ export class Gfx {
     if (this.waterVertexCount) {
       program = programs.water;
       gl.useProgram(program.program);
-      this.setUniforms(program, { ...lightUniforms, uStorey: frame.storey, uLowestZ: frame.lowestZ });
+      this.setUniforms(program, {
+        ...lightUniforms,
+        uStorey: frame.storey,
+        uLowestZ: frame.lowestZ,
+        uDeepPool: frame.deepPool,
+      });
       if (program.uniforms.uLightCount) gl.uniform1i(program.uniforms.uLightCount, lightCount);
       gl.uniform1fv(program.uniforms.uWaterZ, frame.water.z);
       gl.uniform1fv(program.uniforms.uWaterFilled, frame.water.filled);

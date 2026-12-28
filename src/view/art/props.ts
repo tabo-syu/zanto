@@ -690,6 +690,57 @@ defineProp(
   },
   { anchorY: 17 },
 );
+// 桟橋を支えていた杭の残り。上は折れて裂け、水につかっていた所には藻が残る
+const PILE = [0x33253a, 0x5b4450, 0x836660, 0xb0917c, 0xe0c8a8];
+const paintPile = (image: PixelImage, left: number, top: number, width: number, bottom: number, lean: number) => {
+  for (let y = top; y < bottom; y++) {
+    const x = left + Math.round(lean * (1 - (y - top) / (bottom - top)));
+    // 先は、風上の側だけが長く残った裂け目
+    const splinter = Math.min(width, 1 + Math.floor((y - top) / 2.4));
+    drawCylinder(image, x, y, width, 1, PILE);
+    if (splinter < width) image.rect(x + splinter, y, width - splinter, 1, 0);
+    if (splinter < width) image.set(x + splinter - 1, y, solid(PILE[4]));
+    if (y > bottom - 14 && (y * 7 + x) % 5 < 2) image.set(x + (y % width), y, solid(TEAL[y % 2 ? 1 : 2]));
+  }
+  image.column(left + 1 + Math.round(lean / 2), Math.round((top + bottom) / 2), 5, solid(PILE[1]));
+};
+defineProp(
+  'pile_t',
+  16,
+  92,
+  (image) => {
+    paintPile(image, 4, 2, 7, 90, 2);
+    for (const y of [22, 24]) {
+      image.row(4, y, 9, solid(0xb79a78));
+      image.row(5, y + 1, 8, solid(0x7c6350));
+    }
+    outline(image);
+  },
+  { anchorY: 88 },
+);
+defineProp(
+  'pile_m',
+  15,
+  48,
+  (image) => {
+    paintPile(image, 4, 2, 7, 46, -2);
+    outline(image);
+  },
+  { anchorY: 44 },
+);
+defineProp(
+  'stakes',
+  34,
+  30,
+  (image) => {
+    paintPile(image, 13, 1, 5, 24, 1);
+    paintPile(image, 4, 9, 5, 26, -2);
+    paintPile(image, 24, 7, 5, 27, 3);
+    paintPile(image, 18, 15, 4, 28, 1);
+    outline(image);
+  },
+  { anchorY: 26 },
+);
 defineProp(
   'coil',
   16,

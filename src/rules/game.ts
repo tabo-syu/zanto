@@ -17,7 +17,7 @@ import { updateBelongings } from './player/belongings';
 import type { Input, Save } from './types';
 import type { Geometry } from '../stage/geometry';
 import type { Level, StageObject, ObjectsById } from '../stage/types';
-import type { Vec3 } from '../math/vector';
+import type { Point3, Vec3 } from '../math/vector';
 
 export const TICK_SECONDS = 1 / 60;
 
@@ -73,6 +73,21 @@ const blockUnderSolids = (geo: Geometry) => {
             }
           }
       }
+};
+
+/** where a point of an old save lies in the stage of today: there, else close by, else on the ground below. Where rock or nothing is left: at the lantern, or at the start as long as that is not lit */
+const placeToStand = ({ x, y, z }: Point3): Point3 => {
+  const { geometry, level, lampLit } = game;
+  const isInRock = (pointX: number, pointY: number) => geometry.isSolid(pointX, pointY, z + 0.5, z + 0.8);
+  for (let i = 0; i < 90; i++) {
+    const nearX = x + Math.cos(i * 0.7) * i * 0.01,
+      nearY = y + Math.sin(i * 0.7) * i * 0.01;
+    if (!isInRock(nearX, nearY) && groundAt(nearX, nearY, z, 0.3) > z - 0.3) return { x: nearX, y: nearY, z };
+  }
+  const ground = groundAt(x, y, z, 0.3);
+  if (!isInRock(x, y) && ground > -60) return { x, y, z: ground };
+  const { spawn, lamp } = level;
+  return lampLit ? { x: lamp.x, y: lamp.y + 1.3, z: 0 } : { x: spawn.x, y: spawn.y, z: spawn.z };
 };
 
 export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
@@ -133,6 +148,12 @@ export const setUpGame = (level: Level, save?: Partial<Save> | null) => {
     )
       player.place(player.x, player.y, lift.z, player.dir);
   }
+  if (game.safe) {
+    const { dir } = game.safe;
+    game.safe = { ...placeToStand(game.player), dir };
+    game.player.place(game.safe.x, game.safe.y, game.safe.z, dir);
+  }
+  if (game.lost) Object.assign(game.lost, placeToStand(game.lost));
   if (game.loadSlain) {
     for (const id of game.loadSlain) game.slain[id] = 1;
     game.foes = game.foes.filter(
@@ -214,23 +235,12 @@ const loadGame = (save: Partial<Save>) => {
   if (game.lampLit) player.place(game.level.lamp.x, game.level.lamp.y + 1.3, 0, Math.PI / 2);
   const spot = data.at;
   if (spot && [spot.x, spot.y, spot.z].every((value) => Math.abs(value) < 200) && spot.hp > 0) {
-    const isGround = (x: number, y: number) => groundAt(x, y, spot.z, 0.3) > spot.z - 0.3,
-      startX = spot.x,
-      startY = spot.y;
-    for (let i = 0; i < 90 && !isGround(spot.x, spot.y); i++) {
-      spot.x = startX + Math.cos(i * 0.7) * i * 0.01;
-      spot.y = startY + Math.sin(i * 0.7) * i * 0.01;
-    }
-    const rock = groundAt(spot.x, spot.y, spot.z, 0.3) < -60;
-    /* a place that is solid rock by now: back to the lantern */ if (!rock)
-      player.place(spot.x, spot.y, spot.z, spot.dir);
+    player.place(spot.x, spot.y, spot.z, spot.dir);
     player.health = Math.min(player.maxHealth, spot.hp);
     player.drops = Math.min(player.dropMax, spot.drops);
     player.ammo = Math.min(player.ammoMax, spot.ammo);
     game.loadSlain = spot.slain;
     player.invincible = 1.2;
-    game.safe = rock
-      ? { x: player.x, y: player.y, z: player.z, dir: player.dir }
-      : { x: spot.x, y: spot.y, z: spot.z, dir: spot.dir };
+    game.safe = { x: spot.x, y: spot.y, z: spot.z, dir: spot.dir };
   }
 };

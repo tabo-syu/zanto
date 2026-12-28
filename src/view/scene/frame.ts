@@ -89,6 +89,7 @@ export const drawFrame = (dt: number, blend: number) => {
     indoors: [view.isIndoors ? 1 : 0, view.wasIndoors ? 1 : 0],
     split: [game.level.split.minX, game.level.split.minY, game.level.split.maxX, game.level.split.maxY],
     splitStrength: [view.splitOpening, view.splitMist],
+    deepPool: PLACES.deepPool,
     hole: [holeX, holeY, view.hole > 2 ? view.hole : 0, playerY * 16],
     groundHole: view.groundHole > 2 ? view.groundHole : 0,
     holeZ: playerZ * 16,

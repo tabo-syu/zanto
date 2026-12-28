@@ -131,9 +131,8 @@ export const makeLevel = () => {
   geometry.solid(60, 47, 61, 53, 12, 'slab', 'brick');
   geometry.ramp(51, 46, 53, 53, 5, 7, 'n', 'slab', 'brick');
   geometry.solid(50, 46, 50, 53, 7.5, 'cope', 'brick');
-  // the alley beside the house ends on a wall: out of the back yard, not into it. So the barred door of the court is the way in, and the roofs are
-  geometry.ramp(48, 56, 49, 59, 2, 4, 's', 'street', 'brick');
-  geometry.solid(48, 60, 49, 61, 4, 'street', 'brick');
+  // the gap between the house and the gatehouse is walled up: out of the back yard only through its barred door. Lower than the roofs, so that between them stays a gap to leap
+  geometry.solid(48, 58, 49, 61, 4.3, 'cope', 'brick');
   // dry pool in the court: rim on three sides, floor is a lid (dynamic)
   geometry.solid(25, 59, 25, 66, 2.5, 'cope', 'brick');
   geometry.solid(29, 59, 29, 66, 2.5, 'cope', 'brick');
@@ -159,11 +158,7 @@ export const makeLevel = () => {
   geometry.solid(12, 71, 16, 79, 5, 'grass', 'cliff');
   geometry.solid(35, 76, 39, 79, -4, 'rock', 'cliff');
   geometry.box(37, 75, 39, 75, -12, -1, 'slab', 'brick');
-  geometry.solid(32, 80, 36, 82, -8, 'rock', 'cliff');
-  geometry.carve(96, 80, 96, 80, 2, 4.3, 'rock', 'cliff');
-  geometry.carve(97, 80, 97, 80, 0, 4.3, 'rock', 'cliff');
-  geometry.carve(98, 80, 98, 80, -2, 4.3, 'rock', 'cliff');
-  /* three broken steps from the bank down to the boards */ geometry.solid(82, 74, 86, 78, 4, 'roof', 'plaster');
+  geometry.solid(82, 74, 86, 78, 4, 'roof', 'plaster');
   geometry.solid(86, 81, 89, 83, -4, 'grass', 'cliff');
   geometry.carve(87, 74, 92, 80, -4, 4.3, 'grass', 'cliff');
   geometry.carve(87, 70, 92, 73, -2.6, 4.3, 'grass', 'cliff');
@@ -174,8 +169,15 @@ export const makeLevel = () => {
     { minX: 87, minY: 74, maxX: 93, maxY: 81, z: -4 },
     { minX: 87, minY: 70, maxX: 93, maxY: 74, z: -2.6 },
     { minX: 86, minY: 81, maxX: 90, maxY: 84, z: -4 },
-    { minX: 90, minY: 81, maxX: 97, maxY: 88, z: -12 } /* the pool under the fall is deep enough to leap into */,
+    { minX: 90, minY: 81, maxX: 97, maxY: 88, z: -12.3 } /* the basin under the fall */,
   ];
+  // the falling water has dug itself a basin, deep enough to stand in it up to the chest: that is why nobody is hurt who leaps into it
+  geometry.carve(90, 82, 96, 85, -12.3, -11.9, 'rock', 'cliff');
+  geometry.carve(91, 81, 95, 86, -12.3, -11.9, 'rock', 'cliff');
+  geometry.carve(91, 82, 95, 84, -12.6, -12.2, 'rock', 'cliff');
+  geometry.carve(92, 85, 94, 85, -12.6, -12.2, 'rock', 'cliff');
+  // what is left of the pier when the river stood high: broken piles. Who falls among them is run through, unless his life has grown
+  level.stakes = [{ minX: 14, minY: 78, maxX: 29, maxY: 100, z: -12 }];
   /* the split: overgrown so thick that nobody comes to harm who leaps down from the bridge */ geometry.solid(
     93,
     69,
@@ -186,6 +188,7 @@ export const makeLevel = () => {
     'cliff',
   );
   geometry.solid(93, 79, 93, 80, 6.2, 'grass', 'cliff');
+  geometry.solid(94, 80, 99, 80, 5, 'grass', 'cliff'); // the bank ends in a dike: down from it only to the plaza
   geometry.carve(93, 80, 94, 80, -6, -2.8, 'rock');
   geometry.solid(
     89,
@@ -260,7 +263,6 @@ export const makeLevel = () => {
   geometry.carve(107, 85, 109, 87, 1.5, 2); // deck A
   geometry.box(110, 81, 123, 89, -4.5, -4, 'planky', 'woodf');
   geometry.box(97, 81, 104, 89, -4.5, -4, 'planky', 'woodf'); // deck B east / west
-  geometry.solid(101, 90, 106, 92, -8, 'rock', 'cliff');
   for (const [x, y, z] of [
     [103, 87, 1.5],
     [116, 87, 1.5],
@@ -346,7 +348,6 @@ export const makeLevel = () => {
   geometry.carve(27, 66, 27, 66, 1.75, 2.6, 'slab', 'brick');
   geometry.carve(27, 67, 27, 68, 1.75, 2.1, 'slab', 'brick');
   geometry.carve(27, 69, 27, 70, 1.75, 2.2, 'slab', 'brick'); // the full basin runs over: a notch, a gutter, a spout in the wall beside the first torii
-  geometry.carve(22, 69, 23, 70, 2, 2.7, 'street', 'brick'); // broken parapet right above the boat
   for (const [x, z] of [
     [31, -1.4],
     [35, -4.2],
