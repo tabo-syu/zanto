@@ -75,6 +75,8 @@ npm run format  # 書式を整える
 | `tools/` | ビルド、開発用サーバー、oxlintの検査 |
 | `docs/DESIGN.md` | 設計メモ |
 | `docs/learning-by-dying.md` | 死んで覚える作りの考え方。罠、敵、助け、言葉を変える前に読む |
+| `docs/decisions/` | 決めたことと、その理由の記録（ADR） |
+| `CHANGELOG.md` | 版ごとの、変わったことの一覧 |
 | `CLAUDE.md` | Claude がこのリポジトリで作業する時の決まり |
 
 ## フォント

@@ -11,3 +11,8 @@
 - 絵や動きで伝わることを、言葉にしない。
 
 @docs/learning-by-dying.md
+
+## 変更を記録する時
+
+- 版を上げる PR は、`CHANGELOG.md` にその版の項目を足す。
+- 別の案もあり、後から理由を聞かれそうな決定は、`docs/decisions/` に ADR を足す。書き方は `docs/decisions/README.md` にある。
