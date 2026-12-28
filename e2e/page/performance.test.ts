@@ -1,14 +1,20 @@
 // パフォーマンスのテスト。実際のページで、起動と 1 コマの処理にかかる時間を測って表にする。
 // 数字は機械によって変わるので、上限は大きく遅くなった時だけ失敗するように、今の 5〜10 倍にしてある。
-// 変更の前と後を比べる時は、両方のブランチで npm run test:performance を動かして、表を見比べる
+// npm run test:performance -- -u で動かすと、今回の結果を docs/performance.md の履歴に足す。
+// 小さな差が積み重なったことがわかるように、いつも同じ版（REFERENCE）と交互に動かして、その版との差も残す
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import type { Browser } from 'playwright-core';
 import { expect, inject, test } from 'vitest';
 import type { Vec3 } from '../../src/math/vector';
-import { GAME_SCRIPT } from '../../tools/build/bundle';
+import { GAME_SCRIPT, ROOT } from '../../tools/build/bundle';
 import { launchBrowser } from './game_page';
 
-const ROUNDS = 3;
+const HISTORY = path.join(ROOT, 'docs', 'performance.md');
+/** 履歴で、いつも比べる版（PR 23）。measureFrames が使う項目の名前を変えて動かなくなったら、新しい版に替えて、履歴の表も分ける */
+const REFERENCE = 'ecab0a65ebb8cc90a1b10a2776d0d71a5e3d5798';
 const PLACES: Vec3[] = [
   [74, 69, 0], // 広場
   [40, 67, 2], // 町
@@ -69,31 +75,56 @@ const measureFrames = (places: Vec3[]) => {
   };
 };
 
+/** 配る物。前の版も測れるように、ファイルの中身で渡す */
+interface Version {
+  html: Buffer;
+  script: Buffer;
+}
+const currentVersion = (): Version => ({
+  html: fs.readFileSync(path.join(ROOT, 'index.html')),
+  script: fs.readFileSync(GAME_SCRIPT),
+});
+const committedVersion = (commit: string): Version => {
+  const read = (file: string) =>
+    execFileSync('git', ['show', `${commit}:${file}`], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
+  return { html: read('index.html'), script: read('dist/zanto.js') };
+};
+
+/** 新しいページで 1 回動かして、かかった時間（ミリ秒）を測る */
+const measure = async (browser: Browser, { html, script }: Version) => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  await page.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+  await page.route('**/dist/zanto.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: script }));
+  const start = performance.now();
+  await page.goto(inject('serverUrl') + '/index.html');
+  await page.waitForFunction(() => document.getElementById('load') === null, null, { polling: 5, timeout: 60_000 });
+  const boot = performance.now() - start;
+  const times = { boot, ...(await page.evaluate(measureFrames, PLACES)) };
+  await page.close();
+  return times;
+};
+type Times = Awaited<ReturnType<typeof measure>>;
+
+const median = (values: number[]) => values.toSorted((first, second) => first - second)[values.length >> 1];
+const kilobytes = ({ script }: Version) => ({ raw: script.length / 1024, gzip: gzipSync(script).length / 1024 });
+
 test('起動と 1 コマの処理が、遅くなりすぎていない', async () => {
   const browser = await launchBrowser();
-  const rounds: ({ boot: number } & ReturnType<typeof measureFrames>)[] = [];
-  for (let round = 0; round < ROUNDS; round++) {
-    const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
-    const start = performance.now();
-    await page.goto(inject('serverUrl') + '/index.html');
-    await page.waitForFunction(() => document.getElementById('load') === null, null, { polling: 5, timeout: 60_000 });
-    const boot = performance.now() - start;
-    rounds.push({ boot, ...(await page.evaluate(measureFrames, PLACES)) });
-    await page.close();
-  }
+  const version = currentVersion();
+  const rounds: Times[] = [];
+  for (let round = 0; round < 3; round++) rounds.push(await measure(browser, version));
   await browser.close();
 
-  const script = fs.readFileSync(GAME_SCRIPT);
-  const median = (kind: keyof (typeof rounds)[number]) =>
-    rounds.map((round) => round[kind]).sort((first, second) => first - second)[ROUNDS >> 1];
+  const time = (kind: keyof Times) => median(rounds.map((round) => round[kind]));
+  const size = kilobytes(version);
   const results = {
-    '起動して、題名の画面が出るまで（ミリ秒）': { 今回: median('boot'), 上限: 20_000 },
-    'ルールを 1 回進める（ミリ秒）': { 今回: median('rules'), 上限: 3 },
-    '描く物を 1 コマ分並べる（ミリ秒）': { 今回: median('arrange'), 上限: 8 },
+    '起動して、題名の画面が出るまで（ミリ秒）': { 今回: time('boot'), 上限: 20_000 },
+    'ルールを 1 回進める（ミリ秒）': { 今回: time('rules'), 上限: 3 },
+    '描く物を 1 コマ分並べる（ミリ秒）': { 今回: time('arrange'), 上限: 8 },
     // GPU がない機械では、塗る時間が何倍にもなるので、上限を決めない
-    '1 コマを塗り終わるまで（ミリ秒）': { 今回: median('paint'), 上限: Infinity },
-    'dist/zanto.js（KB）': { 今回: script.length / 1024, 上限: 700 },
-    'dist/zanto.js を gzip した大きさ（KB）': { 今回: gzipSync(script).length / 1024, 上限: 250 },
+    '1 コマを塗り終わるまで（ミリ秒）': { 今回: time('paint'), 上限: Infinity },
+    'dist/zanto.js（KB）': { 今回: size.raw, 上限: 700 },
+    'dist/zanto.js を gzip した大きさ（KB）': { 今回: size.gzip, 上限: 250 },
   };
   console.table(
     Object.fromEntries(
@@ -102,3 +133,42 @@ test('起動と 1 コマの処理が、遅くなりすぎていない', async ()
   );
   for (const [name, { 今回, 上限 }] of Object.entries(results)) expect(今回, name).toBeLessThan(上限);
 });
+
+if (inject('updateBaselines'))
+  test('今回の結果を、速さの履歴に足す', async () => {
+    const browser = await launchBrowser();
+    const current = currentVersion(),
+      reference = committedVersion(REFERENCE);
+    const rounds: { current: Times; reference: Times }[] = [];
+    // 機械の調子が途中で変わっても公平になるように、交互に、順番も入れ替えて動かす
+    for (let round = 0; round < 7; round++) {
+      const before = round % 2 ? await measure(browser, reference) : null;
+      const times = await measure(browser, current);
+      rounds.push({ current: times, reference: before ?? (await measure(browser, reference)) });
+    }
+    await browser.close();
+
+    const withDifference = (value: number, digits: number, ratio: number) => {
+      const percent = (ratio - 1) * 100;
+      return `${value.toFixed(digits)}（${percent < 0 ? '' : '+'}${percent.toFixed(1)}%）`;
+    };
+    const time = (kind: keyof Times, digits: number) =>
+      withDifference(
+        median(rounds.map((round) => round.current[kind])),
+        digits,
+        median(rounds.map((round) => round.current[kind] / round.reference[kind])),
+      );
+    const size = kilobytes(current),
+      referenceSize = kilobytes(reference);
+    const row = [
+      new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }),
+      execFileSync('git', ['log', '-1', '--format=%s'], { cwd: ROOT, encoding: 'utf8' }).trim().replaceAll('|', '／'),
+      time('boot', 0),
+      time('rules', 3),
+      time('arrange', 3),
+      time('paint', 1),
+      withDifference(size.raw, 0, size.raw / referenceSize.raw),
+      withDifference(size.gzip, 0, size.gzip / referenceSize.gzip),
+    ];
+    fs.appendFileSync(HISTORY, `| ${row.join(' | ')} |\n`);
+  });
