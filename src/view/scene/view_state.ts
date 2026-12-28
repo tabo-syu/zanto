@@ -88,14 +88,6 @@ interface Look {
   /** 旗の揺れの進み */
   phase?: number;
 }
-/** 縁に立った時の、落ちた先の知らせ。src/view/ui/play_display.ts が描く */
-export interface EdgeMark extends Point3 {
-  progress: number;
-  color: Vec3;
-  dead: boolean;
-  look: boolean;
-  loss: number;
-}
 /** 描く側の、ただ一つの状態。ルールはこれを読まない */
 export interface View {
   time: number;
@@ -194,7 +186,6 @@ export interface View {
   healthBars: (Point3 & { ratio: number; width: number })[];
   /** 主人公の絵。残像に使う */
   playerSprite: Sprite | null;
-  edgeMark: EdgeMark | null;
 
   // ---- 少しずつ変わる値
   fade: number;
@@ -247,7 +238,6 @@ export const view = {
   waitingRegions: [],
   tick: 0,
   quick: 0,
-  edgeMark: null,
   playerSprite: null,
   fade: 0,
   white: 0,
