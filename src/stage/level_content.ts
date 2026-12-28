@@ -178,10 +178,14 @@ export const levelContent = (level: Level, kit: Kit) => {
   addObject({ type: 'crackwall', id: 'cw1', minX: 93, maxX: 93, y: 73, bottomZ: -6, topZ: -3.4, flag: 'cw1' });
   addObject({ type: 'bell', id: 'bell', x: 74.5, y: 50, z: 12 });
   addObject({ type: 'bell', id: 'bell0', x: 43.4, y: 41.9, z: 7, fallen: 1 }); // the upper terrace: what a hard blow on a bell does can be learnt here
+  // the frame it hangs in stands clear of the ways over the gaps in the floor
+  for (const x of [69.4, 79.6]) addProp('bellpost', x, 50.35, 12, { radius: 0.3, height: 4 });
+  addProp('bellbeam', 74.5, 50.35, 15.6, { ghost: 1, noShadow: 1 });
   addObject({ type: 'fog', id: 'fog', minX: 73, maxX: 75, y: 57, z: 18 });
   addObject({ type: 'greatlamp', id: 'greatlamp', x: 74.5, y: 47.3, z: 18 });
-  // stands clear of all that is around it: south of the deck (up to y 90), over the shelf in the east (z -6). Its radius is 6
-  addObject({ type: 'wheel', x: 127.6, y: 90.4, z: 0.7, spinSpeed: 0.22 });
+  // Under the end of the trough, with its top a hand's breadth below. South of the deck (up to y 90), its lowest point three tiles over the ground, clear of
+  // the shelf in the east (x 130, z -6). Its radius is 5. The water falls on the left of its top, so the left side goes down
+  addObject({ type: 'wheel', x: 125.45, y: 90.6, z: -3.8, spinSpeed: -0.6 });
   for (const [x, y] of [
     [15.8, 42],
     [17.6, 42.2],
@@ -266,7 +270,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addFoe('archer', 106.5, 73.4, 10.5, WEST, { range: 30, big: 1, id: 'sniper' });
   // sluice tower, scaffold, pump room
   // one comes up from below: boards, machine room, boards, ladder, ramp, ramp. The sniper and the man at the bridge have their backs to that way
-  addFoe('thrower', 103.4, 84.2, -4, WEST, {});
+  addFoe('thrower', 102.4, 84.6, -4, WEST, {});
   addFoe('soldier', 104.5, 74.6, -4, WEST, {});
   addFoe('thrower', 101.8, 73.2, -4, SOUTH, {});
   addFoe('shield', 111, 77, -4, WEST, {});
@@ -455,7 +459,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   ] as const)
     addObject({ type: 'post', id: 'a_' + shortcut, x, y, z: 0, auto: shortcut });
   addAndon(108.5, 78.4, 8);
-  addAndon(122.6, 81.4, 5);
+  addAndon(122.6, 81.4, 5.2);
   addAndon(105, 82.7, 2);
   addAndon(122.6, 82, -4);
   addAndon(97.7, 82, -4);
@@ -465,9 +469,9 @@ export const levelContent = (level: Level, kit: Kit) => {
   addAndon(50.6, 62.4 + 0.7, -12);
   addAndon(44.7, 65.2, -12);
   addAndon(28.4, 69.3, -1.5);
-  addAndon(65.4, 61.3, -8);
+  addAndon(65.4, 60.7, -8);
   addAndon(84.5, 61.3, -12);
-  addAndon(83.7, 55.7, -9.2);
+  addAndon(83.7, 55.7, -9.35);
   addAndon(64.6, 52.4, -9);
   addAndon(94.4, 46.6, -9);
   addAndon(91.8, 36.5, -15);
@@ -500,14 +504,14 @@ export const levelContent = (level: Level, kit: Kit) => {
     [92.3, 74.9, -4, 'mush3'],
     [92.2, 78.7, -4, 'mush1'],
     [51.4, 64.6, -12, 'mush2'],
-    [62.8, 60.6, -12, 'mush3'],
+    [62.8, 61.4, -12, 'mush3'],
     [78.6, 63.8, -12, 'mush2'],
     [55.6, 63.5, -12, 'mush1'],
     [66, 69.6, -12, 'mush1'],
     [97.6, 95, -12, 'mush2'],
     [62, 96, -12, 'mush2'],
     [94.6, 80.5, -6, 'mush3'],
-    [92.4, 80.7, -6, 'mush1'],
+    [93.4, 80.7, -6, 'mush1'],
     [85.6, 66.4, -6, 'mush2'],
     [89.2, 66.6, -6, 'mush1'],
     [38, 92, -12, 'mush2'],
@@ -692,13 +696,18 @@ export const levelContent = (level: Level, kit: Kit) => {
     block(x + 0.5, 38.8, 7);
   }
   for (let x = 117; x < 122; x++) {
-    addProp('wrail', x, 83.06, 2.35 + (x - 117) * 0.5, { rail: 1 });
+    addProp('wrail', x, 83.06, 2.25 + (x - 117) * 0.5, { rail: 1 });
     block(x + 0.5, 82.72, 2.25 + (x - 117) * 0.5);
   }
   // the way into the rock behind the lit gate in the gorge
   addProp('maw', 46.5, 71.06, -12, { ghost: 1 });
-  // the upper terrace of the town: the bell has come down
-  addProp('bellframe', 43.6, 40, 7, { ghost: 1 });
+  // the upper terrace of the town: a bell hung here in a small house of its own, four posts and a roof. The beam broke in the middle and the bell came down
+  addFloorDecal('bellbase', 40.45, 39.15, 7);
+  addProp('bellpost', 41.4, 40, 7, { ghost: 1 });
+  addProp('bellbeam_hanging', 41.4, 40.05, 11.1, { ghost: 1 });
+  addProp('bellpost_snapped', 45.7, 40, 7, { ghost: 1 });
+  addProp('bellbeam_fallen', 45.7, 40.35, 7.3, { ghost: 1 });
+  addProp('bellroof_tiles', 47.6, 41.9, 7, { ghost: 1 });
   level.solids.push(
     { x: 41.4, y: 40, z: 7, radius: 0.32, height: 4 },
     { x: 45.7, y: 40, z: 7, radius: 0.32, height: 3 },
@@ -712,12 +721,13 @@ export const levelContent = (level: Level, kit: Kit) => {
   addProp('torii_post', gateX, gateY, 0, { radius: 0.3, height: 4 });
   addProp('torii_post', gateX - 1.5, gateY - 2.5, 0, { radius: 0.3, height: 4 });
   for (let i = 0; i < 6; i++) {
-    const offsetX = i * 8 - 32; // in pixels, as in the picture
-    // a quarter further back and lower: the same place on the screen, but behind the posts
-    addProp('torii_beam' + i, gateX + offsetX / 16, gateY + Math.round((offsetX * 5) / 3) / 16 - 0.25, -0.25, {
-      ghost: 1,
-      noShadow: 1,
-    });
+    const offsetX = i * 8 - 32, // in pixels, as in the picture
+      beamX = gateX + offsetX / 16,
+      beamY = gateY + Math.round((offsetX * 5) / 3) / 16;
+    // The same place on the screen, but one a quarter further back and lower, the other nearer and higher: the lower beam goes through the posts, the upper one
+    // lies on them
+    addProp('torii_beam' + i, beamX, beamY - 0.25, -0.25, { ghost: 1, noShadow: 1 });
+    addProp('torii_top' + i, beamX, beamY + 0.25, 0.25, { ghost: 1, noShadow: 1 });
   }
   addProp('boat', 20.4, 72.4, 0, { radius: 0.8 });
   addProp('tablet', 24.6, 73, 0, { radius: 0.3 });
@@ -813,12 +823,17 @@ export const levelContent = (level: Level, kit: Kit) => {
     { x: 94.5, y: 81.12, topZ: 3, bottomZ: -11.7, width: 2.6, gone: 1, mouth: 1 },
     { x: 119, y: 81.1, topZ: 6, bottomZ: -4, width: 1.1 }, // onto the deck
     { x: 129.5, y: 81.12, topZ: 5.1, bottomZ: 2, width: 0.7, mouth: 1 },
-    { x: 129.3, y: 88.04, topZ: 1.8, bottomZ: -12, width: 0.8 },
+    { x: 124.75, y: 90.75, topZ: 1.85, bottomZ: 0.7, width: 0.6 }, // from the trough into the buckets of the wheel
+    { x: 122.5, y: 90.75, topZ: -7.4, bottomZ: -12, width: 1 }, // where the buckets tip over
   );
   // where the water comes out of the rock
   addWallDecal('outlet', 93, 81, 3.8);
   addWallDecal('spout', 128.875, 81, 5.7);
   addFloorDecal('trough', 129, 81, 2);
+  addFloorDecal('flume', 125, 90, 2);
+  addWallDecal('spout', 124.83, 81, -3.2); // the shaft of the wheel goes into the rock
+  for (let i = 0; i < 3; i++)
+    addProp('wheelstand' + i, 125.45, 89.9, 1.375 - i * 4.5, { down: 4.5, noShadow: 1, ghost: 1 });
   for (const [x, y, z, name] of [
     [111, 82, 8, 'crate'],
     [126.6, 83.4, 5, 'crate'],
@@ -852,7 +867,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     [132, 78, 'tree2'],
     [131.4, 91.6, 'rubble3'],
     [132.6, 85, 'rubble2'],
-    [130.8, 80.4, 'fern'],
+    [131.4, 80.4, 'fern'],
   ] as const)
     addProp(name, x, y, -6);
   // canyon bones: a headless giant
@@ -878,7 +893,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   ] as const)
     addProp(name, x, y, -12, { radius: 0.5, height: 2 });
   for (const [x, y] of [
-    [106, 90.5],
+    [107.5, 90.5],
     [96, 86],
     [84.6, 83.4],
     [66.6, 84.6],
@@ -1121,7 +1136,8 @@ export const levelContent = (level: Level, kit: Kit) => {
       void: 1,
     });
   }
-  for (let y = 88; y < 94; y++) for (let x = 127; x < 130; x++) if (isRiverbed(x, y)) wet(x, y, 0);
+  // under the wheel
+  for (let y = 89; y < 95; y++) for (let x = 121; x < 125; x++) if (isRiverbed(x, y)) wet(x, y, 0);
   for (let y = 36; y < 55; y++) for (let x = 64; x < 97; x++) wet(x, y, 2);
   for (const x of [90, 91]) wet(x, 35, 2);
   for (const x of [79, 80]) wet(x, 35, 2);

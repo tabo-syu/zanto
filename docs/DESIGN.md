@@ -275,6 +275,19 @@ once the bridge is down one cannot descend there any more, but a short cut is op
 - What spans the plaza is taken away while one walks beneath it: the walls it leans on have a face behind it (`isOverhead` in `mesh.ts`), or one looks through them.
 - The stump of a board before the cave of the great fall is gone: the ladder shows through the water, and one still leaps in from the deck.
 
+# v1.2.3 (28 Dec): how a bell hangs, what a deck stands on
+- **Bells.** Two stout posts on foundation stones, a beam across them, an iron strap round the beam, a hook through the loop of the bell. In the loft it hangs whole (`bellpost`, `bellbeam`, `bellhook`), and nobody has to be told what the ruin
+  on the upper terrace was: four posts and a small roof, the beam broken in the middle (`bellbeam_hanging`, `bellbeam_fallen`), the hook still in the loop of the fallen bell. Both bells are where they were and do what they did.
+- **The wheel turns by the water.** An overshot wheel: the trough (`trough`, `flume`) ends over its top, a little past the crown, and the water falls into the buckets of the left side (`wheelwater`). They stand open towards the sky, grow heavy and go down;
+  low on the left they tip over and pour it into a brook that runs to the river. So the left side goes down (`spinSpeed` is negative), once around in ten seconds. Before, the water fell two tiles behind the wheel and touched nothing.
+  A shaft (`wheelshaft`) goes from the hub into the rock: that is where the pumps are. The new end of the trough can be walked on and leads nowhere new: over the edge is the lower deck, which has its stairs and its ladder.
+- The first gate: its lower beam goes through the posts, the upper one lies on them. So there are two rows of strips, one behind the posts (`torii_beam`) and one before them (`torii_top`). In one row the posts stood before the roof they carry.
+- The decks of the works stand on posts (`mast`: in the level from the beginning, but never painted). One walks around the three that stand on the lower deck. A post is a row of pieces, five tiles each, the last one as long as is left (`Prop.down`).
+- Whoever leans over the edge of a side wall in a room is no longer sliced by it (`addFigure`, `Sprite.wallTop`: the strip over the wall comes just before the cut of the wall in the order of depth. The light still falls on it where he stands).
+- A wall that reaches to his chest opens a small round hole, no longer a square window with half a flag missing beside it.
+- A cut through the ground never lies exactly on the seam between two layers (`findSeams`): there the ground was missing for a moment on the way down the well.
+- The clouds round the roof have no straight seams, and light from outside the picture no longer glows in at its edge.
+
 # v1.3 (28 Dec): no short cut without a reason
 All 25 ways that leave out a part of the road were listed and gone through one by one. A short cut stays when it is a find, a reward or a risk; what only happened to be there is gone.
 - **Gone**: the mushroom under the landing stage; the three broken steps from the south end of the bank down to the works (the bank ends in a dike); the rock below the lower boards; the gap in the parapet of the

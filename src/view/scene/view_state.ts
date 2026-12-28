@@ -170,6 +170,8 @@ export interface View {
   previousClip: Uint8Array;
   overheadClip: Uint8Array | null;
   sliceClip: Uint8Array | null;
+  /** 切り口をちょうど合わせてはいけない高さ（タイルの 4 分の 1 が 1） */
+  seams: Set<number> | null;
   clips: Record<string, Uint8Array>;
   clipKey: string | null;
   clipVersion: number;
@@ -240,6 +242,7 @@ export const view = {
   built: 0,
   overheadClip: null,
   sliceClip: null,
+  seams: null,
   clips: {},
   waitingRegions: [],
   tick: 0,
