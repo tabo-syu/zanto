@@ -1044,7 +1044,13 @@ PUPPETS.shield = (image, pose) => {
     drawStripe(0, 0.84, 1, 0.84, solid(metal[1]));
     if (Math.sin(shieldAngle) > 0.2) {
       const center = pointOn(0.5, 0.52);
-      image.ring(center[0], center[1], 3, 1, pose.lit > 0.1 ? glow(magenta[1]) : solid(0xb08a5a));
+      image.ring(
+        center[0],
+        center[1],
+        3,
+        1,
+        pose.lit > 0.1 ? glow((pose.recalled ? amber : magenta)[1]) : solid(0xb08a5a),
+      );
     }
   });
   if (phase && pose.attack === 1)
@@ -1168,8 +1174,9 @@ PUPPETS.thrower = (image, pose) => {
       drawBall(image, jarX, jarY, 4, solidColors([0x2f2440, 0x5a3d5a, 0x855872, 0xb37a86, 0xe3b2a4]));
       image.rect(jarX - 1, jarY - 6, 3, 2, solid(0x5a3d5a));
       if (pose.lit > 0.1) {
-        image.set(jarX, jarY - 7, glow(magenta[3]));
-        image.set(jarX + ((pose.time * 20) & 1), jarY - 8, glow(magenta[2]));
+        const flame = pose.recalled ? amber : magenta;
+        image.set(jarX, jarY - 7, glow(flame[3]));
+        image.set(jarX + ((pose.time * 20) & 1), jarY - 8, glow(flame[2]));
       }
     });
   }
