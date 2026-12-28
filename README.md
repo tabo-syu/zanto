@@ -73,8 +73,16 @@ npm run format  # 書式を整える
 | `src/**/*.test.ts` `src/rules/testing.ts` | 単体テスト。確かめるファイルの隣に置く |
 | `e2e/` | 通しで動かすテストと、その基準 |
 | `tools/` | ビルド、開発用サーバー、oxlintの検査 |
-| `docs/DESIGN.md` | 設計メモ |
+| `docs/principles.md` | 基本の考え方。何を大事にするか、守ること、色の意味 |
 | `docs/learning-by-dying.md` | 死んで覚える作りの考え方。罠、敵、助け、言葉を変える前に読む |
+| `docs/story.md` | 物語と、置いてある物の意味 |
+| `docs/stage.md` | ステージの設計。場所、近道、拾い物の置き場所 |
+| `docs/play.md` | 遊び方の設計。主人公の動き、戦い、持ち物、敵、ボス |
+| `docs/graphics.md` | 絵の設計。描き方、隠れた所の見せ方、攻撃の跡 |
+| `docs/playtests.md` | 遊んで確かめた記録 |
+| `docs/performance.md` | 速さを測った記録 |
+| `docs/decisions/` | 決めたことと、その理由の記録（ADR） |
+| `CHANGELOG.md` | 版ごとの、変わったことの一覧 |
 | `CLAUDE.md` | Claude がこのリポジトリで作業する時の決まり |
 
 ## フォント
