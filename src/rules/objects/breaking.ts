@@ -151,7 +151,6 @@ const dropPlank = (plank: Plank) => {
     life: 0.3,
     glow: 1,
   });
-  game.say('跳ね橋が 下りた', 2.2);
   if (Math.hypot(game.player.x - plank.catchX, game.player.y - plank.catchY) > 5 && !game.sequence) {
     const look = { x: (plank.minX + plank.catchX) / 2, y: plank.catchY, z: plank.z, zoom: 1 };
     playSequence(

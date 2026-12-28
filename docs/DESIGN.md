@@ -224,7 +224,7 @@ FOUR THINGS, each can do something new and has a price. No find raises a number 
 Three vessels (雫の器) and the sluice handle stay.
 
 MEMORIES (src/view/art/folk.ts the figures, src/stage/memories.ts the scenes, src/view/scene/memories.ts how they are drawn). Fourteen places where the first moment of a scene stands still as embers. Two tiles away it goes on:
-5-8 s, the evening darkens, two lines of text, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
+5-8 s, the evening darkens, one line of text or none, 120 sparks. 持ち物 → 町の記憶 shows them in the order in which they happened, each as a small play.
 Order: egg, chick eats the flame, learns to glide, festival, oil, last boat (in the great cold that froze the source), sluice, lights put out, she feeds the bird, she stands before the watch,
 lanterns put on, names forgotten, the keeper leaves, the bird swallows the last fire to save it. With all fourteen the ending has one more scene.
 Creepers (`vine`) close a store in the yard and the mouth of the stone face. The niche below the plaza is reached from the plaza's edge over the mushroom on the stump.
@@ -294,7 +294,8 @@ Whatever stands in the stage has a reason in this story. A new prop, scene or li
 8. The great lamp burns. The townspeople know themselves again, the ice melts, the river comes back, the wheel turns, and there is oil again. His daughter comes up the stairs and he is home.
 
 ## How it is told
-- **First flame in the plaza's lamp**: the look up the tower ends on the dark great lamp and the bird beside it, with 「大灯の火が 消えている／覚えているのは 灯をともす仕事だけ」 (`stepTowerPan`). That is his reason to go up.
+The picture tells it. Words are only for what no picture shows: who somebody is, why, and what goes on inside a head. A scene that is understood by looking at it has no words (m2, m3, m4, m9, m10), the others have one line. The giant and the ice before the town are never spoken of.
+- **First flame in the plaza's lamp**: the look up the tower ends on the dark great lamp and the bird beside it, with 「覚えているのは 灯をともす仕事だけ」 (`stepTowerPan`). That is his reason to go up.
 - **Memories** (`src/stage/memories.ts`): m6 the great cold (it snows, `snow`) and the source freezes, m7 the sluice, m8 the lights. m10 is what the watch believes (the bird steals fire), m14 what is true (it keeps it safe). m11 the daughter only holds her lantern: it is the one that lies there afterwards. m12 the same people as in m11.
   m13 she gives him the red scarf that the hero has worn from the first minute.
 - **The source** (`frozen` in `level.falls`, `springmouth`, `icefall`): a fall of ice in the rock under the plaza, beside the giant's bones. Everybody who goes west in the gorge passes it.

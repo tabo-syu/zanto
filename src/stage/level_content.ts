@@ -1286,7 +1286,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addObject({ type: 'ladder', id: 'lH', x: 46, y: 99, bottomZ: -17, topZ: -12 });
   addObject({ type: 'ladder', id: 'lI', x: 39, y: 60, bottomZ: -20, topZ: 2, slice: 1 });
   addProp('tablet', 50.2, 97.5, -12, { radius: 0.25 });
-  level.texts.push({ x: 50.2, y: 97.5, z: -12, text: '消えた灯籠は この下に捨てた\n下りて 戻った者は いない' });
+  level.texts.push({ x: 50.2, y: 97.5, z: -12, text: '下りて 戻った者は いない' });
   // a dead lantern remembers: it glows while your own light is near. Where something false lies in wait it stays dark
   const addOldLantern = (x: number, y: number, z: number) =>
     addProp('toro', x, y, z, { radius: 0.32, height: 1.5, oldLantern: 1 });
@@ -1352,7 +1352,6 @@ export const levelContent = (level: Level, kit: Kit) => {
     [48.9, 92.6, -20, 'mush1'],
   ] as const)
     addProp(name, x, y, z, name === 'jizo' || name === 'tablet' ? { radius: 0.25, height: 1 } : {});
-  level.texts.push({ x: 47.6, y: 69.3, z: -20, text: '灯籠を守った人たちが\nここに眠っている' });
   addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
   addFoe('soldier', 49.6, 91.6, -20, WEST, { lurk: 1 });
   for (const [x, y] of [

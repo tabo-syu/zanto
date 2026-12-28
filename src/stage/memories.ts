@@ -49,7 +49,7 @@ export interface Scene {
   id: string;
   /** 何番目に起きたか */
   order: number;
-  /** 語られる言葉 */
+  /** 語られる言葉。絵で見えないこと（名前、理由、胸の内）だけを書く。見ればわかる場面は空にする */
   text: string;
   /** 長さ（秒） */
   length: number;
@@ -67,7 +67,7 @@ export interface Scene {
 const TOLD: Omit<Scene, 'order'>[] = [
   {
     id: 'm1',
-    text: '屋根の上で 火守りの娘が\n卵を 見つけた',
+    text: '火守りの娘',
     length: 6.4,
     actors: [
       {
@@ -112,7 +112,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm2',
-    text: 'かえった ひなは\n灯籠の火を 食べた',
+    text: '',
     length: 6.4,
     actors: [
       {
@@ -173,7 +173,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm3',
-    text: '飛べない鳥は 娘と\n風に乗ることを 覚えた',
+    text: '',
     length: 6,
     actors: [
       {
@@ -210,7 +210,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm4',
-    text: '祭りの夜 鳥は 娘を乗せて\n町を 歩いた',
+    text: '',
     length: 6.8,
     actors: [
       {
@@ -250,7 +250,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm5',
-    text: '水車が 油をしぼり\nその油で 町の灯が ともった',
+    text: '水車が しぼった油',
     length: 6.6,
     actors: [
       {
@@ -317,7 +317,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm6',
-    text: '大灯の熱でも 大寒波は 防げず\n川の源は 凍り 最後の舟が 出た',
+    text: '大寒波で 川の源が 凍った',
     length: 8.4,
     snow: 8,
     actors: [
@@ -386,7 +386,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm7',
-    text: '残りの水を守るため 水門を閉めた\nその日から 水車は 動かない',
+    text: '残りの水を 守るため',
     length: 6.4,
     actors: [
       {
@@ -446,7 +446,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm8',
-    text: '油が尽き 町の灯は\n一つずつ 消された',
+    text: '油が 尽きた',
     length: 7,
     dark: [
       [0, 0.5],
@@ -505,7 +505,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm9',
-    text: '腹をすかせた鳥に\n娘は 自分の灯を 分けた',
+    text: '',
     length: 6.6,
     dark: 1,
     actors: [
@@ -554,7 +554,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm10',
-    text: '火を盗んだと 夜番は 鳥を追い\n娘は その前に 立った',
+    text: '',
     length: 6.6,
     actors: [
       {
@@ -624,7 +624,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm11',
-    text: '闇の中で 見失わないように\n人は 灯籠を かぶった',
+    text: '闇の中で 見失わないように',
     length: 7,
     dark: 1,
     actors: [
@@ -674,7 +674,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm12',
-    text: 'かぶった灯が 消えると\n人は 自分が誰かを 忘れた',
+    text: '人は 自分が誰かを 忘れた',
     length: 7.4,
     dark: 1,
     actors: [
@@ -762,7 +762,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm13',
-    text: '火守りは 火を探して 谷へ下り\n戻って こなかった',
+    text: '火を探しに 谷へ',
     length: 8,
     dark: 0.9,
     actors: [
@@ -832,7 +832,7 @@ const TOLD: Omit<Scene, 'order'>[] = [
   },
   {
     id: 'm14',
-    text: '消えかけた 大灯の火を\n鳥は のみこんで 守った',
+    text: '鳥は 火を 守った',
     length: 7.8,
     dark: 1,
     wind: 3.4,

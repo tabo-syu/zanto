@@ -129,8 +129,8 @@ export const stepTowerPan = (dt: number) => {
   game.panTime = game.panTime + dt;
   const time = game.panTime;
   game.lock = 1;
-  // all that he still knows of himself, and why he goes up there
-  if (time > 1.6 && time - dt <= 1.6) game.say('大灯の火が 消えている\n覚えているのは 灯をともす仕事だけ', 4.6);
+  // all that he still knows of himself. That the great lamp is dark, and that he has to go up there, one sees
+  if (time > 1.6 && time - dt <= 1.6) game.say('覚えているのは 灯をともす仕事だけ', 4.2);
   game.cameraTarget =
     time < 4.2
       ? { ...PLACES.towerPan, z: lerp(PLACES.towerPan.startZ, PLACES.towerPan.endZ, easeInOut(clamp01(time / 2.6))) }
