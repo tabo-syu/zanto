@@ -7,7 +7,7 @@ import { drawMemories, darkenForMemory } from './memories';
 import { view, between } from './view_state';
 import { moveCamera, placeWindow } from './camera';
 import { blendEnv, currentEnv, blendGroundTone, screenTint } from './mood';
-import { updateClip, isOccluded, updateSplit } from './cut_away';
+import { updateClip, addFigure, isOccluded, updateSplit } from './cut_away';
 import { lights, drawFixedLights, drawSunbeams, sortLights } from './lights';
 import {
   drawProps,
@@ -55,7 +55,7 @@ export const drawFrame = (dt: number, blend: number) => {
   drawFallingWater();
   drawAttacksAndEffects(blend);
   const atlasSprites = gfx.sprites.count;
-  for (const sprite of view.puppetSprites) gfx.addSprite(sprite);
+  for (const sprite of view.puppetSprites) addFigure(sprite);
   gfx.uploadPuppets(view.puppetSheet.image, view.puppetSheet.rows);
   sortLights(viewWidth, viewHeight);
   // see-through hole when something stands between the lens and the lamplighter
@@ -68,11 +68,13 @@ export const drawFrame = (dt: number, blend: number) => {
   /* the bird is taller than a man: where he stands behind it, it turns to a grating */
   const canHide = !player.dead && !game.slice,
     isWalled = canHide && isOccluded(player),
-    isBehindThing = isWalled || (canHide && (!!isBehindProp || view.isBehindWheel)),
-    isHidden = isBehindThing || view.isBehindBird;
-  view.hole = damp(view.hole, isBehindThing ? 52 : isHidden ? 27 : 0, isHidden ? 9 : 6, dt);
+    // a wall that reaches to his chest needs no wide hole, and one would only cut through the flags beside him
+    wallRadius = !isWalled ? 0 : isOccluded(player, [1.6]) ? 52 : 27,
+    thingRadius = canHide && (isBehindProp || view.isBehindWheel) ? 52 : view.isBehindBird ? 27 : 0,
+    radius = Math.max(wallRadius, thingRadius);
+  view.hole = damp(view.hole, radius, radius ? 9 : 6, dt);
   // the ground itself opens only where the ground hides him: behind a mere tree there would be nothing but sky in the hole
-  view.groundHole = damp(view.groundHole, isWalled ? 52 : 0, isWalled ? 9 : 6, dt);
+  view.groundHole = damp(view.groundHole, wallRadius, isWalled ? 9 : 6, dt);
   const holeX = playerX * 16 - view.left,
     holeY = viewHeight - ((playerY - playerZ) * 16 - 11 - view.top);
   updateSplit(playerX, playerY, playerZ, dt);
