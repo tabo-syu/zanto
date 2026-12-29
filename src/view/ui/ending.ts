@@ -8,6 +8,9 @@ import { ui } from './ui_state';
 import { addHitArea } from './menu';
 import type { Item } from '../../stage/types';
 
+/** 結末の「開いた道」で数える、近道と扉の印 */
+const OPENED_PATHS = ['s1', 's2', 's3', 's4', 's5', 'court', 'plank', 'shrine', 'house', 'dugdoor'];
+
 export const drawResults = () => {
   const ending = game.ending;
   if (!ending || !ending.pictureDone) return;
@@ -32,11 +35,7 @@ export const drawResults = () => {
     ['倒れた回数', String(stats.deaths)],
     ['町の記憶', countMemories().join(' / ')],
     ['見つけた物', foundCount + ' / ' + allCount],
-    [
-      '開いた道',
-      ['s1', 's2', 's3', 's4', 's5', 'court', 'plank', 'shrine', 'house'].filter((flag) => game.flags[flag]).length +
-        ' / 9',
-    ],
+    ['開いた道', OPENED_PATHS.filter((flag) => game.flags[flag]).length + ' / ' + OPENED_PATHS.length],
     [
       '灯した明かり',
       game.objects.filter((object) => object.type === 'post' && object.flag && object.activated).length +

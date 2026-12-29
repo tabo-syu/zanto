@@ -1,58 +1,58 @@
 {
  "兵士": {
   "mode": "play",
-  "state": "89a4ff56",
-  "draw": "e7002fba",
-  "ui": "8ea2afe2",
-  "event": "b634771f"
+  "state": "94b2b66e",
+  "draw": "85014f3e",
+  "ui": "60189457",
+  "event": "7e346d47"
  },
  "盾": {
   "mode": "play",
-  "state": "12f6ef00",
-  "draw": "4a417a3c",
-  "ui": "50ef73a7",
-  "event": "d0d27837"
+  "state": "8a3905db",
+  "draw": "46f929e5",
+  "ui": "90664e2b",
+  "event": "12d2ab26"
  },
  "弓": {
   "mode": "play",
-  "state": "ebbc50c5",
-  "draw": "ee70cd10",
-  "ui": "85e7a8cd",
-  "event": "795e00e5"
+  "state": "db7866e0",
+  "draw": "b8f0640d",
+  "ui": "542ab31c",
+  "event": "036130ac"
  },
  "弓 画面の外": {
   "mode": "play",
-  "state": "0e88457e",
-  "draw": "82b6dee8",
-  "ui": "e69a6846",
-  "event": "6161d8d9"
+  "state": "f50af633",
+  "draw": "5bce0e48",
+  "ui": "1e4e31e1",
+  "event": "39e50664"
  },
  "投げ手": {
   "mode": "play",
-  "state": "adf7c955",
-  "draw": "c120565a",
-  "ui": "fd4c9476",
-  "event": "dc6a35bc"
+  "state": "63831829",
+  "draw": "0fa95498",
+  "ui": "af640cdc",
+  "event": "803c83fb"
  },
  "提灯持ちと蛾": {
   "mode": "play",
-  "state": "f3a2476d",
-  "draw": "3e31eed9",
-  "ui": "af40eafc",
-  "event": "7096b994"
+  "state": "d55fbc78",
+  "draw": "1fc2a3b3",
+  "ui": "8b61b873",
+  "event": "8d45bbaf"
  },
  "見張り": {
   "mode": "play",
-  "state": "1ba8d46c",
-  "draw": "0e0a0447",
-  "ui": "662f8cc7",
-  "event": "e26ae763"
+  "state": "5d0f37b3",
+  "draw": "637a40d5",
+  "ui": "95c16faf",
+  "event": "bb1db99f"
  },
  "石の体の敵": {
   "mode": "play",
-  "state": "a82d48f4",
-  "draw": "a9dc29e7",
-  "ui": "1d3a0a81",
-  "event": "2d8bab09"
+  "state": "6cbe0e72",
+  "draw": "49cddf71",
+  "ui": "ed6443cb",
+  "event": "62ecf4f4"
  }
 }
