@@ -25,7 +25,7 @@ export const FOE_STATS: Record<FoeType, FoeStats> = {
   archer: { health: 36, radius: 0.3, height: 1.8, speed: 3, sight: 12, poise: 1, mass: 0.9, gain: 55 },
   thrower: { health: 42, radius: 0.4, height: 1.4, speed: 3.2, sight: 9.5, poise: 1, mass: 1, gain: 55 },
   digger: { health: 98, radius: 0.42, height: 1.7, speed: 2.5, sight: 6.6, poise: 2, mass: 1.6, gain: 78 },
-  sexton: { health: 900, radius: 0.75, height: 2.6, speed: 2.5, sight: 13, poise: 99, mass: 9, gain: 2500 },
+  sexton: { health: 900, radius: 0.75, height: 2.6, speed: 2.8, sight: 13, poise: 99, mass: 9, gain: 2500 },
   watch: { health: 265, radius: 0.4, height: 2, speed: 3.8, sight: 9, poise: 4, mass: 2.2, gain: 520 },
   moth: { health: 9, radius: 0.3, height: 0.5, speed: 4.6, sight: 7, poise: 1, mass: 0.5, gain: 9, fly: 1 },
   angler: { health: 66, radius: 0.5, height: 1, speed: 5.4, sight: 8, poise: 2, mass: 1.2, gain: 90 },
@@ -121,12 +121,12 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
     },
   ],
   sexton: [
-    // 振り下ろし。鋤が床に刺さって、抜くまでが大きい隙になる
+    // 振り下ろし。鋤が床に刺さる
     {
       index: 0,
-      windup: 1.05,
+      windup: 0.95,
       active: 0.14,
-      recovery: 1.35,
+      recovery: 0.85,
       damage: 48,
       slam: 1.4,
       offset: 2.5,
@@ -138,9 +138,9 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
     // 横払い。懐に入れば当たらない
     {
       index: 1,
-      windup: 0.82,
+      windup: 0.78,
       active: 0.2,
-      recovery: 0.8,
+      recovery: 0.65,
       damage: 38,
       reach: 3.6,
       half: 1.5,
@@ -150,12 +150,12 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       range: 3.6,
       weapon: 'spade',
     },
-    // 背負子を捨てた後の、返しの横払い
+    // 返しの横払い
     {
       index: 2,
-      windup: 0.55,
+      windup: 0.52,
       active: 0.2,
-      recovery: 1.1,
+      recovery: 0.9,
       damage: 34,
       reach: 3.6,
       half: 1.5,
@@ -168,10 +168,10 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
     // 土かけ。懐の相手を突き放す
     {
       index: 3,
-      windup: 0.62,
+      windup: 0.56,
       active: 0.16,
-      recovery: 0.8,
-      damage: 14,
+      recovery: 0.5,
+      damage: 26,
       reach: 3.2,
       half: 0.6,
       push: 13,
@@ -179,7 +179,35 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       range: 2.4,
       weapon: 'soil',
     },
-    { index: 4, windup: 1, active: 0.14, recovery: 0.85, damage: 36, hurl: 1, range: 12 },
+    { index: 4, windup: 0.9, active: 0.14, recovery: 0.7, damage: 36, hurl: 1, range: 12 },
+    // 退きながらの振り下ろし。懐に入り続ける相手に、鋤の先を当てる
+    {
+      index: 5,
+      windup: 0.9,
+      active: 0.14,
+      recovery: 0.75,
+      damage: 48,
+      slam: 1.4,
+      offset: 2.5,
+      impact: 'spade',
+      stepBack: 4.6,
+      push: 9,
+      range: 1.75,
+    },
+    // 突き。背負子を捨てた後に、離れた相手へ踏みこむ
+    {
+      index: 6,
+      windup: 0.72,
+      active: 0.24,
+      recovery: 0.85,
+      damage: 40,
+      reach: 3.3,
+      half: 0.3,
+      lunge: 4.6,
+      push: 11,
+      range: 8.5,
+      weapon: 'spade',
+    },
   ],
   watch: [
     {
@@ -319,14 +347,14 @@ const DIFFERENCES: Record<FoeType, Partial<FoeKind>> = {
   sexton: {
     keep: 15,
     turn: 3.4,
-    rest: (foe) => (foe.unloaded ? 0.25 : 0.55) + random(0.5),
+    rest: (foe) => (foe.unloaded ? 0.05 : 0.15) + random(0.3),
     strideRate: 1.9,
     stride: 1.35,
     foot: 'stomp',
     swing: 'golemSwing',
     die: 'killBig',
     beaten: '墓守が 灯を取り戻した',
-    buries: 3,
+    buries: 2.2,
   },
   watch: { hold: 3.3, second: 0.72, rest: () => 0.35 + random(0.6), die: 'killBig', beaten: '夜番を倒した' },
   moth: {},

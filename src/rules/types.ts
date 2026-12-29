@@ -206,6 +206,8 @@ export interface Attack {
   impact?: ImpactWeapon;
   /** 横払いが当たらない、懐の広さ */
   inner?: number;
+  /** 構えの前半で、この速さで後ろへ下がる */
+  stepBack?: number;
   /** 背の石灯籠を投げる */
   hurl?: number;
   weapon?: StrikeWeapon;

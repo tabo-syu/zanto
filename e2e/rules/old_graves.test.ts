@@ -74,9 +74,14 @@ test('灯籠の墓場から段の墓を下り、墓守に灯を取り戻させ�
         walk(SOUTH, 15);
         climb(SOUTH, -30.5);
         fight();
+        // 掘りかけの墓の底を抜けて、川の根へ出る
         for (const [x, y] of [
-          [63, 80],
-          [63, 65.4],
+          [61, 86],
+          [52, 86],
+          [52, 81],
+          [47, 73],
+          [47, 60],
+          [59, 60],
           [66, 63.4],
           [79.4, 62.7],
         ]) {
@@ -114,7 +119,7 @@ test('灯籠の墓場から段の墓を下り、墓守に灯を取り戻させ�
       },
     },
   ]);
-  expect(deaths).toBeLessThan(5);
+  expect(deaths).toBeLessThan(10);
   expect(game.flags.s2 && game.flags.s2lid).toBeTruthy();
   expect(game.zone).toBe('grave');
 
@@ -148,5 +153,64 @@ test('段の墓は、2 段目の抜けた床を回避で越えて、西側のは
   walkUntil(() => player.z < -24, WEST);
   land();
   expect(player.z).toBeCloseTo(-27, 1);
+  expect(player.health).toBeGreaterThan(player.maxHealth - 10);
+});
+
+test('掘りかけの墓は、足場、底、墓掘りの寝床、川の根の岩棚へつながり、寝床の扉から前の間へ戻れる', () => {
+  startJourney({ skill: 0.7, seed: 5 });
+  const { player } = game;
+  game.foes = [];
+  const follow = (points: [x: number, y: number, z: number][]) => {
+    for (const point of points) walkTo(...point);
+  };
+  // 段の墓の 3 段目から東の足場へ出て、縁から底へ下りる
+  player.place(66, 80, -27, WEST);
+  wait(5);
+  follow([[55, 80, -27]]);
+  walkUntil(() => player.z < -28, WEST);
+  land();
+  expect(player.z).toBeCloseTo(-30.5, 1);
+  expect(player.dead).toBeFalsy();
+
+  // はしごで北の足場へ上り、寝床を通って、扉のかんぬきを内側から外す
+  follow([[43.5, 73, -30.5]]);
+  walk(NORTH, 15);
+  climb(NORTH, -27);
+  follow([
+    [34, 71, -27],
+    [34, 82.5, -23.5],
+    [44.6, 83, -20],
+  ]);
+  interact('かんぬき');
+  wait(120);
+  expect(game.flags.dugdoor).toBeTruthy();
+  follow([[46, 88, -20]]);
+
+  // 前の間から岩棚へ出て、川の根へ飛びおりる
+  follow([
+    [44.6, 83, -20],
+    [34, 74, -27],
+    [52, 66, -27],
+    [60, 54.5, -27],
+  ]);
+  walkUntil(() => player.z < -28, SOUTH);
+  land();
+  expect(player.z).toBeCloseTo(-30.5, 1);
+  follow([[66, 63.4, -30.5]]);
+});
+
+test('運び道は、井戸の底から、灯籠の山を見下ろす穴へ出る。飛びおりると浅い傷ですむ', () => {
+  startJourney({ skill: 0.7, seed: 5 });
+  const { player } = game;
+  game.foes = [];
+  player.place(85, 67.5, -30.5, EAST);
+  wait(5);
+  walkTo(89.5, 54, -23.5);
+  walkTo(86, 72, -23.5);
+  walkTo(78, 78.5, -27);
+  walkUntil(() => player.z < -28, SOUTH);
+  land();
+  expect(player.z).toBeLessThan(-29.5);
+  expect(player.y).toBeGreaterThan(80);
   expect(player.health).toBeGreaterThan(player.maxHealth - 10);
 });

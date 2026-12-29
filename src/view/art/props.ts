@@ -165,7 +165,7 @@ const heapSoil = (image: PixelImage, centerX: number, top: number, bottom: numbe
   for (let y = top; y < bottom; y++) {
     const half = topHalf + (y - top) * slope + (y > bottom - 4 ? (bottom - 3 - y) * 1.5 : 0);
     for (let x = Math.ceil(centerX - half); x <= centerX + half; x++) {
-      const grain = ((x * 7 + y * 13) % 5) / 5;
+      const grain = hash(x, y, 7);
       image.set(x, y, solid(SOIL[y < top + 2 || grain > 0.7 ? 3 : grain > 0.35 ? 2 : x > centerX + 4 ? 0 : 1]));
     }
   }
@@ -187,6 +187,65 @@ defineProp(
     outline(image);
   },
   { anchorX: 12, anchorY: 17 },
+);
+// what the diggers dug out and never carried away
+defineProp(
+  'soil',
+  46,
+  24,
+  (image) => {
+    heapSoil(image, 31, 9, 23, 3, 0.8);
+    heapSoil(image, 17, 2, 24, 3, 0.62);
+    outline(image);
+  },
+  { anchorX: 21, anchorY: 20 },
+);
+// the sledge the lanterns were hauled on. One runner is broken, and the load has slid off
+defineProp(
+  'sledge',
+  46,
+  26,
+  (image) => {
+    for (const [y, shade] of [
+      [21, 1],
+      [15, 2],
+    ] as const) {
+      image.rect(3, y, 38, 2, solid(WOOD[shade]));
+      image.row(3, y, 38, solid(WOOD[shade + 1]));
+      image.line(41, y, 44, y - 4, solid(WOOD[shade + 1]), 1);
+    }
+    image.rect(22, 21, 3, 3, 0); // the break
+    for (const x of [6, 13, 27, 34]) {
+      image.rect(x, 11, 4, 11, solid(WOOD[2]));
+      image.column(x, 11, 11, solid(WOOD[4]));
+      image.column(x + 3, 12, 10, solid(WOOD[1]));
+    }
+    image.line(5, 12, 1, 3, solid(WOOD[3]), 1);
+    image.line(5, 18, 1, 9, solid(WOOD[2]), 1);
+    outline(image);
+  },
+  { anchorX: 22, anchorY: 20 },
+);
+// the frame that holds up the rock over the mouth of a tunnel, two tiles wide
+defineProp(
+  'shoring',
+  44,
+  46,
+  (image) => {
+    for (const x of [2, 36]) {
+      image.rect(x, 7, 5, 38, solid(WOOD[2]));
+      image.column(x, 7, 38, solid(WOOD[3]));
+      image.column(x + 4, 7, 38, solid(WOOD[1]));
+      for (let y = 14; y < 44; y += 9) image.row(x + 1, y + (x % 3), 3, solid(WOOD[1]));
+    }
+    image.rect(0, 2, 43, 6, solid(WOOD[2]));
+    image.row(0, 2, 43, solid(WOOD[4]));
+    image.row(0, 7, 43, solid(WOOD[1]));
+    image.line(7, 14, 13, 8, solid(WOOD[3]), 1);
+    image.line(35, 14, 29, 8, solid(WOOD[3]), 1);
+    outline(image);
+  },
+  { face: 1 },
 );
 // one of the oldest, just covered by the sexton
 defineProp(

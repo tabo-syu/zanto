@@ -56,12 +56,11 @@ export const digOldGraves = (geometry: Geometry, level: Level) => {
   geometry.solid(76, 82, 76, 82, -12, 'rock', 'cliff'); // 川べりの切り株を支える柱
 
   // 川の根。大灯の真下の凍った源から、氷がここまで下りている
-  dig('root', [62, 67, 63, 84], DEEPEST, -27.7);
-  dig('root', [58, 56, 69, 66], DEEPEST, -25, 'rock');
-  leaveRock([58, 56, 59, 58], DEEPEST, -25, 'rock');
-  leaveRock([68, 56, 69, 57], DEEPEST, -25, 'rock');
-  leaveRock([58, 65, 60, 66], DEEPEST, -25, 'rock');
-  leaveRock([64, 60, 65, 61], DEEPEST, -25, 'rock');
+  dig('root', [58, 56, 69, 66], DEEPEST, -24, 'rock');
+  dig('root', [58, 53, 63, 55], THIRD, -24, 'rock'); // 掘りかけの墓から出る岩棚
+  leaveRock([68, 56, 69, 57], DEEPEST, -24, 'rock');
+  leaveRock([58, 65, 60, 66], DEEPEST, -24, 'rock');
+  leaveRock([64, 60, 65, 61], DEEPEST, -24, 'rock');
   // 町から灯籠を下ろした、井戸の昇降機の底
   dig('root', [70, 62, 71, 64], DEEPEST, -27.5, 'slab', 'inwall');
   dig('root', [72, 61, 86, 69], DEEPEST, -26.5, 'slab', 'inwall');
@@ -180,7 +179,7 @@ export const furnishOldGraves = (kit: Kit) => {
 
   // ---------------------------------------------------------------- 川の根
   const ICE_LIGHT: Vec3 = [0.5, 0.72, 1];
-  addProp('icefall', 63, 56.4, DEEPEST);
+  addProp('icefall', 66, 56.4, DEEPEST);
   addProp('icefall', 67.6, 58.6, DEEPEST);
   addLight(66, 58.5, -28, 8, ICE_LIGHT, 1.1);
   // 墓守の間。町でいちばん古い灯籠は、広場の灯籠と同じ形をしている
@@ -220,7 +219,7 @@ export const furnishOldGraves = (kit: Kit) => {
   for (const [id, x, y, z, amount] of [
     ['i_shelf', 60.9, 73.4, FIRST, 380],
     ['i_heap', 78.6, 90.2, DEEPEST, 460],
-    ['i_root', 58.9, 63.4, DEEPEST, 520],
+    ['i_root', 62.9, 53.8, THIRD, 520],
   ] as const)
     addItem('spark', x, y, z, { id, amount });
 };

@@ -3,6 +3,7 @@ import { Geometry } from './geometry';
 import { Random, hash } from '../math/random';
 import { levelContent } from './level_content';
 import { digOldGraves } from './old_graves';
+import { digTunnels } from './dug_graves';
 import type { Kit } from './level_content';
 import type { Level } from './types';
 import type { Vec3 } from '../math/vector';
@@ -546,6 +547,7 @@ export const makeLevel = () => {
   graveRoom(24, 60, 37, 62, -17, 'slab', 'inwall');
   graveRoom(38, 60, 40, 62, 1.5, 'slab', 'cave'); // a straight passage, and a shaft of twenty-two
   digOldGraves(geometry, level);
+  digTunnels(geometry);
   // the lit house in the first street, and the hatch in its floor
   geometry.region('house', { solid: 1, floor: 2, last: 63 });
   geometry.room('house', 37, 59, 46, 63, 2, 4.6, 'planky', 'inwall');

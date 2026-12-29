@@ -43,6 +43,8 @@ interface SpadeSize {
 const DIGGER_SPADE: SpadeSize = { height: 11, aside: 7, shaft: 19, blade: 8, bladeHalfWidth: 3 },
   SEXTON_SPADE: SpadeSize = { height: 22, aside: 15, shaft: 42, blade: 17, bladeHalfWidth: 6 };
 
+/** 振り下ろし。墓守には、退きながら振り下ろす技もある */
+const isChop = (pose: FoePose) => pose.attack === 0 || pose.attack === 5;
 // 鋤を、体のまわりのどこへ、どの向きに構えるか
 const holdSpade = (pose: FoePose, rig: Rig, chest: Vec2, size: SpadeSize): SpadeHold => {
   const { height, aside, shaft } = size,
@@ -69,7 +71,7 @@ const holdSpade = (pose: FoePose, rig: Rig, chest: Vec2, size: SpadeSize): Spade
   if (pose.burying >= 0) return scooping(clamp01((pose.burying - 0.62) * 5) * (1 - clamp01((pose.burying - 0.9) * 10)));
   if (!phase || pose.stun || pose.attack === 4) return upright;
   if (pose.attack === 3) return scooping(phase === 'hit' ? 1 : phase === 'rec' ? 1 - clamp01(progress * 1.5) : 0);
-  if (pose.attack === 0) {
+  if (isChop(pose)) {
     if (phase === 'wind')
       return {
         hand: [chest[0] + lerp(aside, rig.cos * aside * 0.5, raised), chest[1] - lerp(height, height * 1.8, raised)],
@@ -80,6 +82,12 @@ const holdSpade = (pose: FoePose, rig: Rig, chest: Vec2, size: SpadeSize): Spade
       };
     // 刃が床に刺さったまま、抜けるまで動かない
     return { ...extended(pose.dir, 0.55), reach: shaft * 0.42, butt: shaft * 0.62 };
+  }
+  // 突き。柄を引いてから、まっすぐ突き出す
+  if (pose.attack === 6) {
+    const pulled = phase === 'wind' ? raised : phase === 'hit' ? 1 - easeOut(clamp01(progress * 2.5)) : 0,
+      hold = extended(pose.dir, -0.05);
+    return { ...hold, reach: shaft * lerp(0.7, 0.1, pulled), butt: shaft * lerp(0.28, 0.88, pulled) };
   }
   // 横払い。2 回目は、逆から返す
   const side = pose.attack === 2 ? -1 : 1,
@@ -122,7 +130,7 @@ const leanOf = (pose: FoePose, back: number, forward: number) => {
   if (pose.phase === 'wind') return -back * clamp01(pose.progress * 2);
   if (pose.phase === 'hit') return forward;
   if (pose.phase === 'rec')
-    return forward * (pose.attack === 0 ? 1 - clamp01(pose.progress * 1.6 - 0.6) : 1 - pose.progress);
+    return forward * (isChop(pose) ? 1 - clamp01(pose.progress * 1.6 - 0.6) : 1 - pose.progress);
   return pose.stun ? -back : pose.moving * 1.5;
 };
 

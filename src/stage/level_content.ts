@@ -3,6 +3,7 @@ import { clamp } from '../math/numbers';
 import { hash, Random } from '../math/random';
 import { PLACES } from './places';
 import { addGrave, furnishOldGraves } from './old_graves';
+import { furnishTunnels } from './dug_graves';
 import type { Grave } from './old_graves';
 import type { Geometry } from './geometry';
 import type { Decal, FoeDefinition, FoeType, Item, ItemKind, Level, Light, ObjectDefinition, Prop } from './types';
@@ -1408,7 +1409,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addOldLantern(80.7, 64.2, -12); // set down where the shaft ends, and never carried on
   addAndon(48.9, 99.8, -20);
   // 娘が、上から持ってきた火を、最初の 1 本にともした
-  addProp('toro', 44.6, 86.5, -20, { radius: 0.32, height: 1.5, oldLantern: 1, kept: 1 });
+  addProp('toro', 43.4, 86.6, -20, { radius: 0.32, height: 1.5, oldLantern: 1, kept: 1 });
   // 山ぎわの列は、昔の人が並べた墓。そこから手前は、大寒波の冬に運び込まれて、並べる間もなく置かれた物
   const fieldGraves: [grave: Grave, places: Vec2[]][] = [
     [
@@ -1475,8 +1476,8 @@ export const levelContent = (level: Level, kit: Kit) => {
     [43.4, 90.6, -20, 'jizo'],
     [36.6, 70, -20, 'jizo'],
     [56.4, 75.6, -20, 'jizo'],
-    [40.9, 81.3, -20, 'corpse'],
-    [42.2, 81.5, -20, 'andon_fallen'],
+    [40.9, 80.3, -20, 'corpse'],
+    [42.2, 80.7, -20, 'andon_fallen'],
     [55.6, 78.2, -20, 'mush1'],
     [57.3, 73.2, -20, 'mush1'],
     [34.6, 71.3, -20, 'mush1'],
@@ -1506,6 +1507,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addFoe('archer', 36.6, 60.6, -20, WEST, { range: 13 });
   addFoe('archer', 36.6, 62.4, -20, WEST, { range: 13 });
   furnishOldGraves(kit);
+  furnishTunnels(kit);
   // the house: somebody has kept a fire in
   addObject({
     type: 'gate',

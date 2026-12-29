@@ -13,6 +13,7 @@ import { FOE_STATS, FOE_KINDS, FOE_ATTACKS } from './foe_config';
 import { buryLantern, GRUDGE_SECONDS, isBurying, leaveLantern, seekLantern, walkToLantern } from './burying';
 import {
   chaseSexton,
+  followUp,
   hurlLantern,
   isOutOfReach,
   layToRest,
@@ -161,6 +162,8 @@ export class Foe implements Body {
   hitDone = 0;
   /** 構えの光を、もう出した */
   glintDone = 0;
+  /** この攻撃に次の技を続けるかどうかを、もう決めた（墓守） */
+  followUpDecided = 0;
   /** ひるんでいる長さ。0 なら決まった長さ */
   stunLength = 0;
   /** 見失ってからの時間 */
@@ -688,6 +691,7 @@ export class Foe implements Body {
     if (melee) game.lastStrike = Math.max(game.lastStrike, game.time + this.windupTime);
     this.hitDone = 0;
     this.glintDone = 0;
+    this.followUpDecided = 0;
     this.leapOffset = null;
     game.sfx('ewind', this.x, this.y, this.z, this.type);
     if (!this.fly && melee)
@@ -1548,7 +1552,7 @@ export class Foe implements Body {
 
   windUp(player: Player, distance: number, angle: number, blow: Attack, dt: number) {
     const progress = this.stateTime / this.windupTime;
-    this.walk(0, 0, 0, dt);
+    this.walk(-Math.cos(angle), -Math.sin(angle), progress < 0.5 ? (blow.stepBack ?? 0) : 0, dt);
     if (progress < 0.7) this.turn(angle, blow.shoot ? 5 : this.kind.turn, dt);
     if ((blow.shoot || blow.lob ? progress > 0.74 : this.windupTime - this.stateTime < 0.24) && !this.glintDone) {
       this.glintDone = 1;
@@ -1670,11 +1674,7 @@ export class Foe implements Body {
       this.begin(FOE_ATTACKS[this.type as Fighter][1]);
       return;
     }
-    // 墓守は、身軽になると、横払いをもう一度返す
-    if (this.unloaded && blow.index === 1 && this.stateTime > 0.14) {
-      this.begin(FOE_ATTACKS.sexton[2]);
-      return;
-    }
+    if (this.type === 'sexton' && followUp(this, distance)) return;
     if (this.stateTime >= blow.recovery) {
       this.free();
       this.set('chase');

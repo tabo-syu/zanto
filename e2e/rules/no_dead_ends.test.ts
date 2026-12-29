@@ -11,7 +11,7 @@ const DEADLY_HEIGHT = 10.3;
 /** 回避で越えられる隙間の幅 */
 const DODGE_GAP = 3.25;
 /** 開く順番。途中の扉や水門の印 */
-const OPENING_ORDER = ['s1', 'court', 's5', 's2', 'cw1', 'v_yard', 'drain', 'v_face', 's3', 'cell', 's4'];
+const OPENING_ORDER = ['s1', 'court', 's5', 'dugdoor', 's2', 'cw1', 'v_yard', 'drain', 'v_face', 's3', 'cell', 's4'];
 
 const canStand = (node: NavNode) => !node.blocked && deepWaterAt(node.x + 0.5, node.y + 0.5, node.z + 0.01) === null;
 const nodesNear = (x: number, y: number, z: number, radius: number) =>

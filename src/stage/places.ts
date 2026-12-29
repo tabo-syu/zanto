@@ -33,6 +33,10 @@ export const PLACES = {
     grave: 'grave',
     deep: 'grave',
     root: 'grave',
+    den: 'grave',
+    burrow: 'grave',
+    drift: 'grave',
+    haul: 'grave',
     keep: 'grave',
     cist: 'cist',
     shaft: 'cist',
@@ -86,10 +90,11 @@ export const PLACES = {
   // ---------------------------------------------------------------- 仕掛けの場面
   firstLadder: { look: { x: 67.4, y: 62.6, z: 0, zoom: 1.12 } },
   // 内側からかんぬきを外す戸。出た所を一度見せる
-  doors: { shrine: { x: 79.4, y: 71.4, z: 0, zoom: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, zoom: 1.12 } } as Record<
-    string,
-    CameraTarget
-  >,
+  doors: {
+    shrine: { x: 79.4, y: 71.4, z: 0, zoom: 1.1 },
+    house: { x: 37.6, y: 66.4, z: 2, zoom: 1.12 },
+    dugdoor: { x: 46.4, y: 88.6, z: -20, zoom: 1.1 },
+  } as Record<string, CameraTarget>,
   greatGate: {
     look: { x: 74.5, y: 61.5, z: 1.5, zoom: 1.6 },
     slab: { x: 69, y: 62.5, zoom: 1.45 }, // 続いて、塔の外を上がる昇降台

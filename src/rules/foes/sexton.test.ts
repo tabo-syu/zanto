@@ -1,10 +1,12 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { game } from '..';
-import { NORTH, play, playWhile, saveAndLoad, SOUTH, startGame } from '../testing';
+import { NORTH, play, playWhile, saveAndLoad, SOUTH, startGame, tick } from '../testing';
 import { countMemories } from '../player/belongings';
 import { isBurning } from '../objects/old_lanterns';
 import { FOE_ATTACKS, FOE_STATS } from './foe_config';
 import type { Vec3 } from '../../math/vector';
+
+afterEach(() => vi.restoreAllMocks());
 
 const [chop, sweep, , , hurl] = FOE_ATTACKS.sexton;
 /** 墓守の間で、墓守と向き合う。2 回目からの戦いなので、登場の場面はない */
@@ -141,6 +143,56 @@ test('灯籠に火がともっていても、岩の向こうの主人公には�
   expect([sexton.alert, game.seen.sexton]).toEqual([0, undefined]);
 });
 
+test('懐に入って立ち止まると、退きながらの振り下ろしが当たる', () => {
+  const sexton = meetSexton([75, 48.3, -30.5]);
+  const { player } = game;
+  sexton.dir = SOUTH;
+  sexton.begin(FOE_ATTACKS.sexton[5]);
+  playWhile(() => sexton.state === 'wind');
+  expect(Math.hypot(sexton.x - player.x, sexton.y - player.y)).toBeGreaterThan(2);
+  play(20);
+  expect(player.health).toBeLessThan(player.maxHealth);
+});
+
+test('振り下ろしの後にそばにいると、続けて土をかける。背負子を捨てると、技が長く続く', () => {
+  for (const [unloaded, longest] of [
+    [false, 2],
+    [true, 3],
+  ] as const) {
+    const sexton = meetSexton([75, 49, -30.5]);
+    game.god = 1;
+    sexton.unloaded = unloaded;
+    vi.spyOn(game.random, 'next').mockReturnValue(0);
+    sexton.dir = SOUTH;
+    sexton.begin(FOE_ATTACKS.sexton[0]);
+    const blows = [0];
+    playWhile(
+      () => {
+        game.player.place(75, sexton.y + 2.4, -30.5, NORTH);
+        if (sexton.state === 'wind' && sexton.blow.index !== blows.at(-1)) blows.push(sexton.blow.index);
+        return sexton.state !== 'chase';
+      },
+      {},
+      60 * 12,
+    );
+    expect(blows).toEqual([0, 3, 0, 3].slice(0, longest + 1));
+  }
+});
+
+test('雫を飲むと、離れていても、すぐに灯籠を投げる', () => {
+  const sexton = meetSexton([75, 52, -30.5]);
+  const { player } = game;
+  player.health = 50;
+  sexton.cooldown = 0;
+  vi.spyOn(game.random, 'next').mockReturnValue(0.5);
+  play(30);
+  expect(sexton.state).toBe('chase');
+  player.place(75, sexton.y + 4.8, -30.5, NORTH);
+  tick({ heal: 1 });
+  play(2);
+  expect([sexton.state, sexton.blow.index]).toEqual(['wind', 4]);
+});
+
 test('鋤の届かない通路の奥へは、灯籠を低く投げ、それでも追えなければ、持ち場へ帰って体力を戻す', () => {
   const sexton = meetSexton();
   game.player.place(75, 60.5, -30.5, NORTH);
@@ -162,7 +214,7 @@ test('逃げて持ち場へ帰らせると、体力も、背負った灯籠も�
   const sexton = meetSexton();
   sexton.health = FOE_STATS.sexton.health * 0.49;
   playWhile(() => !sexton.unloaded);
-  game.player.place(63, 75, -30.5, SOUTH);
+  game.player.place(48, 77, -30.5, SOUTH);
   playWhile(() => sexton.state !== 'idle', {}, 60 * 20);
   expect([sexton.health, sexton.packed, sexton.unloaded]).toEqual([sexton.maxHealth, 3, false]);
 });
@@ -192,7 +244,7 @@ describe('墓守は、灯籠に火が入ると、土をかけに行く', () => {
 
   test('土をかけ終わると、その灯籠には、もう火が入らない', () => {
     const { lantern } = lure();
-    expect(playWhile(() => isBurning(lantern))).toBeCloseTo(3, 0);
+    expect(playWhile(() => isBurning(lantern))).toBeCloseTo(2.2, 1);
     expect(lantern.buried).toBeTruthy();
     game.foes = [];
     game.player.place(lantern.x, lantern.y + 3, lantern.z, NORTH);
