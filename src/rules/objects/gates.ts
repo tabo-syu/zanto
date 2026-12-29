@@ -12,6 +12,9 @@ import { openWall, setPathBlocked, markTerrainChanged } from './walls';
 import type { Player } from '../player/player';
 import type { Gate, Lever, Valve } from '../../stage/types';
 
+/** かんぬきのある側（扉の北）にいる */
+export const isBehindDoor = (door: Gate, player: Player) =>
+  player.y < door.y + 0.5 && (!door.barredRoom || game.region?.name === door.barredRoom);
 export const useDoor = (gate: Gate, player: Player) => {
   if (player.y > gate.y + 0.5) {
     game.sfx('locked', player.x, player.y, player.z);

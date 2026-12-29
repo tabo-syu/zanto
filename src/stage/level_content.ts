@@ -1409,7 +1409,7 @@ export const levelContent = (level: Level, kit: Kit) => {
   addOldLantern(80.7, 64.2, -12); // set down where the shaft ends, and never carried on
   addAndon(48.9, 99.8, -20);
   // 娘が、上から持ってきた火を、最初の 1 本にともした
-  addProp('toro', 43.4, 86.6, -20, { radius: 0.32, height: 1.5, oldLantern: 1, kept: 1 });
+  addProp('toro', 42.9, 87.1, -20, { radius: 0.32, height: 1.5, oldLantern: 1, kept: 1 });
   // 山ぎわの列は、昔の人が並べた墓。そこから手前は、大寒波の冬に運び込まれて、並べる間もなく置かれた物
   const fieldGraves: [grave: Grave, places: Vec2[]][] = [
     [

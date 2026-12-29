@@ -25,8 +25,8 @@ export const digTunnels = (geometry: Geometry) => {
 
   // 前の間の扉の裏から、墓掘りの寝床へ下りる段
   geometry.box(38, 81, 45, 81, FIELD, -14.6, 'dirt', 'cave');
-  dig('den', [44, 84, 45, 84], FIELD, -17.4);
-  dig('den', [43, 82, 45, 83], FIELD, -17.2);
+  dig('den', [43, 84, 44, 84], FIELD, -17.4);
+  dig('den', [43, 82, 44, 83], FIELD, -17.2);
   for (let x = 37; x <= 42; x++) dig('den', [x, 82, x, 83], DEN, -20.5 + (x - 36) * 0.5);
   geometry.ramp(37, 82, 42, 83, DEN, FIELD, 'e', 'dirt', 'cave');
   dig('den', [31, 82, 36, 87], DEN, -20.5);
@@ -77,14 +77,15 @@ export const furnishTunnels = (kit: Kit) => {
   addObject({
     type: 'gate',
     id: 'dugdoor',
-    minX: 44,
-    maxX: 45,
+    minX: 43,
+    maxX: 44,
     y: 84,
     bottomZ: FIELD,
     topZ: -17.4,
     kind: 'door',
     flag: 'dugdoor',
     from: 'n',
+    barredRoom: 'den',
   });
   // 扉が開いていれば、裏からも前の間が見える
   geometry.regionByName.den.extra.push({

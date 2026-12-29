@@ -354,7 +354,7 @@ const DIFFERENCES: Record<FoeType, Partial<FoeKind>> = {
     swing: 'golemSwing',
     die: 'killBig',
     beaten: '墓守が 灯を取り戻した',
-    buries: 2.2,
+    buries: 2.4,
   },
   watch: { hold: 3.3, second: 0.72, rest: () => 0.35 + random(0.6), die: 'killBig', beaten: '夜番を倒した' },
   moth: {},

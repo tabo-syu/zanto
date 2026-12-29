@@ -244,7 +244,7 @@ describe('墓守は、灯籠に火が入ると、土をかけに行く', () => {
 
   test('土をかけ終わると、その灯籠には、もう火が入らない', () => {
     const { lantern } = lure();
-    expect(playWhile(() => isBurning(lantern))).toBeCloseTo(2.2, 1);
+    expect(playWhile(() => isBurning(lantern))).toBeCloseTo(2.4, 1);
     expect(lantern.buried).toBeTruthy();
     game.foes = [];
     game.player.place(lantern.x, lantern.y + 3, lantern.z, NORTH);

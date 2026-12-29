@@ -275,6 +275,8 @@ export interface Gate extends ObjectBase<'gate'>, Spanned {
   topZ: number;
   kind: 'great' | 'door' | 'bars';
   from?: string;
+  /** かんぬきのある側の部屋。扉のすぐ横に別の通路がある時だけ書く */
+  barredRoom?: string;
   soundPlayed?: number;
 }
 export interface Lever extends ObjectBase<'lever'>, Point3 {

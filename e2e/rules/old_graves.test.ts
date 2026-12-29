@@ -172,14 +172,26 @@ test('掘りかけの墓は、足場、底、墓掘りの寝床、川の根の�
   expect(player.z).toBeCloseTo(-30.5, 1);
   expect(player.dead).toBeFalsy();
 
+  // 扉は、前の間の側からは開かない。野原への通路からも回りこめない
+  player.place(46.5, 83, -20, WEST);
+  wait(5);
+  walk(WEST, 60);
+  expect(player.x).toBeGreaterThan(46);
+  walkTo(46.3, 84.2, -20);
+  expect(game.prompt).toBeNull();
+  walkTo(44, 85.6, -20);
+  walk(NORTH, 30);
+  expect(player.y).toBeGreaterThan(85);
+
   // はしごで北の足場へ上り、寝床を通って、扉のかんぬきを内側から外す
-  follow([[43.5, 73, -30.5]]);
+  player.place(43.5, 73, -30.5, NORTH);
+  wait(5);
   walk(NORTH, 15);
   climb(NORTH, -27);
   follow([
     [34, 71, -27],
     [34, 82.5, -23.5],
-    [44.6, 83, -20],
+    [44, 83, -20],
   ]);
   interact('かんぬき');
   wait(120);
@@ -188,7 +200,7 @@ test('掘りかけの墓は、足場、底、墓掘りの寝床、川の根の�
 
   // 前の間から岩棚へ出て、川の根へ飛びおりる
   follow([
-    [44.6, 83, -20],
+    [44, 83, -20],
     [34, 74, -27],
     [52, 66, -27],
     [60, 54.5, -27],

@@ -8,7 +8,7 @@ import { playSequence } from '../sequence';
 import { useLamp, useMimic, usePost, stepPost } from './lights';
 import { useLadder } from './ladders';
 import { addSpan, openWall, setPathBlocked } from './walls';
-import { useDoor, useLever, useValve } from './gates';
+import { isBehindDoor, useDoor, useLever, useValve } from './gates';
 import { moveLift, nextStop, stepLift } from './lifts';
 import { stepPlank } from './breaking';
 import { stepRoller } from './barrels';
@@ -122,7 +122,9 @@ const KINDS: { [Type in ObjectKind]: Kind<ObjectOfKind<Type>> } = {
     place: (object, player) => [clamp(player.x, object.minX + 0.3, object.maxX + 0.7), object.y + 0.5, object.bottomZ],
     label(object, player) {
       if (object.activated || object.kind === 'bars') return null; // through the bars one sees what is behind them
-      return object.kind === 'door' && player.y < object.y + 0.5 ? 'かんぬきを外す' : '調べる';
+      if (object.kind === 'door' && player.y < object.y + 0.5)
+        return isBehindDoor(object, player) ? 'かんぬきを外す' : null; // null: 岩をはさんだ、横の通路にいる
+      return '調べる';
     },
     use(object, player) {
       if (object.kind === 'door') {

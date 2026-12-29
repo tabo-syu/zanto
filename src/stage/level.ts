@@ -526,7 +526,7 @@ export const makeLevel = () => {
   graveRoom(46, 94, 47, 98, -17);
   graveRoom(42, 85, 51, 93, -15.6);
   graveRoom(46, 82, 47, 84, -17);
-  graveWall(42, 85, 43, 85, -15.6);
+  graveWall(42, 85, 42, 85, -15.6);
   graveWall(51, 85, 51, 87, -15.6);
   graveWall(42, 92, 43, 93, -15.6);
   graveWall(50, 93, 51, 93, -15.6);
