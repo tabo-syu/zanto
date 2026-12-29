@@ -20,8 +20,10 @@ export const PLACES = {
   // ---------------------------------------------------------------- 高さ
   river: -12, // 谷の川べり
   fullRiver: { body: 4, height: -6.5 }, // 昔の川。結末で、水がこの高さまで戻る。body は水の番号
-  bottom: -22, // これより下へ落ちたら戻れない
+  bottom: -33, // これより下へ落ちたら戻れない
   graveRoof: -15.6, // 墓場の天井。この下に川の水はない
+  graveFloor: -20, // 墓場の、いちばん高い床
+  underGraveMouth: [41, 53, 99, 104], // 谷からのはしごの下。ここだけは、上が空いている
   aboveAll: 24, // 塔より高い。地面の断面を見せ終わる高さ
 
   // ---------------------------------------------------------------- どこにいるか
@@ -29,6 +31,13 @@ export const PLACES = {
   regionZone: {
     cave: 'cave',
     grave: 'grave',
+    deep: 'grave',
+    root: 'grave',
+    den: 'grave',
+    burrow: 'grave',
+    drift: 'grave',
+    haul: 'grave',
+    keep: 'grave',
     cist: 'cist',
     shaft: 'cist',
     throat: 'cist',
@@ -81,10 +90,11 @@ export const PLACES = {
   // ---------------------------------------------------------------- 仕掛けの場面
   firstLadder: { look: { x: 67.4, y: 62.6, z: 0, zoom: 1.12 } },
   // 内側からかんぬきを外す戸。出た所を一度見せる
-  doors: { shrine: { x: 79.4, y: 71.4, z: 0, zoom: 1.1 }, house: { x: 37.6, y: 66.4, z: 2, zoom: 1.12 } } as Record<
-    string,
-    CameraTarget
-  >,
+  doors: {
+    shrine: { x: 79.4, y: 71.4, z: 0, zoom: 1.1 },
+    house: { x: 37.6, y: 66.4, z: 2, zoom: 1.12 },
+    dugdoor: { x: 46.4, y: 88.6, z: -20, zoom: 1.1 },
+  } as Record<string, CameraTarget>,
   greatGate: {
     look: { x: 74.5, y: 61.5, z: 1.5, zoom: 1.6 },
     slab: { x: 69, y: 62.5, zoom: 1.45 }, // 続いて、塔の外を上がる昇降台
@@ -122,6 +132,38 @@ export const PLACES = {
     light: [82.5, 66.6, -10.8],
     motes: [82.5, 66.4, -11.5],
     behind: [80.1, 84.9, 54, 66.9], // ここに立つ人が光に隠れないよう、光を弱める
+  },
+  sexton: {
+    sees: 10.5, // 墓守が、入ってきた者に気づく距離
+    door: 55.5, // 墓守は、これより南の出口へは行かない
+    intro: { x: 75, y: 47.4, z: -29.5, zoom: 0.75 },
+    // 墓守が灯を取り戻すと、この順に灯籠がともる。start から end までの秒数、every: 何本ごとに曲を 1 音進めるか
+    finale: [
+      { room: 'keep', start: 1.8, end: 5.2, every: 1, look: { x: 75, y: 48, z: -30, zoom: 1 } },
+      { room: 'deep', start: 5.9, end: 10.2, every: 3, look: { x: 69.5, y: 79, z: -25, zoom: 1.5 } },
+      { room: 'grave', start: 10.9, end: 15, every: 4, look: { x: 46, y: 74, z: -20, zoom: 1.5 } },
+    ],
+  },
+  // 井戸の昇降機の、いちばん下。石のふたが開くと、井戸から光が落ちてくる
+  graveLift: {
+    floor: -30.5,
+    look: { x: 81.2, y: 65, z: -30, zoom: 1.06 },
+    sound: [82.5, 66, -20],
+    beam: [82.5, 64.7, -27],
+    core: [82.4, 64.7, -27],
+    spot: [82.5, 66.5, -30.46],
+    light: [82.5, 66.6, -29.3],
+    motes: [82.5, 66.4, -30],
+    behind: [80.1, 84.9, 58, 66.9],
+  },
+  // 谷の川べりの穴。投げ捨てられた灯籠の山に、上から光が落ちる
+  valleyHole: {
+    beam: [76.5, 83.2, -22.6],
+    core: [76.4, 83.2, -22.6],
+    spot: [76.5, 82.6, -28.7],
+    light: [76.5, 83, -27.4],
+    motes: [76.5, 82.4, -28.4],
+    behind: [74, 79.5, 76, 81],
   },
   townWell: {
     look: { x: 27, y: 63.6, z: -11, zoom: 1.1 },

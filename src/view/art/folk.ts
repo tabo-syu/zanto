@@ -94,6 +94,7 @@ const FOLK_BODIES: Record<FolkKind, FolkBody> = {
   keeper: { height: 1, hemWidth: 5.4, headRadius: 3, hat: 1 },
   old: { height: 0.86, hemWidth: 5, headRadius: 3, bald: 1, bent: 2 },
   watch: { height: 1.08, hemWidth: 5.4, headRadius: 3, band: 1, knot: 1 },
+  sexton: { height: 1.4, hemWidth: 7.4, headRadius: 3.2, hat: 1 },
 };
 interface Stance {
   low?: number;
@@ -437,6 +438,17 @@ const drawHeld = (
       tipY = rightHand[1] - 9 * (pose.tip ?? 0.6);
     image.line(x, y, tipX, tipY, colors.wood[2], 1);
     image.rect(Math.round(tipX) - 1, Math.round(tipY), 3, 2, colors.dim[1]);
+  } else if (held === 'spade') {
+    const [topX, topY] = leftHand,
+      length = Math.hypot(rightHand[0] - topX, rightHand[1] - topY) || 1,
+      aimX = (rightHand[0] - topX) / length,
+      aimY = (rightHand[1] - topY) / length,
+      // 両手が重なって見える向きでは、まっすぐ立てる
+      [x, y] = length < 3 ? [0, 1] : [aimX, aimY],
+      neckX = rightHand[0] + x * 9,
+      neckY = rightHand[1] + y * 9;
+    image.line(rightHand[0] - x * 12, rightHand[1] - y * 12, neckX, neckY, colors.wood[2], 1);
+    image.line(neckX, neckY, neckX + x * 5, neckY + y * 5, colors.bright, 5);
   } else if (held === 'blade') {
     const tilt = pose.tip ?? 0.7,
       side = Math.sign(rig.cos) || 1,
@@ -711,5 +723,21 @@ PUPPETS.memoryThing = (image, pose) => {
     image.row(-16, -4, 32, colors.dim[0]);
     image.line(19, -8, 23, -15, colors.wood[2], 1);
   } else if (pose.kind === 'flame') drawFlame(0, 0, 5 * light);
+  else if (pose.kind === 'grave') {
+    // 石灯籠。amount は、かかった土の量
+    image.rect(-5, -3, 11, 3, colors.wood[0]);
+    image.rect(-2, -11, 5, 8, colors.wood[1]);
+    image.rect(-5, -13, 11, 2, colors.wood[1]);
+    image.rect(-4, -20, 9, 7, colors.wood[0]);
+    image.rect(-2, -19, 5, 5, light > 0.06 ? glow(light > 0.5 ? 0xffc868 : 0xb8661e) : colors.dim[0]);
+    if (light > 0.3) image.rect(-1, -18, 3, 3, colors.core);
+    image.polygon([-8, -20, 8, -20, 4, -24, -4, -24], colors.wood[1]);
+    image.row(-4, -24, 9, colors.wood[2]);
+    const covered = (pose.amount || 0) * 6;
+    for (let j = 0; j < covered; j++) {
+      const half = 5 + (covered - j) * 0.45;
+      for (let i = Math.round(-half); i <= half; i++) image.set(i, -j, colors.dim[hash(i, j) < 0.5 ? 1 : 2]);
+    }
+  }
 };
 export const isFolk = (kind: string): kind is FolkKind => kind in FOLK_BODIES;

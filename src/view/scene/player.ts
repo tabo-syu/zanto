@@ -4,6 +4,7 @@ import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { groundAt, fallDamage, isInMud } from '../../rules/physics';
 import { PLAYER_CONFIG } from '../../rules/player/player_config';
+import { PLACES } from '../../stage/places';
 import { view, lookOf } from './view_state';
 import { addParticle } from './particles';
 import { lights, AMBER, MAGENTA } from './lights';
@@ -17,7 +18,7 @@ import type { Vec3, Vec2 } from '../../math/vector';
 const drawShadow = (player: Player, x: number, y: number, z: number) => {
   if (player.action !== 'climb') {
     const ground = player.air || player.float ? groundAt(x, y, z, 0.3) : z;
-    if (ground > -30) {
+    if (ground > PLACES.bottom) {
       const height = z - ground;
       view.gfx.addEffect(
         EFFECT_SHAPES.glow,
@@ -155,7 +156,7 @@ const drawStaminaRing = (player: Player, x: number, y: number, z: number) => {
 const LANDING_RING_COLOR: Vec3 = [236, 255, 252];
 const drawLandingRing = (player: Player) => {
   const edge = player.edge || player.look;
-  if (!edge || player.dead || edge.veil || edge.z <= -25 || (edge.drop <= 0.7 && !edge.wet)) return;
+  if (!edge || player.dead || edge.veil || edge.z <= PLACES.bottom || (edge.drop <= 0.7 && !edge.wet)) return;
   const isLeaning = !!player.edge;
   // on a shining cap a thin ring drowns
   if (edge.mushroom) {

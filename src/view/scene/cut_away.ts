@@ -168,7 +168,7 @@ const cutBySlice = (geometry: Geometry, slice: Slice, high: boolean) => {
     clip[i * 4 + 2] = 0;
     clip[i * 4 + 3] = 255;
   }
-  for (const name of ['fallcave', 'cist', 'shaft', 'grave'])
+  for (const name of ['fallcave', 'cist', 'shaft', 'grave', 'deep', 'root', 'den', 'burrow', 'drift', 'haul', 'keep'])
     if (!game.seen['r_' + name])
       for (const [i, cell] of geometry.regionByName[name].cells) if (quarters / 4 <= cell.ceiling) clip[i * 4 + 1] = 0;
   /* rooms he has not found yet stay earth where the cut would open them */ if (high)

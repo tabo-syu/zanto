@@ -1,6 +1,6 @@
 // 画面の表示の状態
 import type { Flag, ItemKind } from '../../stage/types';
-import type { ZoneNotice, Prompt } from '../../rules/types';
+import type { NameNotice, Prompt } from '../../rules/types';
 
 /** 画面の状態 */
 export type Mode = 'boot' | 'title' | 'play' | 'rest' | 'pause' | 'settings' | 'controls' | 'bag' | 'mem' | 'found';
@@ -95,8 +95,8 @@ export interface UiState {
   // ---- ルールからの知らせ
   message: Saying | null;
   gains: { title: string; text: string; kind: ItemKind; time: number }[];
-  zoneName: (ZoneNotice & { time: number }) | null;
-  bossName: { time: number } | null;
+  zoneName: (NameNotice & { time: number }) | null;
+  bossName: { name: string; time: number } | null;
   /** 持久力が足りない、の残り時間 */
   breathlessTime: number;
 

@@ -4,7 +4,7 @@ import { game } from '../game_state';
 import { shakeScreen, burstParticles } from '../effects';
 import { PLACES } from '../../stage/places';
 import { runAfter, playSequence } from '../sequence';
-import { openShortcut } from './gates';
+import { openShortcut } from './shortcuts';
 import type { Player } from '../player/player';
 import type { Input } from '../types';
 import type { Ladder, StageObject } from '../../stage/types';

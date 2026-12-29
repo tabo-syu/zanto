@@ -1,4 +1,4 @@
-// 町の記憶の 14 の場面。何かが起きた場所に、その最初の瞬間が火の粉として止まっていて、触れると続きが動く
+// 町の記憶の 15 の場面。何かが起きた場所に、その最初の瞬間が火の粉として止まっていて、触れると続きが動く
 
 const PI = Math.PI;
 /** [時刻, 値] の並び。その時刻から、次の値になる */
@@ -311,6 +311,78 @@ const TOLD: Omit<Scene, 'order'>[] = [
           [0, 0],
           [3, 0],
           [3.4, 1],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'm15',
+    text: '火守りが 最後の火を ともし\n墓守が 土を かけた',
+    length: 8,
+    actors: [
+      {
+        kind: 'grave',
+        path: [[0, 0, -0.2]],
+        lamp: [
+          [0, 0],
+          [1.7, 0],
+          [2.1, 1],
+          [4.6, 0.8],
+          [5.6, 0.15],
+          [6.4, 0],
+        ],
+        amount: [
+          [0, 0],
+          [4.4, 1],
+          [5.3, 2],
+          [6.2, 3],
+        ],
+      },
+      {
+        kind: 'keeper',
+        path: [
+          [0, -1.1, 0.3],
+          [2.6, -1.1, 0.3],
+          [3.6, -2.3, 0.5],
+        ],
+        facing: [
+          [0, -0.3],
+          [3.6, -0.2],
+        ],
+        stance: [
+          [0, 'crouch'],
+          [1.2, 'low'],
+          [2.4, 'stand'],
+          [4.2, 'bow'],
+        ],
+        held: [
+          [0, 'lamp'],
+          [4.2, null],
+        ],
+      },
+      {
+        kind: 'sexton',
+        path: [[0, 1.6, 0.2]],
+        facing: [[0, PI]],
+        stance: [
+          [0, 'hold'],
+          [3.9, 'low'],
+          [4.3, 'swing'],
+          [4.8, 'low'],
+          [5.2, 'swing'],
+          [5.7, 'low'],
+          [6.1, 'swing'],
+          [6.7, 'hold'],
+        ],
+        held: [[0, 'spade']],
+      },
+      {
+        kind: 'woman',
+        path: [[0, 0.5, 1.5]],
+        facing: [[0, -1.7]],
+        stance: [
+          [0, 'stand'],
+          [2.6, 'bow'],
         ],
       },
     ],
@@ -982,8 +1054,19 @@ export const EPILOGUE: Scene = {
 };
 export const memoryOf = (id: string) => MEMORIES.find((scene) => scene.id === id);
 
-export type FolkKind = 'man' | 'woman' | 'girl' | 'teen' | 'keeper' | 'old' | 'watch';
-export type ThingKind = 'nest' | 'egg' | 'shell' | 'floorlamp' | 'post' | 'bowl' | 'crank' | 'vat' | 'boat' | 'flame';
+export type FolkKind = 'man' | 'woman' | 'girl' | 'teen' | 'keeper' | 'old' | 'watch' | 'sexton';
+export type ThingKind =
+  | 'nest'
+  | 'egg'
+  | 'shell'
+  | 'floorlamp'
+  | 'post'
+  | 'bowl'
+  | 'crank'
+  | 'vat'
+  | 'boat'
+  | 'flame'
+  | 'grave';
 /** 人の姿勢と、鳥の姿勢 */
 export type FolkStance =
   | 'stand'
@@ -1005,4 +1088,15 @@ export type FolkStance =
   | 'dance';
 export type BirdStance = 'idle' | 'walk' | 'peck' | 'gulp' | 'sit' | 'flap' | 'glide' | 'shield';
 /** 手に持つ物 */
-export type Held = 'lamp' | 'lamps' | 'egg' | 'big' | 'bundle' | 'yoke' | 'cask' | 'snuff' | 'blade' | 'scarf';
+export type Held =
+  | 'lamp'
+  | 'lamps'
+  | 'egg'
+  | 'big'
+  | 'bundle'
+  | 'yoke'
+  | 'cask'
+  | 'snuff'
+  | 'blade'
+  | 'scarf'
+  | 'spade';

@@ -66,7 +66,14 @@ export const showLevel = () => {
   }));
   const items = game.props
     .filter((prop) => view.atlas.cells[prop.name])
-    .map((prop) => ({ prop, cell: view.atlas.cells[prop.name], sky: skyAt(prop.x, prop.y, prop.z), glow: 0, lit: 0 }));
+    .map((prop) => ({
+      prop,
+      cell: view.atlas.cells[prop.name],
+      sky: skyAt(prop.x, prop.y, prop.z),
+      glow: 0,
+      lit: 0,
+      fire: 0,
+    }));
   view.memoryLanterns = items.filter((placed) => placed.prop.oldLantern);
   view.memoryCount = 0;
   view.blocks = [];

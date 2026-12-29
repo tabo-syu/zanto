@@ -1,6 +1,8 @@
 // 遊んでいる間に出ている表示。命、持久力、持ち物、敵とボスの体力
 import { clamp, clamp01, damp } from '../../math/numbers';
 import { game } from '../../rules/game_state';
+import { BOSS_NAMES } from '../../rules/foes/foe_config';
+import { fightingBoss } from '../../rules/foes/foes';
 import { PLAYER_CONFIG } from '../../rules/player/player_config';
 import { view } from '../scene/view_state';
 import { toScreen } from '../scene/camera';
@@ -136,15 +138,20 @@ const drawWayToLostSparks = () => {
 
 const drawBossHealth = (dt: number) => {
   // boss
-  const boss = game.boss;
-  if (boss && game.bossOn && !boss.dead) {
+  const boss = fightingBoss();
+  if (boss) {
     ui.bossHealthGhost = ui.bossHealthGhost === undefined ? 1 : ui.bossHealthGhost;
     const ratio = boss.health / boss.maxHealth;
     ui.bossHealthGhost = Math.max(ratio, ui.bossHealthGhost - dt * 0.14);
     const barWidth = ui.padTop ? clamp(ui.width - 260, 120, 260) : Math.min(260, ui.width - 70),
       left = Math.round((ui.width - barWidth) / 2),
       top = ui.height - (ui.padTop ? 13 : 20);
-    /* below, between the thumbs: at the top it lay over your own life */ drawText('火喰鳥', left, top - 19, '#ffd9b0');
+    /* below, between the thumbs: at the top it lay over your own life */ drawText(
+      BOSS_NAMES[boss.type === 'sexton' ? 'sexton' : 'boss'],
+      left,
+      top - 19,
+      '#ffd9b0',
+    );
     fillRect(left - 1, top - 1, barWidth + 2, 7, '#120d20');
     fillRect(left, top, barWidth, 5, '#33203c');
     fillRect(left, top, barWidth * ui.bossHealthGhost, 5, '#ffd9b0');

@@ -461,9 +461,9 @@ const connect = () => {
   game.addParticle = addParticle;
   game.stepParticles = stepParticles;
   game.memoryOf = memoryOf;
-  game.show = (notice, zone) => {
+  game.show = (notice, named) => {
     if (notice === 'warp') warped = 1;
-    else showNotice(notice, zone);
+    else showNotice(notice, named);
   };
   game.vib = (milliseconds) => {
     if (ui.options.vibration) input.rumble(Math.min(80, milliseconds), milliseconds > 40 ? 0.9 : 0.5);

@@ -1,4 +1,4 @@
-// レバーと水門で開く物、中から開ける扉、近道
+// レバーと水門で開く物、中から開ける扉
 import { smoothstep, lerp, clamp01 } from '../../math/numbers';
 import { game, random } from '../game_state';
 import { shakeScreen, burstParticles } from '../effects';
@@ -6,21 +6,15 @@ import { PLACES } from '../../stage/places';
 import { makeFoe } from '../foes/foes';
 import { saveGame } from '../save';
 import { playSequence } from '../sequence';
-import { setPathBlocked, markTerrainChanged } from './walls';
+import { moveLift } from './lifts';
+import { openShortcut } from './shortcuts';
+import { openWall, setPathBlocked, markTerrainChanged } from './walls';
 import type { Player } from '../player/player';
-import type { Shortcut, Gate, Lever, Valve } from '../../stage/types';
+import type { Gate, Lever, Valve } from '../../stage/types';
 
-export const openShortcut = (shortcut: Shortcut) => {
-  game.flags[shortcut] = 1;
-  if (game.grooves[shortcut] === undefined) {
-    game.grooves[shortcut] = 0;
-    game.sfx('groove', game.level.lamp.x, game.level.lamp.y, 0);
-  }
-  game.sfx('shortcut', game.player.x, game.player.y, game.player.z);
-  game.stats.cuts = ['s1', 's2', 's3', 's4', 's5'].filter((id) => game.flags[id]).length;
-  saveGame();
-};
-
+/** かんぬきのある側（扉の北）にいる */
+export const isBehindDoor = (door: Gate, player: Player) =>
+  player.y < door.y + 0.5 && (!door.barredRoom || game.region?.name === door.barredRoom);
 export const useDoor = (gate: Gate, player: Player) => {
   if (player.y > gate.y + 0.5) {
     game.sfx('locked', player.x, player.y, player.z);
@@ -178,6 +172,44 @@ const openWell = (lever: Lever) => {
   );
 };
 
+/** 井戸の昇降機が、墓場まで下りるようになった */
+export const openLiftToGraves = () => {
+  game.objectById.well.stops = [PLACES.graveLift.floor, PLACES.river, 0];
+};
+// 井戸と墓場の間の石のふたが開き、昇降機が下りてくる。木のふたがまだなら、それも開く
+const openWellFromBelow = (lever: Lever) => {
+  const { well, welllid, gravelid, lv_well } = game.objectById;
+  game.sfx('chain', lever.x, lever.y, lever.z);
+  game.cameraTarget = PLACES.graveLift.look;
+  playSequence(
+    5.4,
+    (time) => {
+      gravelid.progress = smoothstep(0.6, 2, time);
+      if (time > 0.6 && !gravelid.soundPlayed) {
+        gravelid.soundPlayed = 1;
+        game.sfx('lid', ...PLACES.graveLift.sound);
+        shakeScreen(2, 0.6);
+      }
+      if (gravelid.progress > 0.3) gravelid.span.ghost = 1;
+      if (time > 1.7 && !well.moving && well.z > PLACES.graveLift.floor) moveLift(well, PLACES.graveLift.floor);
+    },
+    () => {
+      game.cameraTarget = null;
+      for (const object of [welllid, gravelid]) {
+        openWall(object);
+        object.activated = 1;
+      }
+      lv_well.activated = 1;
+      lv_well.swing = 1;
+      well.active = 1;
+      openLiftToGraves();
+      game.flags.s2lid = 1;
+      game.flags.gravelift = 1;
+      saveGame();
+    },
+  );
+};
+
 export const useLever = (lever: Lever) => {
   if (lever.activated) return;
   lever.activated = 1;
@@ -188,6 +220,8 @@ export const useLever = (lever: Lever) => {
     openGreatGate();
   } else if (lever.flag === 's2') {
     openWell(lever);
+  } else if (lever.flag === 'gravelift') {
+    openWellFromBelow(lever);
   } else if (lever.flag === 's5') {
     lowerRope();
   } else if (lever.flag === 's4') {

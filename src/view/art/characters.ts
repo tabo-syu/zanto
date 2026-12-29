@@ -315,6 +315,10 @@ export interface FoePose {
   fake: number;
   hide: number;
   cape: Vec2;
+  /** 灯籠に土をかけている時、鋤を 1 回動かす間のどこか 0..1。していなければ -1 */
+  burying: number;
+  /** 背負っている石灯籠の数 */
+  packed: number;
 }
 /** 主人公の絵に渡す値 */
 export interface PlayerPose {
@@ -348,7 +352,7 @@ export interface Puppets extends Record<Exclude<FoeType, 'boss'>, (image: Puppet
   memoryBird: (image: PuppetImage, pose: FolkPose) => void;
   memoryThing: (image: PuppetImage, pose: FolkPose) => void;
 }
-/** src/view/art の boss.ts と folk.ts も、ここに自分の絵を足す */
+/** src/view/art の boss.ts、gravediggers.ts、folk.ts も、ここに自分の絵を足す */
 export const PUPPETS = {} as Puppets;
 // ---------------------------------------------------------------- the lamplighter
 const HAT = solidColors([0x74523e, 0xab8458, 0xd8b680, 0xf2dda8, 0xfff6d8]),
@@ -696,7 +700,7 @@ const metalColor = (shade: number) => solid(metal[shade]);
 
 // ---------------------------------------------------------------- lantern heads
 const PAPER = solidColors([0x2c2236, 0x4c3e52, 0x6e5c6c, 0x8f7c86, 0xb7a4a6]);
-const drawLantern = (
+export const drawLantern = (
   image: PuppetImage,
   x: number,
   y: number,
@@ -755,7 +759,7 @@ const drawLantern = (
     image.column(x, y - height, height, isLit ? halfGlow(light[0]) : capColor);
   }
 };
-const drawFace = (image: PuppetImage, x: number, y: number, facingX: number, facingY: number, width: number) => {
+export const drawFace = (image: PuppetImage, x: number, y: number, facingX: number, facingY: number, width: number) => {
   // torn face: only when facing us
   if (facingY < -0.3) return;
   const color = solid(0x150a1c),
@@ -805,7 +809,7 @@ const ROBE = {
   thrower: solidColors([0x2a1a20, 0x4a2f30, 0x6d4640, 0x936450, 0xc08e68]),
   watch: solidColors([0x14121f, 0x242236, 0x37364e, 0x565873, 0x9aa0b4]),
 };
-const STEEL = solidColors([0x3c3a50, 0x6b6a80, 0xa7a9b8, 0xdfe3ea]);
+export const STEEL = solidColors([0x3c3a50, 0x6b6a80, 0xa7a9b8, 0xdfe3ea]);
 const addWeapon = (
   rig: Rig,
   azimuth: number,
@@ -866,9 +870,9 @@ const addWeapon = (
 };
 
 // while the lantern is out the head hangs; it comes up as the light comes on
-const droopOf = (pose: FoePose) => (pose.phase || pose.stun ? 0 : clamp(1.15 - pose.lit * 1.9, 0, 1));
+export const droopOf = (pose: FoePose) => (pose.phase || pose.stun ? 0 : clamp(1.15 - pose.lit * 1.9, 0, 1));
 // ragged mantle over the shoulders: without it a husk is a post
-const drawMantle = (
+export const drawMantle = (
   image: PuppetImage,
   centerX: number,
   y: number,

@@ -2,9 +2,12 @@
 import { clamp } from '../math/numbers';
 import { hash, Random } from '../math/random';
 import { PLACES } from './places';
+import { addGrave, furnishOldGraves } from './old_graves';
+import { furnishTunnels } from './dug_graves';
+import type { Grave } from './old_graves';
 import type { Geometry } from './geometry';
 import type { Decal, FoeDefinition, FoeType, Item, ItemKind, Level, Light, ObjectDefinition, Prop } from './types';
-import type { Vec3 } from '../math/vector';
+import type { Vec2, Vec3 } from '../math/vector';
 
 const PI = Math.PI,
   SOUTH = PI / 2,
@@ -88,6 +91,19 @@ export const levelContent = (level: Level, kit: Kit) => {
     thickness: 0.35,
     kind: 'wood',
     flag: 's2',
+  });
+  // under the lift: the people of the town shut the way down to the graves
+  addObject({
+    type: 'lid',
+    id: 'gravelid',
+    minX: 81,
+    minY: 65,
+    maxX: 83,
+    maxY: 67,
+    z: -12.3,
+    thickness: 0.35,
+    kind: 'stone',
+    flag: 'gravelift',
   });
   addObject({ type: 'lever', id: 'lv_well', x: 84.6, y: 63.4, z: -12, flag: 's2', actionLabel: 'レバーを引く' });
   // S5 the dry well: the rope with its bucket is drawn up, and the catch that holds it is at the bottom
@@ -394,6 +410,7 @@ export const levelContent = (level: Level, kit: Kit) => {
     ['m12', 79.9, 33, -15],
     ['m13', 67.6, 66.6, -12, 'dead_golem'],
     ['m14', 74.5, 52.9, 12, 'dead_watch2'],
+    ['m15', 72.4, 44, -30.5, 'dead_sexton'],
   ] as const)
     addItem('mem', x, y, z, { id, after });
   // What is left where these things happened, after so many years: stone, iron, clay, thick wood, marks in the ground. Nothing that rots or that the wind can take
@@ -1391,55 +1408,76 @@ export const levelContent = (level: Level, kit: Kit) => {
   addOldLantern(51.4, 100.3, -20);
   addOldLantern(80.7, 64.2, -12); // set down where the shaft ends, and never carried on
   addAndon(48.9, 99.8, -20);
-  for (const [x, y] of [
-    [44.6, 86.5],
-    [49.7, 86.3],
-    [43.2, 88.8],
-    [50.7, 89.9],
-    [45, 92.6],
-    [39.5, 79.6],
-    [42, 79.9],
-    [44.8, 80.4],
-    [49.1, 79.8],
-    [51.7, 79.4],
-    [36.4, 77.2],
-    [40.6, 77.3],
-    [44.6, 77.6],
-    [49.1, 77],
-    [52.6, 77.2],
-    [55.4, 76.9],
-    [38.5, 75.7],
-    [42.4, 75.6],
-    [44.7, 75.4],
-    [50.9, 74.9],
-    [54, 74.7],
-    [49.4, 72.6],
-    [52.5, 72.5],
-    [37.7, 70.9],
-    [40.4, 71.1],
-    [43.3, 70.8],
-    [46.2, 71],
-    [55.7, 70.1],
-    [49.3, 70.1],
-    [38.8, 68.5],
-    [42, 68.4],
-    [45.1, 68.7],
-    [48.1, 68.2],
-    [51.3, 68.3],
-    [53.8, 69.3],
-    [24.3, 69.5],
-    [30.6, 69.5],
-    [24.3, 74.4],
-    [27.4, 75.9],
-    [38.5, 62.5],
-  ])
-    addOldLantern(x, y, -20);
+  // 娘が、上から持ってきた火を、最初の 1 本にともした
+  addProp('toro', 42.9, 87.1, -20, { radius: 0.32, height: 1.5, oldLantern: 1, kept: 1 });
+  // 山ぎわの列は、昔の人が並べた墓。そこから手前は、大寒波の冬に運び込まれて、並べる間もなく置かれた物
+  const fieldGraves: [grave: Grave, places: Vec2[]][] = [
+    [
+      'standing',
+      [
+        [49.7, 86.3],
+        [43.2, 88.8],
+        [50.7, 89.9],
+        [45, 92.6],
+        [38.7, 68.4],
+        [40.6, 68.4],
+        [42.5, 68.4],
+        [46.3, 68.4],
+        [48.2, 68.4],
+        [50.1, 68.4],
+        [53.9, 69.2],
+        [37.8, 71],
+        [41.6, 71],
+        [43.5, 71],
+        [47.3, 71],
+        [49.2, 71],
+        [36.4, 77.2],
+        [42, 79.9],
+        [44.7, 75.4],
+        [49.1, 77],
+        [50.9, 74.9],
+        [55.4, 76.9],
+        [24.3, 69.5],
+        [30.6, 69.5],
+        [24.3, 74.4],
+        [27.4, 75.9],
+        [38.5, 62.5],
+      ],
+    ],
+    [
+      'down',
+      [
+        [44.4, 68.2],
+        [45.4, 70.8],
+        [51.2, 71],
+        [44.6, 77.6],
+        [52.4, 77.2],
+        [39.4, 79.2],
+        [48.2, 79.6],
+        [54.2, 74.4],
+      ],
+    ],
+    [
+      'buried',
+      [
+        [52, 68.4],
+        [39.7, 71],
+        [40.6, 76.6],
+        [42.6, 77.4],
+        [46.6, 78.8],
+        [51.6, 79.4],
+        [37.4, 74.8],
+        [53, 73],
+      ],
+    ],
+  ];
+  for (const [grave, places] of fieldGraves) for (const [x, y] of places) addGrave(kit, grave, x, y, -20);
   for (const [x, y, z, name] of [
     [43.4, 90.6, -20, 'jizo'],
     [36.6, 70, -20, 'jizo'],
     [56.4, 75.6, -20, 'jizo'],
-    [40.9, 81.3, -20, 'corpse'],
-    [42.2, 81.5, -20, 'andon_fallen'],
+    [40.9, 80.3, -20, 'corpse'],
+    [42.2, 80.7, -20, 'andon_fallen'],
     [55.6, 78.2, -20, 'mush1'],
     [57.3, 73.2, -20, 'mush1'],
     [34.6, 71.3, -20, 'mush1'],
@@ -1448,13 +1486,13 @@ export const levelContent = (level: Level, kit: Kit) => {
     addProp(name, x, y, z, name === 'jizo' ? { radius: 0.25, height: 1 } : {});
   addBones(52.8, 80.3, -20);
   addBones(35.4, 76, -20);
-  addFoe('soldier', 46.9, 87.5, -20, NORTH, { still: 1 });
+  addFoe('digger', 49.2, 87.8, -20, EAST, { still: 1, until: 'dead_sexton' });
+  addFoe('digger', 47.2, 74.4, -20, NORTH, { until: 'dead_sexton' });
   addFoe('soldier', 49.6, 91.6, -20, WEST, { lurk: 1 });
   for (const [x, y] of [
     [43.1, 78.8],
-    [51, 71.2],
     [54.2, 78.6],
-    [37.1, 72.4],
+    [36.7, 73],
   ])
     addFoe('angler', x, y, -20, SOUTH, { bait: 1 });
   for (const [x, y] of [
@@ -1468,6 +1506,8 @@ export const levelContent = (level: Level, kit: Kit) => {
   addLight(27.5, 69.4, -17.6, 4.6, CYAN, 0.7);
   addFoe('archer', 36.6, 60.6, -20, WEST, { range: 13 });
   addFoe('archer', 36.6, 62.4, -20, WEST, { range: 13 });
+  furnishOldGraves(kit);
+  furnishTunnels(kit);
   // the house: somebody has kept a fire in
   addObject({
     type: 'gate',

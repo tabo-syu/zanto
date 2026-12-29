@@ -19,7 +19,7 @@ import {
   drawFallingWater,
 } from './background';
 import { drawObjects, drawGrooves } from './objects';
-import { drawFoe } from './foes';
+import { drawFoe, drawRestingSexton } from './foes';
 import { drawPlayer } from './player';
 import { drawAttacksAndEffects } from './effects';
 
@@ -49,6 +49,7 @@ export const drawFrame = (dt: number, blend: number) => {
   drawObjects(player);
   drawGrooves();
   for (const foe of game.foes) drawFoe(foe, blend);
+  drawRestingSexton();
   drawPlayer(player, playerX, playerY, playerZ);
   drawAmbient(dt);
   drawSunbeams();

@@ -4,6 +4,7 @@ import { hash } from '../../math/random';
 import { halfGlow } from '../art/pixels';
 import { OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
+import { isBehindDoor } from '../../rules/objects/gates';
 import { PLACES } from '../../stage/places';
 import { ICONS, ICON_COLORS } from '../art/icons';
 import {
@@ -357,7 +358,7 @@ const drawGate = (gate: Gate, cells: CellMap, player: Player) => {
     const width = 2 * (1 - gate.progress);
     if (width > 0.06)
       gfx.addQuad(
-        player.y < gate.y + 0.5 ? 'door_bar' : 'door',
+        isBehindDoor(gate, player) ? 'door_bar' : 'door',
         gate.minX,
         gate.y + 1.02,
         gate.topZ,
@@ -406,7 +407,7 @@ const drawLid = (lid: Lid) => {
 const drawLift = (lift: Lift, cells: CellMap) => {
   const gfx = view.gfx;
   const flags = game.flags;
-  const isVisible = lift.id === 'well' ? flags.s2lid || game.region?.name === 'cave' : 1;
+  const isVisible = lift.id === 'well' ? flags.s2lid || ['cave', 'root'].includes(game.region?.name ?? '') : 1;
   if (!isVisible || !isInView(lift.minX + 1.5, lift.minY + 1.5 - lift.z, 120)) return;
   gfx.addBox(
     lift.minX + 0.03,

@@ -105,6 +105,26 @@ export const createEffects = (mixer: Mixer, instruments: Instruments, effectVoic
         strike('stone2', time + 0.27, 0.9, 0.62);
       },
     ], // stone turning on stone
+    digger: [
+      0.55,
+      (time) => {
+        strike('wood2', time, 0.5, 1.1);
+        noise('pink', time, 0.22, 0.08, 1.1, 'bandpass', 520, 1300, 1.8, { peakHz: 1500 });
+        noise('crk', time, 0.2, 0.08, 1.1, 'bandpass', 1900, 2600, 0.8);
+        tone('triangle', time, 0.22, 0.08, 0.5, 131, 208, { slide: 0.27 });
+      },
+    ], // a spade pulled out of the earth
+    sexton: [
+      0.61,
+      (time) => {
+        const tremolo = addTremolo(time, 9, 0.6, 0.6, 'triangle');
+        strike('wood2', time, 0.8, 0.5);
+        strike('stone2', time + 0.06, 0.5, 0.7);
+        noise('pink', time, 0.36, 0.12, 1.2, 'bandpass', 260, 620, 1.4, { to: tremolo });
+        tone('sawtooth', time, 0.34, 0.12, 0.5, 52, 78, { slide: 0.44, to: tremolo });
+        tone('sine', time, 0.34, 0.12, 0.5, 52, 78, { slide: 0.44 });
+      },
+    ], // the long handle creaks and the load shifts
     angler: [
       1.09,
       (time) => {
@@ -1763,6 +1783,47 @@ export const createEffects = (mixer: Mixer, instruments: Instruments, effectVoic
       },
       [0.4, 1.6, 1.6],
     ],
+    // a spade goes into dry earth, and the earth is thrown
+    dig: [
+      0.6,
+      0.12,
+      0.06,
+      (time) => {
+        noise('pink', time, 0.004, 0.1, 1.6, 'bandpass', 1500, 620, 1.4);
+        noise('crk', time + 0.01, 0.01, 0.12, 1.2, 'bandpass', 2300, 1500, 0.9);
+        strike('metal', time, 0.16, 0.7, { damping: 0.03 });
+        noise('pink', time + 0.2, 0.05, 0.2, 1.1, 'lowpass', 900, 260, 1.1);
+        strike('debris', time + 0.27, 0.36, 1.5);
+      },
+    ],
+    // the last of the earth falls, and the fire under it is gone
+    bury: [
+      0.75,
+      0.35,
+      0.04,
+      (time) => {
+        noise('pink', time, 0.01, 0.24, 1.6, 'lowpass', 620, 120, 1.4);
+        strike('debris', time + 0.02, 0.5, 1.1);
+        noise('white', time + 0.1, 0.04, 0.5, 0.35, 'bandpass', 4200, 1500, 1.2);
+        tone('sine', time + 0.05, 0.02, 0.7, 0.4, 233, 78, { slide: 0.6 });
+      },
+      [0.6, 0.5, 0.4],
+    ],
+    // the sexton turns: the stones on his back knock together, and something breathes inside the lantern
+    sextonWake: [
+      0.71,
+      0.6,
+      0.02,
+      (time) => {
+        strike('stone2', time, 0.8, 0.62);
+        strike('stone', time + 0.09, 0.6, 0.8);
+        strike('stone2', time + 0.21, 0.7, 0.52);
+        groan(time + 0.16, 1.1, 62, 48, 1.7, 340);
+        noise('pink', time + 0.2, 0.5, 0.6, 0.7, 'bandpass', 420, 260, 1.4);
+        tone('sine', time + 0.16, 0.2, 1, 0.6, 58, 41, { slide: 1 });
+      },
+      [0.6, 1.2, 0.5],
+    ],
   };
   // how loud each effect is meant to be: dB below full scale, K-weighted, loudest tenth of a second. The levels above were calibrated to this,
   // and it decides who gives way when too much happens at once
@@ -1773,15 +1834,15 @@ export const createEffects = (mixer: Mixer, instruments: Instruments, effectVoic
     11: 'bossDie ending',
     12: 'hitH killBig guardbreak wallbreak bell bellC gate bossScream',
     13: 'sneak hurt die bossIntro',
-    14: 'ladder plank golemUp lid drain gush kindle peck',
+    14: 'sextonWake ladder plank golemUp lid drain gush kindle peck',
     15: 'kill shortcut leap',
     16: 'hit clang parry golemSwing angler bars liftStop',
     17: 'ambush crate level regain kindleS',
     18: 'maskOn swingH perfect ewind kick stomp barrel bolt liftGo valve itemBig',
-    19: 'wave landH jar crackhit lever winch feather',
+    19: 'bury wave landH jar crackhit lever winch feather',
     20: 'chargeOk hitS shot heal glint mush',
     21: 'splash arrow locked groove rest fog flame scrape',
-    22: 'swing3 notice bellS item',
+    22: 'dig swing3 notice bellS item',
     23: 'maskOff thrust lock eswing chain',
     24: 'dash plunge mud roll',
     25: 'swing throw',

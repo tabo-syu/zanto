@@ -1,12 +1,13 @@
 // 敵の絵
-import { clamp01, TAU, clamp } from '../../math/numbers';
+import { clamp01, TAU, clamp, lerpAngle, smoothstep } from '../../math/numbers';
 import { halfGlow } from '../art/pixels';
 import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
 import { groundAt } from '../../rules/physics';
 import { PLACES } from '../../stage/places';
 import { isBoss } from '../../rules/foes/foe';
-import { isTownsman } from '../../rules/foes/foes';
+import { SCOOP_SECONDS } from '../../rules/foes/burying';
+import { isBeyondRock, isTownsman } from '../../rules/foes/foes';
 import { view, lookOf, between } from './view_state';
 import { addLight, AMBER, MAGENTA } from './lights';
 import { drawGlow, drawDot, skyAt } from './brushes';
@@ -42,6 +43,8 @@ const FOE_LOOKS: Record<FoeType, FoeLook> = {
   shield: foeLook([58, 60, 29, 45]),
   archer: foeLook([58, 64, 29, 48], { lanternHeight: 1.8 }),
   thrower: foeLook([56, 60, 28, 45], { lanternHeight: 1.25 }),
+  digger: foeLook([80, 76, 40, 54]),
+  sexton: foeLook([150, 150, 75, 114], { lanternHeight: 2.2, light: 5.5, glow: 22 }),
   watch: foeLook([88, 88, 44, 65], { bar: [1, 30] }),
   moth: foeLook([30, 28, 15, 15], { lanternHeight: 0, light: 1.8, glow: 9 }),
   angler: foeLook([80, 64, 40, 45]),
@@ -195,6 +198,8 @@ const poseFoe = (foe: Foe): FoePose => {
     fake: foe.fake,
     hide: foe.hide,
     cape: [clamp(-foe.velocityX * 0.5, -3, 3), 0],
+    burying: foe.state === 'bury' ? (foe.stateTime / SCOOP_SECONDS) % 1 : -1,
+    packed: foe.packed,
   };
 };
 
@@ -211,7 +216,7 @@ export const drawFoe = (foe: Foe, blend: number) => {
         // 高く跳んでいる間も、床の影は写るので、上の端だけは床の高さで比べる
         (y - PLACES.greatLamp.z) * 16 < view.top - 50 ||
         (y - z) * 16 > view.top + view.viewHeight + 172
-      : !isInView(x, y - z, 90) || !isShown(x, y, z)
+      : (!foe.alert && isBeyondRock(foe)) || !isInView(x, y - z, 90) || !isShown(x, y, z)
   )
     return;
   if (foe.state === 'bait') {
@@ -310,7 +315,7 @@ export const drawFoe = (foe: Foe, blend: number) => {
     );
   else if (foe.type !== 'moth') {
     const ground = groundAt(x, y, z, 0.2);
-    if (ground > -30)
+    if (ground > PLACES.bottom)
       view.gfx.addEffect(
         EFFECT_SHAPES.glow,
         x,
@@ -359,10 +364,58 @@ export const drawFoe = (foe: Foe, blend: number) => {
       0.4,
     );
   const [above, width] = FOE_LOOKS[foe.type].bar;
+  if (foe.type === 'sexton') return; // 体力の棒は、画面の下に出る
   if (foe.type === 'golem') {
     if (foe.alert && foe.state !== 'rising') addHealthBar(x, y, z + 3.6, foe.health / foe.maxHealth, 40);
   } else if (foe.healthBarTime > 0 && foe.health < foe.maxHealth)
     addHealthBar(x, y, z + foe.height + above, foe.health / foe.maxHealth, width);
+};
+
+/** 灯を取り戻して、その場に残った墓守 */
+export const drawRestingSexton = () => {
+  const { x, y, z, dir, activated, freedAt } = game.objectById.sexton;
+  if (!activated || !isInView(x, y - z, 120) || !isShown(x, y, z)) return;
+  const look = FOE_LOOKS.sexton,
+    cell = view.puppetSheet.cell(...look.cell);
+  if (!cell) return;
+  // 灯は、いったん消えてから、橙にともる
+  const kindled = freedAt === undefined ? 1 : smoothstep(0.7, 2, game.time - freedAt),
+    light = kindled * (1 + Math.sin(game.time * 7) * 0.04);
+  PUPPETS.sexton(view.puppetSheet.image, {
+    dir: lerpAngle(dir, Math.PI / 2, kindled),
+    walkPhase: 0,
+    moving: 0,
+    lit: light,
+    recalled: 1,
+    phase: null,
+    progress: 0,
+    attack: 0,
+    stun: 0,
+    time: game.time,
+    seed: 0,
+    fake: 0,
+    hide: 0,
+    cape: [0, 0],
+    burying: -1,
+    packed: 0,
+  });
+  view.puppetSheet.outline(OUTLINE, 0);
+  view.puppetSprites.push({
+    x,
+    y,
+    z,
+    atlasX: cell.atlasX,
+    atlasY: cell.atlasY,
+    width: cell.width,
+    height: cell.height,
+    offsetX: cell.offsetX,
+    offsetY: cell.offsetY,
+    sky: skyAt(x, y, z),
+    flags: 32,
+  });
+  view.gfx.addEffect(EFFECT_SHAPES.glow, x, y + 0.06, z + 0.03, 20, 11, 10, 4, 24, 120, 0, 0, 0, 0, 1, 1.2, 0);
+  addLight(x, y + 0.15, z + look.lanternHeight, 9, AMBER, 1.1 * light);
+  drawGlow(x, y, z + look.lanternHeight, 26, 0xec8a32, 90 * light);
 };
 
 const addHealthBar = (x: number, y: number, z: number, ratio: number, width: number) => {

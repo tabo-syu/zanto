@@ -134,13 +134,15 @@ export const drawSunbeams = () => {
       );
     }
   }
-  // daylight falls down the two wells: through the open lid of the one, and always through the other, which has none
+  // daylight falls down the two wells and the hole in the riverbed: through the open lids of the one, and always through the others, which have none
   const shafts = [
-    [PLACES.well, game.objectById.welllid.progress],
-    [PLACES.townWell, 1],
+    ['cave', PLACES.well, game.objectById.welllid.progress],
+    ['cave', PLACES.townWell, 1],
+    ['root', PLACES.graveLift, game.objectById.gravelid.progress],
+    ['deep', PLACES.valleyHole, 1],
   ] as const;
-  for (const [shaft, openness] of shafts) {
-    if (game.region?.name !== 'cave' || openness <= 0.2) continue;
+  for (const [region, shaft, openness] of shafts) {
+    if (game.region?.name !== region || openness <= 0.2) continue;
     if (game.slice?.onLadder) continue; // on the rope one hangs in the middle of the light, and would be lost in it
     if (!isInView(shaft.spot[0], shaft.spot[1] - shaft.spot[2], 200)) continue;
     const veiled = !game.slice && inBox(game.player, shaft.behind),

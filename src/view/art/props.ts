@@ -144,6 +144,143 @@ const paintSmallLantern = (lit: boolean) => (image: PixelImage) => {
 };
 defineProp('toro', 17, 29, paintSmallLantern(false), { anchorX: 8, anchorY: 26 });
 defineProp('toro_on', 17, 29, paintSmallLantern(true), { anchorX: 8, anchorY: 26 });
+// in the graves many have fallen over, and those whose fire is long out were covered with earth
+defineProp(
+  'toro_down',
+  29,
+  17,
+  (image) => {
+    const upright = new PixelImage(17, 29);
+    paintSmallLantern(false)(upright);
+    for (let y = 0; y < 29; y++)
+      for (let x = 0; x < 17; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(y, 16 - x, color);
+      }
+  },
+  { anchorX: 14, anchorY: 14 },
+);
+const SOIL = [0x241a34, 0x35274a, 0x4a3859, 0x5f4a68];
+const heapSoil = (image: PixelImage, centerX: number, top: number, bottom: number, topHalf: number, slope: number) => {
+  for (let y = top; y < bottom; y++) {
+    const half = topHalf + (y - top) * slope + (y > bottom - 4 ? (bottom - 3 - y) * 1.5 : 0);
+    for (let x = Math.ceil(centerX - half); x <= centerX + half; x++) {
+      const grain = hash(x, y, 7);
+      image.set(x, y, solid(SOIL[y < top + 2 || grain > 0.7 ? 3 : grain > 0.35 ? 2 : x > centerX + 4 ? 0 : 1]));
+    }
+  }
+};
+defineProp(
+  'toro_buried',
+  25,
+  20,
+  (image) => {
+    const upright = new PixelImage(17, 29);
+    paintSmallLantern(false)(upright);
+    // only the head still looks out of the heap
+    for (let y = 0; y < 15; y++)
+      for (let x = 0; x < 17; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(x + 4, y, color);
+      }
+    heapSoil(image, 12, 9, 20, 5, 0.8);
+    outline(image);
+  },
+  { anchorX: 12, anchorY: 17 },
+);
+// what the diggers dug out and never carried away
+defineProp(
+  'soil',
+  46,
+  24,
+  (image) => {
+    heapSoil(image, 31, 9, 23, 3, 0.8);
+    heapSoil(image, 17, 2, 24, 3, 0.62);
+    outline(image);
+  },
+  { anchorX: 21, anchorY: 20 },
+);
+// the sledge the lanterns were hauled on. One runner is broken, and the load has slid off
+defineProp(
+  'sledge',
+  46,
+  26,
+  (image) => {
+    for (const [y, shade] of [
+      [21, 1],
+      [15, 2],
+    ] as const) {
+      image.rect(3, y, 38, 2, solid(WOOD[shade]));
+      image.row(3, y, 38, solid(WOOD[shade + 1]));
+      image.line(41, y, 44, y - 4, solid(WOOD[shade + 1]), 1);
+    }
+    image.rect(22, 21, 3, 3, 0); // the break
+    for (const x of [6, 13, 27, 34]) {
+      image.rect(x, 11, 4, 11, solid(WOOD[2]));
+      image.column(x, 11, 11, solid(WOOD[4]));
+      image.column(x + 3, 12, 10, solid(WOOD[1]));
+    }
+    image.line(5, 12, 1, 3, solid(WOOD[3]), 1);
+    image.line(5, 18, 1, 9, solid(WOOD[2]), 1);
+    outline(image);
+  },
+  { anchorX: 22, anchorY: 20 },
+);
+// the frame that holds up the rock over the mouth of a tunnel, two tiles wide
+defineProp(
+  'shoring',
+  44,
+  46,
+  (image) => {
+    for (const x of [2, 36]) {
+      image.rect(x, 7, 5, 38, solid(WOOD[2]));
+      image.column(x, 7, 38, solid(WOOD[3]));
+      image.column(x + 4, 7, 38, solid(WOOD[1]));
+      for (let y = 14; y < 44; y += 9) image.row(x + 1, y + (x % 3), 3, solid(WOOD[1]));
+    }
+    image.rect(0, 2, 43, 6, solid(WOOD[2]));
+    image.row(0, 2, 43, solid(WOOD[4]));
+    image.row(0, 7, 43, solid(WOOD[1]));
+    image.line(7, 14, 13, 8, solid(WOOD[3]), 1);
+    image.line(35, 14, 29, 8, solid(WOOD[3]), 1);
+    outline(image);
+  },
+  { face: 1 },
+);
+// one of the oldest, just covered by the sexton
+defineProp(
+  'lantern_buried',
+  57,
+  53,
+  (image) => {
+    const upright = new PixelImage(33, 51);
+    paintLantern(false)(upright);
+    for (let y = 0; y < 51; y++)
+      for (let x = 0; x < 33; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(x + 12, y, color);
+      }
+    heapSoil(image, 28, 17, 53, 9, 0.52);
+    outline(image);
+  },
+  { anchorX: 28, anchorY: 48 },
+);
+// the head of one, in the air
+defineProp(
+  'toro_head',
+  17,
+  15,
+  (image) => {
+    const upright = new PixelImage(17, 29);
+    paintSmallLantern(false)(upright);
+    for (let y = 0; y < 15; y++)
+      for (let x = 0; x < 17; x++) {
+        const color = upright.get(x, y);
+        if (color) image.set(x, y, color);
+      }
+  },
+  { anchorX: 8, anchorY: 12 },
+);
 // ---- the lit house: a sunken hearth with a kettle, a bed, a writing desk, and who lives there now
 defineProp(
   'irori',

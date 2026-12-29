@@ -24,12 +24,16 @@ export const FOE_STATS: Record<FoeType, FoeStats> = {
   shield: { health: 84, radius: 0.42, height: 1.6, speed: 2.7, sight: 7.2, poise: 2, mass: 1.5, gain: 70 },
   archer: { health: 36, radius: 0.3, height: 1.8, speed: 3, sight: 12, poise: 1, mass: 0.9, gain: 55 },
   thrower: { health: 42, radius: 0.4, height: 1.4, speed: 3.2, sight: 9.5, poise: 1, mass: 1, gain: 55 },
+  digger: { health: 98, radius: 0.42, height: 1.7, speed: 2.5, sight: 6.6, poise: 2, mass: 1.6, gain: 78 },
+  sexton: { health: 900, radius: 0.75, height: 2.6, speed: 2.8, sight: 13, poise: 99, mass: 9, gain: 2500 },
   watch: { health: 265, radius: 0.4, height: 2, speed: 3.8, sight: 9, poise: 4, mass: 2.2, gain: 520 },
   moth: { health: 9, radius: 0.3, height: 0.5, speed: 4.6, sight: 7, poise: 1, mass: 0.5, gain: 9, fly: 1 },
   angler: { health: 66, radius: 0.5, height: 1, speed: 5.4, sight: 8, poise: 2, mass: 1.2, gain: 90 },
   golem: { health: 430, radius: 0.85, height: 3, speed: 2.05, sight: 2.7, poise: 99, mass: 9, gain: 1000 },
   boss: { health: 1500, radius: 1.15, height: 3.4, speed: 4, sight: 99, poise: 999, mass: 14, gain: 4000 },
 };
+/** 画面の下に体力の棒が出る敵の名前 */
+export const BOSS_NAMES = { boss: '火喰鳥', sexton: '墓守' } as const;
 export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
   soldier: [
     {
@@ -86,6 +90,123 @@ export const FOE_ATTACKS: Record<Fighter, Attack[]> = {
       push: 5,
       range: 3.0,
       weapon: 'spear',
+    },
+  ],
+  digger: [
+    {
+      index: 0,
+      windup: 0.86,
+      active: 0.13,
+      recovery: 1,
+      damage: 40,
+      slam: 1,
+      offset: 1.5,
+      impact: 'spade',
+      lunge: 1,
+      push: 7,
+      range: 2.7,
+    },
+    {
+      index: 1,
+      windup: 0.6,
+      active: 0.14,
+      recovery: 0.7,
+      damage: 27,
+      reach: 1.95,
+      half: 1.2,
+      lunge: 0.8,
+      push: 7,
+      range: 2.4,
+      weapon: 'spade',
+    },
+  ],
+  sexton: [
+    // 振り下ろし。鋤が床に刺さる
+    {
+      index: 0,
+      windup: 0.95,
+      active: 0.14,
+      recovery: 0.85,
+      damage: 48,
+      slam: 1.4,
+      offset: 2.5,
+      impact: 'spade',
+      lunge: 0.8,
+      push: 9,
+      range: 4,
+    },
+    // 横払い。懐に入れば当たらない
+    {
+      index: 1,
+      windup: 0.78,
+      active: 0.2,
+      recovery: 0.65,
+      damage: 38,
+      reach: 3.6,
+      half: 1.5,
+      inner: 1.75,
+      lunge: 0.5,
+      push: 10,
+      range: 3.6,
+      weapon: 'spade',
+    },
+    // 返しの横払い
+    {
+      index: 2,
+      windup: 0.52,
+      active: 0.2,
+      recovery: 0.9,
+      damage: 34,
+      reach: 3.6,
+      half: 1.5,
+      inner: 1.75,
+      lunge: 0.7,
+      push: 10,
+      range: 3.6,
+      weapon: 'spade',
+    },
+    // 土かけ。懐の相手を突き放す
+    {
+      index: 3,
+      windup: 0.56,
+      active: 0.16,
+      recovery: 0.5,
+      damage: 26,
+      reach: 3.2,
+      half: 0.6,
+      push: 13,
+      edge: 1,
+      range: 2.4,
+      weapon: 'soil',
+    },
+    { index: 4, windup: 0.9, active: 0.14, recovery: 0.7, damage: 36, hurl: 1, range: 12 },
+    // 退きながらの振り下ろし。懐に入り続ける相手に、鋤の先を当てる
+    {
+      index: 5,
+      windup: 0.9,
+      active: 0.14,
+      recovery: 0.75,
+      damage: 48,
+      slam: 1.4,
+      offset: 2.5,
+      impact: 'spade',
+      stepBack: 4.6,
+      push: 9,
+      range: 1.75,
+    },
+    // 突き。背負子を捨てた後に、離れた相手へ踏みこむ
+    {
+      index: 6,
+      windup: 0.72,
+      active: 0.24,
+      recovery: 0.85,
+      damage: 40,
+      reach: 3.3,
+      half: 0.3,
+      lunge: 4.6,
+      push: 11,
+      range: 8.5,
+      weapon: 'spade',
     },
   ],
   watch: [
@@ -194,6 +315,8 @@ interface FoeKind {
   shards: number[];
   die: string;
   beaten: string | null;
+  /** 火の入った灯籠へ行き、土をかける秒数。0 なら行かない */
+  buries: number;
 }
 const BASE: FoeKind = {
   husk: 0, // these take one with a lantern on his neck for one of their own
@@ -213,12 +336,26 @@ const BASE: FoeKind = {
   shards: [0xff6a9c, 0xffd3de, 0x4a3a5c, 0x8d7894],
   die: 'kill',
   beaten: null, // 倒した時に出す言葉
+  buries: 0,
 };
 const DIFFERENCES: Record<FoeType, Partial<FoeKind>> = {
   soldier: { husk: 1, second: 0.38 },
   shield: { husk: 1, hold: 2.5, rush: 1.95, afterStun: () => 0.15 },
   archer: { husk: 1, sightHeight: 9, rest: (foe) => (foe.definition.big ? 1.1 : 1.3 + random(0.8)) },
   thrower: { husk: 1, sightHeight: 9, rest: () => 1.2 + random(0.9) },
+  digger: { husk: 1, hold: 2.7, rest: () => 0.6 + random(0.9), strideRate: 2.4, stride: 1, buries: 2.5 },
+  sexton: {
+    keep: 15,
+    turn: 3.4,
+    rest: (foe) => (foe.unloaded ? 0.05 : 0.15) + random(0.3),
+    strideRate: 1.9,
+    stride: 1.35,
+    foot: 'stomp',
+    swing: 'golemSwing',
+    die: 'killBig',
+    beaten: '墓守が 灯を取り戻した',
+    buries: 2.4,
+  },
   watch: { hold: 3.3, second: 0.72, rest: () => 0.35 + random(0.6), die: 'killBig', beaten: '夜番を倒した' },
   moth: {},
   angler: { rest: () => 0.5 + random(0.8) },

@@ -1,8 +1,10 @@
 // 置物、旗、水、小鳥や花びらなど、まわりの景色
-import { damp, clamp01, clamp, smoothstep, TAU } from '../../math/numbers';
+import { damp, clamp01, clamp, lerp, smoothstep, TAU } from '../../math/numbers';
 import { hash } from '../../math/random';
 import { PUPPETS, OUTLINE } from '../art/characters';
 import { game } from '../../rules/game_state';
+import { isBeyondRock } from '../../rules/foes/foes';
+import { isBurning } from '../../rules/objects/old_lanterns';
 import { inBox, PLACES } from '../../stage/places';
 import { view, lookOf } from './view_state';
 import { isInView } from './camera';
@@ -18,31 +20,52 @@ import type { Fall } from '../../stage/types';
 import type { Vec3 } from '../../math/vector';
 
 // ------------------------------------------------------------------ living background
+/** 墓の灯籠の、火の入った絵と、火の高さと、火が照らす広さ */
+export const OLD_LANTERN_LOOKS: Record<string, { lit: string; fireHeight: number; reach: number }> = {
+  toro: { lit: 'toro_on', fireHeight: 1.1, reach: 8 },
+  lantern: { lit: 'lantern_on', fireHeight: 1.9, reach: 11 },
+};
 // the dead lanterns remember: one glows while your own light is near, and each adds a note. Beside a false light they stay dark
 export const lightMemoryLanterns = (dt: number) => {
   const player = game.player;
   for (const lantern of view.memoryLanterns) {
     const prop = lantern.prop;
-    if (!isInView(prop.x, prop.y - prop.z, 60) || !isShown(prop.x, prop.y, prop.z)) {
-      lantern.glow = lantern.lit = 0;
+    if (
+      isBeyondRock(prop) ||
+      !isInView(prop.x, prop.y - prop.z, isBurning(prop) ? 150 : 60) ||
+      !isShown(prop.x, prop.y, prop.z)
+    ) {
+      lantern.glow = lantern.lit = lantern.fire = 0;
       continue;
     }
     const distance = Math.hypot(prop.x - player.x, prop.y - player.y),
       isNear =
         !player.dead &&
+        !prop.buried &&
         Math.abs(prop.z - player.z) < 2.5 &&
         distance < (lantern.lit ? 3.4 : 2.7) &&
         !game.foes.some((foe) => foe.state === 'bait' && !foe.dead && Math.hypot(foe.x - prop.x, foe.y - prop.y) < 2.4),
-      staysLit = player.has.mirror && inBox(prop, PLACES.mirrorRoom);
-    if (isNear && !lantern.lit && !(lantern.glow > 0.35)) game.sfx('memo', prop.x, prop.y, prop.z, view.memoryCount++);
+      isAwake = isBurning(prop) || (player.has.mirror && inBox(prop, PLACES.mirrorRoom));
+    if (isNear && !isAwake && !lantern.lit && !(lantern.glow > 0.35))
+      game.sfx('memo', prop.x, prop.y, prop.z, view.memoryCount++);
     lantern.lit = isNear ? 1 : 0;
-    lantern.glow = damp(lantern.glow, isNear || staysLit ? 1 : 0, isNear || staysLit ? 7 : 0.9, dt);
+    lantern.glow = damp(lantern.glow, isNear || isAwake ? 1 : 0, isNear || isAwake ? 7 : 0.9, dt);
+    lantern.fire = damp(lantern.fire, isBurning(prop) ? 1 : 0, 6, dt);
     if (lantern.glow > 0.02) {
       const strength =
         lantern.glow *
         (0.94 + Math.sin(game.time * 8 + prop.x * 5) * 0.04 + Math.sin(game.time * 13 + prop.y * 3) * 0.03);
-      addLight(prop.x, prop.y + 0.3, prop.z + 1.1, 3.6, AMBER, 0.9 * strength);
-      drawGlow(prop.x, prop.y + 0.1, prop.z + 1.1, 15, 0xffb050, 120 * strength);
+      const look = OLD_LANTERN_LOOKS[prop.name];
+      // a memory only glows at its own feet. A real fire opens up the dark around it
+      addLight(
+        prop.x,
+        prop.y + 0.3,
+        prop.z + look.fireHeight,
+        lerp(3.6, look.reach, lantern.fire),
+        AMBER,
+        lerp(0.9, game.flags.dead_sexton ? 0.75 : 1.3, lantern.fire) * strength,
+      );
+      drawGlow(prop.x, prop.y + 0.1, prop.z + look.fireHeight, 15 * look.fireHeight, 0xffb050, 120 * strength);
     }
   }
 };
@@ -364,7 +387,11 @@ export const drawProps = (gfx: Gfx, playerX: number, playerY: number, playerZ: n
       for (const placed of view.blocks[blockX + 32 * blockY] || NONE) {
         const prop = placed.prop;
         if (prop.dead || !isInView(prop.x, prop.y - prop.z, 110)) continue;
-        const cell = placed.glow > 0.3 ? view.atlas.cells.toro_on : placed.cell;
+        const cell = prop.buried
+          ? view.atlas.cells.lantern_buried
+          : placed.glow > 0.3
+            ? view.atlas.cells[OLD_LANTERN_LOOKS[prop.name].lit]
+            : placed.cell;
         if (cell.height > 34 && cell.width > 20 && !prop.down && prop.y + prop.z > playerY + playerZ + 0.2) {
           const left = prop.x * 16 - cell.anchorX,
             top = (prop.y - prop.z) * 16 - cell.anchorY;

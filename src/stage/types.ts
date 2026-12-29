@@ -101,8 +101,14 @@ export interface Prop extends Point3 {
   height?: number;
   /** 上から落ちて届く高さ（大きなきのこ） */
   catchHeight?: number;
-  /** 灯が近づくと光る、昔の灯籠 */
+  /** 火の消えた、墓の灯籠。灯が近づくとかすかに光り、火が当たると、火が入る */
   oldLantern?: number;
+  /** 灯籠に火が入った時刻。消えている間はない */
+  litAt?: number;
+  /** 娘がともした灯籠。消されても、倒れるか休むと、またともっている */
+  kept?: number;
+  /** 墓守が土をかけて葬った。もう火は入らない */
+  buried?: number;
   /** 壊せる */
   breakable?: number;
   solid?: Solid;
@@ -127,7 +133,18 @@ export interface Item extends Point3 {
   /** 倒した敵が落とした */
   drop?: number;
 }
-export type FoeType = 'soldier' | 'shield' | 'archer' | 'thrower' | 'watch' | 'moth' | 'angler' | 'golem' | 'boss';
+export type FoeType =
+  | 'soldier'
+  | 'shield'
+  | 'archer'
+  | 'thrower'
+  | 'watch'
+  | 'digger'
+  | 'sexton'
+  | 'moth'
+  | 'angler'
+  | 'golem'
+  | 'boss';
 /** ステージに書かれた敵 */
 export interface FoeDefinition extends Point3 {
   type: FoeType;
@@ -142,9 +159,13 @@ export interface FoeDefinition extends Point3 {
   trigger?: number[];
   camp?: number;
   after?: string;
+  /** この印が付いたら、もう出ない */
+  until?: string;
   roof?: number;
   big?: number;
   bait?: number;
+  /** 火のない石灯籠のふりをした石の敵。斬るか、火をともそうとすると動き出す */
+  dim?: number;
   once?: number;
   elite?: number;
 }
@@ -254,6 +275,8 @@ export interface Gate extends ObjectBase<'gate'>, Spanned {
   topZ: number;
   kind: 'great' | 'door' | 'bars';
   from?: string;
+  /** かんぬきのある側の部屋。扉のすぐ横に別の通路がある時だけ書く */
+  barredRoom?: string;
   soundPlayed?: number;
 }
 export interface Lever extends ObjectBase<'lever'>, Point3 {
@@ -268,8 +291,11 @@ export interface Lift extends ObjectBase<'lift'>, Spanned, Area {
   id: string;
   flag: string;
   z: number;
-  stops: Vec2;
+  /** 止まる高さ。下から順に並べる */
+  stops: number[];
   kind: 'slab' | 'well';
+  /** 上から乗ってきて、途中の高さで止まった。降りずに動かすと、さらに下りる */
+  goesDown?: boolean;
   wasOccupied?: boolean;
   active?: number;
   callTime?: number;
@@ -380,6 +406,13 @@ export interface Cat extends ObjectBase<'cat'>, Point3 {
   pet?: number;
   purr?: number;
 }
+/** 灯を取り戻して、その場に残った墓守。倒すまでは出ない */
+export interface RestingSexton extends ObjectBase<'sexton'>, Point3 {
+  id: string;
+  dir: number;
+  /** 灯を取り戻した時刻 */
+  freedAt?: number;
+}
 export type StageObject =
   | Lamp
   | Ladder
@@ -400,6 +433,7 @@ export type StageObject =
   | Roller
   | Post
   | Mimic
+  | RestingSexton
   | Cat;
 export type ObjectKind = StageObject['type'];
 export type ObjectOfKind<Kind extends ObjectKind> = Extract<StageObject, { type: Kind }>;
@@ -421,13 +455,16 @@ export interface ObjectsById {
   house: Gate;
   s4: Lift;
   well: Lift;
+  gravelid: Lid;
   welllid: Lid;
+  lv_well: Lever;
   wellrope: Ladder;
   valve: Valve;
   plank: Plank;
   fog: Fog;
   greatlamp: GreatLamp;
   mimic: Mimic;
+  sexton: RestingSexton;
   [id: string]: StageObject;
 }
 /** カメラの行き先。zoom: 倍率 */

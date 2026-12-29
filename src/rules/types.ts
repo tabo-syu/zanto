@@ -175,7 +175,10 @@ export type FoeState =
   | 'sit'
   | 'rising'
   | 'hop'
+  | GraveState
   | BossState;
+/** 墓の者だけの動き。toGrave: 火の入った灯籠へ向かう、bury: 土をかける、unload: 背負子を捨てる */
+export type GraveState = 'toGrave' | 'bury' | 'unload';
 export type BossMove = 'kick' | 'spin' | 'peck' | 'leap' | 'breath' | 'spit' | 'charge' | 'feather' | 'round';
 export type BossState = BossMove | 'perch' | 'intro' | 'stalk' | 'stag' | 'rage';
 /** 敵の攻撃。windup: 構え、active: 当たる間、recovery: 隙 */
@@ -199,6 +202,14 @@ export interface Attack {
   leap?: number;
   slam?: number;
   offset?: number;
+  /** slam が打った所の見た目。書かなければ、石のこぶし */
+  impact?: ImpactWeapon;
+  /** 横払いが当たらない、懐の広さ */
+  inner?: number;
+  /** 構えの前半で、この速さで後ろへ下がる */
+  stepBack?: number;
+  /** 背の石灯籠を投げる */
+  hurl?: number;
   weapon?: StrikeWeapon;
 }
 /** 鳥の足。progress が 1 になるまで (fromX, fromY) から (toX, toY) へ踏み出す */
@@ -240,6 +251,8 @@ export interface Pot extends ShotBase {
   targetY: number;
   targetZ: number;
   flightTime: number;
+  /** 石灯籠。火は出ず、落ちた所を石でつぶす */
+  stone?: number;
 }
 export interface Bolt extends ShotBase {
   kind: 'bolt';
@@ -280,8 +293,18 @@ export interface Head extends Point3 {
   still: number;
 }
 /** 何で打ったか。攻撃が出た瞬間の見た目は、これで決まる（view/scene/blows.ts） */
-export type StrikeWeapon = 'sword' | 'spear' | 'shove' | 'greatsword' | 'stoneArm' | 'claw' | 'wing' | 'beak';
-export type ImpactWeapon = 'stoneFist' | 'birdBody' | 'body' | 'fire';
+export type StrikeWeapon =
+  | 'sword'
+  | 'spear'
+  | 'shove'
+  | 'greatsword'
+  | 'spade'
+  | 'soil'
+  | 'stoneArm'
+  | 'claw'
+  | 'wing'
+  | 'beak';
+export type ImpactWeapon = 'stoneFist' | 'birdBody' | 'body' | 'fire' | 'spade' | 'lantern';
 interface EffectBase<Kind extends string> {
   kind: Kind;
   life: number;
@@ -463,7 +486,8 @@ export interface Save {
 
 // ------------------------------------------------------------------ ルールから外への知らせ
 export type Notice = 'zone' | 'boss' | 'breath' | 'warp';
-export interface ZoneNotice {
+/** 大きく出す名前。場所の名前か、ボスの名前 */
+export interface NameNotice {
   name: string;
   zone: string;
 }
@@ -473,7 +497,7 @@ export interface Outlets {
   vib: (milliseconds: number) => void;
   say: (text: string, duration?: number, place?: number[] | null) => void;
   pop: (title: string, text: string, kind: ItemKind) => void;
-  show: (what: Notice, zone?: ZoneNotice) => void;
+  show: (what: Notice, named?: NameNotice) => void;
   addParticle: (
     x: number,
     y: number,
@@ -532,6 +556,8 @@ export interface PlayState {
   zone: string | null;
   zoneTime: number;
   region: Region | null;
+  /** 場面の間、主人公のいる部屋の代わりに見せる部屋の名前 */
+  shownRoom: string | null;
   hubShot: number;
   atBridgeEnd: boolean;
   bridgeEndTime: number;
@@ -579,6 +605,13 @@ export interface Target extends Point3 {
   alert?: undefined;
   lying?: undefined;
 }
+/** 光弾の狙いが向く、消えた灯籠。敵か仕掛けが同じ向きにあれば、そちらを先に狙う */
+export interface DarkLantern extends Point3 {
+  isLantern: true;
+  fly?: undefined;
+  alert?: undefined;
+  lying?: undefined;
+}
 /** 主人公の攻撃が届く範囲を、向きと一緒に渡す */
 export type Facing = Point3 & { dir: number };
 /** 敵の通り道の、主人公までの歩数 */
@@ -602,6 +635,8 @@ export interface Game extends PlayState, Outlets {
   geometry: Geometry;
   water: Water;
   props: Prop[];
+  /** props のうちの、火が入る墓の灯籠 */
+  oldLanterns: Prop[];
   objects: StageObject[];
   objectById: ObjectsById;
   gears: Gear[];

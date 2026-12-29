@@ -1,6 +1,7 @@
 // 歩いている場所。地域の名前、初めて来た場所で見せる景色、安全な場所と道のりの記録
 import { game } from './game_state';
 import { groundAt } from './physics';
+import { fightingBoss } from './foes/foes';
 import { PLACES, inBox } from '../stage/places';
 import { playSequence } from './sequence';
 import { saveGame } from './save';
@@ -81,8 +82,9 @@ const watchBridgeEnd = (player: Player) => {
 
 // いまいる場所を調べ、初めて来た場所の名前を出す
 const watchZone = (player: Player, dt: number) => {
-  const region =
-    player.dead && player.deathCause === 'fall'
+  const region = game.shownRoom
+    ? game.geometry.regionByName[game.shownRoom]
+    : player.dead && player.deathCause === 'fall'
       ? game.region
       : game.geometry.regionAt(player.x, player.y, player.z + 0.4);
   if (region && !game.seen['r_' + region.name]) game.seen['r_' + region.name] = 1;
@@ -149,6 +151,7 @@ const showFirstViews = (player: Player) => {
 
 const rememberSafeSpot = (player: Player, dt: number) => {
   // a quiet spot to come back to when the page is closed; written out every few seconds
+  const inBossFight = game.bossOn || fightingBoss();
   game.safeTime += dt;
   if (game.safeTime > 0.5) {
     game.safeTime = 0;
@@ -156,7 +159,7 @@ const rememberSafeSpot = (player: Player, dt: number) => {
       !player.dead &&
       !player.air &&
       (player.action === 'idle' || player.action === 'run') &&
-      !game.bossOn &&
+      !inBossFight &&
       !game.sequence &&
       !game.lock &&
       !(player.drown! > 0)
@@ -173,7 +176,7 @@ const rememberSafeSpot = (player: Player, dt: number) => {
     }
     if (player.dead) game.safe = null;
     game.saveTime += 0.5;
-    if (game.saveTime > 5 && !player.dead && !game.bossOn && !game.sequence) {
+    if (game.saveTime > 5 && !player.dead && !inBossFight && !game.sequence) {
       game.saveTime = 0;
       saveGame();
     }

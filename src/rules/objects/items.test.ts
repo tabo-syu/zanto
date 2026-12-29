@@ -5,10 +5,10 @@ import { countMemories } from '../player/belongings';
 import { groundAt } from '../physics';
 
 describe('町の記憶', () => {
-  test('14 個すべてに歩いて近づけて、集めたことが記録に残る', () => {
-    const player = startGame({ flags: ['dead_watch1', 'dead_golem', 'dead_watch2', 'drain'] });
+  test('15 個すべてに歩いて近づけて、集めたことが記録に残る', () => {
+    const player = startGame({ flags: ['dead_watch1', 'dead_golem', 'dead_watch2', 'dead_sexton', 'drain'] });
     const memories = itemsOf('mem');
-    expect(memories).toHaveLength(14);
+    expect(memories).toHaveLength(15);
     for (const memory of memories) {
       game.foes = [];
       player.set('idle');
@@ -40,7 +40,7 @@ describe('町の記憶', () => {
     expect(player.has.mask).toBeTruthy();
 
     saveAndLoad();
-    expect(countMemories()[0]).toBe(14);
+    expect(countMemories()[0]).toBe(15);
     expect(game.player.has.mask).toBeTruthy();
   });
 });

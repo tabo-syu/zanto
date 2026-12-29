@@ -2,6 +2,7 @@
 import { game } from '../game_state';
 import { burstParticles, addRing } from '../effects';
 import { saveGame } from '../save';
+import { returnLifts } from '../objects/lifts';
 import type { Player } from './player';
 import type { ItemKind } from '../../stage/types';
 import type { Vec2 } from '../../math/vector';
@@ -97,6 +98,7 @@ export const arriveHome = () => {
   player.ladder = null;
   player.place(lamp.x, lamp.y + 1.5, 0, Math.PI / 2);
   player.invincible = 1;
+  returnLifts();
   game.slice = null;
   game.sliceUp = 0;
   game.show('warp');
