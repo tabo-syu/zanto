@@ -101,16 +101,19 @@ export const meetSexton = (sexton: Foe, distance: number) => {
 /** 主人公が部屋の外の通路にいて、出口に立つ墓守の鋤が届かない（0.3 は、通路の端に寄った分）。墓守は、灯籠を低く投げるしかない */
 export const isOutOfReach = () => game.player.y > PLACES.sexton.door + FOE_ATTACKS.sexton[0].range! - 0.3;
 
+/** 懐。これより近い相手には、ふつうの振り下ろしと横払いが当たらない */
+const CLOSE = 1.75;
 const pickSextonBlow = (sexton: Foe, distance: number) => {
   const [chop, sweep, , scoop, hurl, retreatChop, thrust] = FOE_ATTACKS.sexton,
     isFar = distance > 5.4 || isOutOfReach(),
     // 雫を飲む相手を、見逃さない
     eagerness = game.player.action === 'heal' ? 1 : 0.03;
   if (sexton.packed && (isFar || (eagerness === 1 && distance > 3.4))) return random() < eagerness ? hurl : null;
-  if (sexton.unloaded && distance > 3.6 && distance < thrust.range! && !isOutOfReach())
+  // 背負子を捨てた後か、投げる灯籠がもうない時
+  if (!sexton.packed && distance > 3.6 && distance < thrust.range! && !isOutOfReach())
     return random() < eagerness * 1.5 ? thrust : null;
   if (isFar) return null;
-  if (distance < 1.75) return random() < 0.5 ? scoop : retreatChop;
+  if (distance < CLOSE) return random() < 0.5 ? scoop : retreatChop;
   if (distance < 3.4) return random() < 0.5 ? sweep : chop;
   return distance < 4 ? chop : null;
 };
@@ -137,24 +140,25 @@ export const chaseSexton = (sexton: Foe, distance: number, sameLevel: boolean, c
   }
 };
 
-/** 1 つ目の技の番号 → 続ける技の番号、続けるかを決める秒数、続ける割合、相手までの距離。割合は、背負子を捨てる前と後 */
-const FOLLOW_UPS: Record<number, { next: number; after: number; chance: Vec2; near: number; far: number }> = {
-  0: { next: 3, after: 0.3, chance: [0.55, 0.75], near: 0, far: 3.2 },
-  1: { next: 2, after: 0.14, chance: [0.6, 1], near: 0, far: 6 },
-  2: { next: 0, after: 0.2, chance: [0.3, 0.7], near: 0, far: 4.6 },
-  3: { next: 0, after: 0.25, chance: [0.6, 0.75], near: 1.6, far: 4.6 },
-  5: { next: 3, after: 0.3, chance: [0.55, 0.75], near: 0, far: 3.2 },
-  6: { next: 2, after: 0.25, chance: [0, 0.6], near: 0, far: 4.2 },
+/** 1 つ目の技の番号 → 続ける技の番号、続けるかを決める秒数、続ける割合（背負子を捨てる前と後）、相手までの距離 */
+const FOLLOW_UPS: Record<number, { next: number; after: number; chance: Vec2; far: number }> = {
+  0: { next: 3, after: 0.3, chance: [0.55, 0.75], far: 3.2 },
+  1: { next: 2, after: 0.14, chance: [0.6, 1], far: 6 },
+  2: { next: 0, after: 0.2, chance: [0.3, 0.7], far: 4.6 },
+  3: { next: 0, after: 0.25, chance: [0.6, 0.75], far: 4.6 },
+  5: { next: 3, after: 0.3, chance: [0.55, 0.75], far: 3.2 },
+  6: { next: 2, after: 0.25, chance: [0, 0.6], far: 4.2 },
 };
 /** 技の後の隙に、次の技を続ける。続けたら true を返す */
 export const followUp = (sexton: Foe, distance: number) => {
   const follow = FOLLOW_UPS[sexton.blow.index];
   if (!follow || sexton.stateTime < follow.after || sexton.followUpDecided) return false;
   sexton.followUpDecided = 1;
-  if (sexton.chain >= (sexton.unloaded ? 3 : 2) || distance < follow.near || distance > follow.far) return false;
+  if (sexton.chain >= (sexton.unloaded ? 3 : 2) || distance > follow.far) return false;
   if (random() >= follow.chance[sexton.unloaded ? 1 : 0]) return false;
   sexton.chain++;
-  sexton.begin(FOE_ATTACKS.sexton[follow.next]);
+  // 懐の相手には、退きながら振り下ろす
+  sexton.begin(FOE_ATTACKS.sexton[follow.next === 0 && distance < CLOSE ? 5 : follow.next]);
   return true;
 };
 

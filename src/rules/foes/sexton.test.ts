@@ -191,6 +191,30 @@ test('雫を飲むと、離れていても、すぐに灯籠を投げる', () =>
   tick({ heal: 1 });
   play(2);
   expect([sexton.state, sexton.blow.index]).toEqual(['wind', 4]);
+
+  // 投げる灯籠がなければ、踏みこんで突く
+  sexton.packed = 0;
+  sexton.set('chase');
+  sexton.cooldown = 0;
+  play(1);
+  expect([sexton.state, sexton.blow.index]).toEqual(['wind', 6]);
+});
+
+test('横払いを 2 回続けた後も、懐の相手には、退きながら振り下ろす', () => {
+  const sexton = meetSexton([75, 49, -30.5]);
+  game.god = 1;
+  vi.spyOn(game.random, 'next').mockReturnValue(0);
+  sexton.dir = SOUTH;
+  sexton.begin(FOE_ATTACKS.sexton[2]);
+  playWhile(
+    () => {
+      game.player.place(75, sexton.y + 1.3, -30.5, NORTH);
+      return sexton.blow.index === 2;
+    },
+    {},
+    60 * 3,
+  );
+  expect([sexton.state, sexton.blow.index]).toEqual(['wind', 5]);
 });
 
 test('鋤の届かない通路の奥へは、灯籠を低く投げ、それでも追えなければ、持ち場へ帰って体力を戻す', () => {

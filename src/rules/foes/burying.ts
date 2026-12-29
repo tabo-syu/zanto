@@ -124,6 +124,7 @@ export const buryLantern = (foe: Foe, dt: number) => {
   if (isAngered) {
     // すぐ後ろにいる相手へ、鋤に残った土を浴びせる
     foe.dir = Math.atan2(game.player.y - foe.y, game.player.x - foe.x);
+    foe.chain = 0;
     foe.begin(FOE_ATTACKS.sexton[3]);
   }
 };
